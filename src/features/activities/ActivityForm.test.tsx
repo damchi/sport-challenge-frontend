@@ -948,6 +948,74 @@ describe('ActivityForm', () => {
       expect(await screen.findByText(/n'est proposé par aucun de tes défis/)).toBeInTheDocument();
     });
 
+    describe('of a finished challenge', () => {
+      /**
+       * An ongoing challenge in Montréal, without exercise, and a finished
+       * CrossFit one in Paris, by burpees, ended at `endsAt`; `fail` fails
+       * the finished ones' list.
+       */
+      function finishedCrossfit(endsAt: string, fail = () => false) {
+        server.use(
+          http.get('*/api/v1/challenges', ({ request }) => {
+            const finished = new URL(request.url).searchParams.get('status') === 'finished';
+            if (finished && fail()) return refusal();
+            const items = [
+              finished
+                ? {
+                    ...challenge,
+                    reference_sport: 'crossfit',
+                    exercise: 'burpee',
+                    timezone: 'Europe/Paris',
+                    starts_at: '2026-10-20T00:00:00Z',
+                    ends_at: endsAt,
+                    my_status: 'active' as const,
+                    status: 'finished' as const,
+                  }
+                : { ...challenge, my_status: 'active' as const, status: 'ongoing' as const },
+            ];
+            const counts = { upcoming: 0, ongoing: 1, finished: 1 };
+            return HttpResponse.json<ChallengePage>({ items, next_cursor: null, counts });
+          }),
+        );
+      }
+      const refusal = () =>
+        HttpResponse.json({ error: { code: 'internal_error', message: 'x' } }, { status: 500 });
+
+      it('offers its exercise when its window holds the start, the time zone kept', async () => {
+        // Ended at 10:00 in Montréal, after the start (7:30): its week not locked yet.
+        finishedCrossfit('2026-11-20T15:00:00Z');
+        const sent = recordWith(() => recorded());
+        renderForm();
+        await crossfitSession();
+
+        expect(screen.getByText(/heure de l’Est nord-américain\./)).toBeInTheDocument();
+        type(burpees(), '40');
+        fireEvent.click(save());
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body.repetitions).toEqual([{ exercise: 'burpee', repetitions: 40 }]);
+      });
+
+      it('offers nothing when its window ended before the start', async () => {
+        finishedCrossfit('2026-11-20T12:00:00Z');
+        renderForm();
+        await pick('CrossFit');
+        typeStart('2026-11-20', '07:30');
+
+        expect(screen.queryByRole('button', { name: /répétitions/ })).not.toBeInTheDocument();
+      });
+
+      it('offers a retry when they cannot load', async () => {
+        let fail = true;
+        finishedCrossfit('2026-11-20T15:00:00Z', () => fail);
+        renderForm();
+        const retry = await screen.findByRole('button', { name: 'Réessayer' });
+        fail = false;
+        fireEvent.click(retry);
+
+        expect(await screen.findByRole('radio', { name: 'CrossFit' })).toBeInTheDocument();
+      });
+    });
+
     it('offers the repetitions in English', async () => {
       await i18n.changeLanguage('en');
       try {
