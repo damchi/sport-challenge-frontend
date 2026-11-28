@@ -43,11 +43,11 @@ Résumé des règles décidées. Le détail complet est dans le README du backen
 - ✅ V1 : saisie manuelle uniquement.
 - ✅ La durée est toujours demandée ; la distance seulement pour les sports qui produisent des km (pas pour le yoga).
 - ✅ L'heure de début d'une activité est saisie dans le fuseau des challenges en cours de l'utilisateur quand ils sont tous dans le même ; dans celui de l'appareil s'il n'en a aucun ou s'ils sont dans plusieurs fuseaux. Le fuseau utilisé est nommé à côté du champ ; le serveur compte ensuite l'activité dans chaque challenge en cours dont la fenêtre la contient. Durée saisie en heures, minutes et secondes (décisions du 2026-11-20).
-- ✅ Une activité est saisie **une seule fois** et compte dans tous les challenges de l'utilisateur dont la fenêtre la contient (l'interface l'indique après l'enregistrement). Elle devient non modifiable dès que sa semaine est terminée dans l'un d'eux.
+- ✅ Une activité est saisie **une seule fois** et compte dans tous les challenges de l'utilisateur dont la fenêtre la contient (l'interface l'indique après l'enregistrement). Elle devient non modifiable dès que sa semaine est verrouillée dans l'un d'eux.
 - ✅ Si le sport n'est pas proposé, l'utilisateur choisit « Autre » et écrit un libellé libre (2 à 40 caractères). ✅ Ce sport compte pour le temps ; la distance est facultative et, si elle est saisie, il compte aussi pour la distance (✅ coefficient suggéré ×1, modifiable par le créateur comme les autres ; README backend §2.5).
-- ✅ Impossible d'ajouter une activité après la fin du challenge.
-- ✅ Une semaine terminée est verrouillée : l'interface affiche l'échéance de la semaine (dans le fuseau du challenge), refuse une activité datée d'une semaine passée et ne permet plus de modifier ni de supprimer les activités de cette semaine.
-- ✅ Pendant la semaine en cours, un participant peut modifier ou supprimer ses propres activités.
+- ✅ Une activité peut être ajoutée tant que sa semaine n'est pas verrouillée (la dernière semaine reste ouverte jusqu'à 7 h, heure du défi, le lendemain de la fin ; README backend §2.3).
+- ✅ Une semaine se verrouille à 7 h, heure du défi, le premier jour de la semaine suivante (README backend §2.3) : l'interface affiche l'échéance de la semaine (dans le fuseau du challenge), refuse une activité datée d'une semaine verrouillée et ne permet plus de modifier ni de supprimer les activités de cette semaine.
+- ✅ Jusqu'au verrouillage de sa semaine, un participant peut modifier ou supprimer ses propres activités.
 - ✅ La vitesse et l'allure ne sont **jamais saisies** : l'interface affiche les deux, telles que l'API les calcule à partir de la durée et de la distance (`speed_mps`, `pace_seconds_per_km`). Le résumé affiché pendant la saisie n'en montre aucune (décisions du 2026-11-22).
 - ✅ « Mes activités » groupe les activités par semaine, **du lundi au dimanche**, dans le fuseau de saisie (ce ne sont pas les semaines d'un challenge). Le résumé de la semaine, les filtres par sport et les totaux par semaine viennent de l'API (damchi/sport-challenge-api#282), jamais d'un calcul côté client (décisions du 2026-11-22, SC-WEB-075 et SC-WEB-076).
 - ✅ Les activités manuelles sont marquées « manuelle » (décision du propriétaire du 2026-11-20, consignée dans la PR #89).
@@ -56,7 +56,7 @@ Résumé des règles décidées. Le détail complet est dans le README du backen
 **Classement**
 - ✅ Mis à jour **au rafraîchissement** en V1 (pas de temps réel).
 - ✅ Égalités en ex aequo (1, 1, 3).
-- ✅ Résultats figés à la fin du challenge, sans délai de grâce.
+- ✅ Résultats figés au verrouillage de la dernière semaine (7 h, heure du défi, le premier jour après le défi ; README backend §2.6).
 
 **Profil et divers**
 - ✅ Prénom et nom **obligatoires** (1 à 50 lettres de tout alphabet, en mots séparés par une espace, `-`, `'` ou `’`) ; pseudo **facultatif** (unique sans tenir compte de la casse, 3 à 20 caractères : lettres, chiffres, `_`, `.`, `-` , modifiable et retirable) ; nom affiché aux autres : le pseudo s'il existe, sinon le prénom et le nom ; e-mail venu de la connexion, **privé** (seul son titulaire le voit, sur son profil) ; avatar ; français et anglais ; distances en km uniquement.
