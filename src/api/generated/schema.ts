@@ -1916,6 +1916,18 @@ export interface components {
             /** @description IANA time zone of the challenge, the one its days and weeks follow. */
             timezone: string;
             /**
+             * @description Code of the sport the distances are brought back to and the elimination is run in, as `ChallengeSummary.reference_sport`.
+             * @example ride
+             */
+            reference_sport: string;
+            /**
+             * @description Code of the exercise of the elimination when it is by repetitions
+             *     (`Sport.exercises`), as `ChallengeSummary.exercise`; null otherwise
+             *     (elimination in meters, or none). Whatever the status, deleted or not.
+             * @example burpee
+             */
+            exercise: string | null;
+            /**
              * @description From the dates, at the instant of the request, deleted or not.
              * @enum {string}
              */
