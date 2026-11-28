@@ -1,29 +1,32 @@
 import { useSports } from '../../api/hooks/useSports';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { useActivityTimeZone } from './useActivityTimeZone';
+import { useActivityTimeZone, useAllMyChallenges } from './useActivityTimeZone';
 
 /**
  * What an activity form needs before it shows: the catalogue of sports, the
- * time zone its start is read in and the ongoing challenges (their
- * exercises). `view` is what to show meanwhile: loading, or the error with a
- * retry.
+ * time zone its start is read in and the challenges whose exercises it
+ * offers: ongoing, and finished ones, whose last week the server may still
+ * take until it locks it (week_locked otherwise). `view` is what to show
+ * meanwhile: loading, or the error with a retry.
  */
 export function useActivityFormData(deviceTimeZone: string | undefined, paused = false) {
   const sports = useSports();
   const zone = useActivityTimeZone(deviceTimeZone, paused);
-  if (sports.isPending || zone.isPending) {
+  const finished = useAllMyChallenges('finished', paused);
+  if (sports.isPending || zone.isPending || finished.isPending) {
     return { state: 'pending', view: <LoadingState /> } as const;
   }
-  if (!sports.data || zone.timeZone === undefined) {
+  if (!sports.data || zone.timeZone === undefined || finished.isError) {
     return {
       state: 'error',
       view: (
         <ErrorState
-          error={sports.error ?? zone.error}
+          error={sports.error ?? zone.error ?? finished.error}
           onRetry={() => {
             if (sports.isError) void sports.refetch();
             if (zone.isError) zone.refetch();
+            if (finished.isError) finished.refetch();
           }}
         />
       ),
@@ -33,6 +36,7 @@ export function useActivityFormData(deviceTimeZone: string | undefined, paused =
     state: 'ready',
     sports: sports.data,
     timeZone: zone.timeZone,
-    challenges: zone.challenges,
+    // The time zone stays the ongoing challenges' one.
+    challenges: [...zone.challenges, ...finished.challenges],
   } as const;
 }
