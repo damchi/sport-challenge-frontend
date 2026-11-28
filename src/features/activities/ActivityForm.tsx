@@ -216,7 +216,10 @@ export function ActivityFormFields({
   const sorted = sortSportsForEntry(sports, sportName, locale);
   const exercisesOf = (sportCode: string, start: Date) =>
     offeredExercises(challenges, sportCode, start);
-  const [repetitionsOpen, setRepetitionsOpen] = useState(keptExercises.length > 0);
+  // Open with repetitions to show: kept ones, or an entry coming back.
+  const [repetitionsOpen, setRepetitionsOpen] = useState(
+    keptExercises.length > 0 || Object.keys(initialValues.repetitions).length > 0,
+  );
   const form = useForm<ActivityCreateInput, unknown, ActivityCreateValues>({
     resolver: zodResolver(activityCreateSchema(now, sports, timeZone, exercisesOf, keptExercises)),
     // Checked once the field is left, then at each keystroke.

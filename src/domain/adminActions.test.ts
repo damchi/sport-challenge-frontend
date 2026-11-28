@@ -63,5 +63,9 @@ describe('journalValue', () => {
     expect(journalValue(null)).toBe('null');
     expect(journalValue(3600)).toBe('3600');
     expect(journalValue({ run: 1 })).toBe('{"run":1}');
+    // The repetitions of an activity, before and after a correction.
+    expect(journalValue([{ exercise: 'burpee', repetitions: 120 }])).toBe(
+      '[{"exercise":"burpee","repetitions":120}]',
+    );
   });
 });

@@ -716,6 +716,8 @@ export const handlers = [
         title: challenge.title,
         visibility: challenge.visibility,
         timezone: challenge.timezone,
+        reference_sport: mockChallenges[position]?.reference_sport ?? 'run',
+        exercise: mockChallenges[position]?.exercise ?? null,
         status: challenge.status,
         starts_at: challenge.starts_at,
         ends_at: challenge.ends_at,
