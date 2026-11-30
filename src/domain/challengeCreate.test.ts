@@ -40,8 +40,9 @@ const VALUES = {
 };
 
 describe('referenceSports', () => {
-  it('keeps the sports whose distance is required or none, never "other"', () => {
-    expect(referenceSports(SPORTS).map(({ code }) => code)).toEqual([
+  it('keeps the sports whose distance is required or none, never "other" nor CrossFit', () => {
+    const crossfit = { code: 'crossfit', distance_mode: 'none' as const, suggested_factor: null };
+    expect(referenceSports([...SPORTS, crossfit]).map(({ code }) => code)).toEqual([
       'ride',
       'rowing',
       'run',
