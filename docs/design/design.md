@@ -525,8 +525,9 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      ensuite, « Autre » en dernier (libellé libre dessous). La puce choisie a
      la bordure, le fond et le texte accent.
    - Début : « Date » et « Heure » côte à côte (l'heure sous la date sur
-     téléphone), fuseau de saisie nommé dessous. L'heure se tape sur 24 h
-     dans deux cases numériques « h » et « min », comme la durée : « 8 » dans
+     téléphone), fuseau de l'appareil nommé dessous, puis l'équivalent dans
+     l'heure des défis en cours quand ils en partagent un autre. L'heure se
+     tape sur 24 h dans deux cases numériques « h » et « min », comme la durée : « 8 » dans
      la case h suffit (minutes vides = 00). Pas de champ heure natif : il
      suit la langue du navigateur (AM/PM en anglais). Durée : h / min / s,
      unité dans le champ. Distance : mention « obligatoire pour ce sport » ou
@@ -545,7 +546,7 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
    SC-WEB-075, décisions du 2026-11-22)
    - En-tête : titre et bouton principal « + Ajouter » (voir Boutons).
    - Activités groupées par semaine, du **lundi au dimanche**, dans le fuseau
-     de saisie : « Cette semaine », « Semaine dernière », sinon « Semaine du
+     de l'appareil : « Cette semaine », « Semaine dernière », sinon « Semaine du
      9 nov. », suivi des jours (« · 16–22 nov. ») ; les activités d'une
      semaine dans une seule carte, séparées par un filet.
    - Une activité : icône du sport (Lucide, pas d'emoji) dans une pastille

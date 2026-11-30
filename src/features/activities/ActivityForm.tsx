@@ -14,7 +14,7 @@ import {
   type ExerciseChallenge,
 } from '../../domain/activity';
 import { toZonedDateTime } from '../../domain/challengeWindow';
-import { timeZoneName } from '../../domain/format/challengeDates';
+import { activityStart, timeZoneName } from '../../domain/format/challengeDates';
 import {
   activityCreateSchema,
   activityFormFieldOf,
@@ -64,8 +64,8 @@ const unitClass =
 
 /**
  * Entry of an activity, once the catalogue of sports and the user's ongoing
- * challenges are loaded: the start is read in their time zone when they
- * share one, in the device's otherwise. Tests give `now`, the device's time
+ * challenges are loaded: the start is read in the device's time zone, with
+ * its equivalent in the one they share when it differs. Tests give `now`, the device's time
  * zone and the maker of idempotency keys. Once recorded, the outcome stays
  * whatever the queries reloading afterwards do.
  */
@@ -149,6 +149,7 @@ export function ActivityForm({
     <ActivityFormFields
       sports={loaded.sports}
       timeZone={loaded.timeZone}
+      challengeTimeZone={loaded.challengeTimeZone}
       challenges={loaded.challenges}
       now={now ?? (() => new Date())}
       initialValues={EMPTY_ACTIVITY_INPUT}
@@ -162,7 +163,8 @@ export function ActivityForm({
 /**
  * The fields: a sport of the catalogue, picked among chips in the mockups'
  * order (or "other", with a free label), the start's day and time, read in
- * `timeZone` and said so, the duration (always) and the distance, shown only
+ * `timeZone` and said so, with its equivalent in `challengeTimeZone` when
+ * given, the duration (always) and the distance, shown only
  * when the sport has one: required, or optional for "other", then the
  * optional elevation gain, shown only when the sport takes one and a
  * distance is typed (emptied once hidden). No speed: the
@@ -180,6 +182,7 @@ export function ActivityForm({
 export function ActivityFormFields({
   sports,
   timeZone,
+  challengeTimeZone,
   challenges = [],
   keptExercises = [],
   now,
@@ -193,6 +196,7 @@ export function ActivityFormFields({
 }: {
   sports: readonly Sport[];
   timeZone: string;
+  challengeTimeZone?: string;
   challenges?: readonly ExerciseChallenge[];
   keptExercises?: readonly string[];
   now: () => Date;
@@ -315,6 +319,8 @@ export function ActivityFormFields({
   const repetitionsError = errors.root?.repetitions?.message;
   const hasDistance = mode === 'required' || mode === 'optional';
   const [today] = toZonedDateTime(now(), timeZone).split('T');
+  const showsChallengeTime = challengeTimeZone !== undefined && entryStart !== undefined;
+  const startDescribedBy = `${describedBy('start', startError)}${showsChallengeTime ? ' start-challenge-time' : ''}`;
 
   return (
     <>
@@ -370,7 +376,7 @@ export function ActivityFormFields({
 
           {/* min-w-0: a fieldset takes its content's width by default, and
               native date fields with enlarged text would pass the screen. */}
-          <fieldset className="min-w-0" aria-describedby={describedBy('start', startError)}>
+          <fieldset className="min-w-0" aria-describedby={startDescribedBy}>
             <legend className={legendClass}>{t('activityForm.fields.startedAt.label')}</legend>
             {/* Side by side, one under the other when the text is enlarged. */}
             <div className="mt-3 flex flex-wrap gap-3">
@@ -384,7 +390,7 @@ export function ActivityFormFields({
                   // Today there: the schema checks the whole start at sending.
                   max={today}
                   aria-invalid={startError ? true : undefined}
-                  aria-describedby={describedBy('start', startError)}
+                  aria-describedby={startDescribedBy}
                   className={`${inputClass} h-13 w-full`}
                   {...register('start_date', { deps: [...CLOCK_PARTS] })}
                 />
@@ -415,7 +421,7 @@ export function ActivityFormFields({
                         autoComplete="off"
                         maxLength={2}
                         aria-invalid={startError ? true : undefined}
-                        aria-describedby={describedBy('start', startError)}
+                        aria-describedby={startDescribedBy}
                         className={`${inputClass} mt-0! h-13 w-full pr-14`}
                         {...register(part, {
                           // One error for the day and the time: each change checks it again.
@@ -433,6 +439,14 @@ export function ActivityFormFields({
             <p id="start-hint" className="mt-2 text-sm text-muted">
               {t('activityForm.fields.startedAt.hint', { zone: timeZoneName(timeZone, locale) })}
             </p>
+            {showsChallengeTime && (
+              <p id="start-challenge-time" className="mt-1 text-sm text-muted">
+                {t('activityForm.fields.startedAt.challengeTime', {
+                  start: activityStart(entryStart, challengeTimeZone, locale),
+                  zone: timeZoneName(challengeTimeZone, locale),
+                })}
+              </p>
+            )}
             <FieldError id="start-error" message={startError} />
           </fieldset>
 

@@ -88,6 +88,7 @@ function ActivityEditContent({
     <ActivityFormFields
       sports={loaded.sports}
       timeZone={loaded.timeZone}
+      challengeTimeZone={loaded.challengeTimeZone}
       challenges={loaded.challenges}
       // Kept whatever its sport or start now, as the server keeps them.
       keptExercises={activity.repetitions?.map(({ exercise }) => exercise)}

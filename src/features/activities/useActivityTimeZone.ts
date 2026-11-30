@@ -1,6 +1,6 @@
 import { useChallenges } from '../../api/hooks/useChallenges';
 import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
-import { activityTimeZone } from '../../domain/activity';
+import { challengeTimeZone } from '../../domain/activity';
 
 /**
  * Every page of the user's challenges of `status`, read one after the other
@@ -22,11 +22,11 @@ export function useAllMyChallenges(status: 'ongoing' | 'finished', paused: boole
 }
 
 /**
- * Time zone the user's activities are read in, entered and shown: the one
- * of their ongoing challenges when they share one, the device's otherwise.
- * Every page of those challenges is loaded first: a zone missed would read a
- * start in the wrong one. `paused` stops loading more once it is no longer
- * needed.
+ * Time zones of an entry: the device's, its start is read in, and the one
+ * its ongoing challenges share when it differs (challengeTimeZone), its
+ * equivalent is shown in. Every page of those challenges is loaded first: a
+ * zone missed would show a wrong equivalent. `paused` stops loading more
+ * once it is no longer needed.
  */
 export function useActivityTimeZone(deviceTimeZone: string | undefined, paused = false) {
   const ongoing = useAllMyChallenges('ongoing', paused);
@@ -34,11 +34,7 @@ export function useActivityTimeZone(deviceTimeZone: string | undefined, paused =
   return {
     // challenges: the ongoing ones, whose exercises an entry offers.
     ...ongoing,
-    deviceTimeZone: device,
-    // Neither pending nor failed: loaded.
-    timeZone:
-      ongoing.isPending || ongoing.isError
-        ? undefined
-        : activityTimeZone(ongoing.challenges, device),
+    timeZone: device,
+    challengeTimeZone: challengeTimeZone(ongoing.challenges, device),
   };
 }

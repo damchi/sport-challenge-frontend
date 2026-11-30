@@ -1,7 +1,7 @@
 // Time zone of an activity's start: an activity belongs to no challenge, but
-// its start is read in the time zone of the user's ongoing challenges, where
-// it counts; in the device's when they have none or disagree (owner's
-// decisions, 2026-11-20). The server then counts it in every ongoing
+// its start is read in the device's time zone, its equivalent shown in the
+// one the user's ongoing challenges share, where it counts (owner's
+// decision, 2026-11-30). The server then counts it in every ongoing
 // challenge whose window holds it.
 
 import { isUuid } from './uuid';
@@ -13,9 +13,9 @@ export interface ZonedChallenge {
 }
 
 /**
- * Time zone the start is read in: the one of the ongoing challenges where
- * the user takes part when they share it; the device's otherwise (none, or
- * several zones).
+ * The time zone the ongoing challenges where the user takes part share; the
+ * device's otherwise (none, or several zones). Administration reads a
+ * user's activities in it.
  */
 export function activityTimeZone(
   ongoing: readonly ZonedChallenge[],
@@ -28,6 +28,19 @@ export function activityTimeZone(
   );
   const [only] = zones;
   return zones.size === 1 && only !== undefined ? only : deviceTimeZone;
+}
+
+/**
+ * The time zone an entry's equivalent is shown in: the one the ongoing
+ * challenges where the user takes part share, when it is not the device's;
+ * undefined otherwise (none, several, or the device's).
+ */
+export function challengeTimeZone(
+  ongoing: readonly ZonedChallenge[],
+  deviceTimeZone: string,
+): string | undefined {
+  const zone = activityTimeZone(ongoing, deviceTimeZone);
+  return zone === deviceTimeZone ? undefined : zone;
 }
 
 /** A challenge of the user, as far as the exercises of an entry go. */

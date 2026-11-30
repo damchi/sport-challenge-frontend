@@ -1,5 +1,6 @@
 import {
   activityTimeZone,
+  challengeTimeZone,
   holdsEntry,
   isActivityId,
   isSportCode,
@@ -44,6 +45,30 @@ describe('activityTimeZone', () => {
     expect(
       activityTimeZone([{ timezone: 'America/Toronto', my_status: 'abandoned' }], 'Europe/Paris'),
     ).toBe('Europe/Paris');
+  });
+});
+
+describe('challengeTimeZone', () => {
+  it("takes the time zone the challenges share when it is not the device's", () => {
+    expect(
+      challengeTimeZone([{ timezone: 'America/Toronto', my_status: 'active' }], 'Europe/Paris'),
+    ).toBe('America/Toronto');
+  });
+
+  it("takes none in the device's time zone, in several, or without a challenge", () => {
+    expect(
+      challengeTimeZone([{ timezone: 'Europe/Paris', my_status: 'active' }], 'Europe/Paris'),
+    ).toBeUndefined();
+    expect(
+      challengeTimeZone(
+        [
+          { timezone: 'America/Toronto', my_status: 'active' },
+          { timezone: 'Asia/Tokyo', my_status: 'active' },
+        ],
+        'Europe/Paris',
+      ),
+    ).toBeUndefined();
+    expect(challengeTimeZone([], 'Europe/Paris')).toBeUndefined();
   });
 });
 
