@@ -513,8 +513,7 @@
         "label": "Reference sport",
         "hint": "The distances of the other sports are brought back to it, and the elimination is played in this sport.",
         "required": "Choose the reference sport.",
-        "withoutDistance": "Sport without distance: no total distance, total elevation gain or elimination, and no distance, elevation or run criterion in the Grand Prix.",
-        "withoutDistanceExercises": "Sport without distance: no total distance or total elevation gain, the elimination counts the repetitions of an exercise, and no distance, elevation or run criterion in the Grand Prix."
+        "withoutDistance": "Sport without distance: no total distance, total elevation gain or elimination, and no distance, elevation or run criterion in the Grand Prix."
       },
       "eliminationStep": {
         "label": "Minimum increase from one week to the next",
@@ -523,18 +522,7 @@
         "unit": "km",
         "unitLong": "(in km)"
       },
-      "eliminationExercise": {
-        "label": "Counted exercise",
-        "placeholder": "Choose an exercise",
-        "hint": "Only its repetitions count, on the activities of this sport.",
-        "required": "Choose the counted exercise.",
-        "value": "Exercise: {{exercise}}"
-      },
       "eliminationRepetitions": {
-        "hint": "A whole number of repetitions, from 1 to 1,000.",
-        "range": "The increase must be a whole number of repetitions, from 1 to 1,000.",
-        "unit": "reps",
-        "unitLong": "(in repetitions)",
         "count_one": "{{count, number}} rep",
         "count_other": "{{count, number}} reps"
       },
@@ -643,8 +631,7 @@
         "session_count": "number of sessions",
         "weekly_elevation": "elevation gain of the week",
         "fastest_run": "fastest run"
-      },
-      "eliminationExerciseDetail": "{{exercise}} in {{sport}}, no elimination in week 1"
+      }
     },
     "submit": {
       "label": "Create the challenge",
@@ -839,7 +826,6 @@
           "cumulative_time": "The most total time, all sports together, wins",
           "cumulative_distance": "The most equivalent km wins",
           "elimination": "The most km among those still in wins",
-          "eliminationRepetitions": "The most repetitions among those still in wins",
           "points": "The most points wins",
           "cumulative_elevation": "The most meters of elevation gain wins"
         }
