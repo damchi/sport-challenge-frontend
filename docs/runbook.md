@@ -16,7 +16,7 @@ L'application lit uniquement des variables `VITE_*` (`src/lib/config.ts`). Elles
 | Variable | Local (`.env.local`, copié de `.env.example`) | Tests (`pnpm test`, `pnpm e2e`) | Production (variables du dépôt GitHub) |
 |---|---|---|---|
 | `VITE_API_URL` | API locale (`http://localhost:…` admis) | valeur factice (`vite.config.ts`, `playwright.config.ts`) | adresse **https** de l'API de production |
-| `VITE_AUTH0_DOMAIN` | `sport-challenge-prod.ca.auth0.com` | faux domaine (`e2e/fakeAuth0.ts`) | `sport-challenge-prod.ca.auth0.com` (puis le domaine personnalisé) |
+| `VITE_AUTH0_DOMAIN` | `sport-challenge-prod.ca.auth0.com` | faux domaine (`e2e/fakeAuth0.ts`) | `auth.olympish.com` (domaine personnalisé) |
 | `VITE_AUTH0_CLIENT_ID` | application web **locale** du tenant | factice | application web **de production** |
 | `VITE_AUTH0_AUDIENCE` | API **locale** dans Auth0 | factice | API **de production** dans Auth0 |
 | `VITE_SENTRY_DSN` | vide (pas de suivi d'erreurs) | absente | facultative : DSN du projet Sentry du web |
@@ -86,7 +86,13 @@ Dans le tenant `sport-challenge-prod` (Applications > l'application concernée >
 - Ne jamais ajouter une adresse `localhost` à l'application de production.
 - **Application Login URI** (même écran, application de production) : `https://sport-challenge-prod.web.app`. Après une connexion, la flèche retour du navigateur peut ramener sur la page de connexion d'Auth0, dont la transaction est déjà consommée : sans cette adresse, Auth0 affiche une erreur (« You may have pressed the back button… ») ; avec elle, Auth0 renvoie vers le site, qui ouvre l'accueil (ou relance la connexion si la session a expiré). Auth0 n'accepte qu'une adresse `https` : rien à déclarer pour l'application locale, où l'erreur reste possible.
 
-**Nouveau domaine du site** (domaine personnalisé) : ajouter la nouvelle adresse dans les trois champs de l'application de production et la mettre dans l'Application Login URI, l'ajouter à `CORS_ALLOWED_ORIGINS` de l'API (dépôt du backend), changer `WEB_URL` dans l'Environment `production`, déployer, puis retirer l'ancienne adresse une fois la nouvelle vérifiée. **Domaine personnalisé Auth0** : l'émetteur (`iss`) des jetons change, et l'API le déduit de son propre `AUTH0_DOMAIN`. Changer d'abord le backend (`AUTH0_DOMAIN` de l'API et des jobs, `AUTH0_MGMT_DOMAIN` ; voir `docs/auth0-setup.md` du backend), puis aussitôt `VITE_AUTH0_DOMAIN` et redéployer le web (la politique de contenu suit) ; sinon tous les appels à l'API répondent 401. Mettre ensuite à jour le §1.
+**Nouveau domaine du site** (domaine personnalisé) : ajouter la nouvelle adresse dans les trois champs de l'application de production et la mettre dans l'Application Login URI, l'ajouter à `CORS_ALLOWED_ORIGINS` de l'API (dépôt du backend), changer `WEB_URL` dans l'Environment `production`, déployer, puis retirer l'ancienne adresse une fois la nouvelle vérifiée. **Domaine personnalisé Auth0** (`auth.olympish.com` en production ; la page de connexion est alors `https://auth.olympish.com/u/login/…`) : l'émetteur (`iss`) des jetons change, et l'API le déduit de son propre `AUTH0_DOMAIN`. Bascule, dans cet ordre (détail côté API : `docs/auth0-setup.md` du backend) :
+
+1. Backend : `AUTH0_DOMAIN` (API et jobs) = nouveau domaine, `AUTH0_MGMT_DOMAIN` = domaine du tenant, et sur l'API seulement `AUTH0_PREVIOUS_DOMAIN` = ancien domaine. Déployer : l'API accepte alors les jetons des deux émetteurs.
+2. Web : `VITE_AUTH0_DOMAIN` = nouveau domaine, puis redéployer `main` (§2, « à la main ») ; la politique de contenu suit. Si le web change avant l'API, tous les appels répondent 401.
+3. 20 minutes après le déploiement du web (durée de vie d'un access token, plus une marge), retirer `AUTH0_PREVIOUS_DOMAIN` de l'API.
+
+Une session ouverte avant la bascule repasse une fois par la page de connexion : les jetons sont gardés en mémoire et la session Auth0 de l'ancien domaine n'est pas reprise par le nouveau. Un onglet resté ouvert sur l'ancienne version reçoit des 401 après l'étape 3 ; le recharger suffit. Vérifier ensuite : connexion par le nouveau domaine, appels à l'API en 200, en-tête `Content-Security-Policy` servi avec `https://auth.olympish.com` et sans l'ancien domaine. Mettre enfin à jour le §1.
 
 ## 5. Caches et leur invalidation
 
