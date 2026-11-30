@@ -591,24 +591,10 @@ function mockPage<T>(items: T[], cursor: string | null | undefined, limit: numbe
   return { items: page, next_cursor: from + size < items.length ? String(from + size) : null };
 }
 
-// The exercises of the catalogue, in the server's order: CrossFit's only.
-const CROSSFIT_EXERCISES = [
-  'burpee',
-  'wall_ball',
-  'air_squat',
-  'push_up',
-  'pull_up',
-  'box_jump',
-  'double_under',
-  'kettlebell_swing',
-  'thruster',
-  'sit_up',
-];
+// The contract still requires the exercises of a sport, which the app no
+// longer reads (the elimination by repetitions is gone): none.
 function withExercises(sports: Omit<Sport, 'exercises'>[]): Sport[] {
-  return sports.map((sport) => ({
-    ...sport,
-    exercises: sport.code === 'crossfit' ? CROSSFIT_EXERCISES : [],
-  }));
+  return sports.map((sport) => ({ ...sport, exercises: [] }));
 }
 
 export const handlers = [

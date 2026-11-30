@@ -141,15 +141,8 @@ function SettingsForm({
   // The settings as they were on opening: a later read of the challenge
   // leaves the fields as the admin set them.
   const [initial] = useState(() => settingsFormValues(challenge));
-  // The elimination of a sport without distance counts repetitions.
-  const [resolver] = useState(() => {
-    const withoutDistance = sports
-      .filter((sport) => sport.distance_mode === 'none')
-      .map((sport) => sport.code);
-    return zodResolver(challengeCreateSchema(now, { pastStart: true, withoutDistance }));
-  });
   const form = useForm<ChallengeCreateInput, unknown, ChallengeCreateValues>({
-    resolver,
+    resolver: zodResolver(challengeCreateSchema(now, { pastStart: true })),
     // Checked once the field is left, then at each keystroke.
     mode: 'onTouched',
     reValidateMode: 'onChange',

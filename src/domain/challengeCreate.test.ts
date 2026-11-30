@@ -215,23 +215,13 @@ describe('challengeCreateRequest', () => {
     });
   });
 
-  it('sends the exercise and X in repetitions under a sport without distance', () => {
+  it('sends no elimination under a sport without distance', () => {
     expect(
       challengeCreateRequest(
-        {
-          ...VALUES,
-          reference_sport: 'yoga',
-          cumulative_distance: false,
-          elimination_exercise: 'burpee',
-          elimination_step_repetitions: 15,
-        },
+        { ...VALUES, reference_sport: 'yoga', cumulative_distance: false },
         SPORTS,
       ),
-    ).toEqual({
-      ...BASE,
-      reference_sport: 'yoga',
-      categories: { elimination: { exercise: 'burpee', step_repetitions: 15 } },
-    });
+    ).toEqual({ ...BASE, reference_sport: 'yoga' });
   });
 
   it('sends only the factors the creator changed', () => {
@@ -355,8 +345,6 @@ describe('formFieldOf', () => {
     ['title', 'title'],
     ['start_date', 'start_date'],
     ['categories.elimination.step_meters', 'elimination_step_km'],
-    ['categories.elimination.exercise', 'elimination_exercise'],
-    ['categories.elimination.step_repetitions', 'elimination_step_repetitions'],
     ['distance_factors.ride', 'factors.ride'],
     ['distance_factors', 'factors'],
     ['reference_sport', 'reference_sport'],
