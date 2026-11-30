@@ -1,7 +1,8 @@
-// Time zone of an activity's start: the user reads and enters it in the
-// device's, and sees its equivalent in the time zone their ongoing
-// challenges share, where it counts (owner's decision, 2026-11-30). The
-// server then counts it in every ongoing challenge whose window holds it.
+// Time zone of an activity's start: an activity belongs to no challenge, but
+// its start is read in the device's time zone, its equivalent shown in the
+// one the user's ongoing challenges share, where it counts (owner's
+// decision, 2026-11-30). The server then counts it in every ongoing
+// challenge whose window holds it.
 
 import { isUuid } from './uuid';
 
