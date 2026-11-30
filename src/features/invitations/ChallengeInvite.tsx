@@ -7,6 +7,7 @@ import { useCreateInvitation } from '../../api/hooks/useInvitations';
 import { challengeInstant, otherTimeZoneName } from '../../domain/format/challengeDates';
 import { canInvite, invitationLink } from '../../domain/invitation';
 import { inputClass } from '../challenges/create/fields';
+import { deviceTimeZone } from '../../domain/timeZones';
 
 type Notice = 'copied' | 'copyFailed' | 'shareFailed';
 
@@ -86,11 +87,7 @@ export function ChallengeInvite({
   }
 
   const locale = i18n.resolvedLanguage ?? 'fr';
-  const zone = otherTimeZoneName(
-    challenge.timezone,
-    Intl.DateTimeFormat().resolvedOptions().timeZone,
-    locale,
-  );
+  const zone = otherTimeZoneName(challenge.timezone, deviceTimeZone(), locale);
   const link = invitationLink(window.location.origin, created.token);
   const canShare = typeof navigator.share === 'function';
 

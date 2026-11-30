@@ -7,6 +7,7 @@ import type { ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { otherTimeZoneName } from '../../../domain/format/challengeDates';
 import { useSportName } from './useSportName';
 import { windowPreview } from './windowPreview';
+import { deviceTimeZone } from '../../../domain/timeZones';
 
 /**
  * The challenge as the list of challenges will show it, from what is entered
@@ -48,8 +49,7 @@ export function CreationPreview({ now }: { now: Date }) {
     ? windowPreview(startDate, weeks, timeZone, now, locale)
     : undefined;
   // Read once per render, like the cards of the list.
-  const zone =
-    period && otherTimeZoneName(timeZone, Intl.DateTimeFormat().resolvedOptions().timeZone, locale);
+  const zone = period && otherTimeZoneName(timeZone, deviceTimeZone(), locale);
   const categories = [
     t('challengeCreate.categories.time.name'),
     ...(distance ? [t('challengeCreate.categories.distance.name')] : []),

@@ -2,6 +2,7 @@ import { useAdminChallengesById } from '../../api/hooks/admin/useAdminChallenges
 import { useAdminUserChallenges } from '../../api/hooks/admin/useAdminUsers';
 import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
 import { activityTimeZone } from '../../domain/activity';
+import { deviceTimeZone } from '../../domain/timeZones';
 
 /**
  * Time zone an admin enters an account's activity in, as the account would:
@@ -11,7 +12,7 @@ import { activityTimeZone } from '../../domain/activity';
  * Also gives the account's challenges, not deleted, whose exercises an entry
  * offers (offeredExercises), in any week.
  */
-export function useAccountTimeZone(userId: string, deviceTimeZone: string | undefined) {
+export function useAccountTimeZone(userId: string, givenTimeZone: string | undefined) {
   const challenges = useAdminUserChallenges(userId, 'all');
   useFetchAllPages(challenges, true);
   const listed = challenges.isPending || (challenges.hasNextPage && !challenges.isError);
@@ -31,7 +32,7 @@ export function useAccountTimeZone(userId: string, deviceTimeZone: string | unde
   const isError =
     !isPending &&
     (!challenges.data || (challenges.isError && challenges.hasNextPage) || !!failedDetail);
-  const device = deviceTimeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const device = givenTimeZone ?? deviceTimeZone();
   const listedChallenges = challenges.data?.pages.flatMap((page) => page.items) ?? [];
   return {
     challenges: listedChallenges

@@ -15,6 +15,7 @@ import { challengePeriod, otherTimeZoneName } from '../../domain/format/challeng
 import { formatKm, formatMeters } from '../../domain/format/distance';
 import { formatDuration, formatPace } from '../../domain/format/duration';
 import { useSportName } from '../challenges/create/useSportName';
+import { deviceTimeZone } from '../../domain/timeZones';
 
 /** The participant whose points are detailed, as the leaderboard names them. */
 export interface PointsParticipant {
@@ -72,11 +73,7 @@ function Breakdown({
   const { weeks, acquired_points, provisional_points, abandoned, frozen } = points.data;
   const provisional = weeks.filter((week) => !week.locked);
   const acquired = weeks.filter((week) => week.locked);
-  const zone = otherTimeZoneName(
-    challenge.timezone,
-    Intl.DateTimeFormat().resolvedOptions().timeZone,
-    locale,
-  );
+  const zone = otherTimeZoneName(challenge.timezone, deviceTimeZone(), locale);
 
   return (
     <div className="flex flex-col gap-5">

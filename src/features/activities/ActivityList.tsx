@@ -26,6 +26,7 @@ import { SportFilter } from './SportFilter';
 import { useSpokenDuration } from './useSpokenDuration';
 import { useWeekTotals } from './useWeekTotals';
 import { WeekSummaryCard } from './WeekSummaryCard';
+import { deviceTimeZone } from '../../domain/timeZones';
 
 /**
  * The user's activities: the summary of the current week, the sport filter
@@ -36,7 +37,7 @@ import { WeekSummaryCard } from './WeekSummaryCard';
  * the server. Tests give the device's time zone and the clock.
  */
 export function ActivityList({
-  deviceTimeZone,
+  deviceTimeZone: givenTimeZone,
   now: givenNow,
 }: {
   deviceTimeZone?: string;
@@ -55,7 +56,7 @@ export function ActivityList({
   }, [givenNow]);
   const [params, setParams] = useSearchParams();
   const sportParam = params.get('sport');
-  const timeZone = deviceTimeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const timeZone = givenTimeZone ?? deviceTimeZone();
   const summary = useMyActivitySummary(timeZone);
   const sport = keptSport(sportParam, summary.data?.sports);
   const [size, setSize] = usePageSize('activities');

@@ -21,6 +21,7 @@ import { AdminAccountChanges, type AccountParts } from './AdminAccountChanges';
 import { useActivityLine } from './activityLine';
 import { AdminUserActivities, AdminUserChallenges, type ActivityChanges } from './AdminUserTables';
 import { RecomputeFlow } from './RecomputeFlow';
+import { deviceTimeZone } from '../../domain/timeZones';
 
 const CARD = 'rounded-card border border-border bg-surface p-4 lg:p-5';
 const H2 = 'font-display text-xl font-bold';
@@ -80,7 +81,7 @@ export function AdminUserSheet() {
 function Sheet({ user }: { user: AdminUser }) {
   const { t } = useTranslation();
   const line = useActivityLine();
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zone = deviceTimeZone();
   const [target, setTarget] = useState<AdminActivity | null>(null);
   const [deleted, setDeleted] = useState(false);
   // Each deletion made starts a new flow, back on the sheet.

@@ -10,6 +10,7 @@ import {
   otherTimeZoneName,
 } from '../../domain/format/challengeDates';
 import { countdown } from '../../domain/format/countdown';
+import { deviceTimeZone } from '../../domain/timeZones';
 
 /**
  * Where a challenge stands in time, below its header. During its weeks (the
@@ -23,11 +24,7 @@ export function ChallengeWeekBanner({ challenge }: { challenge: ChallengeDetail 
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const { timezone } = challenge;
-  const zone = otherTimeZoneName(
-    timezone,
-    Intl.DateTimeFormat().resolvedOptions().timeZone,
-    locale,
-  );
+  const zone = otherTimeZoneName(timezone, deviceTimeZone(), locale);
 
   if (challenge.status === 'upcoming') return <ChallengeStartBanner challenge={challenge} />;
   if (challenge.status === 'finished') {
@@ -130,11 +127,7 @@ function ChallengeStartBanner({ challenge }: { challenge: ChallengeDetail }) {
   const now = useNow();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const { timezone } = challenge;
-  const zone = otherTimeZoneName(
-    timezone,
-    Intl.DateTimeFormat().resolvedOptions().timeZone,
-    locale,
-  );
+  const zone = otherTimeZoneName(timezone, deviceTimeZone(), locale);
   const reload = useChallenge(challenge.id).refetch;
   const left = countdown(now, new Date(challenge.starts_at));
   const started = now.getTime() >= new Date(challenge.starts_at).getTime();

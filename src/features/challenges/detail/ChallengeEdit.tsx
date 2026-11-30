@@ -12,6 +12,7 @@ import {
 import { FieldError } from '../create/FieldError';
 import { describedBy, inputClass } from '../create/fields';
 import { useCategoryName } from './categoryNames';
+import { deviceTimeZone } from '../../../domain/timeZones';
 
 const EDIT_FIELDS = ['title', 'description'] as const;
 
@@ -93,11 +94,7 @@ function ChallengeEditForm({
     challenge.timezone,
     locale,
   );
-  const zone = otherTimeZoneName(
-    challenge.timezone,
-    Intl.DateTimeFormat().resolvedOptions().timeZone,
-    locale,
-  );
+  const zone = otherTimeZoneName(challenge.timezone, deviceTimeZone(), locale);
   const categoryName = useCategoryName(challenge.reference_sport);
   const categories = new Intl.ListFormat(locale, { type: 'conjunction' }).format(
     [...challenge.categories]

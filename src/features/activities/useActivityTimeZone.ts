@@ -1,6 +1,7 @@
 import { useChallenges } from '../../api/hooks/useChallenges';
 import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
 import { challengeTimeZone } from '../../domain/activity';
+import { deviceTimeZone } from '../../domain/timeZones';
 
 /**
  * Every page of the user's challenges of `status`, read one after the other
@@ -28,9 +29,9 @@ export function useAllMyChallenges(status: 'ongoing' | 'finished', paused: boole
  * zone missed would show a wrong equivalent. `paused` stops loading more
  * once it is no longer needed.
  */
-export function useActivityTimeZone(deviceTimeZone: string | undefined, paused = false) {
+export function useActivityTimeZone(givenTimeZone: string | undefined, paused = false) {
   const ongoing = useAllMyChallenges('ongoing', paused);
-  const device = deviceTimeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const device = givenTimeZone ?? deviceTimeZone();
   return {
     // challenges: the ongoing ones, whose exercises an entry offers.
     ...ongoing,

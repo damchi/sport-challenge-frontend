@@ -5,6 +5,7 @@ import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { dateTime } from '../../domain/format/instant';
 import { AdminWorker } from './AdminWorker';
+import { deviceTimeZone } from '../../domain/timeZones';
 
 const HEADING = 'font-display text-lg font-bold';
 
@@ -48,7 +49,7 @@ export function AdminDashboard() {
   } else {
     const { accounts, challenges, build } = stats.data;
     const locale = i18n.resolvedLanguage ?? 'fr';
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const timeZone = deviceTimeZone();
     content = (
       <div className="flex flex-col gap-8">
         <p className="text-sm text-muted">

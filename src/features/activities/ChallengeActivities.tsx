@@ -13,6 +13,7 @@ import { canSeeParticipantActivities } from '../../domain/challenge';
 import { otherTimeZoneName } from '../../domain/format/challengeDates';
 import { usePageSize } from '../../lib/pageSize';
 import { ActivityCard } from './ActivityCard';
+import { deviceTimeZone } from '../../domain/timeZones';
 
 /**
  * The Activities section of a challenge: every participant's activities
@@ -53,11 +54,7 @@ function ChallengeActivitiesContent({
   const items = activities.data?.pages.flatMap((page) => page.items);
   if (items?.length === 0) return <EmptyState message={t('challengeActivities.empty')} />;
 
-  const zone = otherTimeZoneName(
-    timeZone,
-    Intl.DateTimeFormat().resolvedOptions().timeZone,
-    i18n.resolvedLanguage ?? 'fr',
-  );
+  const zone = otherTimeZoneName(timeZone, deviceTimeZone(), i18n.resolvedLanguage ?? 'fr');
   return (
     <section aria-label={t('challengeActivities.label')}>
       {/* Kept while the list reloads in its new size (the focus stays on it);
