@@ -256,34 +256,23 @@ describe('ActivityEdit', () => {
     expect(screen.queryByRole('group', { name: 'Sport' })).not.toBeInTheDocument();
   });
 
-  describe('repetitions', () => {
-    // Burpees no challenge offers any more: the mock challenges have no exercise.
-    const kept = { ...run, repetitions: [{ exercise: 'burpee', repetitions: 120 }] };
-    const burpees = () => screen.findByRole('textbox', { name: 'Burpees en répétitions' });
+  it('changes a CrossFit session without repetitions, and sends none', async () => {
+    // An old activity may still carry some: they are neither shown nor sent.
+    const crossfit = {
+      ...run,
+      sport_code: 'crossfit',
+      distance_meters: null,
+      repetitions: [{ exercise: 'burpee', repetitions: 120 }],
+    };
+    listing([crossfit]);
+    const sent = replaceWith((body) => HttpResponse.json<Activity>({ ...crossfit, ...body }));
+    renderEdit();
+    await screen.findByRole('radio', { name: 'CrossFit', checked: true });
 
-    it('keeps an exercise no longer offered, shown and sent as it is', async () => {
-      listing([kept]);
-      const sent = replaceWith((body) => HttpResponse.json<Activity>({ ...kept, ...body }));
-      renderEdit();
-      expect(await burpees()).toHaveValue('120');
-
-      fireEvent.click(save());
-
-      await waitFor(() => expect(sent).toHaveLength(1));
-      expect(sent[0]?.body.repetitions).toEqual([{ exercise: 'burpee', repetitions: 120 }]);
-    });
-
-    it('removes them once emptied: the change leaves them out', async () => {
-      listing([kept]);
-      const sent = replaceWith((body) => HttpResponse.json<Activity>({ ...run, ...body }));
-      renderEdit();
-
-      fireEvent.change(await burpees(), { target: { value: '' } });
-      fireEvent.click(save());
-
-      await waitFor(() => expect(sent).toHaveLength(1));
-      expect(sent[0]?.body).not.toHaveProperty('repetitions');
-    });
+    expect(screen.queryByText(/répétitions/i)).not.toBeInTheDocument();
+    fireEvent.click(save());
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.body).not.toHaveProperty('repetitions');
   });
 
   describe('elevation gain', () => {

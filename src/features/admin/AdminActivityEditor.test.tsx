@@ -215,59 +215,46 @@ describe('AdminActivityEditor', () => {
     });
   });
 
-  describe('repetitions', () => {
+  describe('without repetitions', () => {
     // A CrossFit challenge of the account by burpees, where it is active,
-    // finished today at 10:00 (any status is offered); another by push-ups
-    // it abandoned.
-    function crossfitChallenges() {
-      const crossfit = (id: string, exercise: string, active: boolean) => ({
+    // finished today at 10:00: it offered their repetitions until SC-WEB-154.
+    beforeEach(() => {
+      const crossfit = {
         ...first,
-        id,
-        status: active ? ('finished' as const) : ('ongoing' as const),
+        status: 'finished' as const,
         reference_sport: 'crossfit',
-        exercise,
+        exercise: 'burpee',
         starts_at: '2026-11-02T05:00:00Z',
-        ends_at: active ? '2026-11-24T15:00:00Z' : '2026-12-07T05:00:00Z',
+        ends_at: '2026-11-24T15:00:00Z',
         is_creator: false,
-        participant_status: active ? ('active' as const) : ('abandoned' as const),
+        participant_status: 'active' as const,
         joined_at: '2026-10-22T14:00:00Z',
-        abandoned_at: active ? null : '2026-11-10T14:00:00Z',
-      });
-      const items = [
-        crossfit(first?.id ?? '', 'burpee', true),
-        crossfit(second?.id ?? '', 'push_up', false),
-      ];
+        abandoned_at: null,
+      };
       server.use(
         http.get('*/api/v1/admin/users/:userId/challenges', () =>
-          HttpResponse.json({ items, next_cursor: null }),
+          HttpResponse.json({ items: [crossfit], next_cursor: null }),
         ),
       );
-    }
+    });
 
-    it('offers the exercises of the challenges where the account is active, kept from the preview', async () => {
-      crossfitChallenges();
+    it('adds a CrossFit session, and sends none', async () => {
       const sent = serve();
       renderEditor(`/admin/users/${marie.id}/activities/new`);
       fireEvent.click(await screen.findByRole('radio', { name: 'CrossFit' }));
       type(screen.getByLabelText('Date'), '2026-11-24');
       type(textbox('Heure de début'), '7');
       type(textbox('Heures'), '1');
-      fireEvent.click(screen.getByRole('button', { name: 'Ajouter des répétitions' }));
-      expect(screen.queryByRole('textbox', { name: 'Pompes en répétitions' })).toBeNull();
-      type(textbox('Burpees en répétitions'), '120');
-      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
 
+      expect(screen.queryByText(/répétitions/i)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
       await waitFor(() => expect(sent).toHaveLength(1));
-      expect(sent[0]?.body.repetitions).toEqual([{ exercise: 'burpee', repetitions: 120 }]);
-      fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
-      expect(await screen.findByRole('textbox', { name: 'Burpees en répétitions' })).toHaveValue(
-        '120',
-      );
+      expect(sent[0]?.body).not.toHaveProperty('repetitions');
     });
 
-    it('keeps the repetitions already on the activity, and removes them once emptied', async () => {
+    it('changes an activity that still carries some, and sends none', async () => {
       const kept = { ...locked, admin_change: null, created_at: locked.started_at };
-      const repetitions = [{ exercise: 'wall_ball', repetitions: 80 }];
+      const repetitions = [{ exercise: 'burpee', repetitions: 80 }];
       server.use(
         http.get('*/api/v1/admin/users/:userId/activities', () =>
           HttpResponse.json({ items: [{ ...kept, repetitions }], next_cursor: null }),
@@ -275,17 +262,13 @@ describe('AdminActivityEditor', () => {
       );
       const sent = serve();
       renderEditor(`/admin/users/${marie.id}/activities/${locked.id}`);
-      const field = await screen.findByRole('textbox', { name: 'Wall ball en répétitions' });
-      expect(field).toHaveValue('80');
-      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
-      await waitFor(() => expect(sent).toHaveLength(1));
-      expect(sent[0]?.body.repetitions).toEqual(repetitions);
+      fireEvent.click(await screen.findByRole('button', { name: "Voir l'aperçu" }));
 
+      await waitFor(() => expect(sent).toHaveLength(1));
+      expect(sent[0]?.body).not.toHaveProperty('repetitions');
       fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
-      type(await screen.findByRole('textbox', { name: 'Wall ball en répétitions' }), '');
-      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
-      await waitFor(() => expect(sent).toHaveLength(2));
-      expect(sent[1]?.body).not.toHaveProperty('repetitions');
+      await screen.findByRole('button', { name: "Voir l'aperçu" });
+      expect(screen.queryByText(/répétitions/i)).not.toBeInTheDocument();
     });
   });
 

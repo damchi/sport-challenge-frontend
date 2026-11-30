@@ -18,7 +18,7 @@ import { ApiError } from '../../api/errors';
 import { useSports, type Sport } from '../../api/hooks/useSports';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { isActivityId, type ExerciseChallenge } from '../../domain/activity';
+import { isActivityId } from '../../domain/activity';
 import { isUserId } from '../../domain/challenge';
 import { displayName } from '../../domain/displayName';
 import {
@@ -44,7 +44,6 @@ function recorded(values: ActivityCreateValues): RecordedActivity {
     duration_seconds: values.duration_seconds,
     distance_meters: values.distance_meters ?? null,
     elevation_gain_meters: values.elevation_gain_meters ?? null,
-    ...(values.repetitions && { repetitions: values.repetitions }),
   };
 }
 
@@ -52,8 +51,7 @@ function recorded(values: ActivityCreateValues): RecordedActivity {
  * An admin adds an activity to an account, or changes one of its activities
  * (mockup « Ajouter une activité »): the entry form of the activities, in any
  * week, locked ones and those of a finished challenge included (only the
- * server refuses, with the rules of any entry), its repetitions with those
- * of the exercises the account's challenges offer. Then the preview of every
+ * server refuses, with the rules of any entry). Then the preview of every
  * challenge it touches, and the reason. Tests give `now` and the device's
  * time zone.
  */
@@ -163,14 +161,7 @@ function Entry({
     );
   }
   return (
-    <Flow
-      user={user}
-      activity={activity}
-      sports={sports.data}
-      timeZone={zone.timeZone}
-      challenges={zone.challenges}
-      now={now}
-    />
+    <Flow user={user} activity={activity} sports={sports.data} timeZone={zone.timeZone} now={now} />
   );
 }
 
@@ -179,14 +170,12 @@ function Flow({
   activity,
   sports,
   timeZone,
-  challenges,
   now,
 }: {
   user: AdminUser;
   activity: AdminActivity | undefined;
   sports: readonly Sport[];
   timeZone: string;
-  challenges: readonly ExerciseChallenge[];
   now: () => Date;
 }) {
   const { t, i18n } = useTranslation();
@@ -245,10 +234,6 @@ function Flow({
           <ActivityFormFields
             sports={sports}
             timeZone={timeZone}
-            challenges={challenges}
-            // Its exercises stay offered even if its sport or start changes:
-            // the server keeps them.
-            keptExercises={activity?.repetitions?.map(({ exercise }) => exercise)}
             now={now}
             // Back from the preview, the form opens with the entry sent.
             initialValues={entry ? activityFormValues(entry, timeZone, locale) : initial}
