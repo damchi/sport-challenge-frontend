@@ -21,23 +21,22 @@ export function EliminationStatusPill({ status }: { status: LiveStatus }) {
 
 /**
  * The week of a survivor in the elimination: status, distance done in the
- * reference sport (or repetitions of the exercise) against the minimum of
- * the week, and a bar. Every value is the server's.
+ * reference sport against the minimum of the week, and a bar. Every value is the server's.
  */
 export function EliminationProgress({ progress }: { progress: Progress }) {
   const { t } = useTranslation();
   const amount = useEliminationAmount();
   const line = eliminationLine(progress);
   if (line.kind !== 'live') return null;
-  const { status, unit, share } = line;
+  const { status, share } = line;
   return (
     <span className="mt-1 flex flex-col gap-1">
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <EliminationStatusPill status={status} />
         <span className="text-sm text-muted tabular-nums">
           {t('leaderboard.elimination.progress', {
-            done: amount(line.done, unit),
-            minimum: amount(line.minimum, unit),
+            done: amount(line.done),
+            minimum: amount(line.minimum),
           })}
         </span>
       </span>
@@ -61,14 +60,10 @@ export function EliminationContext({ challenge }: { challenge: ChallengeDetail }
   const { t } = useTranslation();
   const amount = useEliminationAmount();
   const params = challenge.categories.find((category) => category.type === 'elimination')?.params;
-  // X in km, or in repetitions of the exercise.
+  // X in km.
   const rule =
-    params?.step_repetitions !== undefined
-      ? t('leaderboard.elimination.ruleRepetitions', {
-          step: amount(params.step_repetitions, 'repetitions'),
-        })
-      : params?.step_meters !== undefined &&
-        t('leaderboard.elimination.rule', { step: amount(params.step_meters, 'meters') });
+    params?.step_meters !== undefined &&
+    t('leaderboard.elimination.rule', { step: amount(params.step_meters) });
   return (
     <div className="mt-4 grid gap-1 text-sm text-muted">
       {challenge.current_week === 1 && <p>{t('leaderboard.elimination.firstWeek')}</p>}

@@ -13,7 +13,7 @@ import { CATEGORY_ICONS } from '../challenges/detail/categoryIcons';
 import { useCategoryName } from '../challenges/detail/categoryNames';
 import { useSportName } from '../challenges/create/useSportName';
 import { EliminationStatusPill } from './EliminationProgress';
-import { minimumShare, STATUS_BARS, weekFigures } from './eliminationWeek';
+import { minimumShare, STATUS_BARS } from './eliminationWeek';
 import { hasStandings, myLines, shownCategory } from './shownCategory';
 import { useEliminationAmount } from './useEntryValue';
 
@@ -46,9 +46,6 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
   const shown = onLeaderboard ? shownCategory(categories, params.get('category'))?.type : undefined;
   const cards = myLines(categories, me.data.id);
   if (cards.length === 0) return null;
-  // An elimination by repetitions: its figures are repetitions of that exercise.
-  const exercise = challenge.categories.find((category) => category.type === 'elimination')?.params
-    .exercise;
 
   return (
     <section aria-labelledby="my-standings" className="mt-6">
@@ -77,7 +74,6 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
                 category={category}
                 entry={entry}
                 referenceSport={challenge.reference_sport}
-                exercise={exercise}
               />
             </Link>
           </li>
@@ -91,12 +87,10 @@ function StandingCard({
   category,
   entry,
   referenceSport,
-  exercise,
 }: {
   category: CategoryRanking;
   entry: LeaderboardEntry;
   referenceSport: string;
-  exercise: string | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -110,10 +104,8 @@ function StandingCard({
   const status =
     elimination?.status && elimination.status !== 'eliminated' ? elimination.status : null;
   const km = (meters: number) => formatKm(meters / 1000, locale);
-  // In meters, or in repetitions of the exercise, as the server gives them.
-  const figures = elimination ? weekFigures(elimination) : null;
-  // A survivor's week with a minimum: its figures against it, and a bar.
-  const minimum = status && figures ? figures.minimum : null;
+  // A survivor's week with a minimum: its meters against it, and a bar.
+  const minimum = status && elimination ? elimination.minimum_meters : null;
 
   let value = '';
   let detail: string | null = null;
@@ -134,26 +126,21 @@ function StandingCard({
         : null;
     }
   }
-  if (category.type === 'elimination' && figures) {
+  if (category.type === 'elimination' && elimination) {
     // During a week with a minimum, the amount of this week against it;
     // else (week 1, eliminated, after the end) the total, as ranked.
     value =
       minimum === null
         ? entry.value === null
           ? ''
-          : amount(entry.value, figures.unit)
+          : amount(entry.value)
         : t('standings.eliminationValue', {
-            done: amount(figures.done, figures.unit),
-            minimum: amount(minimum, figures.unit),
+            done: amount(elimination.distance_meters),
+            minimum: amount(minimum),
           });
-    const week = minimum !== null;
-    // By repetitions: "Burpees en CrossFit", the sport keeping its capitals.
-    detail = exercise
-      ? t(week ? 'standings.eliminationExerciseWeek' : 'standings.eliminationExercise', {
-          exercise: t(`exercises.${exercise}`, { defaultValue: exercise }),
-          sport: sportName(referenceSport),
-        })
-      : t(week ? 'standings.eliminationWeek' : 'standings.elimination', { sport });
+    detail = t(minimum !== null ? 'standings.eliminationWeek' : 'standings.elimination', {
+      sport,
+    });
   }
 
   const eliminatedWeek = elimination?.eliminated_week ?? null;
@@ -161,7 +148,7 @@ function StandingCard({
     <>
       <span className="flex items-center gap-2 text-xs font-bold tracking-wide text-muted uppercase">
         <Icon aria-hidden="true" size={16} strokeWidth={2} className="flex-none" />
-        {categoryName(category.type, exercise)}
+        {categoryName(category.type)}
       </span>
       {/* No value only for one who abandoned, who has no cards: nothing shown. */}
       {value && <span className="mt-1 font-display text-3xl font-bold tabular-nums">{value}</span>}
