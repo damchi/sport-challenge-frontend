@@ -16,7 +16,6 @@ import { keptSport } from '../../domain/activity';
 import { groupByWeek, weekKind, type ActivityWeek } from '../../domain/activityWeeks';
 import { localDate } from '../../domain/challengeWindow';
 import { weekDays, weekMonday } from '../../domain/format/activityDates';
-import { otherTimeZoneName } from '../../domain/format/challengeDates';
 import { formatKm, formatMeters } from '../../domain/format/distance';
 import { formatDuration } from '../../domain/format/duration';
 import type { PageSize } from '../../domain/pageSize';
@@ -24,7 +23,6 @@ import { usePageSize } from '../../lib/pageSize';
 import { ActivityItem } from './ActivityItem';
 import { ElevationGain } from './ElevationGain';
 import { SportFilter } from './SportFilter';
-import { useActivityTimeZone } from './useActivityTimeZone';
 import { useSpokenDuration } from './useSpokenDuration';
 import { useWeekTotals } from './useWeekTotals';
 import { WeekSummaryCard } from './WeekSummaryCard';
@@ -33,9 +31,8 @@ import { WeekSummaryCard } from './WeekSummaryCard';
  * The user's activities: the summary of the current week, the sport filter
  * (in the address, ?sport=, so going back keeps it), then the activities of
  * that sport, most recent first, 10, 50 or all of them (kept on the device),
- * page by page, grouped by week (Monday to Sunday) with the totals of each week. Weeks and days are cut in the time
- * zone the activities are entered in (named when it is not the device's); a
- * week cut by a page is completed by the next one. Every total comes from
+ * page by page, grouped by week (Monday to Sunday) with the totals of each week. Weeks and days are cut in the device's
+ * time zone, the one the activities are entered in; a week cut by a page is completed by the next one. Every total comes from
  * the server. Tests give the device's time zone and the clock.
  */
 export function ActivityList({
@@ -58,8 +55,7 @@ export function ActivityList({
   }, [givenNow]);
   const [params, setParams] = useSearchParams();
   const sportParam = params.get('sport');
-  const zone = useActivityTimeZone(deviceTimeZone);
-  const { timeZone } = zone;
+  const timeZone = deviceTimeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const summary = useMyActivitySummary(timeZone);
   const sport = keptSport(sportParam, summary.data?.sports);
   const [size, setSize] = usePageSize('activities');
@@ -80,11 +76,6 @@ export function ActivityList({
     setParams(next, { replace: true });
   };
 
-  if (zone.isPending) return <LoadingState />;
-  if (timeZone === undefined) {
-    return <ErrorState error={zone.error} onRetry={zone.refetch} />;
-  }
-
   return (
     <div className="flex flex-col gap-6">
       <WeekSummaryCard timeZone={timeZone} now={now} />
@@ -96,7 +87,6 @@ export function ActivityList({
         <WeekList
           sport={sport}
           timeZone={timeZone}
-          deviceTimeZone={zone.deviceTimeZone}
           now={now}
           activities={activities}
           size={size}
@@ -118,7 +108,6 @@ export function ActivityList({
 function WeekList({
   sport,
   timeZone,
-  deviceTimeZone,
   now,
   activities,
   size,
@@ -130,7 +119,6 @@ function WeekList({
 }: {
   sport: string | undefined;
   timeZone: string;
-  deviceTimeZone: string;
   now: Date;
   activities: ReturnType<typeof useMyActivities>;
   size: PageSize;
@@ -141,12 +129,10 @@ function WeekList({
   totals: ReadonlyMap<string, ActivityWeekTotals>;
   onDeleted: () => void;
 }) {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.resolvedLanguage ?? 'fr';
+  const { t } = useTranslation();
 
   // The totals of the weeks are extra: the list shows without them meanwhile.
   const items = activities.data?.pages.flatMap((page) => page.items);
-  const zoneName = otherTimeZoneName(timeZone, deviceTimeZone, locale);
 
   let body: ReactNode;
   if (activities.isPending) body = <LoadingState />;
@@ -158,9 +144,6 @@ function WeekList({
   } else {
     body = (
       <>
-        {zoneName && (
-          <p className="mb-3 text-sm text-muted">{t('activities.timeZone', { zone: zoneName })}</p>
-        )}
         <div className="flex flex-col gap-8">
           {groupByWeek(items, timeZone).map((week) => (
             <WeekGroup

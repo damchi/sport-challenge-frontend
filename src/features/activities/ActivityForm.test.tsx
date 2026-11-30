@@ -35,7 +35,7 @@ function keyMaker() {
 }
 
 function renderForm({
-  deviceTimeZone = 'Asia/Tokyo',
+  deviceTimeZone = 'America/Montreal',
   queryClient = createTestQueryClient(),
 }: { deviceTimeZone?: string; queryClient?: ReturnType<typeof createTestQueryClient> } = {}) {
   const router = createMemoryRouter(
@@ -266,12 +266,35 @@ describe('ActivityForm', () => {
     );
   }
 
-  it("reads the start in the time zone of the user's ongoing challenges", async () => {
-    renderForm();
+  it("reads the start in the device's time zone, with its equivalent in the challenges'", async () => {
+    // In France, taking part in a challenge in Montréal.
+    ongoingIn('America/Toronto');
+    const sent = recordWith(() => recorded());
+    renderForm({ deviceTimeZone: 'Europe/Paris' });
     expect(
-      await screen.findByText(/^Date et heure de début, heure de l’Est nord-américain\./),
+      await screen.findByText(/^Date et heure de début, heure normale d’Europe centrale\./),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: 'Fuseau horaire' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/l'heure de tes défis en cours/)).not.toBeInTheDocument();
+    await fill();
+    typeStart('2026-11-20', '08:50');
+    expect(
+      screen.getByText(
+        "Soit vendredi 20 nov., 2:50 (heure de l’Est nord-américain), l'heure de tes défis en cours.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Heure de début' })).toHaveAccessibleDescription(
+      /2:50 \(heure de l’Est nord-américain\)/,
+    );
+    fireEvent.click(save());
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.body.started_at).toBe('2026-11-20T07:50:00.000Z');
+  });
+
+  it("shows no equivalent when the challenges are in the device's time zone", async () => {
+    renderForm();
+    await fill();
+    expect(screen.queryByText(/l'heure de tes défis en cours/)).not.toBeInTheDocument();
   });
 
   it("reads the start in the device's time zone without an ongoing challenge", async () => {
@@ -300,6 +323,7 @@ describe('ActivityForm', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: /fuseau/i })).not.toBeInTheDocument();
     await fill();
+    expect(screen.queryByText(/l'heure de tes défis en cours/)).not.toBeInTheDocument();
     fireEvent.click(save());
 
     await waitFor(() => expect(sent).toHaveLength(1));

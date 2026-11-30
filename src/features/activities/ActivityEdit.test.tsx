@@ -73,7 +73,7 @@ function renderEdit(activityId: string = RUN_ID, queryClient = createTestQueryCl
     [
       {
         path: '/activities/:activityId/edit',
-        element: <ActivityEdit now={() => NOW} deviceTimeZone="Asia/Tokyo" />,
+        element: <ActivityEdit now={() => NOW} deviceTimeZone="Europe/Paris" />,
       },
       { path: '/activities', element: <p>Mes activités (page)</p> },
     ],
@@ -92,13 +92,13 @@ function renderEdit(activityId: string = RUN_ID, queryClient = createTestQueryCl
 const save = () => screen.getByRole('button', { name: 'Enregistrer les modifications' });
 
 describe('ActivityEdit', () => {
-  it('opens the activity in the form, its start in the time zone of the challenges', async () => {
+  it("opens the activity in the form, its start in the device's time zone (Paris, not the challenges' Montréal)", async () => {
     listing([run]);
     renderEdit();
 
     expect(await screen.findByRole('radio', { name: 'Course' })).toBeChecked();
     expect(screen.getByLabelText('Date')).toHaveValue('2026-11-19');
-    expect(screen.getByRole('textbox', { name: 'Heure de début' })).toHaveValue('07');
+    expect(screen.getByRole('textbox', { name: 'Heure de début' })).toHaveValue('13');
     expect(screen.getByRole('textbox', { name: 'Minutes de début' })).toHaveValue('30');
     expect(screen.getByRole('textbox', { name: 'Heures' })).toHaveValue('');
     expect(screen.getByRole('textbox', { name: 'Minutes' })).toHaveValue('45');

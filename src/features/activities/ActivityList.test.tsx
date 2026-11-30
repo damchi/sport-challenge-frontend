@@ -306,14 +306,12 @@ describe('ActivityList', () => {
     expect(within(activity).queryByText('Vitesse')).not.toBeInTheDocument();
   });
 
-  it('shows the starts in the time zone of the ongoing challenges, named when not the device’s', async () => {
+  it("shows the starts in the device's time zone, the one they are entered in", async () => {
     listing([run]);
     renderList({ deviceTimeZone: 'Europe/Paris' });
 
-    expect(await screen.findByText('jeu. 19 nov. à 7:30')).toBeInTheDocument();
-    expect(
-      screen.getByText('Heures affichées : heure de l’Est nord-américain.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('jeu. 19 nov. à 13:30')).toBeInTheDocument();
+    expect(screen.queryByText(/^Heures affichées/)).not.toBeInTheDocument();
   });
 
   it('groups the activities by week, Monday to Sunday, named from today', async () => {
@@ -647,7 +645,7 @@ describe('ActivityList', () => {
     const RIDE_COUNT = [{ sport_code: 'ride', count: 1 }];
     const card = async () => screen.findByRole('region', { name: 'Résumé de cette semaine' });
 
-    it('shows the totals and a bar a day from the server, asked in the time zone of entry', async () => {
+    it("shows the totals and a bar a day from the server, asked in the device's time zone", async () => {
       const zones = summarizing(
         summary({
           sessions: 2,
@@ -680,13 +678,13 @@ describe('ActivityList', () => {
         'Ssamedi 28 novembre : aucune activité',
         'Ddimanche 29 novembre : aucune activité',
       ]);
-      // Today is Wednesday in Montréal, the zone of entry, not the device's.
+      // Today is Wednesday in Paris, the device's zone, the one of entry.
       expect(
         within(summaryCard)
           .getAllByRole('listitem')
           .find((bar) => bar.hasAttribute('aria-current')),
       ).toHaveTextContent('mercredi');
-      expect(zones).toEqual(['America/Montreal']);
+      expect(zones).toEqual(['Europe/Paris']);
     });
 
     it('shows a week without activity, in the singular for one session', async () => {
@@ -850,7 +848,6 @@ describe('ActivityList', () => {
         );
 
         server.use(
-          http.get('*/api/v1/challenges', () => failure(status)),
           http.get('*/api/v1/me/activities', () => failure(status)),
           http.get('*/api/v1/me/activities/summary', () => failure(status)),
           http.get('*/api/v1/me/activities/weeks', () => failure(status)),

@@ -17,7 +17,7 @@ export function useActivityFormData(deviceTimeZone: string | undefined, paused =
   if (sports.isPending || zone.isPending || finished.isPending) {
     return { state: 'pending', view: <LoadingState /> } as const;
   }
-  if (!sports.data || zone.timeZone === undefined || finished.isError) {
+  if (!sports.data || zone.isError || finished.isError) {
     return {
       state: 'error',
       view: (
@@ -36,7 +36,8 @@ export function useActivityFormData(deviceTimeZone: string | undefined, paused =
     state: 'ready',
     sports: sports.data,
     timeZone: zone.timeZone,
-    // The time zone stays the ongoing challenges' one.
+    challengeTimeZone: zone.challengeTimeZone,
+    // The equivalent stays in the ongoing challenges' time zone.
     challenges: [...zone.challenges, ...finished.challenges],
   } as const;
 }
