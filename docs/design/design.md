@@ -372,7 +372,7 @@ profil (décision du 2026-11-26, SC-WEB-123). Dans un
 gauche du libellé. Barre de 64 px, fond `--color-surface`, bordure basse
 `--color-border`, contenu dans le conteneur de la page (1120 px maximum). À
 gauche, le nom de l'application (pastille 32 px `--color-accent` avec l'icône
-`trophy` en `--color-on-accent`, puis « Sport Challenge »), lien vers
+`trophy` en `--color-on-accent`, puis « Olympish »), lien vers
 l'accueil ; puis les onglets : 44 px de haut, padding 0 14 px, rayon 10 px,
 texte 14 px ; actif en `--color-accent` sur fond `--color-accent-soft`,
 inactif en `--color-muted`. La barre passe à la ligne plutôt que de déborder.
@@ -601,7 +601,7 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
 
 8. **Bienvenue** (onboarding, maquettes `WebBienvenue.png` et
    `Bienvenue.png`, SC-WEB-077, décisions du 2026-11-23)
-   - Hors de la navigation : logo et « Sport Challenge » en tête (centrés en
+   - Hors de la navigation : logo et « Olympish » en tête (centrés en
      web). Mobile : pleine largeur sur `--color-surface` ; à partir de `md` :
      carte centrée de 560 px (`--color-surface`, rayon 20 px, bordure) sur
      `--color-bg`.

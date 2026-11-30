@@ -1,6 +1,6 @@
 {
   "ticket_prefix": "SC-WEB",
-  "project": "Sport Challenge",
+  "project": "Olympish",
   "auto_pr": true,
   "checks": [
     { "run": "pnpm check" },

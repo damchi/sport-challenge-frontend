@@ -14,7 +14,7 @@ test('a visitor reads the landing page, then starts and lands on their challenge
 
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: TITLE })).toBeVisible();
-  await expect(page).toHaveTitle('Sport Challenge · Des défis sportifs entre amis');
+  await expect(page).toHaveTitle('Olympish · Des défis sportifs entre amis');
   // Static: no sign-in page, no API call.
   expect(new URL(page.url()).host).not.toBe(AUTH0_DOMAIN);
   expect(apiCalls).toEqual([]);

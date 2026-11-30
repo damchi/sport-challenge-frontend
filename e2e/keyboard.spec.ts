@@ -42,7 +42,7 @@ test('a user records an activity with the keyboard only', async ({ page, isMobil
 
   // The main navigation comes first (the app name is shown from a tablet).
   expect(await tabTo(page, 'Activités')).toEqual(
-    isMobile ? ['Défis', 'Activités'] : ['Sport Challenge', 'Défis', 'Activités'],
+    isMobile ? ['Défis', 'Activités'] : ['Olympish', 'Défis', 'Activités'],
   );
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Mes activités' })).toBeFocused();

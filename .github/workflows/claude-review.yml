@@ -43,7 +43,7 @@ jobs:
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
 
-            You review a pull request of the Sport Challenge frontend (React +
+            You review a pull request of the Olympish frontend (React +
             Vite web app in V1, React Native + Expo mobile app in V2).
             Write every comment in French.
 

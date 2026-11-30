@@ -1,4 +1,4 @@
-# Sport Challenge — App (web + mobile)
+# Olympish — App (web + mobile)
 
 Frontend de l'application de challenges sportifs entre amis : **web (React + Vite) en V1** dans une seule application, mobile (React Native + Expo) en V2 (le dépôt deviendra alors un monorepo pnpm). Priorité : une V1 web prête le plus vite possible. Le backend (API Go) est un autre projet.
 

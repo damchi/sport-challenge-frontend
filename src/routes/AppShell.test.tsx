@@ -40,7 +40,7 @@ describe('application shell', () => {
     expect(router.state.location.pathname).toBe('/activities');
     expect(screen.getByRole('link', { name: 'Activités' })).toHaveAttribute('aria-current', 'page');
     await waitFor(() => expect(heading).toHaveFocus());
-    expect(document.title).toBe('Mes activités · Sport Challenge');
+    expect(document.title).toBe('Mes activités · Olympish');
   });
 
   it('shows the translated 404 page inside the shell', async () => {
@@ -50,7 +50,7 @@ describe('application shell', () => {
       await screen.findByRole('heading', { level: 1, name: 'Page introuvable' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument();
-    expect(document.title).toBe('Page introuvable · Sport Challenge');
+    expect(document.title).toBe('Page introuvable · Olympish');
   });
 
   it('preloads the code of the other pages in the background', async () => {

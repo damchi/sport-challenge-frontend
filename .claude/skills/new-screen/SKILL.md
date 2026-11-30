@@ -1,6 +1,6 @@
 ---
 name: new-screen
-description: Crée un écran web du frontend Sport Challenge (page + route), avec sa feature, ses états, ses traductions et ses tests. À utiliser quand on dit « ajoute un écran », « nouvelle page », « crée l'écran X ».
+description: Crée un écran web du frontend Olympish (page + route), avec sa feature, ses états, ses traductions et ses tests. À utiliser quand on dit « ajoute un écran », « nouvelle page », « crée l'écran X ».
 ---
 
 # Créer un écran web
