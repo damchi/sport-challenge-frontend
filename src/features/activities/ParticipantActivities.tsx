@@ -17,6 +17,7 @@ import { displayName } from '../../domain/displayName';
 import { otherTimeZoneName } from '../../domain/format/challengeDates';
 import { usePageSize } from '../../lib/pageSize';
 import { ActivityCard } from './ActivityCard';
+import { deviceTimeZone } from '../../domain/timeZones';
 
 /**
  * Activities of a participant in a challenge, read only, most recent first,
@@ -108,11 +109,7 @@ function ParticipantActivitiesContent({
     );
   }
 
-  const zone = otherTimeZoneName(
-    timeZone,
-    Intl.DateTimeFormat().resolvedOptions().timeZone,
-    i18n.resolvedLanguage ?? 'fr',
-  );
+  const zone = otherTimeZoneName(timeZone, deviceTimeZone(), i18n.resolvedLanguage ?? 'fr');
   return (
     <section aria-label={t('participantActivities.label')}>
       {heading}

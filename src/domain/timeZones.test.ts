@@ -1,4 +1,17 @@
-import { groupTimeZones, supportedTimeZones, timeZoneCity } from './timeZones';
+import { deviceTimeZone, groupTimeZones, supportedTimeZones, timeZoneCity } from './timeZones';
+
+describe('deviceTimeZone', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("reads the device's zone from Intl on each call", () => {
+    const resolved = Intl.DateTimeFormat().resolvedOptions();
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+      ...resolved,
+      timeZone: 'America/Toronto',
+    });
+    expect(deviceTimeZone()).toBe('America/Toronto');
+  });
+});
 
 describe('groupTimeZones', () => {
   it('groups by region, then sorts by city', () => {

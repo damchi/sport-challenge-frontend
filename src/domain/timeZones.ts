@@ -22,6 +22,11 @@ export interface TimeZoneGroup {
   zones: { id: string; city: string }[];
 }
 
+/** The device's IANA time zone, read from Intl on each call. */
+export function deviceTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
 /** City of a zone: "America/Argentina/Buenos_Aires" → "Buenos Aires"; "UTC" → "UTC". */
 export function timeZoneCity(timeZone: string): string {
   return (timeZone.split('/').at(-1) ?? timeZone).replaceAll('_', ' ');
@@ -53,6 +58,6 @@ export function supportedTimeZones(always: readonly string[] = []): string[] {
   const known =
     typeof Intl.supportedValuesOf === 'function'
       ? Intl.supportedValuesOf('timeZone')
-      : [Intl.DateTimeFormat().resolvedOptions().timeZone, 'UTC'];
+      : [deviceTimeZone(), 'UTC'];
   return [...new Set([...known, ...always])];
 }

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useMyActivitySummary } from '../../api/hooks/useActivities';
 import { useTotalTime } from './useTotalTime';
+import { deviceTimeZone } from '../../domain/timeZones';
 
 /**
  * "3 défis · 18 activités · 14 h 30 de sport": the challenges joined, the
@@ -11,7 +12,7 @@ export function ProfileStats() {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   // The totals do not depend on the zone, which only cuts the current week.
-  const summary = useMyActivitySummary(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const summary = useMyActivitySummary(deviceTimeZone());
   const totalTime = useTotalTime();
 
   if (summary.isPending) {

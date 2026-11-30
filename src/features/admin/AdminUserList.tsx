@@ -15,6 +15,7 @@ import { usePageSize } from '../../lib/pageSize';
 import { AccountStatePill } from './AccountStatePill';
 import { AdminTable } from './AdminTable';
 import { CELL } from './adminCells';
+import { deviceTimeZone } from '../../domain/timeZones';
 
 interface Formats {
   /** "24 nov. 2026" in the device's zone: an account belongs to no challenge. */
@@ -43,7 +44,7 @@ export function AdminUserList() {
   const formats = useMemo<Formats>(() => {
     const day = new Intl.DateTimeFormat(locale, {
       dateStyle: 'medium',
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      timeZone: deviceTimeZone(),
     });
     const count = new Intl.NumberFormat(locale);
     return {

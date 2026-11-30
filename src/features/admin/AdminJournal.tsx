@@ -20,6 +20,7 @@ import { usePageSize } from '../../lib/pageSize';
 import { AdminTable } from './AdminTable';
 import { Chips } from './Chips';
 import { CELL } from './adminCells';
+import { deviceTimeZone } from '../../domain/timeZones';
 
 // One per line in the target cell, each 44 px high.
 const LINK = 'flex min-h-11 items-center text-accent underline underline-offset-4 hover-link';
@@ -54,7 +55,7 @@ export function AdminJournal() {
       minute: '2-digit',
       // Said, since it is no challenge's.
       timeZoneName: 'short',
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      timeZone: deviceTimeZone(),
     });
     return (instant: string) => format.format(new Date(instant));
   }, [locale]);

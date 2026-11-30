@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
 import { challengeInstant, otherTimeZoneName } from '../../../domain/format/challengeDates';
+import { deviceTimeZone } from '../../../domain/timeZones';
 
 /**
  * Texts of joining a challenge, on its page: the registration deadline in
@@ -12,11 +13,7 @@ import { challengeInstant, otherTimeZoneName } from '../../../domain/format/chal
 export function useJoinCopy(challenge: ChallengeDetail) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
-  const zone = otherTimeZoneName(
-    challenge.timezone,
-    Intl.DateTimeFormat().resolvedOptions().timeZone,
-    locale,
-  );
+  const zone = otherTimeZoneName(challenge.timezone, deviceTimeZone(), locale);
   const deadline = {
     date: challengeInstant(challenge.registration_deadline, challenge.timezone, locale),
     zone,

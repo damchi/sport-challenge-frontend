@@ -4,6 +4,7 @@ import { formatEnteredKm } from '../../domain/format/distance';
 import { formatActivityDuration } from '../../domain/format/duration';
 import type { RecordedActivity } from '../../domain/schemas/activity';
 import { useSportName } from '../challenges/create/useSportName';
+import { deviceTimeZone } from '../../domain/timeZones';
 
 /**
  * An activity in one line, for the preview and the reason dialog: "Course ·
@@ -14,7 +15,7 @@ export function useActivityLine() {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const sportName = useSportName();
-  const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const device = deviceTimeZone();
   return (activity: RecordedActivity, timeZone: string) => {
     const zone = otherTimeZoneName(timeZone, device, locale);
     return [

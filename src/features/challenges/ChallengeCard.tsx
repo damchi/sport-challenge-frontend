@@ -14,6 +14,7 @@ import {
 } from '../../domain/format/challengeDates';
 import { useCategoryName } from './detail/categoryNames';
 import { MyWeekRows } from './MyWeekRows';
+import { deviceTimeZone } from '../../domain/timeZones';
 
 const CARD = 'flex h-full flex-col rounded-card p-4 lg:p-5';
 const CARD_HOVER = 'hover-border';
@@ -76,11 +77,7 @@ export function ChallengeCard({ challenge }: { challenge: ChallengeSummary }) {
 function Meta({ challenge, first }: { challenge: ChallengeSummary; first?: string }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
-  const zone = otherTimeZoneName(
-    challenge.timezone,
-    Intl.DateTimeFormat().resolvedOptions().timeZone,
-    locale,
-  );
+  const zone = otherTimeZoneName(challenge.timezone, deviceTimeZone(), locale);
   const role =
     challenge.my_role === 'creator'
       ? t('challenges.card.creator')
