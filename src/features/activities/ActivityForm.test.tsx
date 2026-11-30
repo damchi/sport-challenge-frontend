@@ -899,161 +899,38 @@ describe('ActivityForm', () => {
     expect(screen.getAllByText('Valeur refusée. Vérifie-la.')).toHaveLength(2);
   });
 
-  describe('repetitions', () => {
-    /** Ongoing CrossFit challenges of the user, by repetitions of `exercises`. */
-    function crossfitOn(...exercises: string[]) {
-      const items = exercises.map((exercise, index) => ({
+  it('enters a CrossFit session without repetitions, and sends none', async () => {
+    // An ongoing CrossFit challenge by burpees: it offered their repetitions
+    // until SC-WEB-154.
+    const items = [
+      {
         ...challenge,
-        id: `00000000-0000-4000-8000-00000000020${index}`,
         reference_sport: 'crossfit',
-        exercise,
+        exercise: 'burpee',
         my_status: 'active' as const,
         status: 'ongoing' as const,
-      }));
-      const page = { items, next_cursor: null, counts: { upcoming: 0, ongoing: 1, finished: 0 } };
-      server.use(http.get('*/api/v1/challenges', () => HttpResponse.json<ChallengePage>(page)));
-    }
-    const burpees = () => screen.getByRole('textbox', { name: 'Burpees en répétitions' });
+      },
+    ];
+    const page = { items, next_cursor: null, counts: { upcoming: 0, ongoing: 1, finished: 0 } };
+    const statuses: (string | null)[] = [];
+    server.use(
+      http.get('*/api/v1/challenges', ({ request }) => {
+        statuses.push(new URL(request.url).searchParams.get('status'));
+        return HttpResponse.json<ChallengePage>(page);
+      }),
+    );
+    const sent = recordWith(() => recorded());
+    renderForm();
+    await pick('CrossFit');
+    typeStart('2026-11-20', '07:30');
+    type(hours(), '1');
 
-    /** A CrossFit hour this morning, its repetitions opened. */
-    async function crossfitSession() {
-      await pick('CrossFit');
-      typeStart('2026-11-20', '07:30');
-      type(hours(), '1');
-      fireEvent.click(screen.getByRole('button', { name: 'Ajouter des répétitions' }));
-    }
-
-    it('offers a field per exercise of the challenges, and sends the typed ones', async () => {
-      crossfitOn('burpee', 'wall_ball', 'burpee');
-      const sent = recordWith(() => recorded());
-      renderForm();
-      await crossfitSession();
-
-      const group = within(screen.getByRole('group', { name: 'Répétitions' }));
-      expect(group.getAllByRole('textbox').map(({ id }) => id)).toEqual([
-        'repetitions-burpee',
-        'repetitions-wall_ball',
-      ]);
-      type(burpees(), '120');
-      fireEvent.click(save());
-      await waitFor(() => expect(sent).toHaveLength(1));
-      expect(sent[0]?.body.repetitions).toEqual([{ exercise: 'burpee', repetitions: 120 }]);
-    });
-
-    it('drops the repetitions once the sport takes none, and sends none', async () => {
-      crossfitOn('burpee');
-      const sent = recordWith(() => recorded());
-      renderForm();
-      await crossfitSession();
-      type(burpees(), '50');
-      await pick('Yoga');
-
-      expect(screen.queryByRole('group', { name: 'Répétitions' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /répétitions/ })).not.toBeInTheDocument();
-      fireEvent.click(save());
-      await waitFor(() => expect(sent).toHaveLength(1));
-      expect(sent[0]?.body).not.toHaveProperty('repetitions');
-    });
-
-    it('takes 0 to 10 000, then shows what the server refuses', async () => {
-      crossfitOn('burpee');
-      refuse('validation_failed', 400, { fields: 'repetitions' });
-      renderForm();
-      await crossfitSession();
-      type(burpees(), '10001');
-      expect(await screen.findByText(/de 0 à 10 000\.$/)).toBeInTheDocument();
-
-      type(burpees(), '50');
-      fireEvent.click(save());
-      expect(await screen.findByText('Valeur refusée. Vérifie-la.')).toBeInTheDocument();
-      expect(burpees()).toHaveAttribute('aria-invalid', 'true');
-      refuse('unknown_exercise');
-      fireEvent.click(save());
-      expect(await screen.findByText(/n'est proposé par aucun de tes défis/)).toBeInTheDocument();
-    });
-
-    describe('of a finished challenge', () => {
-      /**
-       * An ongoing challenge in Montréal, without exercise, and a finished
-       * CrossFit one in Paris, by burpees, ended at `endsAt`; `fail` fails
-       * the finished ones' list.
-       */
-      function finishedCrossfit(endsAt: string, fail = () => false) {
-        server.use(
-          http.get('*/api/v1/challenges', ({ request }) => {
-            const finished = new URL(request.url).searchParams.get('status') === 'finished';
-            if (finished && fail()) return refusal();
-            const items = [
-              finished
-                ? {
-                    ...challenge,
-                    reference_sport: 'crossfit',
-                    exercise: 'burpee',
-                    timezone: 'Europe/Paris',
-                    starts_at: '2026-10-20T00:00:00Z',
-                    ends_at: endsAt,
-                    my_status: 'active' as const,
-                    status: 'finished' as const,
-                  }
-                : { ...challenge, my_status: 'active' as const, status: 'ongoing' as const },
-            ];
-            const counts = { upcoming: 0, ongoing: 1, finished: 1 };
-            return HttpResponse.json<ChallengePage>({ items, next_cursor: null, counts });
-          }),
-        );
-      }
-      const refusal = () =>
-        HttpResponse.json({ error: { code: 'internal_error', message: 'x' } }, { status: 500 });
-
-      it('offers its exercise when its window holds the start, the time zone kept', async () => {
-        // Ended at 10:00 in Montréal, after the start (7:30): its week not locked yet.
-        finishedCrossfit('2026-11-20T15:00:00Z');
-        const sent = recordWith(() => recorded());
-        renderForm();
-        await crossfitSession();
-
-        expect(screen.getByText(/heure de l’Est nord-américain\./)).toBeInTheDocument();
-        type(burpees(), '40');
-        fireEvent.click(save());
-        await waitFor(() => expect(sent).toHaveLength(1));
-        expect(sent[0]?.body.repetitions).toEqual([{ exercise: 'burpee', repetitions: 40 }]);
-      });
-
-      it('offers nothing when its window ended before the start', async () => {
-        finishedCrossfit('2026-11-20T12:00:00Z');
-        renderForm();
-        await pick('CrossFit');
-        typeStart('2026-11-20', '07:30');
-
-        expect(screen.queryByRole('button', { name: /répétitions/ })).not.toBeInTheDocument();
-      });
-
-      it('offers a retry when they cannot load', async () => {
-        let fail = true;
-        finishedCrossfit('2026-11-20T15:00:00Z', () => fail);
-        renderForm();
-        const retry = await screen.findByRole('button', { name: 'Réessayer' });
-        fail = false;
-        fireEvent.click(retry);
-
-        expect(await screen.findByRole('radio', { name: 'CrossFit' })).toBeInTheDocument();
-      });
-    });
-
-    it('offers the repetitions in English', async () => {
-      await i18n.changeLanguage('en');
-      try {
-        crossfitOn('burpee');
-        renderForm();
-        await pick('CrossFit');
-        type(startDate(), '2026-11-20');
-        type(screen.getByRole('textbox', { name: 'Start hour' }), '7');
-        fireEvent.click(screen.getByRole('button', { name: 'Add repetitions' }));
-        expect(screen.getByRole('textbox', { name: 'Burpees in repetitions' })).toBeInTheDocument();
-      } finally {
-        await i18n.changeLanguage('fr');
-      }
-    });
+    expect(screen.queryByText(/répétitions/i)).not.toBeInTheDocument();
+    fireEvent.click(save());
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.body).not.toHaveProperty('repetitions');
+    // Only the ongoing challenges are read, for the time zone.
+    expect(statuses).not.toContain('finished');
   });
 
   it('offers a retry when the catalogue cannot load', async () => {

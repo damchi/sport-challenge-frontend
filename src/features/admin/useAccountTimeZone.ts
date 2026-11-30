@@ -9,8 +9,6 @@ import { deviceTimeZone } from '../../domain/timeZones';
  * the one its ongoing challenges (where it is an active participant) share,
  * the device's otherwise. The account's challenges do not give their zone
  * (asked of the API, SC-API-195): each ongoing one is read on its own.
- * Also gives the account's challenges, not deleted, whose exercises an entry
- * offers (offeredExercises), in any week.
  */
 export function useAccountTimeZone(userId: string, givenTimeZone: string | undefined) {
   const challenges = useAdminUserChallenges(userId, 'all');
@@ -33,11 +31,7 @@ export function useAccountTimeZone(userId: string, givenTimeZone: string | undef
     !isPending &&
     (!challenges.data || (challenges.isError && challenges.hasNextPage) || !!failedDetail);
   const device = givenTimeZone ?? deviceTimeZone();
-  const listedChallenges = challenges.data?.pages.flatMap((page) => page.items) ?? [];
   return {
-    challenges: listedChallenges
-      .filter((challenge) => challenge.deleted_at === null)
-      .map((challenge) => ({ ...challenge, my_status: challenge.participant_status })),
     isPending,
     isError,
     error: challenges.error ?? failedDetail?.error ?? null,

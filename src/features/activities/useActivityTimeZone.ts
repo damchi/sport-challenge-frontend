@@ -4,12 +4,12 @@ import { challengeTimeZone } from '../../domain/activity';
 import { deviceTimeZone } from '../../domain/timeZones';
 
 /**
- * Every page of the user's challenges of `status`, read one after the other
+ * Every page of the user's ongoing challenges, read one after the other
  * until `paused`. A failed refresh keeps the challenges already loaded: it
  * fails only with nothing loaded, or a page still missing.
  */
-export function useAllMyChallenges(status: 'ongoing' | 'finished', paused: boolean) {
-  const query = useChallenges('mine', status, 'all');
+function useAllOngoingChallenges(paused: boolean) {
+  const query = useChallenges('mine', 'ongoing', 'all');
   useFetchAllPages(query, !paused);
   const { hasNextPage, isError } = query;
   const isPending = query.isPending || (hasNextPage && !isError);
@@ -30,10 +30,9 @@ export function useAllMyChallenges(status: 'ongoing' | 'finished', paused: boole
  * once it is no longer needed.
  */
 export function useActivityTimeZone(givenTimeZone: string | undefined, paused = false) {
-  const ongoing = useAllMyChallenges('ongoing', paused);
+  const ongoing = useAllOngoingChallenges(paused);
   const device = givenTimeZone ?? deviceTimeZone();
   return {
-    // challenges: the ongoing ones, whose exercises an entry offers.
     ...ongoing,
     timeZone: device,
     challengeTimeZone: challengeTimeZone(ongoing.challenges, device),

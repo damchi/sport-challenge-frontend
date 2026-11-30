@@ -43,41 +43,6 @@ export function challengeTimeZone(
   return zone === deviceTimeZone ? undefined : zone;
 }
 
-/** A challenge of the user, as far as the exercises of an entry go. */
-export interface ExerciseChallenge {
-  reference_sport: string;
-  /** The exercise of its elimination by repetitions; null without one. */
-  exercise: string | null;
-  starts_at: string;
-  ends_at: string;
-  my_status: 'active' | 'abandoned' | null;
-}
-
-/**
- * The exercises an entry of `sportCode` started at `start` takes
- * repetitions of, each once, in the order of the challenges: those of the
- * eliminations by repetitions where the user takes part, run in that sport,
- * whose window [starts_at, ends_at) holds the start (README backend §2.5).
- * The server refuses any other (unknown_exercise).
- */
-export function offeredExercises(
-  challenges: readonly ExerciseChallenge[],
-  sportCode: string,
-  start: Date,
-): string[] {
-  const at = start.getTime();
-  const offered = challenges.flatMap((challenge) =>
-    challenge.exercise !== null &&
-    challenge.my_status === 'active' &&
-    challenge.reference_sport === sportCode &&
-    Date.parse(challenge.starts_at) <= at &&
-    at < Date.parse(challenge.ends_at)
-      ? [challenge.exercise]
-      : [],
-  );
-  return [...new Set(offered)];
-}
-
 /** Whether an address parameter can be an activity id, checked before any request. */
 export function isActivityId(value: unknown): value is string {
   return isUuid(value);
@@ -149,24 +114,11 @@ interface EntryFields {
   duration_seconds: number;
   distance_meters?: number | null;
   elevation_gain_meters?: number | null;
-  repetitions?: readonly { exercise: string; repetitions: number }[];
-}
-
-// The same repetitions by exercise, in any order (left out or none alike).
-function sameRepetitions(recorded: EntryFields, entry: EntryFields): boolean {
-  const kept = recorded.repetitions ?? [];
-  const sent = entry.repetitions ?? [];
-  const counts = new Map(kept.map(({ exercise, repetitions }) => [exercise, repetitions]));
-  return (
-    kept.length === sent.length &&
-    sent.every(({ exercise, repetitions }) => counts.get(exercise) === repetitions)
-  );
 }
 
 /**
  * Whether the activity the server recorded holds `entry`: same sport, label,
- * start, duration, distance, elevation gain (left out or null alike) and
- * repetitions.
+ * start, duration, distance and elevation gain (left out or null alike).
  */
 export function holdsEntry(recorded: EntryFields, entry: EntryFields): boolean {
   return (
@@ -175,7 +127,6 @@ export function holdsEntry(recorded: EntryFields, entry: EntryFields): boolean {
     Date.parse(recorded.started_at) === Date.parse(entry.started_at) &&
     recorded.duration_seconds === entry.duration_seconds &&
     (recorded.distance_meters ?? null) === (entry.distance_meters ?? null) &&
-    (recorded.elevation_gain_meters ?? null) === (entry.elevation_gain_meters ?? null) &&
-    sameRepetitions(recorded, entry)
+    (recorded.elevation_gain_meters ?? null) === (entry.elevation_gain_meters ?? null)
   );
 }
