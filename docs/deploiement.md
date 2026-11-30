@@ -135,7 +135,7 @@ Toutes ces valeurs sont des **variables**, pas des secrets : elles sont publique
    | Variable | Valeur |
    |---|---|
    | `VITE_API_URL` | adresse de l'API de production |
-   | `VITE_AUTH0_DOMAIN` | `sport-challenge-prod.ca.auth0.com` (puis le domaine personnalisé) |
+   | `VITE_AUTH0_DOMAIN` | `auth.olympish.com` (domaine personnalisé ; voir `docs/runbook.md` §4 pour une bascule) |
    | `VITE_AUTH0_CLIENT_ID` | identifiant de l'application web de production |
    | `VITE_AUTH0_AUDIENCE` | identifiant de l'API de production dans Auth0 |
    | `VITE_SENTRY_DSN` | facultatif : DSN du projet Sentry du web |
