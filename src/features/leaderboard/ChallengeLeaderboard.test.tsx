@@ -7,6 +7,7 @@ import { timeZoneName } from '../../domain/format/challengeDates';
 import { mockChallengeDetail, mockChallenges, mockMe } from '../../mocks/handlers';
 import { answerLeaderboard, type FullRanking } from '../../mocks/leaderboard';
 import { server } from '../../mocks/server';
+import { pages } from '../../routes/pages';
 import { routes } from '../../routes/routes';
 import { AppProviders } from '../../test/AppProviders';
 import { createFakeAuth } from '../../test/fakeAuth';
@@ -124,6 +125,12 @@ function timeAnd(other: 'elimination' | 'cumulative_elevation') {
 const section = (name: string) => screen.findByRole('region', { name });
 
 describe('ChallengeLeaderboard', () => {
+  // The challenge page and its leaderboard are lazy routes: imported cold by
+  // the first test, they could exceed the one second findBy waits on CI.
+  beforeAll(async () => {
+    await Promise.all([pages.challenge(), pages.leaderboard()]);
+  });
+
   it('shows the podium and the full ranking with ties sharing a rank', async () => {
     answer();
     leaderboard(threeCategories);
