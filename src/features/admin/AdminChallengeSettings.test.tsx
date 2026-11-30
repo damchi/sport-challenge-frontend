@@ -311,6 +311,8 @@ describe('AdminChallengeSettings', () => {
 
     const exercise = await screen.findByRole('combobox', { name: /Exercice compté/ });
     expect(exercise).toHaveValue('wall_ball');
+    // Not offered for a new reference, but shown as the one the challenge has.
+    expect(screen.getByRole('combobox', { name: 'Sport de référence' })).toHaveValue('crossfit');
     fireEvent.change(exercise, { target: { value: 'burpee' } });
     fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
 

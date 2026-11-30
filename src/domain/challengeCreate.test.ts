@@ -50,6 +50,13 @@ describe('referenceSports', () => {
       'yoga',
     ]);
   });
+
+  it('keeps the reference a challenge already has, CrossFit included', () => {
+    const crossfit = { code: 'crossfit', distance_mode: 'none' as const, suggested_factor: null };
+    expect(referenceSports([...SPORTS, crossfit], 'crossfit').map(({ code }) => code)).toContain(
+      'crossfit',
+    );
+  });
 });
 
 describe('referenceHasDistance', () => {

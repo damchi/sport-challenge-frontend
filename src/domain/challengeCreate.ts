@@ -33,12 +33,17 @@ const UNOFFERED_REFERENCE_SPORTS: readonly string[] = ['crossfit'];
 /**
  * Sports the challenge may be run in: those whose distance is required or
  * none, never the free "other" nor one of `UNOFFERED_REFERENCE_SPORTS` (API
- * contract, `reference_sport`). Catalogue order.
+ * contract, `reference_sport`), but for `kept`, the reference the challenge
+ * already has (admin settings), so the selector shows it. Catalogue order.
  */
-export function referenceSports<S extends CatalogueSport>(sports: readonly S[]): S[] {
+export function referenceSports<S extends CatalogueSport>(
+  sports: readonly S[],
+  kept?: string,
+): S[] {
   return sports.filter(
     (sport) =>
-      sport.distance_mode !== 'optional' && !UNOFFERED_REFERENCE_SPORTS.includes(sport.code),
+      sport.distance_mode !== 'optional' &&
+      (sport.code === kept || !UNOFFERED_REFERENCE_SPORTS.includes(sport.code)),
   );
 }
 

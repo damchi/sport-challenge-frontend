@@ -177,7 +177,7 @@ function Categories({ sports }: { sports: Sports }) {
     control,
     getValues,
     setValue,
-    formState: { errors },
+    formState: { errors, defaultValues },
   } = useFormContext<ChallengeCreateInput>();
   const [reference, distance, elimination, stepKm, stepRepetitions, points, criteria, elevation] =
     useWatch({
@@ -272,7 +272,12 @@ function Categories({ sports }: { sports: Sports }) {
             },
           })}
         >
-          {sortSportsByName(referenceSports(sports), sportName, locale).map(({ code }) => (
+          {sortSportsByName(
+            // The reference the challenge already has stays shown (admin settings).
+            referenceSports(sports, defaultValues?.reference_sport),
+            sportName,
+            locale,
+          ).map(({ code }) => (
             <option key={code} value={code}>
               {sportName(code)}
             </option>
