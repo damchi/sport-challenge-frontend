@@ -148,6 +148,27 @@ function type(field: HTMLElement, value: string) {
   fireEvent.blur(field);
 }
 
+// CrossFit, the only sport of the mocked catalogue with exercises, is not
+// offered as the reference for now: strength takes some, for the elimination
+// by repetitions, until SC-WEB-153 removes it.
+function strengthWithExercises() {
+  server.use(
+    http.get('*/api/v1/sports', () =>
+      HttpResponse.json({
+        sports: [
+          { code: 'run', distance_mode: 'required', suggested_factor: 1, exercises: [] },
+          {
+            code: 'strength',
+            distance_mode: 'none',
+            suggested_factor: null,
+            exercises: ['burpee', 'wall_ball', 'push_up'],
+          },
+        ],
+      }),
+    ),
+  );
+}
+
 describe('ChallengeCreateWizard', () => {
   it('opens on the information step', () => {
     renderWizard();
@@ -514,7 +535,6 @@ describe('ChallengeCreateWizard', () => {
       expect([...reference().querySelectorAll('option')].map(({ value }) => value)).toEqual([
         'rowing',
         'run',
-        'crossfit',
         'climbing',
         'hyrox',
         'walk',
@@ -595,6 +615,7 @@ describe('ChallengeCreateWizard', () => {
     it('names the exercises and the repetitions in English', async () => {
       await i18n.changeLanguage('en');
       try {
+        strengthWithExercises();
         renderWizard();
         const nextStep = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
         type(await screen.findByRole('textbox', { name: 'Title' }), 'Spring challenge');
@@ -606,9 +627,9 @@ describe('ChallengeCreateWizard', () => {
         nextStep();
         await screen.findByRole('heading', { level: 2, name: 'How to win' });
         fireEvent.change(await screen.findByRole('combobox', { name: 'Reference sport' }), {
-          target: { value: 'crossfit' },
+          target: { value: 'strength' },
         });
-        fireEvent.click(screen.getByRole('switch', { name: 'CrossFit with elimination' }));
+        fireEvent.click(screen.getByRole('switch', { name: 'Strength training with elimination' }));
 
         expect(screen.getByRole('option', { name: 'Push-ups' })).toBeInTheDocument();
         type(
@@ -1342,7 +1363,7 @@ describe('ChallengeCreateWizard', () => {
       expect(bodies[0]?.distance_factors).toEqual({ swim: 0.8 });
     });
 
-    it('hides the choices that need a distance under CrossFit, and sends none', async () => {
+    it('hides the choices that need a distance without one, and sends none', async () => {
       const bodies = answerCreation();
       renderWizard();
       await fillInfoStep();
@@ -1361,11 +1382,9 @@ describe('ChallengeCreateWizard', () => {
         screen.queryByRole('checkbox', { name: 'Séance la plus longue en distance équivalente' }),
       ];
 
-      fireEvent.change(reference(), { target: { value: 'crossfit' } });
+      fireEvent.change(reference(), { target: { value: 'strength' } });
       expect(await screen.findByText(/^Sport sans distance/)).toBeInTheDocument();
       expect(hidden().every((element) => element === null)).toBe(true);
-      // In repetitions of an exercise, unchecked.
-      expect(screen.getByRole('switch', { name: 'CrossFit avec élimination' })).not.toBeChecked();
       expect(criterion('Séance la plus longue en temps')).toBeChecked();
       expect(
         screen.queryByRole('region', { name: 'Coefficients de distance' }),
@@ -1396,12 +1415,13 @@ describe('ChallengeCreateWizard', () => {
       expect(bodies[0]).not.toHaveProperty('distance_factors');
     });
 
-    it('creates an elimination by repetitions of an exercise under CrossFit', async () => {
+    it('creates an elimination by repetitions of an exercise', async () => {
       const bodies = answerCreation();
+      strengthWithExercises();
       renderWizard();
       await fillInfoStep();
       await fillDurationStep();
-      fireEvent.change(reference(), { target: { value: 'crossfit' } });
+      fireEvent.change(reference(), { target: { value: 'strength' } });
       await addElimination();
       const exercise = screen.getByRole('combobox', { name: 'Exercice compté' });
       const repetitions = screen.getByRole('spinbutton', {
@@ -1411,20 +1431,10 @@ describe('ChallengeCreateWizard', () => {
         within(exercise)
           .getAllByRole('option')
           .map((option) => option.textContent),
-      ).toEqual([
-        'Choisis un exercice',
-        'Burpees',
-        'Wall ball',
-        'Air squats',
-        'Pompes',
-        'Tractions',
-        'Sauts sur box',
-        'Double unders',
-        'Kettlebell swings',
-        'Thrusters',
-        'Abdominaux',
-      ]);
-      expect(screen.getByText(/^CrossFit seulement, en répétitions/)).toBeInTheDocument();
+      ).toEqual(['Choisis un exercice', 'Burpees', 'Wall ball', 'Pompes']);
+      expect(
+        screen.getByText(/^Renforcement musculaire seulement, en répétitions/),
+      ).toBeInTheDocument();
 
       // Neither chosen: both asked for.
       type(repetitions, '0');
@@ -1443,7 +1453,7 @@ describe('ChallengeCreateWizard', () => {
       await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
       expect(row('Élimination')).toHaveTextContent('+10 rép. par semaine');
       expect(row('Élimination')).toHaveTextContent(
-        "Wall ball en CrossFit, pas d'élimination en semaine 1",
+        "Wall ball en Renforcement musculaire, pas d'élimination en semaine 1",
       );
 
       send();
@@ -1581,10 +1591,11 @@ describe('ChallengeCreateWizard', () => {
           { status: 400 },
         ),
       );
+      strengthWithExercises();
       renderWizard();
       await fillInfoStep();
       await fillDurationStep();
-      fireEvent.change(reference(), { target: { value: 'crossfit' } });
+      fireEvent.change(reference(), { target: { value: 'strength' } });
       await addElimination();
       fireEvent.change(screen.getByRole('combobox', { name: 'Exercice compté' }), {
         target: { value: 'burpee' },

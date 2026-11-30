@@ -24,12 +24,27 @@ export const DEFAULT_MIN_SESSION_MINUTES = 20;
 export const DEFAULT_REFERENCE_SPORT = 'run';
 
 /**
- * Sports the challenge may be run in: those whose distance is required or
- * none, never the free "other" (API contract, `reference_sport`). Catalogue
- * order.
+ * Sports the server refuses as the reference for now, though in the
+ * catalogue: CrossFit, until its new challenge (decision of 2026-11-30, API
+ * contract, `reference_sport`).
  */
-export function referenceSports<S extends CatalogueSport>(sports: readonly S[]): S[] {
-  return sports.filter((sport) => sport.distance_mode !== 'optional');
+const UNOFFERED_REFERENCE_SPORTS: readonly string[] = ['crossfit'];
+
+/**
+ * Sports the challenge may be run in: those whose distance is required or
+ * none, never the free "other" nor one of `UNOFFERED_REFERENCE_SPORTS` (API
+ * contract, `reference_sport`), but for `kept`, the reference the challenge
+ * already has (admin settings), so the selector shows it. Catalogue order.
+ */
+export function referenceSports<S extends CatalogueSport>(
+  sports: readonly S[],
+  kept?: string,
+): S[] {
+  return sports.filter(
+    (sport) =>
+      sport.distance_mode !== 'optional' &&
+      (sport.code === kept || !UNOFFERED_REFERENCE_SPORTS.includes(sport.code)),
+  );
 }
 
 /** The points' criteria that need a reference sport with a distance. */
