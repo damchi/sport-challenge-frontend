@@ -511,10 +511,6 @@
         "unit": "km",
         "unitLong": "(in km)"
       },
-      "eliminationRepetitions": {
-        "count_one": "{{count, number}} rep",
-        "count_other": "{{count, number}} reps"
-      },
       "factors": {
         "label": "Distance factors",
         "hint": "From 0.1 to 2, two decimals at most.",
@@ -563,7 +559,6 @@
       },
       "elimination": {
         "explanation": "{{sport}} only, in real distance. Each week, you must at least match the previous week plus an increase, or you are eliminated from this category. No elimination in week 1.",
-        "explanationRepetitions": "{{sport}} only, in repetitions of an exercise. Each week, you must at least match the previous week's total plus an increase, or you are eliminated from this category. No elimination in week 1.",
         "example": "{{done}} in week {{week}} → at least <b>{{needed}}</b> in week {{next}}",
         "exampleTitle": "Example"
       },
@@ -692,8 +687,7 @@
         "weeklyElevation": "The elevation gain of the week adds up every sport that has one, in real meters, without factor",
         "fastestRun": "The fastest run keeps the best pace of a single run, in real distance, without factor, whatever the reference sport"
       },
-      "elevationInSentence": "total elevation gain",
-      "eliminationExercise": "Elimination · {{exercise}}"
+      "elevationInSentence": "total elevation gain"
     },
     "tabs": {
       "label": "Challenge sections",
@@ -847,18 +841,6 @@
     "hyrox": "Hyrox",
     "paragliding": "Paragliding"
   },
-  "exercises": {
-    "burpee": "Burpees",
-    "wall_ball": "Wall balls",
-    "air_squat": "Air squats",
-    "push_up": "Push-ups",
-    "pull_up": "Pull-ups",
-    "box_jump": "Box jumps",
-    "double_under": "Double unders",
-    "kettlebell_swing": "Kettlebell swings",
-    "thruster": "Thrusters",
-    "sit_up": "Sit-ups"
-  },
   "leaderboard": {
     "categories": "Leaderboard category",
     "title": "Leaderboard · {{category}}",
@@ -890,8 +872,7 @@
       "at_risk": "At risk",
       "progress": "{{done}} of {{minimum}} this week",
       "firstWeek": "No elimination in week 1: the first minimum applies in week 2.",
-      "rule": "Next week's minimum = your distance this week + {{step}}. Go beyond the minimum and your distance becomes the new base.",
-      "ruleRepetitions": "Next week's minimum = your repetitions this week + {{step}}. Go beyond the minimum and your repetitions become the new base."
+      "rule": "Next week's minimum = your distance this week + {{step}}. Go beyond the minimum and your distance becomes the new base."
     },
     "elevation": "{{elevation}} climbed"
   },
@@ -925,8 +906,6 @@
     "elimination": "{{sport}} only",
     "eliminationWeek": "{{sport}} only, this week",
     "eliminationValue": "{{done}} / {{minimum}}",
-    "eliminationExercise": "{{exercise}} in {{sport}}",
-    "eliminationExerciseWeek": "{{exercise}} in {{sport}}, this week",
     "elevation": "of elevation gain, every sport"
   },
   "invitations": {

@@ -127,14 +127,12 @@ function ValueCell({
   entry,
   type,
   referenceSport,
-  exercise,
 }: {
   entry: LeaderboardEntry | null;
   type: CategoryType;
   referenceSport: string | undefined;
-  exercise: string | null | undefined;
 }) {
-  const value = useEntryValue(type, shownValue(entry), referenceSport, exercise);
+  const value = useEntryValue(type, shownValue(entry), referenceSport);
   return <>{value || '—'}</>;
 }
 
@@ -167,9 +165,7 @@ function CategoryPreview({
 }) {
   const { t } = useTranslation();
   const headingId = useId();
-  // An elimination by repetitions: its values are repetitions of that exercise.
-  const exercise = (after ?? before)?.exercise;
-  const categoryName = useCategoryName(referenceSport)(type, exercise);
+  const categoryName = useCategoryName(referenceSport)(type);
   const name = useName();
   const all = rankingChanges(
     showBefore ? (before?.entries ?? []) : null,
@@ -232,7 +228,6 @@ function CategoryPreview({
                           entry={change.before}
                           type={type}
                           referenceSport={referenceSport}
-                          exercise={exercise}
                         />
                       </td>
                     )}
@@ -244,7 +239,6 @@ function CategoryPreview({
                           entry={change.after}
                           type={type}
                           referenceSport={referenceSport}
-                          exercise={exercise}
                         />
                       </td>
                     )}
@@ -274,17 +268,10 @@ function EliminationNote({ change }: { change: AdminEliminationChange }) {
   const { before, after } = change;
   const judged = after ?? before;
   if (!judged) return null;
-  // By repetitions, the server gives them (its meters are then 0).
-  const figures = (judgement: typeof judged) =>
-    judgement.repetitions != null
-      ? {
-          done: amount(judgement.repetitions, 'repetitions'),
-          required: amount(judgement.required_repetitions ?? 0, 'repetitions'),
-        }
-      : {
-          done: amount(judgement.distance_meters, 'meters'),
-          required: amount(judgement.required_meters, 'meters'),
-        };
+  const figures = (judgement: typeof judged) => ({
+    done: amount(judgement.distance_meters),
+    required: amount(judgement.required_meters),
+  });
   let sentence: string;
   let detail: string;
   if (after === null) {

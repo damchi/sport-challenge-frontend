@@ -523,11 +523,6 @@
         "unit": "km",
         "unitLong": "(en km)"
       },
-      "eliminationRepetitions": {
-        "count_one": "{{count, number}} rép.",
-        "count_many": "{{count, number}} rép.",
-        "count_other": "{{count, number}} rép."
-      },
       "factors": {
         "label": "Coefficients de distance",
         "hint": "De 0,1 à 2, deux décimales au plus.",
@@ -577,7 +572,6 @@
       },
       "elimination": {
         "explanation": "{{sport}} seulement, en distance réelle. Chaque semaine, il faut au moins égaler la semaine précédente plus une hausse, sinon on est éliminé de cette catégorie. Pas d'élimination en semaine 1.",
-        "explanationRepetitions": "{{sport}} seulement, en répétitions d'un exercice. Chaque semaine, il faut au moins égaler le total de la semaine précédente plus une hausse, sinon on est éliminé de cette catégorie. Pas d'élimination en semaine 1.",
         "example": "{{done}} en semaine {{week}} → au moins <b>{{needed}}</b> en semaine {{next}}",
         "exampleTitle": "Exemple"
       },
@@ -707,8 +701,7 @@
         "weeklyElevation": "Le D+ de la semaine se cumule sur tous les sports qui en ont un, en mètres réels, sans coefficient",
         "fastestRun": "La sortie course la plus rapide retient la meilleure allure d'une seule séance de course, en distance réelle, sans coefficient, quel que soit le sport de référence"
       },
-      "elevationInSentence": "D+ cumulé",
-      "eliminationExercise": "Élimination · {{exercise}}"
+      "elevationInSentence": "D+ cumulé"
     },
     "tabs": {
       "label": "Sections du défi",
@@ -869,18 +862,6 @@
     "hyrox": "Hyrox",
     "paragliding": "Parapente"
   },
-  "exercises": {
-    "burpee": "Burpees",
-    "wall_ball": "Wall ball",
-    "air_squat": "Air squats",
-    "push_up": "Pompes",
-    "pull_up": "Tractions",
-    "box_jump": "Sauts sur box",
-    "double_under": "Double unders",
-    "kettlebell_swing": "Kettlebell swings",
-    "thruster": "Thrusters",
-    "sit_up": "Abdominaux"
-  },
   "leaderboard": {
     "categories": "Catégorie du classement",
     "title": "Classement · {{category}}",
@@ -912,8 +893,7 @@
       "at_risk": "À risque",
       "progress": "{{done}} sur {{minimum}} cette semaine",
       "firstWeek": "Pas d'élimination en semaine 1 : le premier minimum s'applique en semaine 2.",
-      "rule": "Le minimum de la semaine suivante = ta distance de cette semaine + {{step}}. Si tu fais plus que le minimum, ta distance devient la nouvelle base.",
-      "ruleRepetitions": "Le minimum de la semaine suivante = tes répétitions de cette semaine + {{step}} ; si tu fais plus que le minimum, tes répétitions deviennent la nouvelle base."
+      "rule": "Le minimum de la semaine suivante = ta distance de cette semaine + {{step}}. Si tu fais plus que le minimum, ta distance devient la nouvelle base."
     },
     "elevation": "{{elevation}} D+"
   },
@@ -949,8 +929,6 @@
     "elimination": "en {{sport}}",
     "eliminationWeek": "en {{sport}}, cette semaine",
     "eliminationValue": "{{done}} / {{minimum}}",
-    "eliminationExercise": "{{exercise}} en {{sport}}",
-    "eliminationExerciseWeek": "{{exercise}} en {{sport}}, cette semaine",
     "elevation": "de dénivelé positif, tous sports"
   },
   "invitations": {
