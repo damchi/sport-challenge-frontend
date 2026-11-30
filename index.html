@@ -2,6 +2,22 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // The Firebase default domains send visitors to olympish.com, same address
+      // (path, query and fragment: an /invite#<token> link keeps its token).
+      // Exact names: localhost and preview channels (site--channel.web.app) stay.
+      (function () {
+        var host = location.hostname;
+        if (
+          host === 'sport-challenge-prod.web.app' ||
+          host === 'sport-challenge-prod.firebaseapp.com'
+        ) {
+          location.replace(
+            'https://olympish.com' + location.pathname + location.search + location.hash,
+          );
+        }
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Olympish · Des défis sportifs entre amis</title>
     <!-- For link previews, which do not run the app: the landing page's text

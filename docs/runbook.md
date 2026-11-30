@@ -4,7 +4,7 @@ Procédures d'exploitation du site en production. La mise en place unique de l'i
 
 | | |
 |---|---|
-| Site | `https://sport-challenge-prod.web.app` (Firebase Hosting, projet GCP `sport-challenge-prod`) |
+| Site | `https://olympish.com` (Firebase Hosting, projet GCP `sport-challenge-prod`). Les domaines par défaut `sport-challenge-prod.web.app` et `sport-challenge-prod.firebaseapp.com` y redirigent, à la même adresse (premier script de `index.html`) |
 | Workflow | `.github/workflows/deploy.yml` (Actions > Deploy) |
 | Versions publiées | console Firebase > Hosting > Historique des versions (message = SHA du commit) |
 | Backend | `../sport-challenge-api/docs/deploiement.md` (API de production, CORS) |
@@ -78,15 +78,15 @@ Dans le tenant `sport-challenge-prod` (Applications > l'application concernée >
 
 | Application | Allowed Callback URLs | Allowed Logout URLs | Allowed Web Origins |
 |---|---|---|---|
-| web **de production** | `https://sport-challenge-prod.web.app/callback` | `https://sport-challenge-prod.web.app` | `https://sport-challenge-prod.web.app` |
+| web **de production** | `https://olympish.com/callback` | `https://olympish.com` | `https://olympish.com` |
 | web **locale** | `http://localhost:5173/callback` | `http://localhost:5173` | `http://localhost:5173` |
 
 - L'application rappelle `<origine>/callback` et revient à `<origine>` à la déconnexion (`src/lib/auth/Auth0AuthProvider.tsx`) ; l'origine web sert à la connexion silencieuse (iframe) et au renouvellement des jetons.
 - Les tests de bout en bout utilisent un faux Auth0 : rien à déclarer pour eux.
 - Ne jamais ajouter une adresse `localhost` à l'application de production.
-- **Application Login URI** (même écran, application de production) : `https://sport-challenge-prod.web.app`. Après une connexion, la flèche retour du navigateur peut ramener sur la page de connexion d'Auth0, dont la transaction est déjà consommée : sans cette adresse, Auth0 affiche une erreur (« You may have pressed the back button… ») ; avec elle, Auth0 renvoie vers le site, qui ouvre l'accueil (ou relance la connexion si la session a expiré). Auth0 n'accepte qu'une adresse `https` : rien à déclarer pour l'application locale, où l'erreur reste possible.
+- **Application Login URI** (même écran, application de production) : `https://olympish.com`. Après une connexion, la flèche retour du navigateur peut ramener sur la page de connexion d'Auth0, dont la transaction est déjà consommée : sans cette adresse, Auth0 affiche une erreur (« You may have pressed the back button… ») ; avec elle, Auth0 renvoie vers le site, qui ouvre l'accueil (ou relance la connexion si la session a expiré). Auth0 n'accepte qu'une adresse `https` : rien à déclarer pour l'application locale, où l'erreur reste possible.
 
-**Nouveau domaine du site** (domaine personnalisé) : ajouter la nouvelle adresse dans les trois champs de l'application de production et la mettre dans l'Application Login URI, l'ajouter à `CORS_ALLOWED_ORIGINS` de l'API (dépôt du backend), changer `WEB_URL` dans l'Environment `production`, déployer, puis retirer l'ancienne adresse une fois la nouvelle vérifiée. **Domaine personnalisé Auth0** (`auth.olympish.com` en production ; la page de connexion est alors `https://auth.olympish.com/u/login/…`) : l'émetteur (`iss`) des jetons change, et l'API le déduit de son propre `AUTH0_DOMAIN`. Bascule, dans cet ordre (détail côté API : `docs/auth0-setup.md` du backend) :
+**Nouveau domaine du site** (domaine personnalisé) : ajouter la nouvelle adresse dans les trois champs de l'application de production et la mettre dans l'Application Login URI, l'ajouter à `CORS_ALLOWED_ORIGINS` de l'API (dépôt du backend), changer `WEB_URL` dans l'Environment `production`, déployer, puis retirer l'ancienne adresse une fois la nouvelle vérifiée. Passage à `olympish.com` : la redirection des domaines Firebase (`index.html`) ne se déploie qu'une fois `olympish.com` « Connected » dans Firebase Hosting, avec son certificat HTTPS ; une connexion lancée sur l'ancien domaine pendant le déploiement échoue (« invalid state », état du SDK Auth0 gardé par domaine) et se relance. Une app installée depuis `web.app` ouvre ensuite `olympish.com` hors de son périmètre, dans une vue navigateur : la réinstaller depuis `olympish.com`. Quelques jours après, retirer les adresses `sport-challenge-prod.web.app` des trois champs Auth0 et de `CORS_ALLOWED_ORIGINS`. **Domaine personnalisé Auth0** (`auth.olympish.com` en production ; la page de connexion est alors `https://auth.olympish.com/u/login/…`) : l'émetteur (`iss`) des jetons change, et l'API le déduit de son propre `AUTH0_DOMAIN`. Bascule, dans cet ordre (détail côté API : `docs/auth0-setup.md` du backend) :
 
 1. Backend : `AUTH0_DOMAIN` (API et jobs) = nouveau domaine, `AUTH0_MGMT_DOMAIN` = domaine du tenant, et sur l'API seulement `AUTH0_PREVIOUS_DOMAIN` = ancien domaine. Déployer : l'API accepte alors les jetons des deux émetteurs.
 2. Web : `VITE_AUTH0_DOMAIN` = nouveau domaine, puis redéployer `main` (§2, « à la main ») ; la politique de contenu suit. Si le web change avant l'API, tous les appels répondent 401.
@@ -124,7 +124,7 @@ Conséquences :
   - les variables `VITE_*` du dépôt sont exactement celles du §1, avec des valeurs publiques (adresses, identifiants publics, DSN Sentry) ;
   - sur l'**artefact réellement publié** (pas un build local, qui lit les `.env*` du poste) : `gh run download <run du Deploy> -n site -D <dossier vide>`, puis `grep -ohE '\{BASE_URL:[^}]*\}' <dossier>/dist/assets/*.js` donne **exactement une** correspondance, qui ne contient que `BASE_URL`, `DEV`, `MODE`, `PROD`, `SSR` et les variables du §1. Aucune correspondance invalide le contrôle (la lecture de `import.meta.env` dans `src/lib/config.ts` a changé) : l'adapter avant de conclure.
 - [ ] **Mocks MSW désactivés en production** : sur le même artefact, `grep -rlIE 'mockServiceWorker|setupWorker|\[MSW\]' <dossier>/dist` ne renvoie rien et `dist/mockServiceWorker.js` n'existe pas. Garanti par le code (le démarrage des mocks est gardé par `import.meta.env.DEV` dans `src/main.tsx`, le worker n'est servi que par le serveur de développement dans `vite.config.ts`) ; à revérifier si l'un de ces deux fichiers change.
-- [ ] Le test de fumée du dernier déploiement est vert et le site répond avec ses en-têtes (`curl -sI https://sport-challenge-prod.web.app/`).
+- [ ] Le test de fumée du dernier déploiement est vert et le site répond avec ses en-têtes (`curl -sI https://olympish.com/`).
 - [ ] Adresses Auth0 (§4) et origine CORS du backend déclarées pour l'adresse réelle du site ; une connexion de bout en bout réussit en production, sur téléphone.
 - [ ] Si `VITE_SENTRY_DSN` est renseignée : une erreur de test arrive dans Sentry sans nom, e-mail, jeton (d'accès ou d'invitation : l'adresse `/invite#…` arrive sans son fragment) ni adresse IP (option « Prevent Storing of IP Addresses » active sur le projet).
 - [ ] La règle de `main` exige une pull request et la CI verte, interdit le push forcé et la suppression, sans contournement ; l'Environment `production` est limité à `main`, sans reviewer (déploiement automatique), sans contournement par les administrateurs, et la variable du dépôt `DEPLOY_PRODUCTION` vaut `true` (`docs/deploiement.md` §5).
