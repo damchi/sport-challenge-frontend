@@ -8,7 +8,7 @@ L'infrastructure est **configurée à la main** ; ce document la décrit. Le wor
 
 | Élément | Où |
 |---|---|
-| Site | Firebase Hosting, site par défaut du projet (`sport-challenge-prod.web.app`) ; domaine personnalisé possible ensuite |
+| Site | Firebase Hosting, domaine personnalisé `olympish.com` ; le site par défaut du projet (`sport-challenge-prod.web.app`) y redirige (`index.html`) |
 | Contenu | le build de production (`dist/`) : fichiers statiques, aucune donnée personnelle |
 | Configuration | `firebase.json`, **généré** après le build par `pnpm hosting:config` (`scripts/hostingConfig.ts`), non versionné |
 | Workflow | `.github/workflows/deploy.yml` |
@@ -105,7 +105,7 @@ Le dépôt utilise les sujets OIDC **immuables** de GitHub (`gh api repos/damchi
 
 ### 3. Auth0 (application web de production)
 
-Dans l'application web **de production** du tenant (pas celle du local), avec l'adresse du site (`https://sport-challenge-prod.web.app`, puis le domaine personnalisé) :
+Dans l'application web **de production** du tenant (pas celle du local), avec l'adresse du site (`https://olympish.com`) :
 
 - **Allowed Callback URLs** : `<site>/callback`
 - **Allowed Logout URLs** : `<site>`
@@ -127,7 +127,7 @@ Toutes ces valeurs sont des **variables**, pas des secrets : elles sont publique
    | `GCP_PROJECT_ID` | `sport-challenge-prod` |
    | `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/<numéro du projet>/locations/global/workloadIdentityPools/github-prod/providers/github-web-provider` |
    | `GCP_WEB_DEPLOY_SERVICE_ACCOUNT` | `sc-web-deploy@sport-challenge-prod.iam.gserviceaccount.com` |
-   | `WEB_URL` | `https://sport-challenge-prod.web.app` (sans `/` final) |
+   | `WEB_URL` | `https://olympish.com` (sans `/` final) |
 
    **Deployment branches = Selected branches, `main` seulement**, sans **Required reviewers** (déploiement automatique, SC-WEB-066). L'Environment ne contrôle donc plus que la branche et ne demande aucune validation. Laisser **Allow administrators to bypass configured protection rules** décoché : un administrateur ne peut ainsi pas déployer depuis une autre branche que `main`.
 2. **Variables du dépôt** (Settings > Secrets and variables > Actions > Variables), lues par le job `build`, qui n'a pas d'Environment :
