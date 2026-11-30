@@ -1,6 +1,6 @@
 ---
 name: i18n-and-formats
-description: Ajoute des textes français et anglais et formate dates, fuseaux, distances, durées et rangs dans le frontend Sport Challenge. À utiliser quand on dit « ajoute un texte », « traduis », « affiche la date / la distance / la durée / le rang », ou quand un code d'erreur de l'API doit être traduit.
+description: Ajoute des textes français et anglais et formate dates, fuseaux, distances, durées et rangs dans le frontend Olympish. À utiliser quand on dit « ajoute un texte », « traduis », « affiche la date / la distance / la durée / le rang », ou quand un code d'erreur de l'API doit être traduit.
 ---
 
 # Traductions et formats

@@ -1,4 +1,4 @@
-# Backlog frontend (web, V1) — Sport Challenge
+# Backlog frontend (web, V1) — Olympish
 
 Tickets de développement de l'application **web** (React + Vite), rédigés comme des tickets Jira. Ils servent de feuille de route dans Claude Code : **un ticket = un commit**. Le mobile (Expo) viendra en V2 : aucun ticket mobile ici, et pas de monorepo avant ce moment-là.
 
@@ -12,7 +12,7 @@ Mise en place, une seule fois, par toi, depuis la racine du dépôt :
 
 1. `gh auth login`, puis `gh auth refresh -s project` (droit d'écrire dans les GitHub Projects).
 2. `ticket import --dry-run` (commande du plugin `dev-workflow`) : liste ce qui serait créé, sans rien créer.
-3. `ticket import --done 075` (remplace par les numéros des tickets déjà faits à la main) : crée les étiquettes, une issue par ticket et le GitHub Project « Sport Challenge », partagé avec l'autre dépôt (il est retrouvé par son titre). Sûr à relancer : un ticket déjà présent n'est jamais recréé.
+3. `ticket import --done 075` (remplace par les numéros des tickets déjà faits à la main) : crée les étiquettes, une issue par ticket et le GitHub Project « Olympish », partagé avec l'autre dépôt (il est retrouvé par son titre). Sûr à relancer : un ticket déjà présent n'est jamais recréé.
 
 Correspondance avec les anciens statuts :
 
@@ -389,7 +389,7 @@ Les tickets de chaque épopée, avec leurs points, sont les issues GitHub qui po
 **Contexte** : l'écran d'onboarding (`/onboarding`, `OnboardingPage`, `OnboardingForm`) ne ressemble pas aux maquettes `docs/design/maquettes/WebBienvenue.png` (web) et `Bienvenue.png` (mobile, 360 px). Aujourd'hui : titre « Bienvenue », long texte d'intro, champs, bouton « Continuer ».
 
 **Ce que montrent les maquettes**
-- En-tête : logo (trophée) + « Sport Challenge », sans navigation. Web : formulaire dans une carte centrée ; mobile : pleine largeur.
+- En-tête : logo (trophée) + « Olympish », sans navigation. Web : formulaire dans une carte centrée ; mobile : pleine largeur.
 - Titre « Bienvenue ! », sous-titre court « Présente-toi en quelques secondes. Ton courriel reste privé. »
 - Encart d'aperçu **« Les autres te verront ainsi »** : avatar à initiales + nom affiché, mis à jour pendant la saisie (pseudo s'il est rempli, sinon prénom et nom, même règle que `displayName`).
 - Prénom et Nom côte à côte sur web, l'un sous l'autre sur mobile.
@@ -775,7 +775,7 @@ Spec (dépôt backend) : `docs/superpowers/specs/2026-11-20-categories-a-la-cart
 **Proposition**
 - Route `/` : si `auth.isAuthenticated`, rendu actuel (coque + `HomePage`) ; sinon `LandingPage`, hors coque, chargée en différé (`lazy`) pour ne pas alourdir l'application connectée.
 - Sections de la page :
-  1. En-tête : logo + « Sport Challenge », bouton « Se connecter » ; accroche et appel à l'action « Créer un compte / Commencer » (`auth.signIn('/')`).
+  1. En-tête : logo + « Olympish », bouton « Se connecter » ; accroche et appel à l'action « Créer un compte / Commencer » (`auth.signIn('/')`).
   2. **Comment ça marche**, en 3 ou 4 étapes : créer ou rejoindre un défi, inviter ses amis, saisir ses activités une seule fois, suivre les classements semaine après semaine.
   3. **Les défis** : une carte par catégorie (temps cumulé, distance cumulée, élimination, Points) avec une explication courte et un exemple chiffré ; le sport de référence et les équivalences de distance.
   4. **Les semaines** : verrouillage à 7 h le premier jour de la semaine suivante, abandon, inscription jusqu'à la fin de la semaine 1.

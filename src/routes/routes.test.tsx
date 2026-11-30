@@ -96,9 +96,7 @@ describe('routes', () => {
     expect(auth.getAccessToken).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Publics' })).not.toBeInTheDocument();
-    await waitFor(() =>
-      expect(document.title).toBe('Sport Challenge · Des défis sportifs entre amis'),
-    );
+    await waitFor(() => expect(document.title).toBe('Olympish · Des défis sportifs entre amis'));
     fetchSpy.mockRestore();
   });
 
@@ -171,7 +169,7 @@ describe('routes', () => {
         'aria-current',
         'page',
       );
-      await waitFor(() => expect(document.title).toBe(`${part} · Sport Challenge`));
+      await waitFor(() => expect(document.title).toBe(`${part} · Olympish`));
     });
 
     it('goes from part to part', async () => {
@@ -205,7 +203,7 @@ describe('routes', () => {
         await screen.findByRole('heading', { level: 1, name: 'Page introuvable' }),
       ).toBeInTheDocument();
       expect(screen.queryByText('Administration')).not.toBeInTheDocument();
-      expect(document.title).toBe('Page introuvable · Sport Challenge');
+      expect(document.title).toBe('Page introuvable · Olympish');
     });
 
     it('sends a signed-out visitor to sign in first', async () => {

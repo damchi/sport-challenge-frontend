@@ -1,4 +1,4 @@
-# Sport Challenge — App (web d'abord, mobile en V2)
+# Olympish — App (web d'abord, mobile en V2)
 
 Projet **frontend** de l'application de challenges sportifs entre amis : **application web (React)** en V1 ; **application mobile (React Native avec Expo)** en V2, dans un second temps (le dépôt deviendra alors un monorepo). Objectif : une V1 utilisable le plus vite possible, sans les synchronisations des marques sportives (saisie manuelle).
 
@@ -213,7 +213,7 @@ frontend/
 - ✅ Limite acceptée : après un rechargement de la page, le refresh token gardé en mémoire est perdu ; la session revient par la connexion silencieuse d'Auth0 (iframe, `useRefreshTokensFallback`) quand le navigateur l'autorise ; Safari et les navigateurs qui bloquent les cookies tiers repassent alors par la page de connexion Auth0 (un aller-retour, silencieux si la session Auth0 est encore valide). Un domaine personnalisé Auth0 (au déploiement) le supprimera.
 - ✅ Toute l'app exige une connexion (SC-WEB-017), sauf `/` (landing page, SC-WEB-083) et `/callback` : une personne non connectée part directement vers la page de connexion Auth0 et revient sur la page demandée (sans arrêt visible si la session Auth0 est encore valide, ce qui couvre aussi le rechargement sous Safari).
 - ✅ Session perdue (401 après tentative de renouvellement) : le cache est vidé, puis l'app se reconnecte et revient sur la page en cours. Si l'API refuse aussi la nouvelle session (401 moins d'une minute après une reconnexion automatique), l'app s'arrête sur un écran « Connexion impossible » avec « Réessayer » au lieu de boucler. Compte supprimé (`account_deleted`) : déconnexion locale, écran dédié et bouton « Terminer » qui ferme aussi la session Auth0. La déconnexion volontaire (`useSignOut`) vide le cache avant de quitter l'app.
-- Configuration : `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID` (identifiant public de l'application « Sport Challenge Web », à reporter depuis le dashboard Auth0) et `VITE_AUTH0_AUDIENCE` ; l'app ne démarre pas tant qu'elles manquent.
+- Configuration : `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID` (identifiant public de l'application « Olympish Web », à reporter depuis le dashboard Auth0) et `VITE_AUTH0_AUDIENCE` ; l'app ne démarre pas tant qu'elles manquent.
 
 ### 4.6 Langues, dates et unités
 

@@ -1,6 +1,6 @@
 ---
 name: challenge-ui-rules
-description: Règles d'affichage et de saisie des challenges du frontend Sport Challenge (catégories à la carte, sport de référence, classements, statuts, participation, activités, fuseaux, résultats figés). À utiliser pour tout écran qui crée un challenge, affiche un classement, permet de rejoindre ou de quitter, ou saisit une activité.
+description: Règles d'affichage et de saisie des challenges du frontend Olympish (catégories à la carte, sport de référence, classements, statuts, participation, activités, fuseaux, résultats figés). À utiliser pour tout écran qui crée un challenge, affiche un classement, permet de rejoindre ou de quitter, ou saisit une activité.
 ---
 
 # Règles d'interface des challenges
