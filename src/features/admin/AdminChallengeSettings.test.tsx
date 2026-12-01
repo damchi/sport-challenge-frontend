@@ -88,7 +88,7 @@ describe('AdminChallengeSettings', () => {
     );
     expect(screen.getByRole('heading', { level: 3, name: '0 changement' })).toBeInTheDocument();
     expect(screen.getByRole('note')).toHaveTextContent(
-      'Les bornes ne changent pas : 2 à 52 semaines, coefficients de 0,1 à 2.',
+      'Les bornes ne changent pas : 1 à 52 semaines, coefficients de 0,1 à 2.',
     );
     expect(screen.queryByText(/^Modifié/)).not.toBeInTheDocument();
   });

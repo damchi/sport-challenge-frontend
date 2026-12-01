@@ -32,8 +32,11 @@ export const POINTS_CRITERIA = [
   'fastest_run',
 ] as const;
 
-/** Duration bounds of the contract, in weeks. */
-export const MIN_WEEKS = 2;
+/**
+ * Duration bounds, in weeks (decision of 2026-12-01): the contract takes
+ * more, up to its technical bound, but a challenge lasts a year at most.
+ */
+export const MIN_WEEKS = 1;
 export const MAX_WEEKS = 52;
 
 /** Distance factor bounds of the contract. */

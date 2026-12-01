@@ -62,6 +62,21 @@ export function referenceHasDistance(sports: readonly CatalogueSport[], code: st
   return sports.find((sport) => sport.code === code)?.distance_mode !== 'none';
 }
 
+/**
+ * Shortest challenge the elimination takes, in weeks: it compares a week to
+ * the one before, so a one-week challenge cannot have it (API contract,
+ * `categories.elimination`).
+ */
+const ELIMINATION_MIN_WEEKS = 2;
+
+/**
+ * Whether the elimination is offered for a challenge of `weeks` weeks. A
+ * duration being typed (NaN) keeps it: not `weeks >= 2`, which would not.
+ */
+export function eliminationOffered(weeks: number): boolean {
+  return !(weeks < ELIMINATION_MIN_WEEKS);
+}
+
 /** Whether a criterion of the points is offered, given the reference sport. */
 export function criterionOffered(criterion: string, withDistance: boolean): boolean {
   return withDistance || !DISTANCE_CRITERIA.includes(criterion);
@@ -190,18 +205,19 @@ export type CategoryChoices = Pick<
 
 /**
  * The optional categories of a request (the cumulative time is always
- * there): only those chosen, X in meters (the elimination only under a
- * reference sport with a distance, `withDistance`), the minimum session
+ * there): only those chosen, X in meters (the elimination only when
+ * `withElimination`: a reference sport with a distance and, at creation, two
+ * weeks at least), the minimum session
  * entered with the number of sessions alone (the default otherwise).
  */
-export function challengeCategories(values: CategoryChoices, withDistance: boolean) {
+export function challengeCategories(values: CategoryChoices, withElimination: boolean) {
   const stepKm = values.elimination_step_km;
   const podium = values.points_podium;
   const criteria = values.points_criteria;
   return {
     ...(values.cumulative_distance && { cumulative_distance: {} }),
     ...(values.elimination &&
-      withDistance &&
+      withElimination &&
       stepKm !== undefined && { elimination: { step_meters: Math.round(stepKm * 1000) } }),
     ...(values.points &&
       podium && {
@@ -237,7 +253,7 @@ export function challengeCreateRequest(
     : [];
   const categories = challengeCategories(
     values,
-    referenceHasDistance(sports, values.reference_sport),
+    referenceHasDistance(sports, values.reference_sport) && eliminationOffered(values.weeks),
   );
   return {
     title: values.title,

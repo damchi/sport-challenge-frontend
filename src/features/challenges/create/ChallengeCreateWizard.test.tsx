@@ -255,14 +255,14 @@ describe('ChallengeCreateWizard', () => {
       );
     });
 
-    it.each(['1', '53', '2.5'])('refuses %s weeks', async (value) => {
+    it.each(['0', '53', '2.5'])('refuses %s weeks', async (value) => {
       renderWizard();
       await fillInfoStep();
 
       type(weeks(), value);
 
       expect(
-        await screen.findByText('La durée doit être un nombre entier de semaines, de 2 à 52.'),
+        await screen.findByText('La durée doit être un nombre entier de semaines, de 1 à 52.'),
       ).toBeInTheDocument();
       expect(weeks()).toHaveAttribute('aria-invalid', 'true');
     });
@@ -275,7 +275,7 @@ describe('ChallengeCreateWizard', () => {
       fireEvent.submit(weeks());
 
       expect(
-        await screen.findByText('La durée doit être un nombre entier de semaines, de 2 à 52.'),
+        await screen.findByText('La durée doit être un nombre entier de semaines, de 1 à 52.'),
       ).toBeInTheDocument();
       expect(screen.getByText('Choisis la date de début.')).toBeInTheDocument();
       expect(screen.getByText('Choisis un fuseau horaire dans la liste.')).toBeInTheDocument();
@@ -352,23 +352,25 @@ describe('ChallengeCreateWizard', () => {
       expect(screen.queryAllByRole('alert')).toHaveLength(0);
     });
 
-    it('sets the duration with the buttons, within 2 to 52 weeks', async () => {
+    it('sets the duration with the buttons, within 1 to 52 weeks', async () => {
       renderWizard();
       await fillInfoStep();
       const less = () => screen.getByRole('button', { name: 'Une semaine de moins' });
       const more = () => screen.getByRole('button', { name: 'Une semaine de plus' });
 
+      expect(weeks()).toHaveAccessibleDescription('De 1 à 52 semaines.');
       fireEvent.click(more());
-      expect(weeks()).toHaveValue(2);
+      expect(weeks()).toHaveValue(1);
+      expect(screen.getByText('semaine')).toBeInTheDocument();
       // Still focusable at the bound, but does nothing.
       expect(less()).toHaveAttribute('aria-disabled', 'true');
       fireEvent.click(less());
-      expect(weeks()).toHaveValue(2);
+      expect(weeks()).toHaveValue(1);
       fireEvent.click(more());
-      expect(weeks()).toHaveValue(3);
+      expect(weeks()).toHaveValue(2);
       expect(screen.getByText('semaines')).toBeInTheDocument();
       fireEvent.click(less());
-      expect(weeks()).toHaveValue(2);
+      expect(weeks()).toHaveValue(1);
 
       type(weeks(), '52');
       await waitFor(() => expect(more()).toHaveAttribute('aria-disabled', 'true'));
@@ -1360,6 +1362,51 @@ describe('ChallengeCreateWizard', () => {
         points: { criteria: ['longest_duration'], podium: 10, min_session_minutes: 20 },
       });
       expect(bodies[0]).not.toHaveProperty('distance_factors');
+    });
+
+    it('neither offers nor sends the elimination for a one-week challenge', async () => {
+      const bodies = answerCreation();
+      await reachRecap({ distance: false });
+      const back = async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+        await screen.findByRole('heading', { level: 2, name: 'Quand ça se passe' });
+      };
+      const toCategories = async () => {
+        next();
+        await screen.findByRole('heading', { level: 2, name: 'Comment on gagne' });
+      };
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier : Dates' }));
+      await screen.findByRole('heading', { level: 2, name: 'Quand ça se passe' });
+
+      type(weeks(), '1');
+      await toCategories();
+      expect(screen.queryByRole('switch', { name: / avec élimination$/ })).not.toBeInTheDocument();
+      expect(screen.getByText(/^Défi d'une semaine : pas d'élimination/)).toBeInTheDocument();
+
+      // Offered again, unchecked.
+      await back();
+      type(weeks(), '2');
+      await toCategories();
+      expect(screen.getByRole('switch', { name: 'Course avec élimination' })).not.toBeChecked();
+
+      await addElimination();
+      // Typed through 1 on the way to another duration: still checked.
+      await back();
+      type(weeks(), '1');
+      type(weeks(), '2');
+      await toCategories();
+      expect(screen.getByRole('switch', { name: 'Course avec élimination' })).toBeChecked();
+      await back();
+      fireEvent.click(screen.getByRole('button', { name: 'Une semaine de moins' }));
+      await toCategories();
+      next();
+      await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
+      expect(step().queryByText('Élimination', { selector: 'dt' })).not.toBeInTheDocument();
+      send();
+
+      await screen.findByText('Défi c42');
+      expect(bodies[0]?.weeks).toBe(1);
+      expect(bodies[0]).not.toHaveProperty('categories');
     });
 
     it('creates a challenge with Hyrox as its reference', async () => {

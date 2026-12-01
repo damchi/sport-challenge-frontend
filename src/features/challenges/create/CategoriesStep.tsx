@@ -7,6 +7,7 @@ import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
 import {
   criterionOffered,
+  eliminationOffered,
   factorSports,
   rebaseFactors,
   referenceHasDistance,
@@ -173,9 +174,10 @@ function Categories({ sports }: { sports: Sports }) {
     setValue,
     formState: { errors, defaultValues },
   } = useFormContext<ChallengeCreateInput>();
-  const [reference, distance, elimination, stepKm, points, criteria, elevation] = useWatch({
+  const [weeks, reference, distance, elimination, stepKm, points, criteria, elevation] = useWatch({
     control,
     name: [
+      'weeks',
       'reference_sport',
       'cumulative_distance',
       'elimination',
@@ -186,6 +188,9 @@ function Categories({ sports }: { sports: Sports }) {
     ],
   });
   const withDistance = referenceHasDistance(sports, reference);
+  // Not added to a one-week challenge; still checked (admin settings, where
+  // the server refuses it), it shows to be unchecked.
+  const withElimination = withDistance && (eliminationOffered(weeks) || elimination);
   const exampleKm = stepKm !== undefined && stepKm > 0 && stepKm <= 100 ? stepKm : EXAMPLE_STEP_KM;
   const week2DoneKm = EXAMPLE_WEEK1_KM + exampleKm + EXAMPLE_ABOVE_MINIMUM_KM;
   const examples = [
@@ -271,6 +276,10 @@ function Categories({ sports }: { sports: Sports }) {
           {t('challengeCreate.categories.title')}
         </h3>
         <p className="mt-1 text-muted">{t('challengeCreate.categories.intro')}</p>
+        {/* Says why the elimination is missing: the duration is set a step before. */}
+        {withDistance && !withElimination && (
+          <p className="mt-1 text-muted">{t('challengeCreate.categories.oneWeek')}</p>
+        )}
 
         <ol className="mt-4 flex flex-col gap-4">
           <CategoryCard
@@ -307,7 +316,7 @@ function Categories({ sports }: { sports: Sports }) {
             })}
             toggle="elimination"
             on={elimination}
-            offered={withDistance}
+            offered={withElimination}
           >
             <div>
               <label htmlFor="elimination_step_km" className="block font-semibold">

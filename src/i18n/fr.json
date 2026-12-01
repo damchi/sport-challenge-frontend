@@ -482,8 +482,8 @@
       },
       "weeks": {
         "label": "Durée",
-        "hint": "De 2 à 52 semaines.",
-        "range": "La durée doit être un nombre entier de semaines, de 2 à 52.",
+        "hint": "De 1 à 52 semaines.",
+        "range": "La durée doit être un nombre entier de semaines, de 1 à 52.",
         "unit_one": "semaine",
         "unit_many": "semaines",
         "unit_other": "semaines",
@@ -568,6 +568,7 @@
     },
     "categories": {
       "intro": "Chaque catégorie a son propre classement et son podium.",
+      "oneWeek": "Défi d'une semaine : pas d'élimination, qui compare chaque semaine à la précédente.",
       "waiting": "Les sports doivent s'afficher avant de continuer : patiente ou réessaie.",
       "time": {
         "name": "Temps cumulé",

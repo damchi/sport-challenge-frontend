@@ -1,5 +1,6 @@
 import {
   challengeCreateRequest,
+  eliminationOffered,
   factorSports,
   formFieldOf,
   rebaseFactors,
@@ -332,6 +333,11 @@ describe('challengeCreateRequest', () => {
     });
   });
 
+  it('sends no elimination in a one-week challenge', () => {
+    const { categories } = challengeCreateRequest({ ...VALUES, weeks: 1 }, SPORTS);
+    expect(categories).not.toHaveProperty('elimination');
+  });
+
   it('rounds X to the meter', () => {
     expect(
       challengeCreateRequest({ ...VALUES, elimination_step_km: 0.1 + 0.2 }, SPORTS).categories
@@ -358,4 +364,8 @@ describe('formFieldOf', () => {
   ])('maps %s to %s', (server, form) => {
     expect(formFieldOf(server)).toBe(form);
   });
+});
+
+it('offers the elimination from 2 weeks, and while the duration is typed', () => {
+  expect([1, 2, 52, Number.NaN].map(eliminationOffered)).toEqual([false, true, true, true]);
 });

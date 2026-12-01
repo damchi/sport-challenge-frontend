@@ -148,11 +148,11 @@ describe('challengeCreateSchema', () => {
   });
 
   describe('weeks', () => {
-    it.each([2, 52])('accepts %d', (weeks) => {
+    it.each([1, 52])('accepts %d', (weeks) => {
       expect(firstMessage({ weeks })).toBeUndefined();
     });
 
-    it.each([1, 53, 2.5, Number.NaN])('refuses %d', (weeks) => {
+    it.each([0, 53, 2.5, Number.NaN])('refuses %d', (weeks) => {
       expect(firstMessage({ weeks })).toBe('challengeCreate.fields.weeks.range');
     });
   });
@@ -287,7 +287,7 @@ describe('challengeCreateSchema', () => {
 
   it('only gives messages that exist in French and English', () => {
     const wrong = [
-      { title: 'ab', description: 'a'.repeat(2001), visibility: undefined, weeks: 1 },
+      { title: 'ab', description: 'a'.repeat(2001), visibility: undefined, weeks: 0 },
       { title: 'a\nb\nc', description: '\u200b', start_date: '', timezone: '' },
       { start_date: '2020-01-01' },
       { elimination_step_km: 0, factors: { ride: 3 } },
