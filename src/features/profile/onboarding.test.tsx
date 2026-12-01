@@ -22,6 +22,7 @@ const newProfile = {
   first_name: null,
   last_name: null,
   language: null,
+  division: null,
   profile_complete: false,
 };
 
@@ -54,12 +55,18 @@ async function type(label: string, value: string) {
   fireEvent.blur(input);
 }
 
+const marie = { first_name: 'Marie', last_name: 'Tremblay' };
+
 const typePseudo = (value: string) => type('Pseudo (facultatif)', value);
+
+const chooseDivision = async (name = 'Femmes') =>
+  fireEvent.click(await screen.findByRole('radio', { name }));
 
 async function fillProfile(pseudo = 'marie_92') {
   await typePseudo(pseudo);
   await type('Prénom', 'Marie');
   await type('Nom', 'Tremblay');
+  await chooseDivision();
 }
 
 describe('profile onboarding', () => {
@@ -118,11 +125,12 @@ describe('profile onboarding', () => {
 
     await type('Prénom', 'Marie');
     await type('Nom', 'Tremblay');
+    await chooseDivision();
     fireEvent.click(screen.getByRole('button', { name: "C'est parti" }));
     expect(
       await screen.findByRole('heading', { level: 1, name: 'asked page' }),
     ).toBeInTheDocument();
-    expect(sent).toEqual({ first_name: 'Marie', last_name: 'Tremblay', language: 'fr' });
+    expect(sent).toEqual({ ...marie, language: 'fr', division: 'women' });
   });
 
   it('switches the interface to the language chosen, then sends it', async () => {
@@ -145,12 +153,13 @@ describe('profile onboarding', () => {
 
     await type('First name', 'Marie');
     await type('Last name', 'Tremblay');
+    await chooseDivision('Men');
     fireEvent.click(screen.getByRole('button', { name: "Let's go" }));
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'asked page' }),
     ).toBeInTheDocument();
-    expect(sent).toEqual({ first_name: 'Marie', last_name: 'Tremblay', language: 'en' });
+    expect(sent).toEqual({ ...marie, language: 'en', division: 'men' });
   });
 
   it('shows the button busy while the profile is sent', async () => {
@@ -243,6 +252,7 @@ describe('profile onboarding', () => {
     await typePseudo('  jean.luc ');
     await type('Prénom', ' Marie-Ève ');
     await type('Nom', 'N’Diaye');
+    await chooseDivision();
     fireEvent.click(screen.getByRole('button', { name: "C'est parti" }));
 
     expect(
@@ -254,6 +264,7 @@ describe('profile onboarding', () => {
       first_name: 'Marie-Ève',
       last_name: 'N’Diaye',
       language: 'fr',
+      division: 'women',
     });
   });
 
@@ -273,15 +284,16 @@ describe('profile onboarding', () => {
     await type('Prénom', 'Marie');
     await type('Nom', 'Tremblay');
     await typePseudo('   ');
+    await chooseDivision();
     fireEvent.click(screen.getByRole('button', { name: "C'est parti" }));
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'asked page' }),
     ).toBeInTheDocument();
-    expect(sent).toEqual({ first_name: 'Marie', last_name: 'Tremblay', language: 'fr' });
+    expect(sent).toEqual({ ...marie, language: 'fr', division: 'women' });
   });
 
-  it('asks for the first and last name before sending', async () => {
+  it('asks for the first and last name and the division before sending', async () => {
     let sent = false;
     server.use(
       http.patch('*/api/v1/me', () => {
@@ -298,6 +310,7 @@ describe('profile onboarding', () => {
     expect(alerts.map((alert) => alert.textContent)).toEqual([
       'Ce champ est obligatoire.',
       'Ce champ est obligatoire.',
+      'Choisis ta division.',
     ]);
     expect(screen.getByLabelText('Prénom')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByLabelText('Nom')).toHaveAttribute('aria-invalid', 'true');
@@ -356,6 +369,38 @@ describe('profile onboarding', () => {
     expect(await screen.findAllByRole('alert')).toHaveLength(2);
     expect(screen.getByLabelText('Nom')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByLabelText('Prénom')).toHaveFocus();
+  });
+
+  it('shows a division the server refuses under its field', async () => {
+    server.use(
+      http.patch('*/api/v1/me', () =>
+        HttpResponse.json(
+          { error: { code: 'validation_failed', message: 'bad', params: { fields: 'division' } } },
+          { status: 400 },
+        ),
+      ),
+    );
+    renderApp('/challenges');
+
+    await fillProfile();
+    fireEvent.click(screen.getByRole('button', { name: "C'est parti" }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Cette division n'est pas acceptée.",
+    );
+    expect(screen.getByRole('group', { name: 'Division' })).toHaveAccessibleDescription(
+      "Elle ne sert qu'aux classements du WOD des défis CrossFit. Cette division n'est pas acceptée. Choisis-en une autre.",
+    );
+  });
+
+  it('lets a complete profile without a division in, never back to onboarding', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, division: null })));
+    const router = renderApp('/challenges');
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'asked page' }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/challenges');
   });
 
   it('sends a profile made before the names back to onboarding, its pseudo kept', async () => {

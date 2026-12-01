@@ -91,10 +91,12 @@ export interface paths {
         head?: never;
         /**
          * Update my profile
-         * @description Changes the pseudo, the first name, the last name and the language.
-         *     An absent field is left unchanged. `pseudo: null` removes the pseudo,
-         *     which is optional; `null` is refused for the other fields (the first
-         *     name, the last name and the language can be changed, never removed).
+         * @description Changes the pseudo, the first name, the last name, the language and
+         *     the division. An absent field is left unchanged. `pseudo: null`
+         *     removes the pseudo, which is optional; `null` is refused for the
+         *     other fields (the first name, the last name, the language and the
+         *     division can be changed, never removed). Changing the division does
+         *     not change the participations that already copied it.
          *     The e-mail is not editable: it comes from the auth provider.
          */
         patch: operations["patchMe"];
@@ -185,10 +187,9 @@ export interface paths {
         };
         /**
          * List the sports
-         * @description Catalogue of sports, sorted by code, with the exercises of each. The
-         *     apps translate the codes and prefill the distance factors of the
-         *     challenge creation form with the suggested ones; the creator may
-         *     change them.
+         * @description Catalogue of sports, sorted by code. The apps translate the codes and
+         *     prefill the distance factors of the challenge creation form with the
+         *     suggested ones; the creator may change them.
          */
         get: operations["getSports"];
         put?: never;
@@ -746,7 +747,7 @@ export interface paths {
          *     one answers 404 `activity_not_found`, the same answer in every case.
          *     The body replaces every field the author entered, with the
          *     validations of the creation: a field left out is cleared
-         *     (`sport_label`, `distance_meters`, `repetitions`). The source and the
+         *     (`sport_label`, `distance_meters`). The source and the
          *     `Idempotency-Key` of the creation stay. It is refused
          *     (`week_locked`) when the week of the current `started_at`, or of the
          *     new one, is locked in a challenge where the activity counts, or was
@@ -1351,7 +1352,7 @@ export interface components {
          * @description Stable error codes. Each ticket adds the codes it returns.
          * @enum {string}
          */
-        ErrorCode: "unauthenticated" | "invalid_token" | "token_expired" | "account_deleted" | "account_blocked" | "profile_incomplete" | "challenge_not_found" | "activity_not_found" | "user_not_found" | "invitation_invalid" | "forbidden" | "field_not_editable" | "registration_closed" | "already_participant" | "participation_abandoned" | "challenge_ended" | "cannot_exclude_creator" | "not_active_participant" | "last_creator" | "no_creator" | "distance_required" | "distance_not_allowed" | "elevation_not_allowed" | "unknown_exercise" | "week_locked" | "activity_overlap" | "cursor_invalid" | "rate_limited" | "not_found" | "validation_failed" | "busy" | "internal_error";
+        ErrorCode: "unauthenticated" | "invalid_token" | "token_expired" | "account_deleted" | "account_blocked" | "profile_incomplete" | "challenge_not_found" | "activity_not_found" | "user_not_found" | "invitation_invalid" | "forbidden" | "field_not_editable" | "registration_closed" | "already_participant" | "participation_abandoned" | "challenge_ended" | "cannot_exclude_creator" | "not_active_participant" | "last_creator" | "no_creator" | "distance_required" | "distance_not_allowed" | "elevation_not_allowed" | "week_locked" | "activity_overlap" | "cursor_invalid" | "rate_limited" | "not_found" | "validation_failed" | "busy" | "internal_error";
         AdminStats: {
             /**
              * Format: date-time
@@ -1561,14 +1562,10 @@ export interface components {
             user: components["schemas"]["AdminUserRef"];
             /** @description The week the participant was eliminated at. */
             week_number: number;
-            /** @description The distance of the reference sport they did that week; 0 in an elimination by repetitions. */
+            /** @description The distance of the reference sport they did that week. */
             distance_meters: number;
-            /** @description The minimum they had to reach; 0 in an elimination by repetitions. */
+            /** @description The minimum they had to reach. */
             required_meters: number;
-            /** @description Elimination by repetitions only (absent otherwise), the repetitions of the exercise they did that week, as `distance_meters` (then 0). */
-            repetitions?: number | null;
-            /** @description Elimination by repetitions only (absent otherwise), the minimum they had to reach, as `required_meters` (then 0). */
-            required_repetitions?: number | null;
         };
         /**
          * @description The fields to change, as at creation (`ChallengeCreate`); a field
@@ -1608,6 +1605,9 @@ export interface components {
             categories?: components["schemas"]["CategoriesCreate"];
             /**
              * @description As at creation; a new one starts again from the suggested factors.
+             *     `crossfit` is refused (400 `validation_failed` on `reference_sport`)
+             *     until its own challenge ships, and so is any change to a challenge
+             *     that has it, the challenge being checked again in full.
              *     Moving to a sport without distance is refused while the challenge
              *     keeps a category or a criterion that needs one (send `categories`
              *     without them).
@@ -1704,8 +1704,6 @@ export interface components {
             distance_meters?: number;
             /** @description As in `ActivityCreate`. */
             elevation_gain_meters?: number;
-            /** @description As in `ActivityCreate`, from the challenges of the account of the activity. */
-            repetitions?: components["schemas"]["ActivityRepetitions"][];
         };
         /**
          * @description Why the admin makes the change, kept in the journal: 3 to 500
@@ -1814,14 +1812,10 @@ export interface components {
         AdminEliminationJudgement: {
             /** @description The week the participant is eliminated at. */
             week_number: number;
-            /** @description The distance of the reference sport they did that week; 0 in an elimination by repetitions. */
+            /** @description The distance of the reference sport they did that week. */
             distance_meters: number;
-            /** @description The minimum they had to reach; 0 in an elimination by repetitions. */
+            /** @description The minimum they had to reach. */
             required_meters: number;
-            /** @description Elimination by repetitions only (absent otherwise), the repetitions of the exercise they did that week, as `distance_meters` (then 0). */
-            repetitions?: number | null;
-            /** @description Elimination by repetitions only (absent otherwise), the minimum they had to reach, as `required_meters` (then 0). */
-            required_repetitions?: number | null;
         };
         AdminInvitation: {
             /** Format: uuid */
@@ -1921,13 +1915,6 @@ export interface components {
              */
             reference_sport: string;
             /**
-             * @description Code of the exercise of the elimination when it is by repetitions
-             *     (`Sport.exercises`), as `ChallengeSummary.exercise`; null otherwise
-             *     (elimination in meters, or none). Whatever the status, deleted or not.
-             * @example burpee
-             */
-            exercise: string | null;
-            /**
              * @description From the dates, at the instant of the request, deleted or not.
              * @enum {string}
              */
@@ -2003,8 +1990,6 @@ export interface components {
              *     never appears.
              */
             contributions: components["schemas"]["ActivityContribution"][];
-            /** @description As `Activity.repetitions`, every one, sorted by exercise; absent when none. */
-            repetitions?: components["schemas"]["ActivityRepetitions"][];
             /**
              * @description As `Activity.locked`: true once the week of the activity is locked
              *     in a challenge where it counts, or was already locked when the
@@ -2105,6 +2090,12 @@ export interface components {
         PersonName: string;
         /** @enum {string} */
         Language: "fr" | "en";
+        /**
+         * @description Division of the WOD rankings of a CrossFit challenge (README §2.8),
+         *     a stable code the apps translate.
+         * @enum {string}
+         */
+        Division: "men" | "women";
         Me: {
             /** Format: uuid */
             id: string;
@@ -2127,6 +2118,11 @@ export interface components {
             avatar: string | null;
             /** @description Null until the user chooses one. */
             language: (string & components["schemas"]["Language"]) | null;
+            /**
+             * @description Null until the user chooses one; never removed afterwards. Only
+             *     returned to its owner here.
+             */
+            division: (string & components["schemas"]["Division"]) | null;
             /** @description True once the first name and the last name are set, with or without a pseudo. */
             profile_complete: boolean;
             /**
@@ -2143,6 +2139,7 @@ export interface components {
             first_name?: components["schemas"]["PersonName"];
             last_name?: components["schemas"]["PersonName"];
             language?: components["schemas"]["Language"];
+            division?: components["schemas"]["Division"];
         };
         SportList: {
             sports: components["schemas"]["Sport"][];
@@ -2170,12 +2167,6 @@ export interface components {
              *     sport without distance.
              */
             elevation_allowed: boolean;
-            /**
-             * @description Codes of the exercises of the sport (elimination by repetitions,
-             *     README §2.3 and §2.5), in display order, translated by the apps;
-             *     empty for a sport without exercises.
-             */
-            exercises: string[];
         };
         ChallengeCreate: {
             /**
@@ -2225,8 +2216,9 @@ export interface components {
              * @description Code of the sport the distances are brought back to and the
              *     elimination is run in: a sport of the catalogue whose distance is
              *     required or none (`distance_mode` `required` or `none`), otherwise
-             *     400 `validation_failed` on `reference_sport`. Without distance, 400
-             *     `validation_failed` names each choice that needs one:
+             *     400 `validation_failed` on `reference_sport`; `crossfit` is refused
+             *     the same way until its own challenge ships (README §2.1). Without
+             *     distance, 400 `validation_failed` names each choice that needs one:
              *     `categories.cumulative_distance`, `categories.cumulative_elevation`,
              *     `categories.elimination`, `categories.points.criteria` (with
              *     `longest_distance`, `weekly_elevation` or `fastest_run`) and
@@ -2272,25 +2264,10 @@ export interface components {
          *     activity without is 0 m); no settings.
          */
         CumulativeElevationCreate: Record<string, never>;
-        /**
-         * @description Elimination, run in the reference sport: `step_meters` with a
-         *     reference sport that has a distance; `exercise` and
-         *     `step_repetitions` with a reference sport without distance (the
-         *     weekly sum of the repetitions of that exercise). The other form is
-         *     refused (400 `validation_failed` on its field), and so is the
-         *     elimination under a reference sport without exercises.
-         */
+        /** @description Elimination, run in the reference sport. */
         EliminationCreate: {
-            /** @description Increment X, in meters; reference sport with a distance only. */
-            step_meters?: number;
-            /**
-             * @description Code of an exercise of the reference sport (`Sport.exercises`);
-             *     reference sport without distance only.
-             * @example wall_ball
-             */
-            exercise?: string;
-            /** @description Increment X, in repetitions; reference sport without distance only. */
-            step_repetitions?: number;
+            /** @description Increment X, in meters. */
+            step_meters: number;
         };
         /**
          * @description Points: each week, each criterion ranks the participants, and the top
@@ -2364,10 +2341,6 @@ export interface components {
             sport?: string;
             /** @description Elimination category only, increment X in meters. */
             step_meters?: number;
-            /** @description Elimination category under a reference sport without distance only, the exercise whose repetitions count. */
-            exercise?: string;
-            /** @description Elimination category under a reference sport without distance only, increment X in repetitions. */
-            step_repetitions?: number;
             /** @description Points category only, its criteria in the order chosen. */
             criteria?: ("longest_duration" | "longest_distance" | "session_count" | "weekly_elevation" | "fastest_run")[];
             /**
@@ -2443,13 +2416,6 @@ export interface components {
             /** @enum {string} */
             type: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation";
             /**
-             * @description Elimination by repetitions only, the exercise whose repetitions
-             *     count: the values, the minimum and the live status are then in
-             *     repetitions (`EliminationProgress.repetitions`); absent or null
-             *     for an elimination in meters and the other categories.
-             */
-            exercise?: string | null;
-            /**
              * @description How many participants are ranked in the category, abandoned ones
              *     and deleted accounts left out: the `ranked_count` of `MyRanking`,
              *     frozen with the results once the challenge is over.
@@ -2466,8 +2432,7 @@ export interface components {
              *     `limit`, a page of the lines after the podium. Ranked ones first,
              *     best first; abandoned ones last. `value` is in seconds for
              *     `cumulative_time`, in meters for `cumulative_distance`,
-             *     `elimination` (in repetitions for an elimination by repetitions,
-             *     `exercise`) and `cumulative_elevation`, in points acquired for
+             *     `elimination` and `cumulative_elevation`, in points acquired for
              *     `points`.
              */
             entries: components["schemas"]["LeaderboardEntry"][];
@@ -2594,12 +2559,8 @@ export interface components {
             eliminated_week: number | null;
             /** @description The distance the current week needs; null in week 1, when eliminated, or outside the weeks. Until the week before locks, it may still rise. */
             minimum_meters: number | null;
-            /** @description The distance already covered in the reference sport in the current week; 0 when eliminated or outside the weeks, and in an elimination by repetitions. */
+            /** @description The distance already covered in the reference sport in the current week; 0 when eliminated or outside the weeks. */
             distance_meters: number;
-            /** @description Elimination by repetitions only (absent otherwise), the repetitions the current week needs, as `minimum_meters` (then null). */
-            minimum_repetitions?: number | null;
-            /** @description Elimination by repetitions only (absent otherwise), the repetitions of the exercise already done in the current week, as `distance_meters` (then 0). */
-            repetitions?: number;
             /**
              * Format: date-time
              * @description The end of the current week; null when eliminated or outside the weeks.
@@ -2618,13 +2579,6 @@ export interface components {
              * @example ride
              */
             reference_sport: string;
-            /**
-             * @description Code of the exercise of the elimination when it is by repetitions
-             *     (`Sport.exercises`), as `CategoryRanking.exercise`; null otherwise
-             *     (elimination in meters, or none). Whatever the scope and status.
-             * @example burpee
-             */
-            exercise: string | null;
             /** Format: date-time */
             starts_at: string;
             /** Format: date-time */
@@ -2910,26 +2864,6 @@ export interface components {
              *     no distance. On a change, leaving it out removes it.
              */
             elevation_gain_meters?: number;
-            /**
-             * @description Repetitions by exercise, optional; they count for the elimination
-             *     by repetitions only. Each exercise once, and one of a challenge of
-             *     the user with an elimination by repetitions, whose reference
-             *     sport is `sport_code`, where they are an active participant and
-             *     whose window holds `started_at` (`unknown_exercise` otherwise).
-             *     A change replaces them all, as the other fields: left out, they
-             *     are removed; those of an exercise already on the activity are
-             *     kept even when no challenge offers it any more.
-             */
-            repetitions?: components["schemas"]["ActivityRepetitions"][];
-        };
-        ActivityRepetitions: {
-            /**
-             * @description Code of an exercise of the catalogue (`Sport.exercises`).
-             * @example burpee
-             */
-            exercise: string;
-            /** @description Repetitions of the exercise in the activity, 0 to 10,000. */
-            repetitions: number;
         };
         Activity: {
             /** Format: uuid */
@@ -2960,12 +2894,6 @@ export interface components {
              *     possibly empty. A deleted challenge never appears.
              */
             contributions: components["schemas"]["ActivityContribution"][];
-            /**
-             * @description Every repetitions of the activity by exercise, sorted by
-             *     exercise, those of an exercise no challenge offers any more
-             *     included; absent when none.
-             */
-            repetitions?: components["schemas"]["ActivityRepetitions"][];
             /**
              * @description True once the week of the activity is locked in a challenge where
              *     it counts, at 7 am, local time of the challenge, on the first day
@@ -3111,11 +3039,6 @@ export interface components {
              *     when the week was already locked when they left.
              */
             locked: boolean;
-            /**
-             * @description As `Activity.repetitions`: every one, sorted by exercise, those of
-             *     an exercise this challenge does not offer included; absent when none.
-             */
-            repetitions?: components["schemas"]["ActivityRepetitions"][];
             user: components["schemas"]["LeaderboardUser"];
         };
         ChallengeActivityPage: {
@@ -4339,12 +4262,11 @@ export interface operations {
              * @description The profile is incomplete (`profile_incomplete`), the sport needs
              *     a distance (`distance_required`) or takes none
              *     (`distance_not_allowed`), an elevation gain is sent for a sport
-             *     or an activity that takes none (`elevation_not_allowed`), an
-             *     exercise of `repetitions` is offered by none of the user's
-             *     challenges (`unknown_exercise`), the activity overlaps another of
-             *     the user (`activity_overlap`), or the week of `started_at` is
-             *     locked in a challenge where the activity counts, or was already
-             *     locked when the user left a challenge (`week_locked`).
+             *     or an activity that takes none (`elevation_not_allowed`), the
+             *     activity overlaps another of the user (`activity_overlap`), or
+             *     the week of `started_at` is locked in a challenge where the
+             *     activity counts, or was already locked when the user left a
+             *     challenge (`week_locked`).
              */
             422: {
                 headers: {
@@ -4422,13 +4344,11 @@ export interface operations {
             /**
              * @description The sport needs a distance (`distance_required`) or takes none
              *     (`distance_not_allowed`), an elevation gain is sent for a sport
-             *     or an activity that takes none (`elevation_not_allowed`), an
-             *     exercise of `repetitions` is neither on the activity nor offered
-             *     by the user's challenges (`unknown_exercise`), it would overlap
-             *     another activity of the user (`activity_overlap`), or the week of the current or the
-             *     new `started_at` is locked in a challenge where the activity
-             *     counts, or was already locked when the user left a challenge
-             *     (`week_locked`).
+             *     or an activity that takes none (`elevation_not_allowed`), it
+             *     would overlap another activity of the user (`activity_overlap`),
+             *     or the week of the current or the new `started_at` is locked in
+             *     a challenge where the activity counts, or was already locked
+             *     when the user left a challenge (`week_locked`).
              */
             422: {
                 headers: {
@@ -5262,8 +5182,7 @@ export interface operations {
              * @description The profile of the account is incomplete (`profile_incomplete`),
              *     the sport needs a distance (`distance_required`) or takes none
              *     (`distance_not_allowed`), an elevation gain is sent for a sport
-             *     or an activity that takes none (`elevation_not_allowed`), an exercise
-             *     no challenge of the account offers (`unknown_exercise`), or the
+             *     or an activity that takes none (`elevation_not_allowed`), or the
              *     activity would overlap another of the account (`activity_overlap`).
              */
             422: {
@@ -5341,8 +5260,7 @@ export interface operations {
             /**
              * @description The sport needs a distance (`distance_required`) or takes none
              *     (`distance_not_allowed`), an elevation gain is sent for a sport
-             *     or an activity that takes none (`elevation_not_allowed`), an exercise
-             *     no challenge of the account offers (`unknown_exercise`), or the
+             *     or an activity that takes none (`elevation_not_allowed`), or the
              *     activity would overlap another of the account (`activity_overlap`).
              */
             422: {

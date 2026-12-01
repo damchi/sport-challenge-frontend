@@ -11,7 +11,6 @@ import { answerLeaderboard, type FullRanking } from './leaderboard';
 // that test).
 
 type SportList = components['schemas']['SportList'];
-type Sport = components['schemas']['Sport'];
 type Challenge = components['schemas']['Challenge'];
 type ChallengeCreate = components['schemas']['ChallengeCreate'];
 type Me = components['schemas']['Me'];
@@ -54,6 +53,7 @@ export const mockMe: Me = {
   email: 'marie@example.com',
   avatar: null,
   language: 'fr',
+  division: 'women',
   profile_complete: true,
   is_admin: false,
 };
@@ -114,7 +114,6 @@ export const mockChallenges: ChallengeSummary[] = Array.from({ length: 24 }, (_,
     timezone: 'America/Montreal',
     // The ride challenge (mockRideChallengeId) is run in cycling.
     reference_sport: index === 4 ? 'ride' : 'run',
-    exercise: null,
     starts_at: '2026-11-02T05:00:00Z',
     ends_at: '2026-11-30T05:00:00Z',
     participant_count: (index % 7) + 1,
@@ -591,12 +590,6 @@ function mockPage<T>(items: T[], cursor: string | null | undefined, limit: numbe
   return { items: page, next_cursor: from + size < items.length ? String(from + size) : null };
 }
 
-// The contract still requires the exercises of a sport, which the app no
-// longer reads (the elimination by repetitions is gone): none.
-function withExercises(sports: Omit<Sport, 'exercises'>[]): Sport[] {
-  return sports.map((sport) => ({ ...sport, exercises: [] }));
-}
-
 export const handlers = [
   http.get('*/api/v1/me', () => HttpResponse.json<Me>(mockMe)),
   http.delete('*/api/v1/me', () => new HttpResponse(null, { status: 204 })),
@@ -703,7 +696,6 @@ export const handlers = [
         visibility: challenge.visibility,
         timezone: challenge.timezone,
         reference_sport: mockChallenges[position]?.reference_sport ?? 'run',
-        exercise: mockChallenges[position]?.exercise ?? null,
         status: challenge.status,
         starts_at: challenge.starts_at,
         ends_at: challenge.ends_at,
@@ -1001,7 +993,7 @@ export const handlers = [
   // Any API address: the tests and the development server use different ones.
   http.get('*/api/v1/sports', () =>
     HttpResponse.json<SportList>({
-      sports: withExercises([
+      sports: [
         {
           code: 'climbing',
           distance_mode: 'none',
@@ -1052,7 +1044,7 @@ export const handlers = [
           elevation_allowed: true,
         },
         { code: 'yoga', distance_mode: 'none', suggested_factor: null, elevation_allowed: false },
-      ]),
+      ],
     }),
   ),
   // The recorded activity as the server answers it, from the request: it

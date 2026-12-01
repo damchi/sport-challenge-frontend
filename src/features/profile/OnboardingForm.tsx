@@ -8,16 +8,17 @@ import { Segmented } from '../../components/Segmented';
 import { profileSchema, profileUpdate, type ProfileInput } from '../../domain/schemas/profile';
 import { changeLanguage, SUPPORTED_LANGUAGES, type Language } from '../../i18n';
 import { useLanguageChoice } from '../../lib/language';
+import { DivisionChoice } from './DivisionChoice';
 import { NameInput } from './NameInput';
 import { OnboardingPreview } from './OnboardingPreview';
-import { fieldErrors } from './profileErrors';
+import { divisionError, fieldErrors } from './profileErrors';
 
 /**
  * First profile: a preview of the name others will see, first and last name
  * (required), pseudo (optional, shown instead of the names when set), all
- * checked as typed, and language, applied as soon as it is chosen. Also
- * shown to a profile made before the names were asked, with what it already
- * has (its pseudo can be changed or removed). On success the
+ * checked as typed, division (required), and language, applied as soon as it
+ * is chosen. Also shown to a profile made before the names were asked, with
+ * what it already has (its pseudo can be changed or removed). On success the
  * server says whether the profile is complete, and the profile gate opens
  * the app.
  */
@@ -43,6 +44,7 @@ export function OnboardingForm({ me }: { me: Me }) {
       first_name: me.first_name ?? '',
       last_name: me.last_name ?? '',
       language: me.language ?? (i18n.language === 'en' ? 'en' : 'fr'),
+      division: me.division ?? undefined,
     },
   });
 
@@ -53,7 +55,7 @@ export function OnboardingForm({ me }: { me: Me }) {
       // The profile is saved: a failed language switch is not a form error.
       changeLanguage(profile.language).catch(() => undefined);
     } catch (error) {
-      const invalid = fieldErrors(error);
+      const invalid = [...fieldErrors(error), ...divisionError(error)];
       if (invalid.length > 0) {
         invalid.forEach(([field, message], index) =>
           setError(field, { message }, { shouldFocus: index === 0 }),
@@ -68,9 +70,9 @@ export function OnboardingForm({ me }: { me: Me }) {
     }
   };
 
-  const [pseudo, firstName, lastName, language] = useWatch({
+  const [pseudo, firstName, lastName, language, division] = useWatch({
     control,
-    name: ['pseudo', 'first_name', 'last_name', 'language'],
+    name: ['pseudo', 'first_name', 'last_name', 'language', 'division'],
   });
   const pseudoMessage = errors.pseudo?.message;
   const pseudoDescribedBy = ['pseudo-hint', pseudoMessage && 'pseudo-error']
@@ -141,6 +143,12 @@ export function OnboardingForm({ me }: { me: Me }) {
           </p>
         )}
       </div>
+
+      <DivisionChoice
+        selected={division}
+        onSelect={(chosen) => setValue('division', chosen, { shouldValidate: true })}
+        message={errors.division?.message}
+      />
 
       <div>
         <Segmented

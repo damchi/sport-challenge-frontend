@@ -116,6 +116,14 @@
       "characters": "Letters only, in words separated by a space, - or '.",
       "invalid": "This name isn't accepted. Check its spelling."
     },
+    "division": {
+      "label": "Division",
+      "men": "Men",
+      "women": "Women",
+      "hint": "It's only used in the WOD rankings of CrossFit challenges.",
+      "required": "Choose your division.",
+      "invalid": "This division isn't accepted. Choose another one."
+    },
     "identity": {
       "title": "Identity",
       "subtitle": "What other participants see of you.",

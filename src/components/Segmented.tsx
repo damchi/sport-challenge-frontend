@@ -19,6 +19,7 @@ export function Segmented<T extends string>({
   lang,
   inline = false,
   hideLegend = false,
+  describedBy,
 }: {
   legend: string;
   options: readonly T[];
@@ -28,12 +29,16 @@ export function Segmented<T extends string>({
   lang?: (value: T) => string;
   inline?: boolean;
   hideLegend?: boolean;
+  describedBy?: string;
 }) {
   const name = useId();
   return (
     // A floated legend is laid out as a flex item, beside the options; they
     // go under it when the text is enlarged.
-    <fieldset className={inline ? 'flex flex-wrap items-center gap-x-3 gap-y-2' : undefined}>
+    <fieldset
+      aria-describedby={describedBy}
+      className={inline ? 'flex flex-wrap items-center gap-x-3 gap-y-2' : undefined}
+    >
       <legend
         className={
           hideLegend ? 'sr-only' : `text-sm font-semibold ${inline ? 'float-left shrink-0' : ''}`
