@@ -22,8 +22,13 @@ function ChallengePage() {
 
 function renderWizard({
   timeZones = ZONES,
+  deviceZone = 'America/Toronto',
   queryClient = createTestQueryClient(),
-}: { timeZones?: readonly string[]; queryClient?: ReturnType<typeof createTestQueryClient> } = {}) {
+}: {
+  timeZones?: readonly string[];
+  deviceZone?: string;
+  queryClient?: ReturnType<typeof createTestQueryClient>;
+} = {}) {
   const router = createMemoryRouter(
     [
       {
@@ -31,7 +36,7 @@ function renderWizard({
         element: (
           <>
             <Link to="/">Accueil</Link>
-            <ChallengeCreateWizard now={NOW} timeZones={timeZones} />
+            <ChallengeCreateWizard now={NOW} timeZones={timeZones} deviceZone={deviceZone} />
           </>
         ),
       },
@@ -239,7 +244,29 @@ describe('ChallengeCreateWizard', () => {
   });
 
   describe('duration and time zone step', () => {
-    it("starts on Montréal's time zone and today as the earliest date", async () => {
+    it("starts on the device's time zone, and sends it", async () => {
+      const bodies = answerCreation();
+      renderWizard({ deviceZone: 'Europe/Paris' });
+      await fillInfoStep();
+
+      expect(timeZone()).toHaveValue('Europe/Paris');
+      await fillDurationStep();
+      next();
+      await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
+      send();
+
+      await screen.findByText('Défi c42');
+      expect(bodies[0]?.timezone).toBe('Europe/Paris');
+    });
+
+    it("starts on Montréal's time zone when the device gives none valid", async () => {
+      renderWizard({ deviceZone: 'Mars/Olympus' });
+      await fillInfoStep();
+
+      expect(timeZone()).toHaveValue('America/Toronto');
+    });
+
+    it('starts on today as the earliest date, in the time zone chosen', async () => {
       renderWizard();
       await fillInfoStep();
 
