@@ -382,6 +382,20 @@ describe('ChallengeCreateWizard', () => {
       expect(weeks()).toHaveValue(999);
     });
 
+    it('shows every week of a challenge of several years', async () => {
+      const error = vi.spyOn(console, 'error');
+      renderWizard();
+      await fillInfoStep();
+      type(weeks(), '300');
+      type(startDate(), '2026-10-05');
+
+      await waitFor(() => expect(preview()).toHaveTextContent('Semaine 300'));
+      expect(within(preview()).getAllByRole('listitem')).toHaveLength(300);
+      // Weeks 22 and 283 both start on 1 March, in 2027 and 2032: no key repeated.
+      expect(error).not.toHaveBeenCalled();
+      error.mockRestore();
+    });
+
     it('empties the preview once a field no longer fits', async () => {
       renderWizard();
       await fillInfoStep();
