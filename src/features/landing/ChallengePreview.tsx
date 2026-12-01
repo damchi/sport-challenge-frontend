@@ -30,9 +30,10 @@ const PODIUM = [
   },
 ] as const;
 
-// The example challenge: Montréal, its week 3 of 4 ending Saturday at midnight.
+// The example challenge: Eastern time, its week 3 of 4 ending Sunday at 23:59
+// (the API's excluded end is Monday at midnight).
 const TIME_ZONE = 'America/Toronto';
-const WEEK_ENDS_AT = '2026-11-28T05:00:00Z';
+const WEEK_ENDS_AT = '2026-11-30T05:00:00Z';
 const PARTICIPANTS = 8;
 
 const ROW = 'flex items-center justify-between gap-3 border-t border-border py-3 text-sm';

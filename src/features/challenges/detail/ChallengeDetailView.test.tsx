@@ -114,7 +114,9 @@ describe('ChallengeDetailView', () => {
     expect(screen.getByText('Tu participes')).toBeInTheDocument();
     expect(screen.getByText('Bougez !')).toBeInTheDocument();
     // In the challenge time zone, the device's here: not named.
-    expect(screen.getByText('Semaine 3 · se termine lundi 23 novembre à 00 h')).toBeInTheDocument();
+    expect(
+      screen.getByText('Semaine 3 · se termine dimanche 22 novembre à 23:59'),
+    ).toBeInTheDocument();
     expect(await screen.findByText('Classements mis à jour : 18 nov., 10:00')).toBeInTheDocument();
     // Gone from the header: the status and role pills.
     expect(screen.queryByText('En cours')).not.toBeInTheDocument();
@@ -128,7 +130,7 @@ describe('ChallengeDetailView', () => {
     expect(await title()).toBeInTheDocument();
     // Still the hour of Montréal, not of Paris, and said so.
     expect(
-      screen.getByText(/^Semaine 3 · se termine lundi 23 novembre à 00 h, \S/),
+      screen.getByText(/^Semaine 3 · se termine dimanche 22 novembre à 23:59, \S/),
     ).toBeInTheDocument();
   });
 

@@ -509,7 +509,7 @@ describe('ChallengeLeaderboard, refresh', () => {
     // Named with the end of the week and with the time of the computation.
     expect(
       await screen.findByText(
-        'Semaine 3 · se termine lundi 23 novembre à 00 h, heure de l’Est nord-américain',
+        'Semaine 3 · se termine dimanche 22 novembre à 23:59, heure de l’Est nord-américain',
       ),
     ).toBeInTheDocument();
     expect(
@@ -683,13 +683,13 @@ describe('ChallengeLeaderboard, elimination', () => {
     expect(reached.firstElementChild).not.toHaveClass('border-risk-border');
     expect(
       // The hour of the challenge's time zone, whatever the device's, in the page's banner.
-      screen.getByText(/^Semaine 3 · se termine lundi 23 novembre à 00 h/),
+      screen.getByText(/^Semaine 3 · se termine dimanche 22 novembre à 23:59/),
     ).toBeInTheDocument();
   });
 
   it.each([
-    ['America/Montreal', /^Semaine 3 · se termine lundi 23 novembre à 00 h$/],
-    ['Europe/Paris', /^Semaine 3 · se termine lundi 23 novembre à 00 h, \S/],
+    ['America/Montreal', /^Semaine 3 · se termine dimanche 22 novembre à 23:59$/],
+    ['Europe/Paris', /^Semaine 3 · se termine dimanche 22 novembre à 23:59, \S/],
   ])(
     'names the time zone of the week end only when the device is elsewhere (%s)',
     async (device, text) => {

@@ -409,8 +409,9 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
    - Carte en cours : titre ; badge « À risque » et bordure
      `--color-risk-border` quand l'élimination est à risque ; méta
      « Public · 8 participants · tu l'as créé » (fuseau nommé en tête s'il
-     diffère) ; bandeau sombre « Semaine 3 sur 4 · se termine samedi 28 nov.,
-     00 h » (« Sem. » et jour abrégé en mobile, `week_count`) ; une ligne par
+     diffère) ; bandeau sombre « Semaine 3 sur 4 · se termine dimanche 29 nov.,
+     23:59 », dernière minute de la semaine (« Sem. » et jour abrégé en
+     mobile, `week_count` ; décision du 2026-11-30) ; une ligne par
      catégorie : nom et rang « 4e sur 8 » ; élimination : badge de statut,
      « 18 km / 25 km » et barre, ou la distance de la semaine et « Pas
      d'élimination en semaine 1 », ou « Éliminé en semaine N » ; Grand prix :
@@ -435,7 +436,8 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      `week_count`) et pastille « Tu participes » (participant actif) ;
      description. Plus de pastilles de statut ni de rôle.
    - Bandeau de clôture pleine largeur (défi en cours) : « Semaine 3 · se
-     termine samedi 28 novembre à 0 h » (fuseau du défi, nommé s'il diffère)
+     termine dimanche 29 novembre à 23:59 », dernière minute de la semaine
+     (fuseau du défi, nommé s'il diffère ; décision du 2026-11-30)
      et « Classements mis à jour : … » (`computed_at`). Défi terminé : la
      ligne « Résultats définitifs » à sa place. Défi à venir : rien.
    - « Où tu en es » (participant actif d'un défi commencé) : une carte par

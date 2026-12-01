@@ -7,6 +7,7 @@ import {
   challengeLastDay,
   challengePeriod,
   challengeTime,
+  challengeWeekLastMinute,
   otherTimeZoneName,
 } from '../../domain/format/challengeDates';
 import { countdown } from '../../domain/format/countdown';
@@ -82,7 +83,7 @@ function WeekBanner({
         <p className="font-bold">
           {t('challengeDetail.weekBanner', {
             week,
-            date: challengeInstant(weekEndsAt, timezone, locale),
+            date: challengeWeekLastMinute(weekEndsAt, timezone, locale),
             zone,
             context: zone && 'zone',
           })}
