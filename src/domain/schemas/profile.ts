@@ -57,26 +57,34 @@ export const profileSchema = z.object({
 
 export type ProfileInput = z.infer<typeof profileSchema>;
 
-/** The identity card of the profile page: first and last name, and pseudo. */
+/** The identity of a profile: first and last name, and pseudo. */
 export const identitySchema = z.object({ first_name: personName, last_name: personName, pseudo });
 
 export type IdentityInput = z.infer<typeof identitySchema>;
+
+/** The identity card of the profile page, with the division a profile may still lack (null). */
+export const profileIdentitySchema = identitySchema.extend({
+  division: z.enum(DIVISIONS).nullable(),
+});
+
+export type ProfileIdentityInput = z.infer<typeof profileIdentitySchema>;
 
 interface SavedIdentity {
   first_name: string | null;
   last_name: string | null;
   pseudo: string | null;
+  division?: Division | null;
 }
 
 /**
  * The PATCH /me body of the identity card: only what changed, the names
- * tidied as they will be sent, an emptied pseudo removed. Empty when nothing
- * changed.
+ * tidied as they will be sent, an emptied pseudo removed, a division chosen
+ * or changed (never removed). Empty when nothing changed.
  */
 export function identityUpdate(
-  typed: IdentityInput,
+  typed: IdentityInput & { division?: Division | null },
   saved: SavedIdentity,
-): { first_name?: string; last_name?: string; pseudo?: string | null } {
+): { first_name?: string; last_name?: string; pseudo?: string | null; division?: Division } {
   const first_name = normalizeName(typed.first_name);
   const last_name = normalizeName(typed.last_name);
   const pseudo = typed.pseudo.trim();
@@ -84,6 +92,7 @@ export function identityUpdate(
     ...(first_name !== (saved.first_name ?? '') && { first_name }),
     ...(last_name !== (saved.last_name ?? '') && { last_name }),
     ...(pseudo !== (saved.pseudo ?? '') && pseudoUpdate(pseudo, saved.pseudo)),
+    ...(typed.division && typed.division !== saved.division && { division: typed.division }),
   };
 }
 

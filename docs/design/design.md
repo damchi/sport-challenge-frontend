@@ -591,10 +591,12 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      `/activities`, fond `--color-bg`.
    - Identité (« Ce que les autres participants voient de toi. ») : Prénom et
      Nom côte à côte à partir de `md`, Pseudo (facultatif) précédé de `@`,
+     Division (Hommes / Femmes en sélecteur à onglets, rien de coché pour un
+     compte sans division, changeable mais jamais retirée, SC-WEB-172),
      encart en lecture seule « Adresse courriel » (fond `--color-bg`) avec
      « Celle de ta connexion : elle ne se change pas ici. ». Un seul bouton
      « Enregistrer » (à droite en web, pleine largeur en mobile) pour prénom,
-     nom et pseudo, inactif tant que rien ne change ; message « Profil
+     nom, pseudo et division, inactif tant que rien ne change ; message « Profil
      enregistré. ». On écrit « courriel » en français.
    - Préférences (« Appliquées tout de suite. ») : Langue (Français / English)
      et Thème (Système / Clair / Sombre) en sélecteurs à onglets.

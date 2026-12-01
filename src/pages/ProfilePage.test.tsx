@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { mockMe } from '../mocks/handlers';
@@ -276,6 +276,74 @@ describe('ProfilePage', () => {
 
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
       expect(save()).toBeDisabled();
+    });
+  });
+
+  describe('division', () => {
+    it('shows the division and sends it with the save button when it changes', async () => {
+      let sent: unknown;
+      server.use(
+        http.patch('*/api/v1/me', async ({ request }) => {
+          sent = await request.json();
+          return HttpResponse.json({ ...mockMe, division: 'men' });
+        }),
+      );
+      renderProfile();
+
+      const card = await identity();
+      expect(card.getAllByRole('radio')).toHaveLength(2);
+      expect(card.getByRole('radio', { name: 'Femmes' })).toBeChecked();
+      expect(save()).toBeDisabled();
+      fireEvent.click(card.getByRole('radio', { name: 'Hommes' }));
+      fireEvent.click(save());
+
+      expect(await screen.findByText('Profil enregistré.')).toHaveAttribute('role', 'status');
+      expect(sent).toEqual({ division: 'men' });
+    });
+
+    it('checks nothing for a profile without one, its names saved alone', async () => {
+      let sent: unknown;
+      server.use(
+        http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, division: null })),
+        http.patch('*/api/v1/me', async ({ request }) => {
+          sent = await request.json();
+          return HttpResponse.json({ ...mockMe, division: null, last_name: 'Gagnon' });
+        }),
+      );
+      renderProfile();
+
+      const card = await identity();
+      expect(card.getByRole('radio', { name: 'Femmes' })).not.toBeChecked();
+      expect(card.getByRole('radio', { name: 'Hommes' })).not.toBeChecked();
+      await change('Nom', 'Gagnon');
+      fireEvent.click(save());
+
+      expect(await screen.findByText('Profil enregistré.')).toHaveAttribute('role', 'status');
+      expect(sent).toEqual({ last_name: 'Gagnon' });
+    });
+
+    it('shows a division the server refuses under its field', async () => {
+      server.use(
+        http.patch('*/api/v1/me', () =>
+          HttpResponse.json(
+            {
+              error: { code: 'validation_failed', message: 'bad', params: { fields: 'division' } },
+            },
+            { status: 400 },
+          ),
+        ),
+      );
+      renderProfile();
+
+      const card = await identity();
+      fireEvent.click(card.getByRole('radio', { name: 'Hommes' }));
+      fireEvent.click(save());
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        "Cette division n'est pas acceptée.",
+      );
+      fireEvent.click(card.getByRole('radio', { name: 'Femmes' }));
+      await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     });
   });
 });
