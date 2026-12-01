@@ -147,6 +147,17 @@ describe('profileSchema', () => {
         ),
       ).toEqual({});
     });
+
+    it('sends a division chosen or changed, never a missing one', () => {
+      const identity = { first_name: 'Jean-Paul', last_name: 'Tremblay', pseudo: 'jp' };
+      const men = { ...identity, division: 'men' as const };
+      expect(identityUpdate(men, { ...saved, division: null })).toEqual({ division: 'men' });
+      expect(identityUpdate(men, { ...saved, division: 'women' })).toEqual({ division: 'men' });
+      expect(identityUpdate(men, { ...saved, division: 'men' })).toEqual({});
+      expect(identityUpdate({ ...identity, division: null }, { ...saved, division: null })).toEqual(
+        {},
+      );
+    });
   });
 
   it('only knows French and English', () => {

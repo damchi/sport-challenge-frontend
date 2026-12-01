@@ -4,15 +4,21 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { ApiError, errorMessage } from '../../api/errors';
 import { useUpdateMe, type Me } from '../../api/hooks/useMe';
-import { identitySchema, identityUpdate, type IdentityInput } from '../../domain/schemas/profile';
+import {
+  identityUpdate,
+  profileIdentitySchema,
+  type ProfileIdentityInput,
+} from '../../domain/schemas/profile';
+import { DivisionChoice } from './DivisionChoice';
 import { NameInput } from './NameInput';
-import { fieldErrors } from './profileErrors';
+import { divisionError, fieldErrors } from './profileErrors';
 import { PROFILE_CARD } from './profileCard';
 
 /**
  * What others see of the user: first and last name (required, changeable,
- * never removed) and pseudo (optional, removed when emptied), saved together
- * with the onboarding's rules and errors; then the e-mail, read-only as
+ * never removed), pseudo (optional, removed when emptied) and division
+ * (changeable once chosen, never removed), saved together with the
+ * onboarding's rules and errors; then the e-mail, read-only as
  * GET /me gives it (it comes from the sign-in), said missing when absent.
  */
 export function ProfileIdentity({ me }: { me: Me }) {
@@ -24,34 +30,37 @@ export function ProfileIdentity({ me }: { me: Me }) {
     register,
     handleSubmit,
     setError,
+    setValue,
     control,
     formState: { errors, isSubmitting },
-  } = useForm<IdentityInput>({
-    resolver: zodResolver(identitySchema),
+  } = useForm<ProfileIdentityInput>({
+    resolver: zodResolver(profileIdentitySchema),
     mode: 'onTouched',
     reValidateMode: 'onChange',
     defaultValues: {
       first_name: me.first_name ?? '',
       last_name: me.last_name ?? '',
       pseudo: me.pseudo ?? '',
+      division: me.division,
     },
   });
-  const [firstName, lastName, pseudo] = useWatch({
+  const [firstName, lastName, pseudo, division] = useWatch({
     control,
-    name: ['first_name', 'last_name', 'pseudo'],
+    name: ['first_name', 'last_name', 'pseudo', 'division'],
   });
   const unchanged =
-    Object.keys(identityUpdate({ first_name: firstName, last_name: lastName, pseudo }, me))
-      .length === 0;
+    Object.keys(
+      identityUpdate({ first_name: firstName, last_name: lastName, pseudo, division }, me),
+    ).length === 0;
 
-  const onSubmit = async (identity: IdentityInput) => {
+  const onSubmit = async (identity: ProfileIdentityInput) => {
     setFormError(undefined);
     setSaved(false);
     try {
       await updateMe.mutateAsync(identityUpdate(identity, me));
       setSaved(true);
     } catch (error) {
-      const invalid = fieldErrors(error);
+      const invalid = [...fieldErrors(error), ...divisionError(error)];
       if (invalid.length > 0) {
         invalid.forEach(([field, message], index) =>
           setError(field, { message }, { shouldFocus: index === 0 }),
@@ -129,6 +138,15 @@ export function ProfileIdentity({ me }: { me: Me }) {
             </p>
           )}
         </div>
+
+        <DivisionChoice
+          selected={division}
+          onSelect={(chosen) => {
+            setValue('division', chosen, { shouldValidate: true });
+            onChange();
+          }}
+          message={errors.division?.message}
+        />
 
         <dl className="rounded-row bg-bg p-4">
           <dt className="text-sm font-semibold">{t('profile.identity.email')}</dt>
