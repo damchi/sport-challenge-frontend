@@ -32,6 +32,7 @@ test('a new user signs in, fills in the profile and reaches the challenges', asy
   await page.getByLabel('Prénom').fill('Marie');
   await page.getByLabel('Nom', { exact: true }).fill('Tremblay');
   await page.getByText('Femmes', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Femmes' })).toBeChecked();
   await page.getByRole('button', { name: "C'est parti" }).click();
 
   await expect(page).toHaveURL('/challenges');
