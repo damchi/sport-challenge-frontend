@@ -33,12 +33,11 @@ export const POINTS_CRITERIA = [
 ] as const;
 
 /**
- * Duration bounds of the contract, in weeks: one at least, no product
- * maximum. MAX_WEEKS is the API's technical bound (about 19 years), never
- * shown as a limit.
+ * Duration bounds, in weeks (decision of 2026-12-01): the contract takes
+ * more, up to its technical bound, but a challenge lasts a year at most.
  */
 export const MIN_WEEKS = 1;
-export const MAX_WEEKS = 1000;
+export const MAX_WEEKS = 52;
 
 /** Distance factor bounds of the contract. */
 export const MIN_FACTOR = 0.1;
@@ -91,7 +90,7 @@ export function challengeCreateSchema(now: Date, { pastStart = false } = {}) {
         .number('challengeCreate.fields.weeks.range')
         .int('challengeCreate.fields.weeks.range')
         .min(MIN_WEEKS, 'challengeCreate.fields.weeks.range')
-        .max(MAX_WEEKS, 'challengeCreate.fields.weeks.tooLong'),
+        .max(MAX_WEEKS, 'challengeCreate.fields.weeks.range'),
       start_date: z.string().refine(isCalendarDate, 'challengeCreate.fields.startDate.required'),
       timezone: z.string().refine(isTimeZone, 'challengeCreate.fields.timezone.required'),
       // A sport of the catalogue whose distance is required or none: the

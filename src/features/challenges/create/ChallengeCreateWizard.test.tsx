@@ -255,18 +255,15 @@ describe('ChallengeCreateWizard', () => {
       );
     });
 
-    it.each([
-      ['0', 'La durée doit être un nombre entier de semaines, au moins 1.'],
-      ['2.5', 'La durée doit être un nombre entier de semaines, au moins 1.'],
-      // The technical bound of the API, never shown as a maximum.
-      ['1001', 'La durée est trop longue.'],
-    ])('refuses %s weeks', async (value, message) => {
+    it.each(['0', '53', '2.5'])('refuses %s weeks', async (value) => {
       renderWizard();
       await fillInfoStep();
 
       type(weeks(), value);
 
-      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(
+        await screen.findByText('La durée doit être un nombre entier de semaines, de 1 à 52.'),
+      ).toBeInTheDocument();
       expect(weeks()).toHaveAttribute('aria-invalid', 'true');
     });
 
@@ -278,7 +275,7 @@ describe('ChallengeCreateWizard', () => {
       fireEvent.submit(weeks());
 
       expect(
-        await screen.findByText('La durée doit être un nombre entier de semaines, au moins 1.'),
+        await screen.findByText('La durée doit être un nombre entier de semaines, de 1 à 52.'),
       ).toBeInTheDocument();
       expect(screen.getByText('Choisis la date de début.')).toBeInTheDocument();
       expect(screen.getByText('Choisis un fuseau horaire dans la liste.')).toBeInTheDocument();
@@ -355,14 +352,13 @@ describe('ChallengeCreateWizard', () => {
       expect(screen.queryAllByRole('alert')).toHaveLength(0);
     });
 
-    it('sets the duration with the buttons, from 1 week', async () => {
+    it('sets the duration with the buttons, within 1 to 52 weeks', async () => {
       renderWizard();
       await fillInfoStep();
       const less = () => screen.getByRole('button', { name: 'Une semaine de moins' });
       const more = () => screen.getByRole('button', { name: 'Une semaine de plus' });
 
-      expect(weeks()).toHaveAccessibleDescription('1\u00a0semaine au minimum.');
-      expect(weeks()).not.toHaveAttribute('max');
+      expect(weeks()).toHaveAccessibleDescription('De 1 à 52 semaines.');
       fireEvent.click(more());
       expect(weeks()).toHaveValue(1);
       expect(screen.getByText('semaine')).toBeInTheDocument();
@@ -376,25 +372,10 @@ describe('ChallengeCreateWizard', () => {
       fireEvent.click(less());
       expect(weeks()).toHaveValue(1);
 
-      // The technical bound of the API.
-      type(weeks(), '1000');
+      type(weeks(), '52');
       await waitFor(() => expect(more()).toHaveAttribute('aria-disabled', 'true'));
       fireEvent.click(less());
-      expect(weeks()).toHaveValue(999);
-    });
-
-    it('shows every week of a challenge of several years', async () => {
-      const error = vi.spyOn(console, 'error');
-      renderWizard();
-      await fillInfoStep();
-      type(weeks(), '300');
-      type(startDate(), '2026-10-05');
-
-      await waitFor(() => expect(preview()).toHaveTextContent('Semaine 300'));
-      expect(within(preview()).getAllByRole('listitem')).toHaveLength(300);
-      // Weeks 22 and 283 both start on 1 March, in 2027 and 2032: no key repeated.
-      expect(error).not.toHaveBeenCalled();
-      error.mockRestore();
+      expect(weeks()).toHaveValue(51);
     });
 
     it('empties the preview once a field no longer fits', async () => {

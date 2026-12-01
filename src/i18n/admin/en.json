@@ -355,7 +355,7 @@
     "minSession": "Minimum session length",
     "factor": "Factor: {{sport}}",
     "serverInvalid": "Value refused. Check it, then see the preview again.",
-    "bounds": "The bounds stay the same: at least 1 week, factors from {{minFactor}} to {{maxFactor}}.",
+    "bounds": "The bounds stay the same: {{minWeeks}} to {{maxWeeks}} weeks, factors from {{minFactor}} to {{maxFactor}}.",
     "invalid": "A field is refused: fix it, then see the preview again."
   },
   "participants": {

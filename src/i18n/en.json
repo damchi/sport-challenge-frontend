@@ -471,9 +471,8 @@
       },
       "weeks": {
         "label": "Duration",
-        "hint": "At least 1 week.",
-        "range": "The duration must be a whole number of weeks, at least 1.",
-        "tooLong": "The duration is too long.",
+        "hint": "1 to 52 weeks.",
+        "range": "The duration must be a whole number of weeks, from 1 to 52.",
         "unit_one": "week",
         "unit_other": "weeks",
         "less": "One week less",

@@ -482,9 +482,8 @@
       },
       "weeks": {
         "label": "Durée",
-        "hint": "1 semaine au minimum.",
-        "range": "La durée doit être un nombre entier de semaines, au moins 1.",
-        "tooLong": "La durée est trop longue.",
+        "hint": "De 1 à 52 semaines.",
+        "range": "La durée doit être un nombre entier de semaines, de 1 à 52.",
         "unit_one": "semaine",
         "unit_many": "semaines",
         "unit_other": "semaines",

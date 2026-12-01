@@ -103,8 +103,8 @@ export function DurationStep({
                 id="weeks"
                 type="number"
                 inputMode="numeric"
-                // No max: the API's technical bound is not a product maximum.
                 min={MIN_WEEKS}
+                max={MAX_WEEKS}
                 step={1}
                 aria-invalid={weeksError ? true : undefined}
                 aria-describedby={describedBy('weeks', weeksError)}
@@ -228,9 +228,8 @@ export function DurationStep({
             aria-label={t('challengeCreate.calendar.weeks')}
             className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4"
           >
-            {/* By number: after a few years, the days without the year come again. */}
             {preview.weeks.map(({ start, end }, week) => (
-              <li key={week} className="rounded-row border border-border bg-surface px-3 py-2">
+              <li key={start} className="rounded-row border border-border bg-surface px-3 py-2">
                 <span className="block font-bold">
                   {t('challengeCreate.calendar.week', { week: week + 1 })}
                 </span>
