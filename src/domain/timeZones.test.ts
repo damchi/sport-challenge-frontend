@@ -1,4 +1,10 @@
-import { deviceTimeZone, groupTimeZones, supportedTimeZones, timeZoneCity } from './timeZones';
+import {
+  defaultTimeZone,
+  deviceTimeZone,
+  groupTimeZones,
+  supportedTimeZones,
+  timeZoneCity,
+} from './timeZones';
 
 describe('deviceTimeZone', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -10,6 +16,16 @@ describe('deviceTimeZone', () => {
       timeZone: 'America/Toronto',
     });
     expect(deviceTimeZone()).toBe('America/Toronto');
+  });
+});
+
+describe('defaultTimeZone', () => {
+  it("takes the device's time zone", () => {
+    expect(defaultTimeZone('Europe/Paris')).toBe('Europe/Paris');
+  });
+
+  it.each(['', 'Mars/Olympus'])("falls back on Montréal's for %j", (device) => {
+    expect(defaultTimeZone(device)).toBe('America/Toronto');
   });
 });
 

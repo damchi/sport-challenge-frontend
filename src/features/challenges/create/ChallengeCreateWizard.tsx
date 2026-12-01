@@ -20,7 +20,7 @@ import {
   type ChallengeCreateInput,
   type ChallengeCreateValues,
 } from '../../../domain/schemas/challenge';
-import { supportedTimeZones } from '../../../domain/timeZones';
+import { defaultTimeZone, supportedTimeZones } from '../../../domain/timeZones';
 import { CategoriesStep } from './CategoriesStep';
 import { CreationPreview, CreationTip } from './CreationAside';
 import { DurationStep } from './DurationStep';
@@ -69,22 +69,22 @@ const FIELD_LABELS: Record<string, string> = {
   elimination: 'challengeDetail.categories.eliminationGeneric',
 };
 
-// Montréal's time zone (IANA names it after Toronto): the product's default.
-const DEFAULT_TIME_ZONE = 'America/Toronto';
-
 /**
  * Challenge creation in steps, over one form: a step keeps its input when
  * the user goes back, and leaving with unsent input asks first. The time
- * zone starts as Montréal's, whatever the device's. The recap sends it; once
- * created, the challenge's page opens. Tests give `now` and the offered time
- * zones.
+ * zone starts as the device's (Montréal's if it gives none valid), always
+ * offered by the picker. The recap sends it; once created,
+ * the challenge's page opens. Tests give `now`, the offered time zones and
+ * the device's.
  */
 export function ChallengeCreateWizard({
   now: givenNow,
   timeZones: givenTimeZones,
+  deviceZone,
 }: {
   now?: Date;
   timeZones?: readonly string[];
+  deviceZone?: string;
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -100,8 +100,9 @@ export function ChallengeCreateWizard({
   const sending = useRef(false);
   // "Today" is the page's opening day: the server checks the date again.
   const [now] = useState(() => givenNow ?? new Date());
+  const [timeZone] = useState(() => defaultTimeZone(deviceZone));
   // Read once: the picker's labels cost one Intl format per zone.
-  const [timeZones] = useState(() => givenTimeZones ?? supportedTimeZones([DEFAULT_TIME_ZONE]));
+  const [timeZones] = useState(() => givenTimeZones ?? supportedTimeZones([timeZone]));
   const form = useForm<ChallengeCreateInput, unknown, ChallengeCreateValues>({
     resolver: zodResolver(challengeCreateSchema(now)),
     // Checked once the field is left, then at each keystroke.
@@ -113,7 +114,7 @@ export function ChallengeCreateWizard({
       // On unless the creator says otherwise (decision of 2026-11-22).
       members_can_invite: true,
       start_date: '',
-      timezone: DEFAULT_TIME_ZONE,
+      timezone: timeZone,
       reference_sport: DEFAULT_REFERENCE_SPORT,
       // Added at will: the cumulative time alone until then.
       cumulative_distance: false,

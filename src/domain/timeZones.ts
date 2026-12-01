@@ -1,3 +1,5 @@
+import { isTimeZone } from './challengeWindow';
+
 // IANA time zones grouped for a picker: by region (the first part of the
 // name), each with its city. The caller gives the zones the runtime knows.
 
@@ -25,6 +27,14 @@ export interface TimeZoneGroup {
 /** The device's IANA time zone, read from Intl on each call. */
 export function deviceTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+// Montréal's time zone (IANA names it after Toronto): the product's fallback.
+const FALLBACK_TIME_ZONE = 'America/Toronto';
+
+/** A new challenge's time zone: the device's when valid, else Montréal's. */
+export function defaultTimeZone(device: string = deviceTimeZone()): string {
+  return isTimeZone(device) ? device : FALLBACK_TIME_ZONE;
 }
 
 /** City of a zone: "America/Argentina/Buenos_Aires" → "Buenos Aires"; "UTC" → "UTC". */
