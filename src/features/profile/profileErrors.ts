@@ -22,3 +22,10 @@ export function fieldErrors(error: unknown): [ProfileField, string][] {
   }
   return errors;
 }
+
+/** The division a validation_failed answer refuses, with its message. */
+export function divisionError(error: unknown): ['division', string][] {
+  if (!(error instanceof ApiError) || error.code !== 'validation_failed') return [];
+  const refused = (error.params.fields ?? '').split(',').includes('division');
+  return refused ? [['division', 'profile.division.invalid']] : [];
+}

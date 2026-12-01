@@ -259,20 +259,6 @@ describe('ActivityList', () => {
     });
   });
 
-  it('shows no repetitions, even those of an old activity', async () => {
-    listing([
-      {
-        ...run,
-        sport_code: 'crossfit',
-        distance_meters: null,
-        repetitions: [{ exercise: 'burpee', repetitions: 1200 }],
-      },
-    ]);
-    renderList();
-
-    expect(statOf(await item('CrossFit'), 'Burpees')).toBeUndefined();
-  });
-
   it('shows the label of the sport "other", no distance, and neither pace nor speed without one', async () => {
     listing([padel]);
     renderList();

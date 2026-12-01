@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// Profile rules of the API contract (Pseudo, PersonName, Language). Error
+// Profile rules of the API contract (Pseudo, PersonName, Language, Division). Error
 // messages are translation keys, so the schema stays free of any language.
 
 export const PSEUDO_PATTERN = /^[A-Za-z0-9_.-]+$/;
@@ -42,11 +42,17 @@ const pseudo = z
     message: 'profile.pseudo.characters',
   });
 
+export const DIVISIONS = ['men', 'women'] as const;
+
+export type Division = (typeof DIVISIONS)[number];
+
 export const profileSchema = z.object({
   pseudo,
   first_name: personName,
   last_name: personName,
   language: z.enum(['fr', 'en']),
+  // Asked of every new profile; an existing one may lack it (README §2).
+  division: z.enum(DIVISIONS, 'profile.division.required'),
 });
 
 export type ProfileInput = z.infer<typeof profileSchema>;

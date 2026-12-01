@@ -116,6 +116,14 @@
       "characters": "Seulement des lettres, avec une espace, - ou ' entre les mots.",
       "invalid": "Ce nom n'est pas accepté. Vérifie son orthographe."
     },
+    "division": {
+      "label": "Division",
+      "men": "Hommes",
+      "women": "Femmes",
+      "hint": "Elle ne sert qu'aux classements du WOD des défis CrossFit.",
+      "required": "Choisis ta division.",
+      "invalid": "Cette division n'est pas acceptée. Choisis-en une autre."
+    },
     "identity": {
       "title": "Identité",
       "subtitle": "Ce que les autres participants voient de toi.",

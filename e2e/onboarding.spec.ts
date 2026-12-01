@@ -12,6 +12,7 @@ test('a new user signs in, fills in the profile and reaches the challenges', asy
     first_name: null,
     last_name: null,
     language: null,
+    division: null,
     profile_complete: false,
   };
   network.use(
@@ -30,9 +31,11 @@ test('a new user signs in, fills in the profile and reaches the challenges', asy
   await page.getByLabel('Pseudo (facultatif)').fill('marie_92');
   await page.getByLabel('Prénom').fill('Marie');
   await page.getByLabel('Nom', { exact: true }).fill('Tremblay');
+  await page.getByText('Femmes', { exact: true }).click();
   await page.getByRole('button', { name: "C'est parti" }).click();
 
   await expect(page).toHaveURL('/challenges');
   await expect(page.getByRole('heading', { level: 1, name: 'Défis' })).toBeVisible();
-  expect(profile).toMatchObject({ pseudo: 'marie_92', first_name: 'Marie', last_name: 'Tremblay' });
+  expect(profile).toMatchObject({ first_name: 'Marie', last_name: 'Tremblay', division: 'women' });
+  expect(profile.pseudo).toBe('marie_92');
 });

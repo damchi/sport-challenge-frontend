@@ -5,6 +5,7 @@ const valid = {
   first_name: 'Marie',
   last_name: 'Tremblay',
   language: 'fr' as const,
+  division: 'women' as const,
 };
 
 function firstMessage(input: Record<string, unknown>): string | undefined {
@@ -26,6 +27,7 @@ describe('profileSchema', () => {
       first_name: 'Marie-Ève',
       last_name: 'N’Diaye',
       language: 'fr',
+      division: 'women',
     });
   });
 
@@ -105,6 +107,7 @@ describe('profileSchema', () => {
       first_name: 'Marie',
       last_name: 'Tremblay',
       language: 'fr',
+      division: 'women',
     });
     expect(profileUpdate(valid, null)).toEqual(valid);
   });
