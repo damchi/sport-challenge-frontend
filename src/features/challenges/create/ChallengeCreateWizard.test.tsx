@@ -362,6 +362,7 @@ describe('ChallengeCreateWizard', () => {
       const more = () => screen.getByRole('button', { name: 'Une semaine de plus' });
 
       expect(weeks()).toHaveAccessibleDescription('1\u00a0semaine au minimum.');
+      expect(weeks()).not.toHaveAttribute('max');
       fireEvent.click(more());
       expect(weeks()).toHaveValue(1);
       expect(screen.getByText('semaine')).toBeInTheDocument();

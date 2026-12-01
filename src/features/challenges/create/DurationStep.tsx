@@ -103,8 +103,8 @@ export function DurationStep({
                 id="weeks"
                 type="number"
                 inputMode="numeric"
+                // No max: the API's technical bound is not a product maximum.
                 min={MIN_WEEKS}
-                max={MAX_WEEKS}
                 step={1}
                 aria-invalid={weeksError ? true : undefined}
                 aria-describedby={describedBy('weeks', weeksError)}
