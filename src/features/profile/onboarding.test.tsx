@@ -410,6 +410,7 @@ describe('profile onboarding', () => {
           ...mockMe,
           first_name: null,
           last_name: null,
+          division: null,
           profile_complete: false,
         }),
       ),
@@ -420,5 +421,6 @@ describe('profile onboarding', () => {
     expect(router.state.location.pathname).toBe('/onboarding');
     expect(screen.getByLabelText('Prénom')).toHaveValue('');
     expect(screen.getByLabelText('Nom')).toHaveValue('');
+    expect(screen.getByRole('radio', { name: 'Femmes' })).not.toBeChecked();
   });
 });
