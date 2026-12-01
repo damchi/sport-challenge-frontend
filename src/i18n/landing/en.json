@@ -36,7 +36,7 @@
     "title": "Three steps and you're off",
     "create": {
       "title": "Create a challenge",
-      "text": "Pick the length, from 2 to 52 weeks, the first day and the categories. Public or private by invitation: you also decide whether participants can invite."
+      "text": "Pick the length in weeks, the first day and the categories. Public or private by invitation: you also decide whether participants can invite."
     },
     "invite": {
       "title": "Invite your friends",

@@ -471,8 +471,9 @@
       },
       "weeks": {
         "label": "Duration",
-        "hint": "2 to 52 weeks.",
-        "range": "The duration must be a whole number of weeks, from 2 to 52.",
+        "hint": "At least 1 week.",
+        "range": "The duration must be a whole number of weeks, at least 1.",
+        "tooLong": "The duration is too long.",
         "unit_one": "week",
         "unit_other": "weeks",
         "less": "One week less",
@@ -555,6 +556,7 @@
     },
     "categories": {
       "intro": "Each category has its own ranking and podium.",
+      "oneWeek": "One-week challenge: no elimination, which compares each week with the previous one.",
       "waiting": "The sports must show before you go on: wait or try again.",
       "time": {
         "name": "Total time",

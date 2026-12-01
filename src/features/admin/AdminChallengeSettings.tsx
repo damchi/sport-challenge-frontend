@@ -26,9 +26,7 @@ import { formFieldOf, type CatalogueSport } from '../../domain/challengeCreate';
 import {
   challengeCreateSchema,
   MAX_FACTOR,
-  MAX_WEEKS,
   MIN_FACTOR,
-  MIN_WEEKS,
   type ChallengeCreateInput,
   type ChallengeCreateValues,
 } from '../../domain/schemas/challenge';
@@ -236,8 +234,6 @@ function SettingsForm({
                     components={{ b: <strong /> }}
                   />{' '}
                   {t('admin.settings.bounds', {
-                    minWeeks: MIN_WEEKS,
-                    maxWeeks: MAX_WEEKS,
                     minFactor: number.format(MIN_FACTOR),
                     maxFactor: number.format(MAX_FACTOR),
                   })}

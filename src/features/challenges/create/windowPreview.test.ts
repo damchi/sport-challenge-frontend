@@ -10,6 +10,12 @@ describe('windowPreview', () => {
     expect(windowPreview('2026-11-30', 2, zone, now, 'fr')?.started).toBe(false);
   });
 
+  it('previews a one-week challenge as a single week', () => {
+    expect(windowPreview('2026-11-30', 1, zone, now, 'fr')?.weeks).toEqual([
+      { start: '30 nov.', end: '6 déc.' },
+    ]);
+  });
+
   it('previews no first day already past, as the creation refuses it', () => {
     expect(windowPreview('2026-11-02', 4, zone, now, 'fr')).toBeUndefined();
   });

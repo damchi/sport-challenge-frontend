@@ -148,12 +148,16 @@ describe('challengeCreateSchema', () => {
   });
 
   describe('weeks', () => {
-    it.each([2, 52])('accepts %d', (weeks) => {
+    it.each([1, 52, 1000])('accepts %d', (weeks) => {
       expect(firstMessage({ weeks })).toBeUndefined();
     });
 
-    it.each([1, 53, 2.5, Number.NaN])('refuses %d', (weeks) => {
+    it.each([0, 2.5, Number.NaN])('refuses %d', (weeks) => {
       expect(firstMessage({ weeks })).toBe('challengeCreate.fields.weeks.range');
+    });
+
+    it('says only that a duration past the technical bound is too long', () => {
+      expect(firstMessage({ weeks: 1001 })).toBe('challengeCreate.fields.weeks.tooLong');
     });
   });
 
@@ -287,8 +291,8 @@ describe('challengeCreateSchema', () => {
 
   it('only gives messages that exist in French and English', () => {
     const wrong = [
-      { title: 'ab', description: 'a'.repeat(2001), visibility: undefined, weeks: 1 },
-      { title: 'a\nb\nc', description: '\u200b', start_date: '', timezone: '' },
+      { title: 'ab', description: 'a'.repeat(2001), visibility: undefined, weeks: 0 },
+      { title: 'a\nb\nc', description: '\u200b', start_date: '', timezone: '', weeks: 1001 },
       { start_date: '2020-01-01' },
       { elimination_step_km: 0, factors: { ride: 3 } },
       { reference_sport: '' },
@@ -308,7 +312,7 @@ describe('challengeCreateSchema', () => {
           texts,
         );
 
-    expect(new Set(messages).size).toBe(15);
+    expect(new Set(messages).size).toBe(16);
     for (const message of messages) {
       expect(typeof lookup(fr, message), message).toBe('string');
       expect(typeof lookup(en, message), message).toBe('string');

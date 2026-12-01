@@ -4,6 +4,7 @@ import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useSports } from '../../../api/hooks/useSports';
 import {
+  eliminationOffered,
   factorSports,
   referenceHasDistance,
   sortSportsByName,
@@ -210,7 +211,7 @@ export function RecapStep({
         />
         <Row
           label={t('challengeDetail.categories.eliminationGeneric')}
-          offered={withDistance}
+          offered={withDistance && eliminationOffered(values.weeks)}
           value={
             values.elimination && eliminationStep
               ? t('challengeCreate.recap.stepPerWeek', { step: eliminationStep })
