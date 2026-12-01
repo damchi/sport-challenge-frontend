@@ -151,7 +151,7 @@ describe('ChallengeCard', () => {
       'Europe/Paris',
     );
 
-    // Midnight in Montréal, not 6 a.m. in Paris.
+    // 23:59 in Montréal, not 5:59 in Paris.
     expect(card).toHaveTextContent('Semaine 3 sur 4 · se termine vendredi 27 nov., 23:59');
     expect(within(card).queryByRole('list')).not.toBeInTheDocument();
     expect(card).toHaveTextContent('Public · 8 participants');
