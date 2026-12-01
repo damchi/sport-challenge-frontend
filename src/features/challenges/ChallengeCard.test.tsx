@@ -86,8 +86,8 @@ describe('ChallengeCard', () => {
     // The card says it is at risk, and so does its elimination line.
     expect(within(card).getAllByText('À risque')).toHaveLength(2);
     expect(card).toHaveTextContent("Public · 8 participants · tu l'as créé");
-    expect(card).toHaveTextContent('Sem. 3 sur 4 · se termine sam. 28 nov., 00 h');
-    expect(card).toHaveTextContent('Semaine 3 sur 4 · se termine samedi 28 nov., 00 h');
+    expect(card).toHaveTextContent('Sem. 3 sur 4 · se termine ven. 27 nov., 23:59');
+    expect(card).toHaveTextContent('Semaine 3 sur 4 · se termine vendredi 27 nov., 23:59');
     const [time, distance, elimination, points] = within(card).getAllByRole('listitem');
     expect(time).toHaveTextContent('Temps cumulé4e sur 8');
     expect(distance).toHaveTextContent('Distance cumulée2e sur 8');
@@ -151,8 +151,8 @@ describe('ChallengeCard', () => {
       'Europe/Paris',
     );
 
-    // Midnight in Montréal, not 6 a.m. in Paris.
-    expect(card).toHaveTextContent('Semaine 3 sur 4 · se termine samedi 28 nov., 00 h');
+    // 23:59 in Montréal, not 5:59 in Paris.
+    expect(card).toHaveTextContent('Semaine 3 sur 4 · se termine vendredi 27 nov., 23:59');
     expect(within(card).queryByRole('list')).not.toBeInTheDocument();
     expect(card).toHaveTextContent('Public · 8 participants');
     expect(card).not.toHaveTextContent('tu ');
@@ -263,7 +263,7 @@ describe('ChallengeCard', () => {
     });
 
     expect(within(card).getByText('Tu as abandonné')).toBeInTheDocument();
-    expect(card).toHaveTextContent('Semaine 2 sur 4 · se termine samedi 28 nov., 00 h');
+    expect(card).toHaveTextContent('Semaine 2 sur 4 · se termine vendredi 27 nov., 23:59');
     expect(within(card).queryByRole('list')).not.toBeInTheDocument();
     expect(card).not.toHaveTextContent('tu ');
   });

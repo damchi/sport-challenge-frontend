@@ -77,7 +77,7 @@ export function challengeWeekday(instant: Date, timeZone: string, locale: string
 }
 
 /**
- * An instant of a challenge (end of a week, of the registrations) as written
+ * An instant of a challenge (start, end of the registrations) as written
  * in its time zone, to the hour: "lundi 23 novembre à 00 h".
  */
 export function challengeInstant(instant: string, timeZone: string, locale: string): string {
@@ -88,6 +88,22 @@ export function challengeInstant(instant: string, timeZone: string, locale: stri
     month: 'long',
     hour: 'numeric',
   }).format(new Date(instant));
+}
+
+/**
+ * End of a challenge's week as its last minute, in its time zone: the end
+ * of the API is excluded, "lundi 7 décembre à 00 h" reads "dimanche
+ * 6 décembre à 23:59".
+ */
+export function challengeWeekLastMinute(endsAt: string, timeZone: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    timeZone,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(lastInstant(endsAt));
 }
 
 /**
@@ -170,11 +186,12 @@ export function challengeDay(instant: string, timeZone: string, locale: string):
 }
 
 /**
- * End of a challenge's week as a card says it, in its time zone, to the hour:
- * "samedi 28 nov., 00 h", or "sam. 28 nov., 00 h" with a short weekday.
+ * End of a challenge's week as a card says it, its last minute (the end of
+ * the API is excluded), in its time zone: "vendredi 27 nov., 23:59", or
+ * "ven. 27 nov., 23:59" with a short weekday.
  */
 export function challengeWeekEnd(
-  instant: string,
+  endsAt: string,
   timeZone: string,
   locale: string,
   weekday: 'long' | 'short',
@@ -185,7 +202,8 @@ export function challengeWeekEnd(
     day: 'numeric',
     month: 'short',
     hour: 'numeric',
-  }).format(new Date(instant));
+    minute: '2-digit',
+  }).format(lastInstant(endsAt));
 }
 
 /** The first day of a challenge with its weekday, in its time zone: "mardi 1 déc.". */

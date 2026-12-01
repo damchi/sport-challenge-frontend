@@ -8,6 +8,7 @@ import {
   challengePeriod,
   challengeStartDay,
   challengeWeekEnd,
+  challengeWeekLastMinute,
   challengeFullDays,
   challengeWeekday,
   daysUntil,
@@ -188,12 +189,30 @@ describe('activityStart', () => {
 });
 
 describe('challengeWeekEnd', () => {
-  it('writes the end of a week in the challenge time zone, weekday long or short', () => {
-    // Saturday 28 November 2026 at midnight in Montréal.
+  it('writes the last minute of a week in the challenge time zone, weekday long or short', () => {
+    // Saturday 28 November 2026 at midnight in Montréal, excluded.
     const end = '2026-11-28T05:00:00Z';
-    expect(challengeWeekEnd(end, 'America/Montreal', 'fr', 'long')).toBe('samedi 28 nov., 00 h');
-    expect(challengeWeekEnd(end, 'America/Montreal', 'fr', 'short')).toBe('sam. 28 nov., 00 h');
-    expect(challengeWeekEnd(end, 'America/Montreal', 'en', 'short')).toBe('Sat, Nov 28, 12 AM');
+    expect(challengeWeekEnd(end, 'America/Montreal', 'fr', 'long')).toBe('vendredi 27 nov., 23:59');
+    expect(challengeWeekEnd(end, 'America/Montreal', 'fr', 'short')).toBe('ven. 27 nov., 23:59');
+    expect(challengeWeekEnd(end, 'America/Montreal', 'en', 'short')).toBe('Fri, Nov 27, 11:59 PM');
+  });
+});
+
+describe('challengeWeekLastMinute', () => {
+  // End of a week in Montréal: Monday 23 November 2026, local midnight, excluded.
+  const weekEnd = '2026-11-23T05:00:00Z';
+
+  it('writes the last minute of the week in the challenge time zone', () => {
+    expect(challengeWeekLastMinute(weekEnd, 'America/Montreal', 'fr')).toBe(
+      'dimanche 22 novembre à 23:59',
+    );
+    expect(challengeWeekLastMinute(weekEnd, 'America/Montreal', 'en')).toBe(
+      'Sunday, November 22 at 11:59 PM',
+    );
+  });
+
+  it('does not take the hour of another time zone', () => {
+    expect(challengeWeekLastMinute(weekEnd, 'Europe/Paris', 'fr')).toBe('lundi 23 novembre à 5:59');
   });
 });
 

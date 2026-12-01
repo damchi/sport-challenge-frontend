@@ -203,7 +203,7 @@ describe('LandingPage', () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getAllByText('×0.3')).toHaveLength(2);
-    expect(screen.getByText(/^Week 3 of 4 · ends Saturday, Nov(\.)? 28/)).toBeInTheDocument();
+    expect(screen.getByText(/^Week 3 of 4 · ends Sunday, Nov(\.)? 29/)).toBeInTheDocument();
   });
 
   it('stays in French when English cannot be downloaded, and says so', async () => {
