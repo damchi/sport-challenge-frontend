@@ -12,6 +12,7 @@ import {
   challengeCreateRequest,
   DEFAULT_MIN_SESSION_MINUTES,
   DEFAULT_REFERENCE_SPORT,
+  eliminationOffered,
   formFieldOf,
 } from '../../../domain/challengeCreate';
 import {
@@ -205,6 +206,12 @@ export function ChallengeCreateWizard({
     if (fields?.some((field) => field === 'reference_sport') && !sports.data) {
       setSportsWaiting(true);
       return false;
+    }
+    // Too short for the elimination once the duration is set (not at each
+    // keystroke: 10 is typed through 1): unchecked, offered again unchecked.
+    const weeks = form.getValues('weeks');
+    if (valid && fields?.some((field) => field === 'weeks') && !eliminationOffered(weeks)) {
+      form.setValue('elimination', false);
     }
     return valid;
   };

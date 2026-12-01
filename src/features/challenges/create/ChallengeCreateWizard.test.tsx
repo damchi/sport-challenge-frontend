@@ -1408,6 +1408,12 @@ describe('ChallengeCreateWizard', () => {
       expect(screen.getByRole('switch', { name: 'Course avec élimination' })).not.toBeChecked();
 
       await addElimination();
+      // Typed through 1 on the way to another duration: still checked.
+      await back();
+      type(weeks(), '1');
+      type(weeks(), '2');
+      await toCategories();
+      expect(screen.getByRole('switch', { name: 'Course avec élimination' })).toBeChecked();
       await back();
       fireEvent.click(screen.getByRole('button', { name: 'Une semaine de moins' }));
       await toCategories();

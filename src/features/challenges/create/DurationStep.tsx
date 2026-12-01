@@ -2,7 +2,6 @@ import { Minus, Plus } from 'lucide-react';
 import { useMemo } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
-import { eliminationOffered } from '../../../domain/challengeCreate';
 import { addToDate, isTimeZone, localDate } from '../../../domain/challengeWindow';
 import { timeZoneName } from '../../../domain/format/challengeDates';
 import { MAX_WEEKS, MIN_WEEKS, type ChallengeCreateInput } from '../../../domain/schemas/challenge';
@@ -36,7 +35,7 @@ export function DurationStep({
     getValues,
     setValue,
     trigger,
-    formState: { errors, defaultValues },
+    formState: { errors },
   } = useFormContext<ChallengeCreateInput>();
   const [weeks, startDate, timeZone] = useWatch({
     control,
@@ -67,17 +66,9 @@ export function DurationStep({
   // A duration being typed may be no number yet: the buttons start at the
   // bound.
   const typedWeeks = Number.isInteger(weeks) ? weeks : undefined;
-  // Too short for the elimination: unchecked, offered again unchecked. A
-  // challenge that has it keeps it (admin settings): the server refuses it.
-  const dropElimination = (next: number) => {
-    if (!eliminationOffered(next) && defaultValues?.elimination !== true) {
-      setValue('elimination', false);
-    }
-  };
   const changeWeeks = (by: number) => {
     const next = Math.min(MAX_WEEKS, Math.max(MIN_WEEKS, (typedWeeks ?? MIN_WEEKS - by) + by));
     setValue('weeks', next, { shouldDirty: true, shouldTouch: true, shouldValidate: true });
-    dropElimination(next);
   };
   const atMin = typedWeeks !== undefined && typedWeeks <= MIN_WEEKS;
   const atMax = typedWeeks !== undefined && typedWeeks >= MAX_WEEKS;
@@ -118,10 +109,7 @@ export function DurationStep({
                 aria-invalid={weeksError ? true : undefined}
                 aria-describedby={describedBy('weeks', weeksError)}
                 className="h-full w-12 [appearance:textfield] bg-transparent text-right text-ink [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                {...register('weeks', {
-                  valueAsNumber: true,
-                  onChange: () => dropElimination(getValues('weeks')),
-                })}
+                {...register('weeks', { valueAsNumber: true })}
               />
               <span aria-hidden="true" className="self-center">
                 {t('challengeCreate.fields.weeks.unit', { count: typedWeeks ?? 0 })}

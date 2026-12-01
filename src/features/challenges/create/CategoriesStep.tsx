@@ -188,10 +188,9 @@ function Categories({ sports }: { sports: Sports }) {
     ],
   });
   const withDistance = referenceHasDistance(sports, reference);
-  // Not added to a one-week challenge; one that has it keeps its card (admin
-  // settings), where the server refuses the duration.
-  const withElimination =
-    withDistance && (eliminationOffered(weeks) || defaultValues?.elimination === true);
+  // Not added to a one-week challenge; still checked (admin settings, where
+  // the server refuses it), it shows to be unchecked.
+  const withElimination = withDistance && (eliminationOffered(weeks) || elimination);
   const exampleKm = stepKm !== undefined && stepKm > 0 && stepKm <= 100 ? stepKm : EXAMPLE_STEP_KM;
   const week2DoneKm = EXAMPLE_WEEK1_KM + exampleKm + EXAMPLE_ABOVE_MINIMUM_KM;
   const examples = [
