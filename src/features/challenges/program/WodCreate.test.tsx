@@ -148,11 +148,23 @@ describe('WodCreate', () => {
     await waitFor(() => expect(types.queryByRole('alert')).not.toBeInTheDocument());
   });
 
+  it('refuses a name over 80 characters, an empty one accepted', async () => {
+    open({});
+    const name = await screen.findByRole('textbox', { name: 'Nom du WOD (facultatif)' });
+    fireEvent.change(name, { target: { value: 'a'.repeat(81) } });
+    fireEvent.blur(name);
+    const length = 'Écris un nom de 80 caractères au plus, ou laisse-le vide.';
+    await waitFor(() => expect(name).toHaveAccessibleDescription(length));
+    fireEvent.change(name, { target: { value: '' } });
+    await waitFor(() => expect(name).not.toHaveAttribute('aria-invalid'));
+  });
+
   it('names its fields in English too', async () => {
     server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
     open({});
     expect(await screen.findByLabelText('Day')).toHaveAccessibleDescription(/one WOD per day/);
     expect(screen.getByRole('region', { name: 'Part A' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'WOD name (optional)' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Score type' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Publish the WOD' })).toBeInTheDocument();
   });
@@ -211,6 +223,17 @@ describe('WodCreate', () => {
       expect(sent.mock.calls).toEqual([[published]]);
       observer.disconnect();
       expect(shown.join()).not.toContain('Aucun jour libre');
+    });
+
+    it('sends the name once written, trimmed', async () => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 201 }));
+      open(detail);
+      await fill(wod.day);
+      const name = screen.getByRole('textbox', { name: 'Nom du WOD (facultatif)' });
+      fireEvent.change(name, { target: { value: ' Fran ' } });
+      fireEvent.click(screen.getByRole('radio', { name: 'Temps' }));
+      publish();
+      await waitFor(() => expect(sent.mock.calls).toEqual([[{ ...published, title: 'Fran' }]]));
     });
 
     it('sends nothing without a score type, nor for a day now past', async () => {
@@ -273,6 +296,15 @@ describe('WodCreate', () => {
       const whole = screen.getByRole('textbox', { name: 'Description du WOD' });
       expect(whole).not.toHaveAttribute('aria-invalid');
       expect(screen.getByText(/^Certaines informations sont invalides/)).toBeInTheDocument();
+    });
+
+    it('shows a name refused by the server under it', async () => {
+      open({});
+      await refuse('2026-12-04', 400, 'validation_failed', 'title');
+      const name = screen.getByRole('textbox', { name: 'Nom du WOD (facultatif)' });
+      const invalid = 'Valeur refusée. Vérifie-la, puis réessaie.';
+      await waitFor(() => expect(name).toHaveAccessibleDescription(invalid));
+      expect(name).toHaveFocus();
     });
 
     it('says above the button that a field it does not show is refused', async () => {
