@@ -122,6 +122,17 @@ function timeAnd(other: 'elimination' | 'cumulative_elevation') {
   } satisfies Partial<ChallengeDetail>;
 }
 
+/** A CrossFit challenge, seen by a visitor. */
+const crossfit: Partial<ChallengeDetail> = {
+  my_role: 'outsider',
+  my_status: null,
+  reference_sport: 'crossfit',
+  categories: [
+    { type: 'attendance', position: 6, params: {} },
+    { type: 'wod', position: 7, params: {} },
+  ],
+};
+
 const section = (name: string) => screen.findByRole('region', { name });
 
 describe('ChallengeLeaderboard', () => {
@@ -300,17 +311,42 @@ describe('ChallengeLeaderboard', () => {
     expect(categories.getByRole('button', { name: 'Vélo avec élimination' })).toBeInTheDocument();
   });
 
-  it.each(['attendance', 'wod'])('says the %s ranking is coming soon', async (type) => {
-    const asked: (string | null)[] = [];
-    answer({
-      my_role: 'outsider',
-      my_status: null,
-      reference_sport: 'crossfit',
-      categories: [
-        { type: 'attendance', position: 6, params: {} },
-        { type: 'wod', position: 7, params: {} },
-      ],
+  it.each([
+    ['fr', 'Suite du classement', ['1er', '2eex æquo', '2eex æquo'], 'séance', 'A abandonné'],
+    ['en', 'Rest of the ranking', ['1st', '2ndtied', '2ndtied'], 'session', 'Abandoned'],
+  ])('ranks the attendance in sessions (%s)', async (language, rest, places, unit, left) => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language })));
+    answer(crossfit);
+    leaderboard([
+      {
+        type: 'attendance',
+        ranked_count: 4,
+        entries: [
+          entry('julie', 1, 14),
+          entry('marc', 2, 9),
+          entry('sofia', 2, 9),
+          entry('hugo', 4, 1),
+          entry('leo', null, null),
+        ],
+      },
+    ]);
+    renderAt(`/challenges/${id}`);
+
+    const podium = within(await section('Podium')).getAllByRole('listitem');
+    expect(podium).toHaveLength(3);
+    [14, 9, 9].forEach((sessions, index) => {
+      expect(podium[index]).toHaveTextContent(places[index] ?? '');
+      expect(podium[index]).toHaveTextContent(`${sessions} ${unit}s`);
     });
+    const rows = within(await section(rest)).getAllByRole('listitem');
+    expect(rows).toHaveLength(1);
+    expect(within(rows[0] as HTMLElement).getByText(`1 ${unit}`)).toBeInTheDocument();
+    expect(screen.getByText(left).closest('li')).not.toHaveTextContent(unit);
+  });
+
+  it('says the wod ranking is coming soon', async () => {
+    const asked: (string | null)[] = [];
+    answer(crossfit);
     server.use(
       http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) => {
         asked.push(new URL(request.url).searchParams.get('category'));
@@ -319,7 +355,7 @@ describe('ChallengeLeaderboard', () => {
         );
       }),
     );
-    renderAt(`/challenges/${id}?category=${type}`);
+    renderAt(`/challenges/${id}?category=wod`);
 
     expect(await screen.findByText('Ce classement arrive bientôt.')).toBeInTheDocument();
     // The whole leaderboard, for « Où tu en es », and no category alone.

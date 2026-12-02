@@ -210,6 +210,26 @@ describe('MyStandings', () => {
     expect(elevation).toHaveTextContent('2e sur 2');
   });
 
+  it.each([
+    [14, '14 séances'],
+    [1, '1 séance'],
+    [0, '0 séance'],
+  ])('shows the sessions and the rank of the attendance (%i)', async (sessions, shown) => {
+    answer({
+      reference_sport: 'crossfit',
+      categories: [{ type: 'attendance', position: 6, params: {} }],
+    });
+    leaderboard([
+      { type: 'attendance', ranked_count: 8, entries: [line(1, 20), line(3, sessions, true)] },
+    ]);
+    renderAt(`/challenges/${id}`);
+
+    const [attendance] = await cards();
+    expect(within(attendance as HTMLElement).getByText(shown)).toBeInTheDocument();
+    expect(attendance).toHaveTextContent('Présence');
+    expect(attendance).toHaveTextContent('3e sur 8');
+  });
+
   it('marks the category shown by the leaderboard, and a card chooses it', async () => {
     answer();
     leaderboard(fourRankings);

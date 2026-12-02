@@ -121,8 +121,8 @@ export function ChallengeLeaderboard() {
         })}
       </p>
 
-      {/* Neither the value in sessions nor the rankings of the WOD yet (SC-WEB-163). */}
-      {category.type === 'attendance' || category.type === 'wod' ? (
+      {/* Not the three rankings of the WOD yet (SC-WEB-209). */}
+      {category.type === 'wod' ? (
         <EmptyState message={t('leaderboard.soon')} />
       ) : (
         <CategoryLeaderboard
