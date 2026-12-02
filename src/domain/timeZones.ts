@@ -24,6 +24,12 @@ export interface TimeZoneGroup {
   zones: { id: string; city: string }[];
 }
 
+/** A group as the picker shows it: each zone with its city, its name and its countries. */
+export interface LabelledTimeZoneGroup {
+  region: string;
+  zones: { id: string; label: string; countries: string[] }[];
+}
+
 /** The device's IANA time zone, read from Intl on each call. */
 export function deviceTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -57,6 +63,42 @@ export function groupTimeZones(timeZones: readonly string[]): TimeZoneGroup[] {
     region,
     zones: zones.sort((a, b) => a.city.localeCompare(b.city)),
   }));
+}
+
+/** Case, accents and punctuation set aside: "Heure de l’Est" → "heure de l est". */
+function fold(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/**
+ * The zones whose label, IANA name or a country holds `query`, without the
+ * emptied regions. First the zones found by their own country, city or name,
+ * and the regions that have some; then those only shared with the country.
+ */
+export function searchTimeZones(
+  groups: readonly LabelledTimeZoneGroup[],
+  query: string,
+): LabelledTimeZoneGroup[] {
+  const searched = fold(query);
+  // Punctuation alone is no search of everything.
+  if (!searched && query.trim()) return [];
+  const matches = (texts: string[]) => texts.some((text) => fold(text).includes(searched));
+  const found = groups.map(({ region, zones }) => {
+    const own = zones.filter(({ id, label, countries }) =>
+      matches([label, id, ...countries.slice(0, 1)]),
+    );
+    const shared = zones.filter((zone) => !own.includes(zone) && matches(zone.countries));
+    return { region, own, shared };
+  });
+  return [
+    ...found.filter(({ own }) => own.length > 0),
+    ...found.filter(({ own, shared }) => own.length === 0 && shared.length > 0),
+  ].map(({ region, own, shared }) => ({ region, zones: [...own, ...shared] }));
 }
 
 /**

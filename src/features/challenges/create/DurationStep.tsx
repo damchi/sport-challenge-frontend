@@ -1,14 +1,12 @@
 import { Minus, Plus } from 'lucide-react';
-import { useMemo } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import { addToDate, isTimeZone, localDate } from '../../../domain/challengeWindow';
-import { timeZoneName } from '../../../domain/format/challengeDates';
 import { MAX_WEEKS, MIN_WEEKS, type ChallengeCreateInput } from '../../../domain/schemas/challenge';
-import { groupTimeZones } from '../../../domain/timeZones';
 import { ChangedPill } from './ChangedPill';
 import { FieldError } from './FieldError';
 import { describedBy, inputClass } from './fields';
+import { TimeZoneField } from './TimeZoneField';
 import { windowPreview } from './windowPreview';
 
 /**
@@ -32,37 +30,19 @@ export function DurationStep({
   const {
     register,
     control,
-    getValues,
     setValue,
-    trigger,
     formState: { errors },
   } = useFormContext<ChallengeCreateInput>();
   const [weeks, startDate, timeZone] = useWatch({
     control,
     name: ['weeks', 'start_date', 'timezone'],
   });
-  const groups = useMemo(
-    () =>
-      groupTimeZones(timeZones).map(({ region, zones }) => ({
-        region,
-        zones: zones.map(({ id, city }) => ({
-          id,
-          label: t('challengeCreate.fields.timezone.option', {
-            city,
-            name: timeZoneName(id, locale),
-          }),
-        })),
-      })),
-    [timeZones, locale, t],
-  );
-
   const validZone = isTimeZone(timeZone) ? timeZone : undefined;
   const today = validZone ? localDate(now, validZone) : undefined;
   const preview =
     validZone && windowPreview(startDate, weeks, validZone, now, locale, { pastStart });
   const weeksError = errors.weeks?.message;
   const startDateError = errors.start_date?.message;
-  const timeZoneError = errors.timezone?.message;
   // A duration being typed may be no number yet: the buttons start at the
   // bound.
   const typedWeeks = Number.isInteger(weeks) ? weeks : undefined;
@@ -162,40 +142,7 @@ export function DurationStep({
         </div>
       </div>
 
-      <div>
-        <label htmlFor="timezone" className="block font-semibold">
-          {t('challengeCreate.fields.timezone.label')}
-        </label>
-        <select
-          id="timezone"
-          aria-invalid={timeZoneError ? true : undefined}
-          aria-describedby={describedBy('timezone', timeZoneError)}
-          className={`${inputClass} h-13 w-full`}
-          {...register('timezone', {
-            // "Today" moves with the time zone: a date already entered is
-            // checked again against it.
-            onChange: () => {
-              if (getValues('start_date')) void trigger('start_date');
-            },
-          })}
-        >
-          <option value="">{t('challengeCreate.fields.timezone.placeholder')}</option>
-          {groups.map(({ region, zones }) => (
-            <optgroup key={region} label={t(`challengeCreate.fields.timezone.regions.${region}`)}>
-              {zones.map(({ id, label }) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-        <p id="timezone-hint" className="mt-2 text-sm text-muted">
-          {t('challengeCreate.fields.timezone.hint')}
-        </p>
-        <FieldError id="timezone-error" message={timeZoneError} />
-        <ChangedPill field="timezone" className="mt-2" />
-      </div>
+      <TimeZoneField timeZones={timeZones} />
 
       <section aria-labelledby="calendar-title" className="rounded-card bg-bg p-4 md:p-6">
         <h3 id="calendar-title" className="font-display text-lg font-bold">

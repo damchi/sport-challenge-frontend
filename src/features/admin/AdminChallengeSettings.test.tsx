@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { AdminCorrection } from '../../api/hooks/admin/useAdminCorrection';
+import { timeZoneName } from '../../domain/format/challengeDates';
 import { mockAdminChallengeDetail, mockAdminChallenges } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
 import { AppProviders } from '../../test/AppProviders';
@@ -78,7 +79,9 @@ describe('AdminChallengeSettings', () => {
     expect(screen.getByRole('spinbutton', { name: 'Durée' })).toHaveValue(4);
     // The first day is past: an admin may keep it.
     expect(screen.getByLabelText('Premier jour')).toHaveValue('2026-11-02');
-    expect(screen.getByRole('combobox', { name: /Fuseau/ })).toHaveValue('America/Montreal');
+    expect(screen.getByRole('combobox', { name: /Fuseau/ })).toHaveValue(
+      `Montreal — ${timeZoneName('America/Montreal', 'fr')} · Canada`,
+    );
     expect(screen.getByRole('combobox', { name: 'Sport de référence' })).toHaveValue('run');
     expect(screen.queryByRole('option', { name: 'CrossFit' })).not.toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Distance cumulée' })).toBeChecked();
@@ -106,6 +109,19 @@ describe('AdminChallengeSettings', () => {
     expect(weeks).toHaveLength(4);
     expect(within(weeks[0] as HTMLElement).getByText('Semaine 1')).toBeInTheDocument();
     expect(within(weeks[0] as HTMLElement).getByText('2 nov. – 8 nov.')).toBeInTheDocument();
+  });
+
+  it('changes the time zone, and takes a search back with Escape', async () => {
+    renderSettings(first.id);
+    const field = await screen.findByRole('combobox', { name: /Fuseau/ });
+
+    fireEvent.change(field, { target: { value: 'xyz' } });
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(screen.queryByText(/^Modifié/)).not.toBeInTheDocument();
+
+    fireEvent.change(field, { target: { value: 'paris' } });
+    fireEvent.click(screen.getByRole('option', { name: /^Paris — / }));
+    expect(screen.getByText('Modifié · avant : Montreal')).toBeInTheDocument();
   });
 
   it('lists each change, with what it was beside the field', async () => {

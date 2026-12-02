@@ -509,6 +509,8 @@
         "hint": "Celui d'où tu lances le défi : les semaines y commencent et s'y terminent pour tout le monde.",
         "placeholder": "Choisis un fuseau",
         "option": "{{city}} — {{name}}",
+        "optionWithCountry": "{{city}} — {{name}} · {{country}}",
+        "noMatch": "Aucun fuseau ne correspond.",
         "required": "Choisis un fuseau horaire dans la liste.",
         "regions": {
           "Africa": "Afrique",
