@@ -7,7 +7,7 @@ import { PageTitle } from '../../../components/Page';
 import { EmptyState } from '../../../components/states/EmptyState';
 import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
-import { hasProgram, isChallengeId, wodDays } from '../../../domain/challenge';
+import { hasProgram, isChallengeId } from '../../../domain/challenge';
 import { ChallengeNotFound } from '../detail/ChallengeNotFound';
 import { WodForm } from './WodForm';
 
@@ -73,10 +73,8 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
           <LoadingState />
         ) : !wods.data ? (
           <ErrorState error={wods.error} onRetry={() => void wods.refetch()} />
-        ) : wodDays(challenge, wods.data, new Date()).length === 0 ? (
-          <EmptyState message={t('wodForm.noDay')} />
         ) : (
-          <WodForm challenge={challenge} wods={wods.data} />
+          <WodForm challenge={challenge} wods={wods.data} program={program} />
         )}
       </div>
     </>

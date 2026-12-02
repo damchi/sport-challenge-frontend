@@ -19,6 +19,7 @@ export type CategoryRanking = components['schemas']['CategoryRanking'];
 export type CategoryType = CategoryRanking['type'];
 export type PointsBreakdown = components['schemas']['PointsBreakdown'];
 export type WOD = components['schemas']['WOD'];
+export type WODCreate = components['schemas']['WODCreate'];
 export type WODPart = components['schemas']['WODPart'];
 export type PointsWeek = components['schemas']['PointsWeek'];
 export type PointsCriterion = components['schemas']['PointsCriterion'];
@@ -82,6 +83,26 @@ export function useWods(challengeId: string) {
       if (!data) throw new Error('Empty WOD list');
       return data.wods;
     },
+  });
+}
+
+/**
+ * Adds a WOD to a CrossFit challenge (creators only): its program reloads.
+ * Its errors are shown by the form, not the global banner.
+ */
+export function useCreateWod(challengeId: string) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    meta: { handlesError: true },
+    mutationFn: async (wod: WODCreate) => {
+      await client.POST('/api/v1/challenges/{challengeId}/wods', {
+        params: { path: { challengeId } },
+        body: wod,
+      });
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.challenges.wods(challengeId) }),
   });
 }
 
