@@ -3,7 +3,7 @@ import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
-import { mockChallengeDetail, mockChallenges } from '../../../mocks/handlers';
+import { mockChallengeDetail, mockChallenges, mockMe } from '../../../mocks/handlers';
 import { server } from '../../../mocks/server';
 import { routes } from '../../../routes/routes';
 import { AppProviders } from '../../../test/AppProviders';
@@ -266,6 +266,54 @@ describe('UpcomingChallenge', () => {
     expect(card).toHaveTextContent(
       'D+ cumuléLe dénivelé positif de toutes les activités qui en ont un, tous sports confondus, en mètres réels, sans coefficient.Le plus de mètres de dénivelé positif gagne',
     );
+  });
+
+  it.each([
+    {
+      language: 'fr',
+      title: 'Comment on gagne',
+      names: ['Présence', 'WOD'],
+      texts: [
+        /deux séances le même jour comptent pour deux/,
+        'Le plus de séances gagne',
+        /hommes, femmes et scratch.*Rx passe devant Scaled/,
+        /^Top 10 de chaque partie et classement.* 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point$/,
+        /un seul par jour/,
+        /provisoires jusqu'au lendemain de la fin de la semaine, à 7.h, heure du défi$/,
+        'Le plus de points gagne, dans chaque classement',
+      ],
+    },
+    {
+      language: 'en',
+      title: 'How to win',
+      names: ['Attendance', 'WOD'],
+      texts: [
+        'The most sessions wins',
+        /men, women and scratch.*Rx ranks ahead of Scaled/,
+        /^Top 10 of each part and ranking: 25, 18, 15, 12, 10, 8, 6, 4, 2 and 1 point$/,
+        /only one per day/,
+        /provisional until the day after the week ends, at 7 a.m., challenge time$/,
+      ],
+    },
+  ])('explains the two categories of a CrossFit challenge ($language)', async (expected) => {
+    const me = { ...mockMe, language: expected.language };
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json(me)));
+    answer({
+      reference_sport: 'crossfit',
+      categories: [
+        { type: 'attendance', position: 6, params: {} },
+        { type: 'wod', position: 7, params: {} },
+      ],
+    });
+    renderAt(`/challenges/${id}`);
+
+    const howToWin = within(
+      (await screen.findByRole('heading', { name: expected.title })).parentElement as HTMLElement,
+    );
+    expect(
+      howToWin.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
+    ).toEqual(expected.names);
+    for (const text of expected.texts) expect(howToWin.getByText(text)).toBeInTheDocument();
   });
 
   it('gives the frozen settings of the categories, the factors only in the details', async () => {

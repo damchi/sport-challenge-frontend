@@ -10,6 +10,8 @@ const CATEGORY_NAMES: Record<Exclude<CategoryType, 'elimination'>, string> = {
   cumulative_distance: 'challengeCreate.categories.distance.name',
   points: 'challengeDetail.categories.points',
   cumulative_elevation: 'challengeCreate.categories.elevation.name',
+  attendance: 'challengeDetail.categories.attendance.name',
+  wod: 'challengeDetail.categories.wod.name',
 };
 
 /**
@@ -37,4 +39,6 @@ export const CATEGORY_EXPLANATIONS: Record<CategoryType, string> = {
   elimination: 'challengeCreate.categories.elimination.explanation',
   points: 'challengeCreate.categories.points.explanation',
   cumulative_elevation: 'challengeCreate.categories.elevation.explanation',
+  attendance: 'challengeDetail.categories.attendance.explanation',
+  wod: 'challengeDetail.categories.wod.explanation',
 };

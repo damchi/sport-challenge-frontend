@@ -245,7 +245,8 @@
       "challenge": "Défi",
       "participant": "Participant",
       "activity": "Activité",
-      "user": "Compte"
+      "user": "Compte",
+      "wod": "WOD"
     },
     "target": {
       "sheet": {

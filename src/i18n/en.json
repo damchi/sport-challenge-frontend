@@ -696,7 +696,18 @@
         "weeklyElevation": "The elevation gain of the week adds up every sport that has one, in real meters, without factor",
         "fastestRun": "The fastest run keeps the best pace of a single run, in real distance, without factor, whatever the reference sport"
       },
-      "elevationInSentence": "total elevation gain"
+      "elevationInSentence": "total elevation gain",
+      "attendance": {
+        "name": "Attendance",
+        "explanation": "Every CrossFit session counts, wherever and whenever: two sessions on the same day count as two."
+      },
+      "wod": {
+        "name": "WOD",
+        "explanation": "Each part of a WOD has three rankings: men, women and scratch (everyone). Rx ranks ahead of Scaled. In each one, the total of the secured points makes the rank.",
+        "scale": "Top 10 of each part and ranking: 25, 18, 15, 12, 10, 8, 6, 4, 2 and 1 point",
+        "week": "A WOD is done on any day of its week, only one per day: the other sessions of the day only count for the attendance",
+        "provisional": "The points stay provisional until the day after the week ends, at 7 a.m., challenge time"
+      }
     },
     "tabs": {
       "label": "Challenge sections",
@@ -819,7 +830,9 @@
           "cumulative_distance": "The most equivalent km wins",
           "elimination": "The most km among those still in wins",
           "points": "The most points wins",
-          "cumulative_elevation": "The most meters of elevation gain wins"
+          "cumulative_elevation": "The most meters of elevation gain wins",
+          "attendance": "The most sessions wins",
+          "wod": "The most points wins, in each ranking"
         }
       },
       "details": {

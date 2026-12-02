@@ -485,6 +485,7 @@ export const mockAdminUsers: AdminUser[] = Array.from({ length: 24 }, (_, index)
     deleted_at: null,
     last_activity_at: index % 2 === 0 ? '2026-11-19T12:30:00Z' : null,
     challenge_count: index % 4,
+    division: null,
   };
   if (index === 0) {
     return {
@@ -493,6 +494,7 @@ export const mockAdminUsers: AdminUser[] = Array.from({ length: 24 }, (_, index)
       first_name: mockMe.first_name,
       last_name: mockMe.last_name,
       email: mockMe.email,
+      division: mockMe.division,
       state: 'active',
       challenge_count: mockAdminChallenges.length,
     };
