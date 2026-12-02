@@ -159,7 +159,7 @@ describe('WodCreate', () => {
 
   describe('publishing', () => {
     const detail = { current_week: 1, status: 'ongoing' } as const;
-    const wod = { day: '2026-12-04', description: 'Fran', parts: [{ description: '21-15-9' }] };
+    const wod = { day: '2026-12-06', description: 'Fran', parts: [{ description: '21-15-9' }] };
     const published = { ...wod, parts: [{ ...wod.parts[0], score_type: 'time' }] };
 
     // The requests sent, each answered by `answer`.
@@ -184,6 +184,11 @@ describe('WodCreate', () => {
 
     it('sends the WOD once, then opens the reloaded program', async () => {
       const saved = { ...published, id: 'w1', parts: [{ ...published.parts[0], id: 'p1' }] };
+      // The last free day: once taken, the page never says so before leaving.
+      vi.setSystemTime(new Date('2026-12-06T15:00:00Z'));
+      const shown: (string | null)[] = [];
+      const observer = new MutationObserver(() => shown.push(document.body.textContent));
+      observer.observe(document.body, { childList: true, subtree: true });
       open(detail);
       let respond = () => {};
       const answered = new Promise<void>((resolve) => (respond = resolve));
@@ -196,8 +201,7 @@ describe('WodCreate', () => {
       await fill(wod.day);
       // The cross of a phone and the link of the web.
       const cancels = screen.getAllByRole('link', { name: 'Annuler' });
-      expect(cancels).toHaveLength(2);
-      cancels.forEach((cancel) => expect(cancel).toHaveAttribute('href', programPath));
+      expect(cancels.map((link) => link.getAttribute('href'))).toEqual([programPath, programPath]);
       fireEvent.click(screen.getByRole('radio', { name: 'Temps' }));
       publish();
       expect(await screen.findByRole('button', { name: 'Publication…' })).toBeDisabled();
@@ -205,6 +209,8 @@ describe('WodCreate', () => {
       const program = await screen.findByRole('region', { name: 'Programme · Semaine 1' });
       expect(await within(program).findByText('Fran')).toBeInTheDocument();
       expect(sent.mock.calls).toEqual([[published]]);
+      observer.disconnect();
+      expect(shown.join()).not.toContain('Aucun jour libre');
     });
 
     it('sends nothing without a score type, nor for a day now past', async () => {

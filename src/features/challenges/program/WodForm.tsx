@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { ApiError, errorMessage } from '../../../api/errors';
 import { useCreateWod, type ChallengeDetail, type WOD } from '../../../api/hooks/useChallenges';
+import { EmptyState } from '../../../components/states/EmptyState';
 import { wodDays } from '../../../domain/challenge';
 import { challengeStartDay, otherTimeZoneName } from '../../../domain/format/challengeDates';
 import { SCORE_TYPES, wodCreateSchema } from '../../../domain/schemas/wod';
@@ -68,6 +69,10 @@ export function WodForm({
     }
     await navigate(program, { replace: true });
   });
+
+  // Not once sent, until the program opens: the WOD may take the last free day.
+  const leaving = createWod.isPending || createWod.isSuccess;
+  if (days.length === 0 && !leaving) return <EmptyState message={t('wodForm.noDay')} />;
 
   return (
     <form
