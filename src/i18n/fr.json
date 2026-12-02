@@ -294,11 +294,14 @@
     "title": {
       "label": "Nom du WOD",
       "optional": "(facultatif)",
-      "length": "Écris un nom de 80 caractères au plus, ou laisse-le vide."
+      "length": "Écris un nom de 80 caractères au plus, ou laisse-le vide.",
+      "characters": "Le nom contient un caractère non autorisé (retour à la ligne, tabulation ou caractère invisible)."
     },
     "description": { "label": "Description du WOD", "required": "Écris une description." },
     "part": { "title": "Partie {{letter}}", "description": "Description de la partie" },
     "scoreType": { "label": "Type de score", "required": "Choisis un type de score." },
+    "timeCap": { "range": "Indique un time cap de 1 s à 240 min, ou laisse-le vide." },
+    "loadUnit": { "required": "Choisis kg ou lb." },
     "parts": { "count": "Un WOD a de 1 à 10 parties." },
     "serverInvalid": "Valeur refusée. Vérifie-la, puis réessaie.",
     "submit": "Publier le WOD",

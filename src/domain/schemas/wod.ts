@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { durationPart } from './activity';
 import {
   characterCount,
   hasOnlyAllowedCharacters,
@@ -10,12 +11,20 @@ import {
 // form holds text, as typed; the schema gives the request. Error messages are
 // translation keys, so the schema stays free of any language.
 
-// Without `load`, which needs its unit (SC-WEB-188).
-export const SCORE_TYPES = ['time', 'rounds_reps', 'reps', 'calories', 'height_distance'] as const;
+export const SCORE_TYPES = [
+  'time',
+  'rounds_reps',
+  'reps',
+  'calories',
+  'load',
+  'height_distance',
+] as const;
+const LOAD_UNITS = ['kg', 'lbs'] as const;
 
 const TITLE_MAX_LENGTH = 80;
 const DESCRIPTION_MAX_LENGTH = 2000;
 const MAX_PARTS = 10;
+const MAX_CAP_MINUTES = 240;
 
 // Optional: empty, the WOD has no title.
 const title = z
@@ -25,10 +34,7 @@ const title = z
     (text) => text === '' || (visibleCount(text) > 0 && characterCount(text) <= TITLE_MAX_LENGTH),
     'wodForm.title.length',
   )
-  .refine(
-    (text) => hasOnlyAllowedCharacters(text, new Set()),
-    'challengeCreate.fields.title.characters',
-  );
+  .refine((text) => hasOnlyAllowedCharacters(text, new Set()), 'wodForm.title.characters');
 
 // Of the WOD and of each part.
 const description = z
@@ -44,10 +50,51 @@ const description = z
     'challengeCreate.fields.description.characters',
   );
 
-const part = z.object({
-  description,
-  score_type: z.enum(SCORE_TYPES, 'wodForm.scoreType.required'),
-});
+// Seconds of a time cap typed in minutes and seconds, 4 h at most: null
+// without one (both empty), undefined when it is not one.
+function capSeconds(minutes: string, seconds: string): number | null | undefined {
+  if (minutes.trim() === '' && seconds.trim() === '') return null;
+  const wholeMinutes = durationPart(minutes, MAX_CAP_MINUTES);
+  const wholeSeconds = durationPart(seconds, 59);
+  if (wholeMinutes === undefined || wholeSeconds === undefined) return undefined;
+  const total = wholeMinutes * 60 + wholeSeconds;
+  return total >= 1 && total <= MAX_CAP_MINUTES * 60 ? total : undefined;
+}
+
+function loadUnit(value: string | null | undefined) {
+  return LOAD_UNITS.find((unit) => unit === value);
+}
+
+// The cap goes with a time only and the unit with a load only: left from
+// another score type, they are neither checked nor sent.
+const part = z
+  .object({
+    description,
+    score_type: z.enum(SCORE_TYPES, 'wodForm.scoreType.required'),
+    cap_minutes: z.string(),
+    cap_seconds: z.string(),
+    // A radio's value: no default, the creator chooses it.
+    load_unit: z.string().nullish(),
+  })
+  .superRefine(({ score_type, cap_minutes, cap_seconds, load_unit }, context) => {
+    if (score_type === 'load' && !loadUnit(load_unit)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['load_unit'],
+        message: 'wodForm.loadUnit.required',
+      });
+    }
+    if (score_type === 'time' && capSeconds(cap_minutes, cap_seconds) === undefined) {
+      // The cap's one error goes on its first field.
+      context.addIssue({ code: 'custom', path: ['cap_minutes'], message: 'wodForm.timeCap.range' });
+    }
+  })
+  .transform(({ cap_minutes, cap_seconds, load_unit, ...request }) => {
+    const unit = request.score_type === 'load' && loadUnit(load_unit);
+    if (unit) return { ...request, load_unit: unit };
+    const cap = request.score_type === 'time' && capSeconds(cap_minutes, cap_seconds);
+    return cap ? { ...request, time_cap_seconds: cap } : request;
+  });
 
 /**
  * WOD entry input. `days` gives the days a WOD may be added to (wodDays) at
