@@ -697,6 +697,9 @@
       "reference": "Référence : {{sport}} ({{factor}}).",
       "elimination": "{{sport}} avec élimination",
       "points": "Grand prix",
+      "attendance": {
+        "name": "Présence"
+      },
       "eliminationGeneric": "Élimination",
       "pointsParams": {
         "criteria": {

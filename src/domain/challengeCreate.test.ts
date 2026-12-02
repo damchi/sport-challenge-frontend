@@ -362,7 +362,14 @@ describe('formFieldOf', () => {
     ['categories.elimination', 'elimination'],
     ['categories', undefined],
   ])('maps %s to %s', (server, form) => {
-    expect(formFieldOf(server)).toBe(form);
+    expect(formFieldOf(server, 4)).toBe(form);
+  });
+
+  it.each([
+    [1, 'weeks'],
+    [2, 'elimination'],
+  ])('maps the elimination refused at %d week(s) to %s', (weeks, form) => {
+    expect(formFieldOf('categories.elimination', weeks)).toBe(form);
   });
 });
 

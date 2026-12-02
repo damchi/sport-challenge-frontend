@@ -41,6 +41,8 @@ tags:
     description: Activities of the user, entered once and counted in every challenge where they belong.
   - name: invitations
     description: Invitation links to a challenge, reusable until the end of week 1.
+  - name: wods
+    description: WODs of a CrossFit challenge.
   - name: admin
     description: |
       Administration of the app (README §2.12), for the accounts with the
@@ -100,8 +102,10 @@ paths:
       description: |
         Profile of the authenticated user, created empty on first login. The
         profile is complete once the first name and the last name are set, with
-        or without a pseudo: creating or joining a challenge and recording an
-        activity require it (`profile_incomplete`). The e-mail comes from the access token and is
+        or without a pseudo, and the division for an account created since the
+        division became required (older accounts are exempt): creating or
+        joining a challenge and recording an activity require it
+        (`profile_incomplete`). The e-mail comes from the access token and is
         only ever returned here, to its owner.
       tags: [me]
       responses:
@@ -424,7 +428,9 @@ paths:
         The window starts at local midnight of `start_date` in `timezone` and
         lasts `weeks` local weeks. Distance factors not given keep the
         catalogue's suggested factor brought back to `reference_sport`; all
-        are frozen at creation, like the reference sport.
+        are frozen at creation, like the reference sport. An elimination in a
+        one-week challenge answers 400 `validation_failed` on
+        `categories.elimination`.
       tags: [challenges]
       requestBody:
         required: true
@@ -444,7 +450,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
         "422":
-          description: The profile is incomplete (`profile_incomplete`); set the first name and last name first.
+          description: The profile is incomplete (`profile_incomplete`); set the first name, the last name and, if required, the division first.
           content:
             application/json:
               schema:
@@ -794,7 +800,7 @@ paths:
             `cursor`, and the category of the cursor.
           schema:
             type: string
-            enum: [cumulative_time, cumulative_distance, elimination, points, cumulative_elevation]
+            enum: [cumulative_time, cumulative_distance, elimination, points, cumulative_elevation, attendance]
         - name: limit
           in: query
           description: How many lines after the podium; without, every line. Required with `cursor`.
@@ -1181,6 +1187,152 @@ paths:
           $ref: "#/components/responses/RateLimited"
         "500":
           $ref: "#/components/responses/InternalError"
+  /api/v1/challenges/{challengeId}/wods:
+    get:
+      operationId: listWods
+      summary: List the WODs of a challenge
+      description: |
+        The program of a CrossFit challenge, by day, each WOD with its parts
+        in order (README §2.5, Q8). Its members (participants, abandoned
+        ones included, and creators) and the admins see the WODs of the
+        current and past weeks, none before it starts; those of the next
+        weeks only its creators and the admins. A challenge that is not a
+        CrossFit one has none. Not paginated: one WOD per day at most, 364 at
+        most.
+      tags: [wods]
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The WODs the user may see, by day.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WODList"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: |
+            No such challenge, a deleted one, or a private one the user may
+            not see (`challenge_not_found`); a challenge the user sees
+            without being a member, an invited user or a reader of a public
+            challenge (`not_found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      operationId: createWod
+      summary: Publish a WOD
+      description: |
+        Adds a WOD to a CrossFit challenge (README §2.5). Creators only, even
+        after abandoning; one WOD per local day of the challenge.
+      tags: [wods]
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WODCreate"
+      responses:
+        "201":
+          description: The WOD, with its parts in order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WOD"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/ChallengeNotFound"
+        "409":
+          description: The challenge already has a WOD that day (`wod_day_taken`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Not a CrossFit challenge (`not_crossfit_challenge`), or the week of the day is locked (`week_locked`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/v1/challenges/{challengeId}/wods/{wodId}:
+    delete:
+      operationId: deleteWod
+      summary: Delete a WOD
+      description: |
+        Deletes a WOD of a CrossFit challenge and its parts (README §2.5).
+        Creators only, even after abandoning; never once a part is scored
+        (Q9), nor once its week is locked, with or without a score.
+      tags: [wods]
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: wodId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: |
+            No such challenge, a deleted one, or a private one the user may
+            not see (`challenge_not_found`); no such WOD in this challenge,
+            one of another challenge included (`wod_not_found`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Not a CrossFit challenge (`not_crossfit_challenge`), a part is scored (`wod_scored`), or the week of the WOD is locked (`week_locked`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
   /api/v1/invitations/open:
     post:
       operationId: openInvitation
@@ -1340,7 +1492,10 @@ paths:
             activity overlaps another of the user (`activity_overlap`), or
             the week of `started_at` is locked in a challenge where the
             activity counts, or was already locked when the user left a
-            challenge (`week_locked`).
+            challenge (`week_locked`), or a score is entered for a part of a
+            WOD the user already entered on another activity: a WOD is
+            entered once, all its parts on one activity
+            (`wod_already_entered`).
           content:
             application/json:
               schema:
@@ -1586,7 +1741,9 @@ paths:
         starts again from the suggested factors brought back to it; otherwise
         the factors of the challenge stay. `distance_factors` then replaces
         those it names. A new first day or time zone moves the expiry of the
-        invitation links not revoked to the new end of week 1.
+        invitation links not revoked to the new end of week 1. One week with
+        an elimination, kept or added, answers 400 `validation_failed` on
+        `categories.elimination`, not on `weeks`.
         The challenge is then judged again as the worker would (its
         eliminations and frozen results erased, its locked weeks judged again,
         its results frozen again once its last week is locked), the change
@@ -2170,10 +2327,11 @@ paths:
       summary: Change the profile of any account, for an admin
       description: |
         Admin only (404 `not_found` otherwise). Changes the pseudo, the first
-        name and the last name of an account with the rules of `PATCH /me`
-        (README §2.8, §2.12): an absent field is left unchanged, `pseudo:
-        null` removes the pseudo, a pseudo already taken, regardless of case,
-        answers 409. The language and the e-mail stay the user's. The change
+        name, the last name and the division of an account with the rules of
+        `PATCH /me` (README §2.8, §2.12): an absent field is left unchanged,
+        `pseudo: null` removes the pseudo, a pseudo already taken, regardless
+        of case, answers 409. The division of its participations stays as it
+        is. The language and the e-mail stay the user's. The change
         is recorded in the journal with its `reason` (the fields that
         change, before and after), in one transaction; its journal
         line names no challenge. The answer is the account after the change.
@@ -2895,6 +3053,11 @@ components:
         - elevation_not_allowed
         - week_locked
         - activity_overlap
+        - not_crossfit_challenge
+        - wod_day_taken
+        - wod_scored
+        - wod_not_found
+        - wod_already_entered
         - cursor_invalid
         - rate_limited
         - not_found
@@ -3280,9 +3443,11 @@ components:
           example: "2026-12-07"
         weeks:
           type: integer
-          minimum: 2
+          minimum: 1
           maximum: 52
-          description: Duration in whole weeks.
+          description: |
+            Duration in whole weeks, 1 to 52. An elimination needs 2 weeks at
+            least (`validation_failed` on `categories.elimination`).
         categories:
           description: |
             Replaces the optional categories as a whole, with their settings:
@@ -3365,6 +3530,8 @@ components:
           $ref: "#/components/schemas/PersonName"
         last_name:
           $ref: "#/components/schemas/PersonName"
+        division:
+          $ref: "#/components/schemas/Division"
     AdminChallengeRestore:
       type: object
       additionalProperties: false
@@ -3691,7 +3858,7 @@ components:
           description: Pass it as `cursor` for the next page; null on the last page.
     AdminUser:
       type: object
-      required: [id, pseudo, first_name, last_name, email, state, created_at, deleted_at, last_activity_at, challenge_count]
+      required: [id, pseudo, first_name, last_name, email, division, state, created_at, deleted_at, last_activity_at, challenge_count]
       additionalProperties: false
       description: An account as an admin sees it. A deleted account keeps only its identifier and dates.
       properties:
@@ -3718,6 +3885,14 @@ components:
             The e-mail of the access token, seen only by its owner and the
             admins (README §2.8); null when the token gave none, and once the
             account is deleted.
+        division:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/Division"
+          description: |
+            Null until the user or an admin chooses one, and once the account
+            is deleted; seen only by its owner and the admins (README §5.7).
         state:
           type: string
           enum: [active, blocked, deleted, auth0_deletion_pending]
@@ -4084,7 +4259,10 @@ components:
             returned to its owner here.
         profile_complete:
           type: boolean
-          description: True once the first name and the last name are set, with or without a pseudo.
+          description: |
+            True once the first name and the last name are set, with or without
+            a pseudo, and the division unless the account is exempt (created
+            before the division became required).
         is_admin:
           type: boolean
           description: |
@@ -4151,6 +4329,109 @@ components:
             Whether an activity of this sport may have an elevation gain
             (`elevation_gain_meters`), with a distance; always false for a
             sport without distance.
+    WODCreate:
+      type: object
+      required: [day, description, parts]
+      additionalProperties: false
+      properties:
+        day:
+          type: string
+          format: date
+          description: Local day of the challenge, before its start included.
+        title:
+          type: string
+          nullable: true
+          description: Optional, 80 characters at most once trimmed (checked by the service).
+        description:
+          $ref: "#/components/schemas/WODText"
+        parts:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/WODPartCreate"
+    WODPartCreate:
+      type: object
+      required: [description, score_type]
+      additionalProperties: false
+      properties:
+        description:
+          $ref: "#/components/schemas/WODText"
+        score_type:
+          $ref: "#/components/schemas/ScoreType"
+        time_cap_seconds:
+          type: integer
+          description: Optional, 1 to 14400, for a part scored for `time` only.
+        load_unit:
+          $ref: "#/components/schemas/LoadUnit"
+    WODText:
+      type: string
+      description: Something visible, 2000 characters at most, no hidden character but line breaks and tabs (checked by the service).
+    ScoreType:
+      type: string
+      enum: [time, rounds_reps, reps, calories, load, height_distance]
+    LoadUnit:
+      type: string
+      enum: [kg, lbs]
+      description: Required for a part scored for `load`, refused otherwise.
+    WOD:
+      type: object
+      required: [id, day, title, description, parts]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        day:
+          type: string
+          format: date
+        title:
+          type: string
+          nullable: true
+        description:
+          type: string
+        parts:
+          type: array
+          items:
+            $ref: "#/components/schemas/WODPart"
+    WODList:
+      type: object
+      required: [wods]
+      additionalProperties: false
+      properties:
+        wods:
+          type: array
+          items:
+            $ref: "#/components/schemas/WOD"
+    WODPart:
+      type: object
+      required: [id, position, description, score_type, time_cap_seconds, load_unit, editable]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        position:
+          type: integer
+          minimum: 1
+        description:
+          type: string
+        score_type:
+          $ref: "#/components/schemas/ScoreType"
+        time_cap_seconds:
+          type: integer
+          nullable: true
+        load_unit:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/LoadUnit"
+        editable:
+          type: boolean
+          description: |
+            Whether its creators may still change its score type, time cap
+            and unit: false once it has a score or once the week of its WOD
+            is locked (Q9, Q10).
     ChallengeCreate:
       type: object
       required: [title, visibility, timezone, start_date, weeks]
@@ -4198,9 +4479,11 @@ components:
           example: "2026-12-07"
         weeks:
           type: integer
-          minimum: 2
+          minimum: 1
           maximum: 52
-          description: Duration in whole weeks.
+          description: |
+            Duration in whole weeks, 1 to 52. An elimination needs 2 weeks at
+            least (`validation_failed` on `categories.elimination`).
         categories:
           $ref: "#/components/schemas/CategoriesCreate"
         reference_sport:
@@ -4512,7 +4795,7 @@ components:
       properties:
         type:
           type: string
-          enum: [cumulative_time, cumulative_distance, elimination, points, cumulative_elevation]
+          enum: [cumulative_time, cumulative_distance, elimination, points, cumulative_elevation, attendance]
         ranked_count:
           type: integer
           minimum: 0
@@ -4537,7 +4820,8 @@ components:
             best first; abandoned ones last. `value` is in seconds for
             `cumulative_time`, in meters for `cumulative_distance`,
             `elimination` and `cumulative_elevation`, in points acquired for
-            `points`.
+            `points`, in CrossFit sessions for `attendance` (a CrossFit
+            challenge: one mixed ranking, every session counted).
           items:
             $ref: "#/components/schemas/LeaderboardEntry"
         me:

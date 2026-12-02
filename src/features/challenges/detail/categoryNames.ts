@@ -1,15 +1,19 @@
 import { useTranslation } from 'react-i18next';
-import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
+import type {
+  CategoryType as RankingCategoryType,
+  ChallengeDetail,
+} from '../../../api/hooks/useChallenges';
 import { useSportName } from '../create/useSportName';
 
 type CategoryType = ChallengeDetail['categories'][number]['type'];
 
-/** Translation key of the name of each category but the elimination. */
-const CATEGORY_NAMES: Record<Exclude<CategoryType, 'elimination'>, string> = {
+/** Translation key of the name of each category ranked but the elimination. */
+const CATEGORY_NAMES: Record<Exclude<RankingCategoryType, 'elimination'>, string> = {
   cumulative_time: 'challengeCreate.categories.time.name',
   cumulative_distance: 'challengeCreate.categories.distance.name',
   points: 'challengeDetail.categories.points',
   cumulative_elevation: 'challengeCreate.categories.elevation.name',
+  attendance: 'challengeDetail.categories.attendance.name',
 };
 
 /**
@@ -19,7 +23,7 @@ const CATEGORY_NAMES: Record<Exclude<CategoryType, 'elimination'>, string> = {
  */
 export function useCategoryName(
   referenceSport: string | undefined,
-): (type: CategoryType) => string {
+): (type: RankingCategoryType) => string {
   const { t } = useTranslation();
   const sportName = useSportName();
   return (type) => {
