@@ -1,8 +1,9 @@
 import { CalendarClock, Globe, Lock, Timer } from 'lucide-react';
+import { useId } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { StatusPill } from '../../../components/StatusPill';
-import { eliminationOffered } from '../../../domain/challengeCreate';
+import { CROSSFIT, eliminationOffered } from '../../../domain/challengeCreate';
 import { isTimeZone } from '../../../domain/challengeWindow';
 import type { ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { otherTimeZoneName } from '../../../domain/format/challengeDates';
@@ -52,7 +53,10 @@ export function CreationPreview({ now }: { now: Date }) {
   // Read once per render, like the cards of the list.
   const zone = period && otherTimeZoneName(timeZone, deviceTimeZone(), locale);
   const categories = [
-    t('challengeCreate.categories.time.name'),
+    // A CrossFit challenge has these two alone: the others are unchecked.
+    ...(reference === CROSSFIT
+      ? [t('challengeDetail.categories.attendance.name'), t('challengeDetail.categories.wod.name')]
+      : [t('challengeCreate.categories.time.name')]),
     ...(distance ? [t('challengeCreate.categories.distance.name')] : []),
     ...(elimination && eliminationOffered(weeks)
       ? [t('challengeDetail.categories.elimination', { sport: sportName(reference) })]
@@ -121,12 +125,13 @@ export function CreationPreview({ now }: { now: Date }) {
 /** "Bon à savoir": what helps with the step, beside it. */
 export function CreationTip({ children }: { children: string }) {
   const { t } = useTranslation();
+  const id = useId();
   return (
-    <section aria-labelledby="creation-tip-title" className="rounded-card bg-accent-soft p-5">
-      <h3 id="creation-tip-title" className="font-bold text-accent">
+    <section aria-labelledby={id} className="rounded-card bg-accent-soft p-5">
+      <h3 id={id} className="font-bold text-accent">
         {t('challengeCreate.tips.title')}
       </h3>
-      <p className="mt-1">{children}</p>
+      <p className="mt-1 whitespace-pre-line">{children}</p>
     </section>
   );
 }

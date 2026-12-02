@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
-import { FormProvider, useForm, type FieldErrors, type FieldPath } from 'react-hook-form';
+import { FormProvider, useForm, useWatch, type FieldErrors, type FieldPath } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { ApiError, errorMessage } from '../../../api/errors';
@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { Wizard } from '../../../components/Wizard';
 import {
   challengeCreateRequest,
+  CROSSFIT,
   DEFAULT_MIN_SESSION_MINUTES,
   DEFAULT_REFERENCE_SPORT,
   eliminationOffered,
@@ -126,6 +127,7 @@ export function ChallengeCreateWizard({
       factors: {},
     },
   });
+  const crossfit = useWatch({ control: form.control, name: 'reference_sport' }) === CROSSFIT;
   // Not `isDirty`: under StrictMode the double mount sets it for the radios
   // without a default (null against undefined); the changed fields are exact.
   // Once created, nothing is left to lose.
@@ -244,8 +246,18 @@ export function ChallengeCreateWizard({
           {
             name: t('challengeCreate.steps.categories'),
             title: t('challengeCreate.headings.categories'),
-            content: <CategoriesStep sportsWaiting={sportsWaiting} />,
-            aside: aside('challengeCreate.tips.categories'),
+            content: (
+              <>
+                <CategoriesStep sportsWaiting={sportsWaiting} kept={CROSSFIT} />
+                {/* Needed on a phone too, which has no side column. */}
+                {crossfit && (
+                  <div className="mt-8 lg:hidden">
+                    <CreationTip>{t('challengeCreate.tips.crossfit')}</CreationTip>
+                  </div>
+                )}
+              </>
+            ),
+            aside: aside(`challengeCreate.tips.${crossfit ? 'crossfit' : 'categories'}`),
           },
           {
             name: t('challengeCreate.steps.recap'),
