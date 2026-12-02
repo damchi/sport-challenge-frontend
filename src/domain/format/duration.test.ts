@@ -3,6 +3,7 @@ import {
   formatActivityDuration,
   formatDuration,
   formatPace,
+  formatStopwatch,
   formatTimeCap,
 } from './duration';
 
@@ -39,6 +40,17 @@ describe('formatPace', () => {
 
   it('writes hours from an hour per kilometer', () => {
     expect(formatPace(3725)).toBe('1:02:05');
+  });
+});
+
+describe('formatStopwatch', () => {
+  it.each([
+    [59, '0:59'],
+    [3599, '59:59'],
+    [3600, '1:00:00'],
+    [14400, '4:00:00'],
+  ])('writes %i seconds as %s around the hour and at the 4 h cap bound', (seconds, written) => {
+    expect(formatStopwatch(seconds)).toBe(written);
   });
 });
 
