@@ -6,6 +6,7 @@ import { useSports } from '../../../api/hooks/useSports';
 import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
 import {
+  CROSSFIT,
   criterionOffered,
   eliminationOffered,
   factorSports,
@@ -43,9 +44,9 @@ const EXAMPLE_ABOVE_MINIMUM_KM = 3;
  * by distance is chosen: the catalogue's suggestions brought back to the
  * reference, which follow it when it changes unless the creator set them.
  * `sportsWaiting`: Next was pressed before the sports could be shown, which
- * the step explains.
+ * the step explains. `kept`: see `referenceSports`. CrossFit has its own cards.
  */
-export function CategoriesStep({ sportsWaiting }: { sportsWaiting: boolean }) {
+export function CategoriesStep({ sportsWaiting, kept }: { sportsWaiting: boolean; kept?: string }) {
   const { t } = useTranslation();
   const sports = useSports();
 
@@ -60,7 +61,7 @@ export function CategoriesStep({ sportsWaiting }: { sportsWaiting: boolean }) {
         <LoadingState />
       ) : sports.data ? (
         // A failed refresh keeps the catalogue: the global banner says so.
-        <Categories sports={sports.data} />
+        <Categories sports={sports.data} kept={kept} />
       ) : (
         <ErrorState error={sports.error} onRetry={() => void sports.refetch()} />
       )}
@@ -114,7 +115,7 @@ function CategoryCard({
       >
         <Icon size={20} strokeWidth={2} />
       </span>
-      <span className="min-w-0 flex-1">
+      <span className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-2">
         {/* A heading, though in a label, which takes no h3. */}
         <span
           id={`${id}-name`}
@@ -124,7 +125,8 @@ function CategoryCard({
         >
           {name}
         </span>
-        <span id={`${id}-explanation`} className="mt-1 block text-muted">
+        {fixed}
+        <span id={`${id}-explanation`} className="mt-1 w-full text-muted">
           {explanation}
         </span>
         {toggle && <ChangedPill field={toggle} className="mt-2" />}
@@ -150,10 +152,7 @@ function CategoryCard({
           />
         </label>
       ) : (
-        <div className="flex items-start gap-3">
-          {head}
-          {fixed}
-        </div>
+        <div className="flex items-start gap-3">{head}</div>
       )}
       {toggle && <FieldError id={`${toggle}-error`} message={toggleError} />}
       {on && children && (
@@ -163,7 +162,7 @@ function CategoryCard({
   );
 }
 
-function Categories({ sports }: { sports: Sports }) {
+function Categories({ sports, kept }: { sports: Sports; kept: string | undefined }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const sportName = useSportName();
@@ -187,6 +186,7 @@ function Categories({ sports }: { sports: Sports }) {
       'cumulative_elevation',
     ],
   });
+  const crossfit = reference === CROSSFIT;
   const withDistance = referenceHasDistance(sports, reference);
   // Not added to a one-week challenge; still checked (admin settings, where
   // the server refuses it), it shows to be unchecked.
@@ -212,6 +212,11 @@ function Categories({ sports }: { sports: Sports }) {
       .join(' ') || undefined;
   const podiumError = errors.points_podium?.message;
   const minSessionError = errors.points_min_session_minutes?.message;
+  const always = (label: string) => (
+    <span className="flex-none rounded-full bg-segment px-3 py-1 text-sm font-semibold text-muted">
+      {label}
+    </span>
+  );
 
   return (
     <>
@@ -243,7 +248,7 @@ function Categories({ sports }: { sports: Sports }) {
                 setValue('cumulative_distance', choices.cumulative_distance);
                 setValue('elimination', choices.elimination);
                 setValue('cumulative_elevation', choices.cumulative_elevation);
-                setValue('points', choices.points);
+                setValue('points', choices.points && event.target.value !== CROSSFIT);
                 setValue('points_criteria', choices.points_criteria);
               }
             },
@@ -251,7 +256,7 @@ function Categories({ sports }: { sports: Sports }) {
         >
           {sortSportsByName(
             // The reference the challenge already has stays shown (admin settings).
-            referenceSports(sports, defaultValues?.reference_sport),
+            referenceSports(sports, kept ?? defaultValues?.reference_sport),
             sportName,
             locale,
           ).map(({ code }) => (
@@ -261,10 +266,12 @@ function Categories({ sports }: { sports: Sports }) {
           ))}
         </select>
         <p id="reference_sport-hint" className="mt-2 text-sm text-muted">
-          {t('challengeCreate.fields.referenceSport.hint')}
+          {!crossfit && t('challengeCreate.fields.referenceSport.hint')}
           {/* Announced when the sport changes: the cards below go. */}
           <span aria-live="polite" className="mt-1 block empty:hidden">
-            {!withDistance && t('challengeCreate.fields.referenceSport.withoutDistance')}
+            {crossfit
+              ? t('challengeCreate.fields.referenceSport.crossfit')
+              : !withDistance && t('challengeCreate.fields.referenceSport.withoutDistance')}
           </span>
         </p>
         <FieldError id="reference_sport-error" message={referenceError} />
@@ -275,7 +282,7 @@ function Categories({ sports }: { sports: Sports }) {
         <h3 id="categories-title" className="font-display text-lg font-bold">
           {t('challengeCreate.categories.title')}
         </h3>
-        <p className="mt-1 text-muted">{t('challengeCreate.categories.intro')}</p>
+        {!crossfit && <p className="mt-1 text-muted">{t('challengeCreate.categories.intro')}</p>}
         {/* Says why the elimination is missing: the duration is set a step before. */}
         {withDistance && !withElimination && (
           <p className="mt-1 text-muted">{t('challengeCreate.categories.oneWeek')}</p>
@@ -287,12 +294,9 @@ function Categories({ sports }: { sports: Sports }) {
             Icon={CATEGORY_ICONS.cumulative_time}
             name={t('challengeCreate.categories.time.name')}
             explanation={t('challengeCreate.categories.time.explanation')}
-            fixed={
-              <span className="flex-none rounded-full bg-segment px-3 py-1 text-sm font-semibold text-muted">
-                {t('challengeCreate.categories.time.always')}
-              </span>
-            }
+            fixed={always(t('challengeCreate.categories.time.always'))}
             on
+            offered={!crossfit}
           />
 
           <CategoryCard
@@ -379,6 +383,7 @@ function Categories({ sports }: { sports: Sports }) {
             explanation={t('challengeCreate.categories.points.explanation')}
             toggle="points"
             on={points}
+            offered={!crossfit}
           >
             <fieldset aria-describedby={criteriaDescribedBy}>
               <legend className="font-semibold">
@@ -481,6 +486,28 @@ function Categories({ sports }: { sports: Sports }) {
             on={elevation}
             offered={withDistance}
           />
+
+          <CategoryCard
+            id="attendance"
+            Icon={CATEGORY_ICONS.attendance}
+            name={t('challengeDetail.categories.attendance.name')}
+            explanation={t('challengeCreate.categories.attendance.explanation')}
+            fixed={always(t('challengeCreate.categories.attendance.always'))}
+            on
+            offered={crossfit}
+          />
+
+          <CategoryCard
+            id="wod"
+            Icon={CATEGORY_ICONS.wod}
+            name={t('challengeDetail.categories.wod.name')}
+            explanation={t('challengeDetail.categories.wod.explanation')}
+            fixed={always(t('challengeCreate.categories.time.always'))}
+            on
+            offered={crossfit}
+          >
+            <p className="text-muted">{t('challengeDetail.categories.wod.scale')}</p>
+          </CategoryCard>
         </ol>
       </section>
 

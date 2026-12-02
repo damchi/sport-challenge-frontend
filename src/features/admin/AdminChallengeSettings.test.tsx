@@ -80,6 +80,7 @@ describe('AdminChallengeSettings', () => {
     expect(screen.getByLabelText('Premier jour')).toHaveValue('2026-11-02');
     expect(screen.getByRole('combobox', { name: /Fuseau/ })).toHaveValue('America/Montreal');
     expect(screen.getByRole('combobox', { name: 'Sport de référence' })).toHaveValue('run');
+    expect(screen.queryByRole('option', { name: 'CrossFit' })).not.toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Distance cumulée' })).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Course avec élimination' })).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Grand prix' })).not.toBeChecked();

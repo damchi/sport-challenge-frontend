@@ -510,6 +510,7 @@
         "label": "Reference sport",
         "hint": "The distances of the other sports are brought back to it, and the elimination is played in this sport.",
         "required": "Choose the reference sport.",
+        "crossfit": "A CrossFit challenge has its own categories. They are always included.",
         "withoutDistance": "Sport without distance: no total distance, total elevation gain or elimination, and no distance, elevation or run criterion in the Grand Prix."
       },
       "eliminationStep": {
@@ -560,6 +561,10 @@
       "time": {
         "name": "Total time",
         "explanation": "The total time of all activities, every sport included.",
+        "always": "Always included"
+      },
+      "attendance": {
+        "explanation": "Every CrossFit session counts, wherever and whenever. The most sessions wins.",
         "always": "Always included"
       },
       "distance": {
@@ -661,6 +666,7 @@
       "info": "A private challenge only shows to the people invited. You can invite as soon as it is created.",
       "duration": "Each week is judged the day after it ends, at 7 a.m. in the challenge's time zone. Until then, everyone can still add or fix their activities.",
       "categories": "Think of adding a category besides the time: the distance rewards volume, the elimination progress, the Grand Prix the best weeks, the total elevation gain the climbers.",
+      "crossfit": "You will add the WODs after the creation, as the challenge goes on, from the Program tab.\nEach participant is ranked in the division their profile has when they join, men or women, and in scratch, with everyone. Without a division, in scratch only.",
       "recap": "Everything is fixed at creation except the title and description, which can be changed from the challenge's page."
     }
   },

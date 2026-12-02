@@ -4,6 +4,7 @@ import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useSports } from '../../../api/hooks/useSports';
 import {
+  CROSSFIT,
   eliminationOffered,
   factorSports,
   referenceHasDistance,
@@ -104,6 +105,7 @@ export function RecapStep({
   const values = useFormContext<ChallengeCreateInput>().getValues();
   const period = windowPreview(values.start_date, values.weeks, values.timezone, now, locale);
   const reference = values.reference_sport;
+  const crossfit = reference === CROSSFIT;
   const withDistance = referenceHasDistance(sports.data ?? [], reference);
   const eliminationStep =
     values.elimination_step_km !== undefined && formatKm(values.elimination_step_km, locale);
@@ -195,7 +197,20 @@ export function RecapStep({
           value={sportName(reference)}
         />
         <Row
+          label={t('challengeDetail.categories.attendance.name')}
+          offered={crossfit}
+          value={t('challengeCreate.recap.includedFeminine')}
+          detail={t('challengeDetail.categories.attendance.explanation')}
+        />
+        <Row
+          label={t('challengeDetail.categories.wod.name')}
+          offered={crossfit}
+          value={t('challengeCreate.recap.included')}
+          detail={t('challengeDetail.categories.wod.explanation')}
+        />
+        <Row
           label={t('challengeCreate.categories.time.name')}
+          offered={!crossfit}
           value={t('challengeCreate.recap.included')}
           detail={t('challengeCreate.recap.timeDetail')}
         />
@@ -224,6 +239,7 @@ export function RecapStep({
         />
         <Row
           label={t('challengeDetail.categories.points')}
+          offered={!crossfit}
           value={
             values.points && values.points_podium
               ? t(`challengeCreate.recap.podium_${values.points_podium}`)
