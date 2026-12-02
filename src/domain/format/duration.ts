@@ -31,3 +31,16 @@ export function hoursAndMinutes(seconds: number): { hours: number; minutes: numb
   const minutes = Math.floor(seconds / 60);
   return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
 }
+
+/**
+ * The time cap of a WOD's part, in minutes and seconds as its creators type it
+ * ("8 min", "8 min 30 s"), a zero left out. Intl writes the units.
+ */
+export function formatTimeCap(totalSeconds: number, locale: string): string {
+  const write = (value: number, unit: 'minute' | 'second') =>
+    value > 0 ? [new Intl.NumberFormat(locale, { style: 'unit', unit }).format(value)] : [];
+  return [
+    ...write(Math.floor(totalSeconds / 60), 'minute'),
+    ...write(totalSeconds % 60, 'second'),
+  ].join('\u00a0');
+}
