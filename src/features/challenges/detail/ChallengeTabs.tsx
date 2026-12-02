@@ -3,29 +3,33 @@ import { NavLink } from 'react-router';
 
 const TABS = [
   { key: 'leaderboard', path: '' },
+  { key: 'program', path: '/program' },
   { key: 'participants', path: '/participants' },
   { key: 'activities', path: '/activities' },
 ] as const;
 
 const TAB =
-  'flex min-h-11 flex-1 items-center justify-center rounded-tab px-2 text-sm font-semibold';
+  'flex min-h-11 flex-1 items-center justify-center rounded-tab px-1 text-[13px] font-semibold md:px-2 md:text-sm';
 const TAB_ON = 'bg-segment-active text-ink shadow-[0_1px_3px_rgba(22,24,29,.12)]';
 const TAB_OFF = 'text-muted hover-ink';
 
 /**
  * Sections of a challenge, one address each (the current one is marked
  * aria-current). Without `activities` (a visitor, who may not read them),
- * no Activities tab.
+ * no Activities tab; without `program`, no Program tab.
  */
 export function ChallengeTabs({
   challengeId,
   activities,
+  program,
 }: {
   challengeId: string;
   activities: boolean;
+  program: boolean;
 }) {
   const { t } = useTranslation();
-  const tabs = activities ? TABS : TABS.filter(({ key }) => key !== 'activities');
+  const shown = { leaderboard: true, program, participants: true, activities };
+  const tabs = TABS.filter(({ key }) => shown[key]);
   return (
     <nav aria-label={t('challengeDetail.tabs.label')}>
       {/* The tabs share a line, and wrap when the text is enlarged. */}

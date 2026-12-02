@@ -71,6 +71,7 @@ export const routes: RouteObject[] = [
                         handle: sectioned('challengeDetail.title'),
                         children: [
                           { index: true, lazy: pages.leaderboard },
+                          { path: 'program', lazy: pages.program },
                           { path: 'participants', lazy: pages.participants },
                           { path: 'participants/:userId', lazy: pages.participantActivities },
                           { path: 'activities', lazy: pages.challengeActivities },

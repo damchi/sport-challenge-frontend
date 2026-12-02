@@ -67,6 +67,22 @@ export function useChallenge(challengeId: string) {
   });
 }
 
+/** The WODs of a CrossFit challenge the server lets the user see, by day. */
+export function useWods(challengeId: string) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.challenges.wods(challengeId),
+    queryFn: async ({ signal }) => {
+      const { data } = await client.GET('/api/v1/challenges/{challengeId}/wods', {
+        params: { path: { challengeId } },
+        signal,
+      });
+      if (!data) throw new Error('Empty WOD list');
+      return data.wods;
+    },
+  });
+}
+
 /**
  * Participants of a challenge, in order of registration, page by page
  * (cursor) of `size` (each size cached on its own). Those who abandoned or

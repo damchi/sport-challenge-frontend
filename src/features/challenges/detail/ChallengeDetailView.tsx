@@ -5,7 +5,7 @@ import { ApiError } from '../../../api/errors';
 import { useChallenge } from '../../../api/hooks/useChallenges';
 import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
-import { canSeeParticipantActivities, isChallengeId } from '../../../domain/challenge';
+import { canSeeParticipantActivities, hasProgram, isChallengeId } from '../../../domain/challenge';
 import { isWithin, usePendingPath } from '../../../lib/pendingNavigation';
 import { ChallengeInvite } from '../../invitations/ChallengeInvite';
 import { ChallengeWeekBanner } from '../../leaderboard/ChallengeWeekBanner';
@@ -110,6 +110,7 @@ function ChallengeDetailContent({ challengeId }: { challengeId: string }) {
                 <ChallengeTabs
                   challengeId={challengeId}
                   activities={canSeeParticipantActivities(challenge.data.my_role)}
+                  program={hasProgram(challenge.data)}
                 />
                 <div className="mt-4">
                   {sectionLoading ? <LoadingState /> : <Outlet key={pathname} />}
