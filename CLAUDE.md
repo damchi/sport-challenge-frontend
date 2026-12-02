@@ -152,6 +152,7 @@ Des plugins (les tickets peuvent garder les noms courts) :
 | `dev-workflow:next-task` | skill | Prendre la prochaine issue GitHub du backlog, l'implémenter, committer, pousser, relire les commentaires de la PR |
 | `dev-workflow:new-ticket` | skill | Créer un ticket au format du backlog, ou découper un ticket trop gros |
 | `dev-workflow:spec-guardian` | agent | Vérifier que l'interface respecte les règles produit |
+| `dev-workflow:rules-tester` | agent | Écrire et lancer les tests des cas limites d'une règle produit touchée (complète `spec-guardian`) |
 | `frontend-review:ts-reviewer` | agent | Relecture du code TypeScript et React après modification |
 | `frontend-review:ux-reviewer` | agent | Relecture des textes, de l'accessibilité, des états d'écran et du design |
 | `frontend-review:security-reviewer` | agent | Relecture sécurité : jetons, liens profonds, secrets, consentement |
