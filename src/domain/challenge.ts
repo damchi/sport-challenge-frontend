@@ -1,5 +1,6 @@
 // Challenge types of the domain, shared with the mobile app in V2.
 
+import { CROSSFIT } from './challengeCreate';
 import { isUuid } from './uuid';
 
 /** Which challenges a list shows: those I created or joined (the default), or the public ones. */
@@ -51,6 +52,14 @@ export type ChallengeRole = 'creator' | 'participant' | 'abandoned' | 'invited' 
  */
 export function canSeeParticipantActivities(role: ChallengeRole): boolean {
   return role === 'creator' || role === 'participant' || role === 'abandoned';
+}
+
+/** Whether the user may open the program: a CrossFit challenge's, for its members (listWods). */
+export function hasProgram(challenge: {
+  reference_sport: string;
+  my_role: ChallengeRole;
+}): boolean {
+  return challenge.reference_sport === CROSSFIT && canSeeParticipantActivities(challenge.my_role);
 }
 
 /** An action of the challenge page's menu. */

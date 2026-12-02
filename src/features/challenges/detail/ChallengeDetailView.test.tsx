@@ -786,6 +786,49 @@ describe('ChallengeDetailView', () => {
     );
   });
 
+  describe('program', () => {
+    const wod = { id: 'w1', day: '2026-10-27', title: 'Fran', description: '21-15-9', parts: [] };
+    const open = (detail: Partial<ChallengeDetail>, ...answers: Response[]) => {
+      const list = vi.fn(() => answers.shift() ?? HttpResponse.json({ wods: [wod] }));
+      server.use(http.get('*/api/v1/challenges/:challengeId/wods', list));
+      answer({ reference_sport: 'crossfit', ...detail });
+      renderAt(`/challenges/${id}/program`, 'Europe/Paris');
+      return list;
+    };
+    const refusal = (status: number) =>
+      HttpResponse.json({ error: { code: 'not_found', message: '' } }, { status });
+
+    it('shows the days of the week, the clocks changing on the last, after a retry', async () => {
+      const week = { starts_at: '2026-10-26T04:00:00Z', ends_at: '2026-11-02T05:00:00Z' };
+      open({ weeks: [3, 4].map((number) => ({ number, ...week })) }, refusal(500));
+      fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+      const region = await screen.findByRole('region', { name: 'Programme · Semaine 3' });
+      expect(region).toHaveTextContent(/Du 26 oct\. au 1 nov\. · Chaque.*heure de l’Est/);
+      const days = within(region).getAllByRole('listitem');
+      expect(days).toHaveLength(7);
+      expect(days[0]).toHaveTextContent(/^lundi 26 oct\. · Pas de WOD$/);
+      expect(days[1]).toHaveTextContent(/^mardi 27 oct\.Fran21-15-9$/);
+      expect(screen.getByRole('link', { name: 'Programme' })).toHaveAttribute('aria-current');
+    });
+
+    it.each([{ my_role: 'outsider' }, { reference_sport: 'run' }] as const)(
+      'is neither shown nor asked for with %o',
+      async (detail) => {
+        const list = open(detail);
+        expect(await screen.findByText("Ce programme n'est pas disponible.")).toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Programme' })).not.toBeInTheDocument();
+        expect(list).not.toHaveBeenCalled();
+      },
+    );
+
+    it('says the same when the API refuses, in English too', async () => {
+      server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+      open({}, refusal(404));
+      expect(await screen.findByText("This program isn't available.")).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Program' })).toBeInTheDocument();
+    });
+  });
+
   it('keeps the link just created and the focus on the tab across its sections', async () => {
     // In week 1, before the end of the registrations: the user may invite.
     vi.useFakeTimers({ toFake: ['Date'] });

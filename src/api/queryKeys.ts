@@ -36,6 +36,7 @@ export const queryKeys = {
     // One cache per page size; an object, so that it never reads as a user id.
     participants: (challengeId: string, size: string) =>
       ['challenges', challengeId, 'participants', { size }] as const,
+    wods: (challengeId: string) => ['challenges', challengeId, 'wods'] as const,
     leaderboard: (challengeId: string) => ['challenges', challengeId, 'leaderboard'] as const,
     // One category, one cache per page size, under the leaderboard: invalidating
     // the leaderboard reloads them too. Their data is paged (infinite query),

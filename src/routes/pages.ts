@@ -22,6 +22,10 @@ export const pages = {
     import('../features/leaderboard/ChallengeLeaderboard').then((m) => ({
       Component: m.ChallengeLeaderboard,
     })),
+  program: () =>
+    import('../features/challenges/program/ChallengeProgram').then((m) => ({
+      Component: m.ChallengeProgram,
+    })),
   participants: () =>
     import('../features/challenges/detail/ChallengeParticipants').then((m) => ({
       Component: m.ChallengeParticipants,

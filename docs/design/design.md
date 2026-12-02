@@ -465,6 +465,8 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      CrossFit@2x.png`, avec le scratch, absent des maquettes (SC-WEB-157).
      Création, étape 3 (`Mobile · Créer un défi · étape 3@2x.png`) : ces deux
      cartes, toujours incluses ; « Bon à savoir » aussi en mobile (SC-WEB-178).
+     Onglet « Programme » (`Web · Programme de la semaine@2x.png`, `Mobile ·
+     Programme@2x.png`), un seul WOD par jour malgré les maquettes (SC-WEB-158).
 2 bis. **Page d'un défi à venir** (maquettes `Web · Défi à venir@2x.png` et
    `mobile defis a venir.png`, décisions du 2026-11-22)
    - En-tête : pastilles « À venir · Public/Privé · Tu participes » au-dessus
