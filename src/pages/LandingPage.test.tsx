@@ -93,8 +93,37 @@ describe('LandingPage', () => {
 
     expect(chip('Hyrox')).toHaveTextContent('Hyrox×1');
     expect(chip('Parapente')).toHaveTextContent('Parapente×0,3');
-    expect(chip('CrossFit')).toHaveTextContent('CrossFittemps');
+    expect(chip('CrossFit')).toHaveTextContent('CrossFittemps · Présence · WOD');
   });
+
+  it.each([
+    {
+      language: 'fr',
+      time: /^Le temps cumulé est toujours là, sauf dans un défi CrossFit/,
+      reference: /l'aviron… ou le CrossFit\./,
+      fairness: /Seule exception, le WOD d'un défi CrossFit/,
+      session: /^Une séance de CrossFit compte pour le temps de tes autres défis/,
+      chip: 'temps · Présence · WOD',
+    },
+    {
+      language: 'en',
+      time: /^Total time is always there, except in a CrossFit challenge/,
+      reference: /rowing… or CrossFit\./,
+      fairness: /The only exception is the WOD of a CrossFit challenge/,
+      session: /^A CrossFit session counts toward the time of your other challenges/,
+      chip: 'time · Attendance · WOD',
+    },
+  ])(
+    'says what CrossFit changes to the rules ($language)',
+    async ({ language, time, reference, fairness, session, chip }) => {
+      await act(() => i18n.changeLanguage(language));
+      renderLanding();
+
+      for (const text of [time, reference, fairness, session, chip]) {
+        expect(screen.getByText(text)).toBeInTheDocument();
+      }
+    },
+  );
 
   it('never announces a sync with another service', () => {
     renderLanding();

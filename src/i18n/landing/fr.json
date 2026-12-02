@@ -50,7 +50,7 @@
   "categories": {
     "eyebrow": "Comment on gagne",
     "title": "Un podium par catégorie",
-    "lede": "Le temps cumulé est toujours là. Ajoute les autres catégories selon ta gang : chacune a son podium, donc plusieurs gagnants par défi.",
+    "lede": "Le temps cumulé est toujours là, sauf dans un défi CrossFit. Ajoute les autres catégories selon ta gang : chacune a son podium, donc plusieurs gagnants par défi.",
     "always": "Toujours inclus",
     "optional": "Au choix",
     "time": {
@@ -73,8 +73,8 @@
       "text": "Le dénivelé positif de toutes tes sorties qui en ont un (course, vélo, randonnée…), en mètres.",
       "win": "Le plus de D+ gagne."
     },
-    "reference": "Le sport de référence est la course par défaut. Le créateur peut choisir le vélo, la natation, l'aviron… Les réglages sont figés à la création : les créateurs ne changent pas les règles en route.",
-    "fairness": "Tout le monde est classé dans toutes les catégories du défi, sans handicap ni catégorie de niveau. En cas d'égalité : ex æquo."
+    "reference": "Le sport de référence est la course par défaut. Le créateur peut choisir le vélo, la natation, l'aviron… ou le CrossFit. Les réglages sont figés à la création : les créateurs ne changent pas les règles en route.",
+    "fairness": "Tout le monde est classé dans toutes les catégories du défi, sans handicap ni catégorie de niveau. Seule exception, le WOD d'un défi CrossFit : hommes et femmes y ont chacun leur classement à côté du scratch, et chaque score est Rx ou Scaled. En cas d'égalité : ex æquo."
   },
   "sports": {
     "eyebrow": "Tous les sports",
@@ -82,7 +82,9 @@
     "lede": "Chaque minute compte pour le temps cumulé. Pour la distance, les sports plus rapides que le sport de référence sont ramenés à lui par un coefficient.",
     "listLabel": "Coefficients de distance par sport",
     "timeOnly": "temps",
+    "crossfitCounts": "temps · Présence · WOD",
     "note": "Coefficients par rapport à la course, suggérés et ajustables à la création du défi. Ton sport n'est pas dans la liste ? Choisis « Autre » et donne-lui un nom.",
+    "crossfitNote": "Une séance de CrossFit compte pour le temps de tes autres défis, et pour la Présence et le WOD d'un défi CrossFit.",
     "manualTitle": "Tu saisis tes séances à la main, une seule fois.",
     "manualText": "Chacune compte dans tous les défis où tu participes."
   },

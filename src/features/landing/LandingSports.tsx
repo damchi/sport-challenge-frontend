@@ -4,8 +4,9 @@ import { formatFactor } from '../../domain/format/distance';
 import { EYEBROW, LANDING_CONTAINER, SECTION, SECTION_TITLE } from './styles';
 
 // The catalogue's suggested factors, relative to running (API README §2.4);
-// null: a sport without distance, counted in time only. The page is static:
-// it calls no API, every route of which needs a signed-in user.
+// null: a sport without distance, counted in time (and, for CrossFit, in the
+// categories of a CrossFit challenge). The page is static: it calls no API,
+// every route of which needs a signed-in user.
 const SPORTS = [
   { code: 'run', factor: 1 },
   { code: 'ride', factor: 0.3 },
@@ -45,21 +46,29 @@ export function LandingSports() {
         </div>
         <div className="min-w-0 flex-[999_1_480px]">
           <ul aria-label={t('landing.sports.listLabel')} className="flex flex-wrap gap-2">
-            {SPORTS.map(({ code, factor }) => (
-              <li key={code} className={`${CHIP} border border-border bg-bg`}>
-                {t(`sports.${code}`)}
-                <span className={factor === 1 ? 'text-accent' : 'font-normal text-muted'}>
-                  {factor === null
-                    ? t('landing.sports.timeOnly')
-                    : formatFactor(factor, i18n.language)}
-                </span>
-              </li>
-            ))}
+            {SPORTS.map(({ code, factor }) => {
+              const isCrossfit = code === 'crossfit';
+              const withoutFactor = isCrossfit ? 'crossfitCounts' : 'timeOnly';
+              return (
+                <li
+                  key={code}
+                  className={`${CHIP} bg-bg ${isCrossfit ? 'border-2 border-accent' : 'border border-border'}`}
+                >
+                  {t(`sports.${code}`)}
+                  <span className={factor === 1 ? 'text-accent' : 'font-normal text-muted'}>
+                    {factor === null
+                      ? t(`landing.sports.${withoutFactor}`)
+                      : formatFactor(factor, i18n.language)}
+                  </span>
+                </li>
+              );
+            })}
             <li className={`${CHIP} border border-dashed border-border-dashed`}>
               {t('sports.other')}
             </li>
           </ul>
           <p className="mt-4 text-sm text-muted">{t('landing.sports.note')}</p>
+          <p className="mt-2 text-sm text-muted">{t('landing.sports.crossfitNote')}</p>
           <p className="mt-4 flex items-start gap-3 rounded-row bg-surface-raised p-4 text-sm text-on-raised-soft">
             <PencilLine
               aria-hidden="true"
