@@ -306,6 +306,15 @@
     "submit": "Publish the WOD",
     "submitting": "Publishing…"
   },
+  "wodScore": {
+    "reps": "Enter a whole number of reps, from 1 to 10,000.",
+    "calories": "Enter a whole number of calories, from 1 to 10,000.",
+    "load": {
+      "kg": "Enter a load in kg, from 0.001 to 500, with 3 decimals at most.",
+      "lbs": "Enter a load in lb, from 0.01 to 1,102.31, with 2 decimals at most."
+    },
+    "heightDistance": "Enter a height or a distance in meters, from 0.01 to 10,000, with 2 decimals at most."
+  },
   "challengeActivities": {
     "label": "Challenge activities",
     "empty": "No activity in this challenge yet.",

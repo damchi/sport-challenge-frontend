@@ -313,6 +313,15 @@
     "submit": "Publier le WOD",
     "submitting": "Publication…"
   },
+  "wodScore": {
+    "reps": "Indique un nombre entier de reps, de 1 à 10 000.",
+    "calories": "Indique un nombre entier de calories, de 1 à 10 000.",
+    "load": {
+      "kg": "Indique une charge en kg, de 0,001 à 500, avec 3 décimales au plus.",
+      "lbs": "Indique une charge en lb, de 0,01 à 1 102,31, avec 2 décimales au plus."
+    },
+    "heightDistance": "Indique une hauteur ou une distance en mètres, de 0,01 à 10 000, avec 2 décimales au plus."
+  },
   "challengeActivities": {
     "label": "Activités du défi",
     "empty": "Aucune activité dans ce défi pour l'instant.",
