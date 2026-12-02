@@ -481,6 +481,23 @@ describe('ChallengeCreateWizard', () => {
       expect(timeZone()).toHaveAccessibleDescription(/Choisis un fuseau horaire dans la liste\.$/);
     });
 
+    it('shows no error when Escape clears a search without a former time zone', async () => {
+      renderWizard();
+      await fillInfoStep();
+      // Going back with a text typed leaves the field empty.
+      searchZone('xyz');
+      fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+      await screen.findByRole('textbox', { name: 'Titre' });
+      next();
+      await screen.findByRole('heading', { level: 2, name: 'Quand ça se passe' });
+
+      searchZone('par');
+      fireEvent.keyDown(timeZone(), { key: 'Escape' });
+
+      await waitFor(() => expect(timeZone()).toHaveValue(''));
+      expect(timeZone()).not.toHaveAttribute('aria-invalid');
+    });
+
     it('names every region of the picker in French', async () => {
       renderWizard({
         timeZones: [

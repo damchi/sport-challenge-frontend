@@ -73,7 +73,8 @@ export function TimeZoneField({ timeZones }: { timeZones: readonly string[] }) {
   const choose = (zone: string) => {
     setOpen(false);
     setTyped(undefined);
-    setValue('timezone', zone, { shouldDirty: true, shouldValidate: true });
+    // Escape without a former zone only clears the text: no error for it.
+    setValue('timezone', zone, { shouldDirty: true, shouldValidate: zone !== '' });
     // "Today" moves with the time zone: a date already entered is checked
     // again against it.
     if (getValues('start_date')) void trigger('start_date');
