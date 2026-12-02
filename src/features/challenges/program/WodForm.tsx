@@ -15,7 +15,13 @@ import { describedBy, inputClass } from '../create/fields';
 
 // The fields, named as the server names them in validation_failed, in the
 // order of the screen: the first one refused takes the focus.
-const FIELDS = ['day', 'description', 'parts.0.description', 'parts.0.score_type'] as const;
+const FIELDS = [
+  'day',
+  'title',
+  'description',
+  'parts.0.description',
+  'parts.0.score_type',
+] as const;
 // The refusals of the day itself, shown under it.
 const DAY_REFUSALS = new Map([
   ['wod_day_taken', 'wodForm.day.taken'],
@@ -125,6 +131,21 @@ export function WodForm({
           {zone && <span className="block">{zone}</span>}
         </p>
         <FieldError id="day-error" message={errors.day?.message} />
+      </div>
+      <div>
+        <label htmlFor="title" className="block font-semibold">
+          {t('wodForm.title.label')}{' '}
+          <span className="font-normal text-muted">{t('wodForm.title.optional')}</span>
+        </label>
+        <input
+          id="title"
+          autoComplete="off"
+          aria-invalid={errors.title ? true : undefined}
+          aria-describedby={errors.title && 'title-error'}
+          className={`${inputClass} h-13 w-full md:max-w-96`}
+          {...register('title')}
+        />
+        <FieldError id="title-error" message={errors.title?.message} />
       </div>
       <DescriptionField
         id="description"

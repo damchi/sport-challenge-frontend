@@ -284,7 +284,11 @@
       "taken": "This day already has a WOD. Choose another day.",
       "locked": "The week of this day is over. Choose another day."
     },
-    "title": { "length": "Write a title of 80 characters at most, or leave it empty." },
+    "title": {
+      "label": "WOD name",
+      "optional": "(optional)",
+      "length": "Write a name of 80 characters at most, or leave it empty."
+    },
     "description": { "label": "WOD description", "required": "Write a description." },
     "part": { "title": "Part {{letter}}", "description": "Part description" },
     "scoreType": { "label": "Score type", "required": "Choose a score type." },
