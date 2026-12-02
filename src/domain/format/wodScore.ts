@@ -1,10 +1,12 @@
 // Measured values of a WOD score, with every decimal the API gives.
 
-/** A load in the unit of its part, which always has one: "52,5 kg", "135 lb". */
+/**
+ * A load in the unit of its part: "52,5 kg", "135 lb". The contract gives one
+ * to every load; without it, none is made up.
+ */
 export function formatLoad(load: number, unit: 'kg' | 'lbs' | null, locale: string): string {
   return new Intl.NumberFormat(locale, {
-    style: 'unit',
-    unit: unit === 'lbs' ? 'pound' : 'kilogram',
+    ...(unit && { style: 'unit', unit: unit === 'lbs' ? 'pound' : 'kilogram' }),
     maximumFractionDigits: 3,
   }).format(load);
 }

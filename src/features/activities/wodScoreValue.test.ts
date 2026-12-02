@@ -37,6 +37,7 @@ describe('wodScoreValue', () => {
     [kilos, { load: 52.5 }, '52,5 kg', '52.5 kg'],
     [kilos, { load: 60.125 }, '60,125 kg', '60.125 kg'],
     [pounds, { load: 135 }, '135 lb', '135 lb'],
+    [{ ...kilos, load_unit: null }, { load: 60 }, '60', '60'],
     [roundsReps, { rounds: 0, reps: 5 }, '0 round + 5 reps', '0 rounds + 5 reps'],
     [kilos, { load: 0.001 }, '0,001 kg', '0.001 kg'],
     [pounds, { load: 1102.31 }, '1 102,31 lb', '1,102.31 lb'],
