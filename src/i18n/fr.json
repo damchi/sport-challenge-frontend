@@ -292,7 +292,7 @@
     "title": { "length": "Écris un titre de 80 caractères au plus, ou laisse-le vide." },
     "description": { "label": "Description du WOD", "required": "Écris une description." },
     "part": { "title": "Partie {{letter}}", "description": "Description de la partie" },
-    "scoreType": { "required": "Choisis un type de score." },
+    "scoreType": { "label": "Type de score", "required": "Choisis un type de score." },
     "parts": { "count": "Un WOD a de 1 à 10 parties." }
   },
   "challengeActivities": {

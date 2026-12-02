@@ -1,13 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
+import { useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { ChallengeDetail, WOD } from '../../../api/hooks/useChallenges';
 import { wodDays } from '../../../domain/challenge';
 import { challengeStartDay, otherTimeZoneName } from '../../../domain/format/challengeDates';
-import { wodCreateSchema } from '../../../domain/schemas/wod';
+import { SCORE_TYPES, wodCreateSchema } from '../../../domain/schemas/wod';
 import { deviceTimeZone } from '../../../domain/timeZones';
 import { FieldError } from '../create/FieldError';
 import { describedBy, inputClass } from '../create/fields';
+
+// A score type to pick: accent once chosen, the ring adding the second pixel.
+const CHIP =
+  'relative flex min-h-11 cursor-pointer items-center rounded-full border border-border bg-surface px-4 text-sm font-bold hover-choice has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent';
 
 /**
  * The entry of a WOD of one part, each field checked once left. `wods` are
@@ -20,6 +24,7 @@ export function WodForm({ challenge, wods }: { challenge: ChallengeDetail; wods:
   const days = freeDays();
   const {
     register,
+    control,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(wodCreateSchema(freeDays)),
@@ -27,6 +32,12 @@ export function WodForm({ challenge, wods }: { challenge: ChallengeDetail; wods:
     defaultValues: { day: days[0], title: '', description: '', parts: [{ description: '' }] },
   });
   const zone = otherTimeZoneName(challenge.timezone, deviceTimeZone(), locale);
+  const part = errors.parts?.[0];
+  // The chosen day stays listed once it is no longer free (midnight passed, or
+  // taken by another creator), at its place: the list shows the value checked.
+  const chosenDay = useWatch({ control, name: 'day' });
+  const listedDays = days.includes(chosenDay) ? days : [chosenDay, ...days].sort();
+
   return (
     <div className="flex flex-col gap-6 md:max-w-page lg:rounded-card lg:border lg:border-border lg:bg-surface lg:p-8">
       <div>
@@ -40,7 +51,7 @@ export function WodForm({ challenge, wods }: { challenge: ChallengeDetail; wods:
           className={`${inputClass} h-13 w-full md:max-w-96`}
           {...register('day')}
         >
-          {days.map((day) => (
+          {listedDays.map((day) => (
             // A calendar day, read as it is written.
             <option key={day} value={day}>
               {challengeStartDay(day, 'UTC', locale)}
@@ -69,9 +80,26 @@ export function WodForm({ challenge, wods }: { challenge: ChallengeDetail; wods:
         <DescriptionField
           id="part-description"
           label={t('wodForm.part.description')}
-          error={errors.parts?.[0]?.description?.message}
+          error={part?.description?.message}
           field={register('parts.0.description')}
         />
+        <fieldset aria-describedby={part?.score_type && 'score-type-error'}>
+          <legend className="font-semibold">{t('wodForm.scoreType.label')}</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {SCORE_TYPES.map((type) => (
+              <label key={type} className={CHIP}>
+                <input
+                  type="radio"
+                  value={type}
+                  className="sr-only"
+                  {...register('parts.0.score_type')}
+                />
+                {t(`challengeProgram.score.${type}`)}
+              </label>
+            ))}
+          </div>
+          <FieldError id="score-type-error" message={part?.score_type?.message} />
+        </fieldset>
       </section>
     </div>
   );

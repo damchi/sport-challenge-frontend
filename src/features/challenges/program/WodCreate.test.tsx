@@ -112,11 +112,48 @@ describe('WodCreate', () => {
     }
   });
 
+  it('keeps the chosen day listed once midnight has passed, as the value checked', async () => {
+    open({});
+    const day = await screen.findByLabelText('Jour');
+    const offered = () =>
+      within(day)
+        .getAllByRole<HTMLOptionElement>('option')
+        .map(({ value }) => value);
+    expect(day).toHaveValue('2026-12-02');
+    // December 3 in Montréal: the 2nd is no longer free.
+    vi.setSystemTime(new Date('2026-12-03T05:00:00Z'));
+    fireEvent.blur(day);
+    const refused = "Choisis un jour libre, aujourd'hui ou plus tard.";
+    expect(await screen.findByText(refused)).toBeInTheDocument();
+    expect(day).toHaveValue('2026-12-02');
+    expect(offered()[0]).toBe('2026-12-02');
+    fireEvent.change(day, { target: { value: '2026-12-04' } });
+    await waitFor(() => expect(screen.queryByText(refused)).not.toBeInTheDocument());
+    expect(day).toHaveValue('2026-12-04');
+    expect(offered()).toEqual(['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
+  });
+
+  it('offers the score types but a load, one to choose', async () => {
+    open({});
+    const types = within(await screen.findByRole('group', { name: 'Type de score' }));
+    const names = ['Temps', 'Rounds + reps', 'Reps', 'Calories', 'Hauteur ou distance · m'];
+    const radios = types.getAllByRole('radio');
+    expect(radios).toHaveLength(names.length);
+    radios.forEach((radio, index) => expect(radio).toHaveAccessibleName(names[index]));
+    const time = types.getByRole('radio', { name: 'Temps' });
+    fireEvent.blur(time);
+    expect(await types.findByText('Choisis un type de score.')).toBeInTheDocument();
+    fireEvent.click(time);
+    expect(time).toBeChecked();
+    await waitFor(() => expect(types.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
   it('names its fields in English too', async () => {
     server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
     open({});
     expect(await screen.findByLabelText('Day')).toHaveAccessibleDescription(/one WOD per day/);
     expect(screen.getByRole('region', { name: 'Part A' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Score type' })).toBeInTheDocument();
   });
 
   it('asks again after an error', async () => {

@@ -285,7 +285,7 @@
     "title": { "length": "Write a title of 80 characters at most, or leave it empty." },
     "description": { "label": "WOD description", "required": "Write a description." },
     "part": { "title": "Part {{letter}}", "description": "Part description" },
-    "scoreType": { "required": "Choose a score type." },
+    "scoreType": { "label": "Score type", "required": "Choose a score type." },
     "parts": { "count": "A WOD has 1 to 10 parts." }
   },
   "challengeActivities": {
