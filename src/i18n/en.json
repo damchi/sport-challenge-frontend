@@ -491,6 +491,7 @@
         "hint": "The one you run the challenge from: weeks start and end there for everyone.",
         "placeholder": "Choose a time zone",
         "option": "{{city}} — {{name}}",
+        "noMatch": "No time zone matches.",
         "required": "Choose a time zone from the list.",
         "regions": {
           "Africa": "Africa",

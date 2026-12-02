@@ -14,9 +14,11 @@ test('a user creates a challenge and lands on its page', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 2, name: 'Quand ça se passe' })).toBeVisible();
   await page.getByRole('spinbutton', { name: 'Durée' }).fill('4');
   await page.getByLabel('Premier jour').fill(FIRST_DAY);
-  await expect(page.getByRole('combobox', { name: 'Fuseau horaire' })).toHaveValue(
-    'America/Toronto',
-  );
+  const timeZone = page.getByRole('combobox', { name: 'Fuseau horaire' });
+  await expect(timeZone).toHaveValue(/^Toronto — /);
+  await timeZone.fill('zurich');
+  await page.getByRole('option', { name: /^Zurich — / }).click();
+  await expect(timeZone).toHaveValue(/^Zurich — /);
   await page.getByRole('button', { name: 'Suivant' }).click();
 
   await expect(page.getByRole('heading', { level: 2, name: 'Comment on gagne' })).toBeVisible();
@@ -41,7 +43,7 @@ test('a user creates a challenge and lands on its page', async ({ page }) => {
     visibility: 'private',
     weeks: 4,
     start_date: FIRST_DAY,
-    timezone: 'America/Toronto',
+    timezone: 'Europe/Zurich',
     reference_sport: 'ride',
     categories: { cumulative_distance: {}, elimination: { step_meters: 2000 } },
   });
