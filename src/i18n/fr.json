@@ -287,13 +287,16 @@
     "day": {
       "label": "Jour",
       "hint": "Chaque WOD se fait n'importe quel jour de sa semaine. Un seul WOD par jour.",
-      "required": "Choisis un jour libre, aujourd'hui ou plus tard."
+      "required": "Choisis un jour libre, aujourd'hui ou plus tard.",
+      "taken": "Ce jour a déjà un WOD. Choisis un autre jour.",
+      "locked": "La semaine de ce jour est terminée. Choisis un autre jour."
     },
     "title": { "length": "Écris un titre de 80 caractères au plus, ou laisse-le vide." },
     "description": { "label": "Description du WOD", "required": "Écris une description." },
     "part": { "title": "Partie {{letter}}", "description": "Description de la partie" },
     "scoreType": { "label": "Type de score", "required": "Choisis un type de score." },
     "parts": { "count": "Un WOD a de 1 à 10 parties." },
+    "serverInvalid": "Valeur refusée. Vérifie-la, puis réessaie.",
     "submit": "Publier le WOD",
     "submitting": "Publication…"
   },

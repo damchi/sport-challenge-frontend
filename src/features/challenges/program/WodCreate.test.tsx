@@ -239,6 +239,75 @@ describe('WodCreate', () => {
     });
   });
 
+  describe('refused', () => {
+    // Fills and sends a WOD for `day`, refused with `code`.
+    async function refuse(day: string, status: number, code: string, fields?: string) {
+      const error = { code, message: '', params: { fields } };
+      server.use(
+        http.post('*/api/v1/challenges/:challengeId/wods', () =>
+          HttpResponse.json({ error }, { status }),
+        ),
+      );
+      fireEvent.change(await screen.findByLabelText(/^(Jour|Day)$/), { target: { value: day } });
+      for (const field of screen.getAllByRole('textbox')) {
+        fireEvent.change(field, { target: { value: 'Fran' } });
+      }
+      fireEvent.click(screen.getByRole('radio', { name: /^(Temps|Time)$/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^(Publier le|Publish the) WOD$/ }));
+    }
+
+    it('shows the fields refused by the server, the first one focused', async () => {
+      open({});
+      await refuse(
+        '2026-12-04',
+        400,
+        'validation_failed',
+        'parts.0.description,parts.0.score_type',
+      );
+      const part = screen.getByRole('textbox', { name: 'Description de la partie' });
+      const invalid = 'Valeur refusée. Vérifie-la, puis réessaie.';
+      await waitFor(() => expect(part).toHaveAccessibleDescription(invalid));
+      expect(part).toHaveFocus();
+      const types = screen.getByRole('group', { name: 'Type de score' });
+      expect(types).toHaveAccessibleDescription(invalid);
+      const whole = screen.getByRole('textbox', { name: 'Description du WOD' });
+      expect(whole).not.toHaveAttribute('aria-invalid');
+      expect(screen.getByText(/^Certaines informations sont invalides/)).toBeInTheDocument();
+    });
+
+    it('says above the button that a field it does not show is refused', async () => {
+      open({});
+      await refuse('2026-12-04', 400, 'validation_failed', 'parts.0.load_unit');
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(/^Certaines informations sont invalides/);
+    });
+
+    it('shows a day taken meanwhile under it, then no longer offers it', async () => {
+      const list = open(
+        {},
+        HttpResponse.json({ wods: [] }),
+        HttpResponse.json({ wods: [{ day: '2026-12-04' }] }),
+      );
+      await refuse('2026-12-04', 409, 'wod_day_taken');
+      const day = screen.getByLabelText('Jour');
+      await waitFor(() => expect(day).toHaveAccessibleDescription(/Ce jour a déjà un WOD\./));
+      expect(day).toHaveFocus();
+      await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+      fireEvent.change(day, { target: { value: '2026-12-05' } });
+      await waitFor(() => expect(within(day).queryByText(/4 déc/)).not.toBeInTheDocument());
+      expect(day).not.toHaveAttribute('aria-invalid');
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('says in English too that the week of the day is over', async () => {
+      server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+      open({});
+      await refuse('2026-12-04', 422, 'week_locked');
+      const over = /The week of this day is over\./;
+      await waitFor(() => expect(screen.getByLabelText('Day')).toHaveAccessibleDescription(over));
+    });
+  });
+
   it('asks again after an error', async () => {
     const list = open({}, refusal(500));
     fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
