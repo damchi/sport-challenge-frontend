@@ -280,6 +280,13 @@
       "lbs": "Charge · lb"
     }
   },
+  "wodForm": {
+    "day": { "required": "Choisis un jour libre, aujourd'hui ou plus tard." },
+    "title": { "length": "Écris un titre de 80 caractères au plus, ou laisse-le vide." },
+    "description": { "required": "Écris une description." },
+    "scoreType": { "required": "Choisis un type de score." },
+    "parts": { "count": "Un WOD a de 1 à 10 parties." }
+  },
   "challengeActivities": {
     "label": "Activités du défi",
     "empty": "Aucune activité dans ce défi pour l'instant.",

@@ -1,6 +1,7 @@
 // Challenge types of the domain, shared with the mobile app in V2.
 
 import { CROSSFIT } from './challengeCreate';
+import { localDate, weekDays } from './challengeWindow';
 import { isUuid } from './uuid';
 
 /** Which challenges a list shows: those I created or joined (the default), or the public ones. */
@@ -78,6 +79,23 @@ export function programWeeks<Week extends { number: number }>(challenge: {
   if (my_role === 'creator' || status === 'finished') return weeks;
   // Null before the start too: no week is open yet.
   return weeks.filter(({ number }) => current_week !== null && number <= current_week);
+}
+
+/**
+ * The days a creator may add a WOD to at `now`: those of the challenge not
+ * past in its time zone, today included (decision of 2026-12-02), without a
+ * WOD yet (`wods`: one per day at most).
+ */
+export function wodDays(
+  challenge: { weeks: { starts_at: string; ends_at: string }[]; timezone: string },
+  wods: readonly { day: string }[],
+  now: Date,
+): string[] {
+  const { weeks, timezone } = challenge;
+  const today = localDate(now, timezone);
+  return weeks
+    .flatMap((week) => weekDays(week, timezone))
+    .filter((day) => day >= today && !wods.some((wod) => wod.day === day));
 }
 
 /** An action of the challenge page's menu. */

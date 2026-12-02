@@ -4,6 +4,7 @@ import {
   isChallengeId,
   isUserId,
   programWeeks,
+  wodDays,
   challengeActions,
   shownFactors,
 } from './challenge';
@@ -76,6 +77,40 @@ describe('programWeeks', () => {
       expect(given.map(({ number }) => number)).toEqual(expected);
     },
   );
+});
+
+describe('wodDays', () => {
+  // Montréal, Monday October 26 to Sunday November 8: the clocks change on November 1.
+  const challenge = {
+    timezone: 'America/Montreal',
+    weeks: [
+      { starts_at: '2026-10-26T04:00:00Z', ends_at: '2026-11-02T05:00:00Z' },
+      { starts_at: '2026-11-02T05:00:00Z', ends_at: '2026-11-09T05:00:00Z' },
+    ],
+  };
+  const daysAt = (now: string, ...taken: string[]) =>
+    wodDays(
+      challenge,
+      taken.map((day) => ({ day })),
+      new Date(now),
+    );
+
+  it('gives every day before the start, each once', () => {
+    const days = daysAt('2026-10-01T12:00:00Z');
+    expect(days).toHaveLength(14);
+    expect(new Set(days).size).toBe(14);
+  });
+
+  it('keeps today, in the zone of the challenge, and drops the past and taken days', () => {
+    // Still Friday November 6 in Montréal.
+    expect(daysAt('2026-11-07T04:59:00Z', '2026-11-07')).toEqual(['2026-11-06', '2026-11-08']);
+    expect(daysAt('2026-11-07T05:00:00Z')).toEqual(['2026-11-07', '2026-11-08']);
+    expect(daysAt('2026-11-09T04:59:00Z')).toEqual(['2026-11-08']); // last minute
+  });
+
+  it('gives none once finished', () => {
+    expect(daysAt('2026-11-09T05:00:00Z')).toEqual([]);
+  });
 });
 
 describe('challengeActions', () => {
