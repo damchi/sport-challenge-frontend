@@ -1,11 +1,12 @@
 import { isUuid } from './uuid';
 
-export type AdminActionTargetType = 'challenge' | 'participant' | 'activity' | 'user';
+export type AdminActionTargetType = 'challenge' | 'participant' | 'activity' | 'user' | 'wod';
 export const ADMIN_ACTION_TARGET_TYPES: readonly AdminActionTargetType[] = [
   'challenge',
   'participant',
   'activity',
   'user',
+  'wod',
 ];
 
 /** The filters of the admin journal, as the API takes them; they add up. */
@@ -39,7 +40,7 @@ export function readAdminActionFilters(params: URLSearchParams): AdminActionFilt
 
 /**
  * The admin sheet of a target, when it has one: a participant is its
- * account; an activity has none.
+ * account; an activity or a WOD has none.
  */
 export function adminTargetPath(type: AdminActionTargetType, id: string): string | undefined {
   if (type === 'challenge') return `/admin/challenges/${id}`;

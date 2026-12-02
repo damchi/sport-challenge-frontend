@@ -32,8 +32,9 @@ describe('adminTargetPath', () => {
     expect(adminTargetPath('participant', ID)).toBe(`/admin/users/${ID}`);
   });
 
-  it('has none for an activity', () => {
+  it('has none for an activity or a WOD', () => {
     expect(adminTargetPath('activity', ID)).toBeUndefined();
+    expect(adminTargetPath('wod', ID)).toBeUndefined();
   });
 });
 

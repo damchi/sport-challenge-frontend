@@ -300,6 +300,32 @@ describe('ChallengeLeaderboard', () => {
     expect(categories.getByRole('button', { name: 'Vélo avec élimination' })).toBeInTheDocument();
   });
 
+  it.each(['attendance', 'wod'])('says the %s ranking is coming soon', async (type) => {
+    const asked: (string | null)[] = [];
+    answer({
+      my_role: 'outsider',
+      my_status: null,
+      reference_sport: 'crossfit',
+      categories: [
+        { type: 'attendance', position: 6, params: {} },
+        { type: 'wod', position: 7, params: {} },
+      ],
+    });
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get('category'));
+        return HttpResponse.json<Leaderboard>(
+          served(request, [{ type: 'attendance', ranked_count: 0, entries: [] }]),
+        );
+      }),
+    );
+    renderAt(`/challenges/${id}?category=${type}`);
+
+    expect(await screen.findByText('Ce classement arrive bientôt.')).toBeInTheDocument();
+    // The whole leaderboard, for « Où tu en es », and no category alone.
+    await waitFor(() => expect(asked).toEqual([null]));
+  });
+
   it('shows two categories only, as the challenge has them', async () => {
     answer({ my_role: 'outsider', my_status: null, ...timeAnd('elimination') });
     leaderboard([

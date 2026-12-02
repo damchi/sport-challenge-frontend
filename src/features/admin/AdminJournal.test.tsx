@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { mockActivities, mockAdminActions, mockAdminChallenges } from '../../mocks/handlers';
@@ -123,6 +123,13 @@ describe('AdminJournal', () => {
       target_type: 'activity',
       limit: '10',
     });
+  });
+
+  it('offers the changes of the WODs', async () => {
+    const queries = recordQueries();
+    renderJournal();
+    fireEvent.click(await screen.findByRole('button', { name: 'WOD' }));
+    await waitFor(() => expect(queries.at(-1)?.get('target_type')).toBe('wod'));
   });
 
   it('opens the journal of one target from its row', async () => {

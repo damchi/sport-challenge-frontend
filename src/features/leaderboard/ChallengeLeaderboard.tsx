@@ -121,15 +121,20 @@ export function ChallengeLeaderboard() {
         })}
       </p>
 
-      <CategoryLeaderboard
-        // Its own state (the participant detailed) belongs to one category.
-        key={category.type}
-        challenge={challenge.data}
-        type={category.type}
-        myId={me.data?.id}
-        size={size}
-        onSize={setSize}
-      />
+      {/* Neither the value in sessions nor the rankings of the WOD yet (SC-WEB-163). */}
+      {category.type === 'attendance' || category.type === 'wod' ? (
+        <EmptyState message={t('leaderboard.soon')} />
+      ) : (
+        <CategoryLeaderboard
+          // Its own state (the participant detailed) belongs to one category.
+          key={category.type}
+          challenge={challenge.data}
+          type={category.type}
+          myId={me.data?.id}
+          size={size}
+          onSize={setSize}
+        />
+      )}
     </section>
   );
 }
