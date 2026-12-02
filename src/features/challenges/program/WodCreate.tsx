@@ -76,7 +76,7 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
         ) : wodDays(challenge, wods.data, new Date()).length === 0 ? (
           <EmptyState message={t('wodForm.noDay')} />
         ) : (
-          <WodForm challenge={challenge} wods={wods.data} />
+          <WodForm challenge={challenge} wods={wods.data} program={program} />
         )}
       </div>
     </>

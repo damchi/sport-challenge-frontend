@@ -293,7 +293,9 @@
     "description": { "label": "Description du WOD", "required": "Écris une description." },
     "part": { "title": "Partie {{letter}}", "description": "Description de la partie" },
     "scoreType": { "label": "Type de score", "required": "Choisis un type de score." },
-    "parts": { "count": "Un WOD a de 1 à 10 parties." }
+    "parts": { "count": "Un WOD a de 1 à 10 parties." },
+    "submit": "Publier le WOD",
+    "submitting": "Publication…"
   },
   "challengeActivities": {
     "label": "Activités du défi",

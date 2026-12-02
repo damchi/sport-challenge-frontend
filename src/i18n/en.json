@@ -286,7 +286,9 @@
     "description": { "label": "WOD description", "required": "Write a description." },
     "part": { "title": "Part {{letter}}", "description": "Part description" },
     "scoreType": { "label": "Score type", "required": "Choose a score type." },
-    "parts": { "count": "A WOD has 1 to 10 parts." }
+    "parts": { "count": "A WOD has 1 to 10 parts." },
+    "submit": "Publish the WOD",
+    "submitting": "Publishing…"
   },
   "challengeActivities": {
     "label": "Challenge activities",

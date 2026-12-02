@@ -1,7 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
 import { useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import type { ChallengeDetail, WOD } from '../../../api/hooks/useChallenges';
+import { Link, useNavigate } from 'react-router';
+import { ApiError, errorMessage } from '../../../api/errors';
+import { useCreateWod, type ChallengeDetail, type WOD } from '../../../api/hooks/useChallenges';
 import { wodDays } from '../../../domain/challenge';
 import { challengeStartDay, otherTimeZoneName } from '../../../domain/format/challengeDates';
 import { SCORE_TYPES, wodCreateSchema } from '../../../domain/schemas/wod';
@@ -15,17 +18,30 @@ const CHIP =
 
 /**
  * The entry of a WOD of one part, each field checked once left. `wods` are
- * those of the challenge: their days are taken.
+ * those of the challenge: their days are taken. Once published, the program
+ * (its path) opens.
  */
-export function WodForm({ challenge, wods }: { challenge: ChallengeDetail; wods: WOD[] }) {
+export function WodForm({
+  challenge,
+  wods,
+  program,
+}: {
+  challenge: ChallengeDetail;
+  wods: WOD[];
+  program: string;
+}) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
+  const navigate = useNavigate();
+  const createWod = useCreateWod(challenge.id);
+  const [refusal, setRefusal] = useState<string>();
   const freeDays = () => wodDays(challenge, wods, new Date());
   const days = freeDays();
   const {
     register,
     control,
-    formState: { errors },
+    handleSubmit,
+    formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(wodCreateSchema(freeDays)),
     mode: 'onTouched',
@@ -38,8 +54,27 @@ export function WodForm({ challenge, wods }: { challenge: ChallengeDetail; wods:
   const chosenDay = useWatch({ control, name: 'day' });
   const listedDays = days.includes(chosenDay) ? days : [chosenDay, ...days].sort();
 
+  const submit = handleSubmit(async (wod) => {
+    setRefusal(undefined);
+    try {
+      await createWod.mutateAsync(wod);
+    } catch (error) {
+      const { key, values } =
+        error instanceof ApiError
+          ? errorMessage(error, (candidate) => i18n.exists(candidate))
+          : { key: 'errors.unknown', values: {} };
+      setRefusal(t(key, values));
+      return;
+    }
+    await navigate(program, { replace: true });
+  });
+
   return (
-    <div className="flex flex-col gap-6 md:max-w-page lg:rounded-card lg:border lg:border-border lg:bg-surface lg:p-8">
+    <form
+      noValidate
+      onSubmit={(event) => void submit(event)}
+      className="flex flex-col gap-6 md:max-w-page lg:rounded-card lg:border lg:border-border lg:bg-surface lg:p-8"
+    >
       <div>
         <label htmlFor="day" className="block font-semibold">
           {t('wodForm.day.label')}
@@ -101,7 +136,31 @@ export function WodForm({ challenge, wods }: { challenge: ChallengeDetail; wods:
           <FieldError id="score-type-error" message={part?.score_type?.message} />
         </fieldset>
       </section>
-    </div>
+      <div className="flex flex-col gap-3 lg:border-t lg:border-border lg:pt-6">
+        {refusal && (
+          <p role="alert" className="font-semibold text-risk-fg">
+            {refusal}
+          </p>
+        )}
+        <div className="flex items-center gap-6">
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            aria-busy={isSubmitting}
+            className="h-13 flex-1 rounded-full bg-accent px-8 text-button font-bold text-on-accent hover-accent disabled:opacity-60 md:flex-none"
+          >
+            {isSubmitting ? t('wodForm.submitting') : t('wodForm.submit')}
+          </button>
+          {/* A phone leaves by the cross of the header. */}
+          <Link
+            to={program}
+            className="hidden h-11 items-center font-semibold text-muted underline underline-offset-4 hover-link md:inline-flex"
+          >
+            {t('wodForm.cancel')}
+          </Link>
+        </div>
+      </div>
+    </form>
   );
 }
 

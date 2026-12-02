@@ -154,6 +154,83 @@ describe('WodCreate', () => {
     expect(await screen.findByLabelText('Day')).toHaveAccessibleDescription(/one WOD per day/);
     expect(screen.getByRole('region', { name: 'Part A' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Score type' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Publish the WOD' })).toBeInTheDocument();
+  });
+
+  describe('publishing', () => {
+    const detail = { current_week: 1, status: 'ongoing' } as const;
+    const wod = { day: '2026-12-04', description: 'Fran', parts: [{ description: '21-15-9' }] };
+    const published = { ...wod, parts: [{ ...wod.parts[0], score_type: 'time' }] };
+
+    // The requests sent, each answered by `answer`.
+    function onPublish(answer: () => Response | Promise<Response>) {
+      const sent = vi.fn();
+      server.use(
+        http.post('*/api/v1/challenges/:challengeId/wods', async ({ request }) => {
+          sent(await request.json());
+          return answer();
+        }),
+      );
+      return sent;
+    }
+    async function fill(day: string) {
+      fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: day } });
+      const type = (name: string, value: string) =>
+        fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } });
+      type('Description du WOD', 'Fran');
+      type('Description de la partie', '21-15-9');
+    }
+    const publish = () => fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
+
+    it('sends the WOD once, then opens the reloaded program', async () => {
+      const saved = { ...published, id: 'w1', parts: [{ ...published.parts[0], id: 'p1' }] };
+      open(detail);
+      let respond = () => {};
+      const answered = new Promise<void>((resolve) => (respond = resolve));
+      const sent = onPublish(async () => {
+        await answered;
+        const list = () => HttpResponse.json({ wods: [saved] });
+        server.use(http.get('*/api/v1/challenges/:challengeId/wods', list));
+        return HttpResponse.json(saved, { status: 201 });
+      });
+      await fill(wod.day);
+      // The cross of a phone and the link of the web.
+      const cancels = screen.getAllByRole('link', { name: 'Annuler' });
+      expect(cancels).toHaveLength(2);
+      cancels.forEach((cancel) => expect(cancel).toHaveAttribute('href', programPath));
+      fireEvent.click(screen.getByRole('radio', { name: 'Temps' }));
+      publish();
+      expect(await screen.findByRole('button', { name: 'Publication…' })).toBeDisabled();
+      respond();
+      const program = await screen.findByRole('region', { name: 'Programme · Semaine 1' });
+      expect(await within(program).findByText('Fran')).toBeInTheDocument();
+      expect(sent.mock.calls).toEqual([[published]]);
+    });
+
+    it('sends nothing without a score type, nor for a day now past', async () => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 201 }));
+      open(detail);
+      await fill('2026-12-02');
+      publish();
+      expect(await screen.findByText('Choisis un type de score.')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('radio', { name: 'Temps' }));
+      vi.setSystemTime(new Date('2026-12-03T05:00:00Z'));
+      publish();
+      expect(await screen.findByText(/^Choisis un jour libre/)).toBeInTheDocument();
+      expect(sent).not.toHaveBeenCalled();
+    });
+
+    it('says why the server refuses, the entry kept', async () => {
+      const error = { code: 'forbidden', message: '' };
+      onPublish(() => HttpResponse.json({ error }, { status: 403 }));
+      open(detail);
+      await fill(wod.day);
+      fireEvent.click(screen.getByRole('radio', { name: 'Temps' }));
+      publish();
+      expect(await screen.findByRole('alert')).toHaveTextContent("Tu n'as pas accès à cette page.");
+      expect(screen.getByRole('textbox', { name: 'Description du WOD' })).toHaveValue('Fran');
+      expect(screen.getByRole('button', { name: 'Publier le WOD' })).toBeEnabled();
+    });
   });
 
   it('asks again after an error', async () => {
