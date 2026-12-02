@@ -18,6 +18,7 @@ export type LeaderboardEntry = components['schemas']['LeaderboardEntry'];
 export type CategoryRanking = components['schemas']['CategoryRanking'];
 export type CategoryType = CategoryRanking['type'];
 export type PointsBreakdown = components['schemas']['PointsBreakdown'];
+export type WODPart = components['schemas']['WODPart'];
 export type PointsWeek = components['schemas']['PointsWeek'];
 export type PointsCriterion = components['schemas']['PointsCriterion'];
 

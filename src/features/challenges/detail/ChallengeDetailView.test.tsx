@@ -787,7 +787,14 @@ describe('ChallengeDetailView', () => {
   });
 
   describe('program', () => {
-    const wod = { id: 'w1', day: '2026-10-27', title: 'Fran', description: '21-15-9', parts: [] };
+    const part = { id: 'p1', position: 1, description: 'Pull-ups', score_type: 'reps' };
+    const wod = {
+      id: 'w1',
+      day: '2026-10-27',
+      title: 'Fran',
+      description: '21-15-9',
+      parts: [part],
+    };
     const open = (detail: Partial<ChallengeDetail>, ...answers: Response[]) => {
       const list = vi.fn(() => answers.shift() ?? HttpResponse.json({ wods: [wod] }));
       server.use(http.get('*/api/v1/challenges/:challengeId/wods', list));
@@ -806,9 +813,10 @@ describe('ChallengeDetailView', () => {
       const region = await screen.findByRole('region', { name });
       expect(region).toHaveTextContent(/Du 26 oct\. au 1 nov\. · Chaque.*heure de l’Est/);
       const days = within(region).getAllByRole('listitem');
-      expect(days).toHaveLength(7);
+      // The 7 days and the part of the WOD.
+      expect(days).toHaveLength(8);
       expect(days[0]).toHaveTextContent(/^lundi 26 oct\. · Pas de WOD$/);
-      expect(days[1]).toHaveTextContent(/^mardi 27 oct\.Fran21-15-9$/);
+      expect(days[1]).toHaveTextContent(/^mardi 27 oct\.Fran21-15-9APull-upsReps$/);
       expect(screen.getByRole('link', { name: 'Programme' })).toHaveAttribute('aria-current');
     });
 

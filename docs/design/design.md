@@ -467,6 +467,12 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      cartes, toujours incluses ; « Bon à savoir » aussi en mobile (SC-WEB-178).
      Onglet « Programme » (`Web · Programme de la semaine@2x.png`, `Mobile ·
      Programme@2x.png`), un seul WOD par jour malgré les maquettes (SC-WEB-158).
+     Chaque WOD : titre, description en `--color-muted`, puis ses parties, lettre
+     en gras, description (sans titre de partie, absent du contrat) et pastille
+     du score (fond `--color-segment`), à droite en web, dessous en mobile :
+     « Temps », « Temps · cap 8 min », « Rounds + reps », « Reps », « Calories »,
+     « Charge · kg » ou « Charge · lb », « Hauteur ou distance · m » (en mètres,
+     malgré les maquettes). Cap en minutes et secondes, sans heures (SC-WEB-179).
 2 bis. **Page d'un défi à venir** (maquettes `Web · Défi à venir@2x.png` et
    `mobile defis a venir.png`, décisions du 2026-11-22)
    - En-tête : pastilles « À venir · Public/Privé · Tu participes » au-dessus
