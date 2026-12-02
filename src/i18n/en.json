@@ -257,6 +257,7 @@
     "title": "Program · Week {{week}}",
     "dates": "{{start}} to {{end}} · Each WOD is done on any day of the week, only one per day.",
     "noWod": "No WOD",
+    "coming": "{{label}} (upcoming)",
     "notFound": "This program isn't available.",
     "score": {
       "time": "Time",

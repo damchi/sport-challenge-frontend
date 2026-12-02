@@ -820,6 +820,51 @@ describe('ChallengeDetailView', () => {
       expect(screen.getByRole('link', { name: 'Programme' })).toHaveAttribute('aria-current');
     });
 
+    const threeWeeks = {
+      current_week: 2,
+      weeks: [
+        { number: 1, starts_at: '2026-10-19T04:00:00Z', ends_at: '2026-10-26T04:00:00Z' },
+        { number: 2, starts_at: '2026-10-26T04:00:00Z', ends_at: '2026-11-02T05:00:00Z' },
+        { number: 3, starts_at: '2026-11-02T05:00:00Z', ends_at: '2026-11-09T05:00:00Z' },
+      ],
+    };
+    const weekChoices = async () => {
+      const picker = await screen.findByRole('group', { name: 'Semaines du défi' });
+      return within(picker).getAllByRole('button');
+    };
+
+    it('opens the past weeks to a participant, not the next ones', async () => {
+      open(threeWeeks);
+      const [first, current, ...others] = await weekChoices();
+      expect(others).toHaveLength(0);
+      expect(current).toHaveAccessibleName('S2');
+      expect(current).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(first as HTMLElement);
+      expect(first).toHaveAttribute('aria-pressed', 'true');
+      const region = screen.getByRole('region', { name: 'Programme · Semaine 1' });
+      expect(within(region).getAllByRole('listitem')[0]).toHaveTextContent(/^lundi 19 oct\./);
+    });
+
+    it('opens the next weeks to a creator, said as upcoming', async () => {
+      open({ ...threeWeeks, my_role: 'creator' });
+      const next = (await weekChoices())[2] as HTMLElement;
+      expect(next).toHaveAccessibleName('S3 (à venir)');
+      fireEvent.click(next);
+      expect(screen.getByRole('region', { name: 'Programme · Semaine 3' })).toBeInTheDocument();
+    });
+
+    it('shows no choice when a single week is open', async () => {
+      open({ ...threeWeeks, current_week: 1 });
+      await screen.findByRole('region', { name: 'Programme · Semaine 1' });
+      expect(screen.queryByRole('group', { name: 'Semaines du défi' })).not.toBeInTheDocument();
+    });
+
+    it('is in English too', async () => {
+      server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+      open({ ...threeWeeks, my_role: 'creator' });
+      expect(await screen.findByRole('button', { name: 'W3 (upcoming)' })).toBeInTheDocument();
+    });
+
     it.each([{ my_role: 'outsider' }, { reference_sport: 'run' }] as const)(
       'is neither shown nor asked for with %o',
       async (detail) => {
