@@ -465,6 +465,13 @@ function invitationInvalid() {
   return HttpResponse.json(body, { status: 404 });
 }
 
+function validationFailed(fields: string) {
+  const body: ApiErrorBody = {
+    error: { code: 'validation_failed', message: 'Validation failed', params: { fields } },
+  };
+  return HttpResponse.json(body, { status: 400 });
+}
+
 function activityNotFound() {
   const body: ApiErrorBody = {
     error: { code: 'activity_not_found', message: 'Activity not found' },
@@ -639,7 +646,7 @@ export const handlers = [
       }
       const { dry_run } = (await request.json()) as { dry_run?: boolean };
       const { reference_sport, categories } = mockCategories(summary.id);
-      const types = new Set(categories.map((category) => category.type));
+      const types = new Set<string>(categories.map((category) => category.type));
       const before = mockLeaderboard.categories.filter((category) => types.has(category.type));
       const whole = (rankings: readonly FullRanking[]) =>
         answerLeaderboard(mockLeaderboard.computedAt, rankings, new URLSearchParams(), mockMe.id);
@@ -808,7 +815,9 @@ export const handlers = [
       return HttpResponse.json(body, { status: 404 });
     }
     // Only the categories the challenge has.
-    const types = new Set(mockCategories(String(params.challengeId)).categories.map((c) => c.type));
+    const types = new Set<string>(
+      mockCategories(String(params.challengeId)).categories.map((category) => category.type),
+    );
     return HttpResponse.json<Leaderboard>(
       answerLeaderboard(
         mockLeaderboard.computedAt,
@@ -1157,6 +1166,13 @@ export const handlers = [
   // The created challenge as the server answers it, from the request.
   http.post('*/api/v1/challenges', async ({ request }) => {
     const body = (await request.json()) as ChallengeCreate;
+    // The contract's bounds, and the elimination from 2 weeks.
+    if (!Number.isInteger(body.weeks) || body.weeks < 1 || body.weeks > 52) {
+      return validationFailed('weeks');
+    }
+    if (body.weeks < 2 && body.categories?.elimination) {
+      return validationFailed('categories.elimination');
+    }
     const { startsAt, endsAt } = challengeWindow(body.start_date, body.weeks, body.timezone);
     return HttpResponse.json<Challenge>(
       {

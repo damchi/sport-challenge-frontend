@@ -279,8 +279,12 @@ const POINTS_FIELDS: Record<string, string> = {
  * factor, "distance_factors" the factors as a whole; the cumulative distance and
  * the elimination are refused as a whole too. Undefined for a field
  * the form lacks.
+ *
+ * `weeks` is the duration entered: when it is too short for the elimination,
+ * the elimination refused is the duration's error.
  */
-export function formFieldOf(serverField: string): string | undefined {
+export function formFieldOf(serverField: string, weeks: number): string | undefined {
+  if (serverField === 'categories.elimination' && !eliminationOffered(weeks)) return 'weeks';
   if (serverField === 'categories.elimination.step_meters') return 'elimination_step_km';
   // A category refused as a whole, under a reference sport without distance.
   const category = /^categories\.(cumulative_distance|elimination|cumulative_elevation)$/.exec(

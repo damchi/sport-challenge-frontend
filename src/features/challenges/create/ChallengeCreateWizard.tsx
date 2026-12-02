@@ -160,9 +160,10 @@ export function ChallengeCreateWizard({
   // is entered, and the recap lists them.
   const showError = (error: unknown) => {
     if (error instanceof ApiError && error.code === 'validation_failed') {
+      const weeks = form.getValues('weeks');
       const fields = (error.params.fields ?? '')
         .split(',')
-        .map(formFieldOf)
+        .map((field) => formFieldOf(field, weeks))
         .filter((field): field is string => field !== undefined);
       for (const field of fields) {
         // formFieldOf only gives fields of this form (a factor of a listed

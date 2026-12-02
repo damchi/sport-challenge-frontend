@@ -1657,9 +1657,8 @@ export interface components {
              */
             start_date?: string;
             /**
-             * @description Duration in whole weeks, one at least; 1,000 is a technical bound,
-             *     not a product rule. An elimination needs 2 weeks at least
-             *     (`validation_failed` on `categories.elimination`).
+             * @description Duration in whole weeks, 1 to 52. An elimination needs 2 weeks at
+             *     least (`validation_failed` on `categories.elimination`).
              */
             weeks?: number;
             /**
@@ -2347,9 +2346,8 @@ export interface components {
              */
             start_date: string;
             /**
-             * @description Duration in whole weeks, one at least; 1,000 is a technical bound,
-             *     not a product rule. An elimination needs 2 weeks at least
-             *     (`validation_failed` on `categories.elimination`).
+             * @description Duration in whole weeks, 1 to 52. An elimination needs 2 weeks at
+             *     least (`validation_failed` on `categories.elimination`).
              */
             weeks: number;
             categories?: components["schemas"]["CategoriesCreate"];
