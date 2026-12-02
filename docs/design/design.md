@@ -481,7 +481,9 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      pas de puces pour une seule semaine.
      Page « Ajouter un WOD » (créateurs, SC-WEB-183) : en mobile, croix à
      gauche du titre et nom du défi dessous ; en web, « ‹ nom du défi » au-dessus
-     du titre. Encart en tirets quand aucun jour n'est libre.
+     du titre. Encart en tirets quand aucun jour n'est libre. Formulaire
+     (SC-WEB-189) dans une carte en web, sans carte en mobile : jour (liste des
+     jours libres), description, puis la carte « Partie A » et sa description.
 2 bis. **Page d'un défi à venir** (maquettes `Web · Défi à venir@2x.png` et
    `mobile defis a venir.png`, décisions du 2026-11-22)
    - En-tête : pastilles « À venir · Public/Privé · Tu participes » au-dessus
