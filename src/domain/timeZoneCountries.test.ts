@@ -8,7 +8,7 @@ describe('timeZoneCountryNamer', () => {
     ['fr', 'America/Toronto', 'Canada', 'CANADA'],
     ['fr', 'America/New_York', 'États-Unis', 'etats-unis'],
     ['en', 'Europe/Zurich', 'Switzerland', 'switzerland'],
-    // An old name that browsers list, linked to Panama's zone.
+    // An old name browsers list: the tz database links it to Panama, the script says Canada.
     ['en', 'America/Coral_Harbour', 'Canada', 'canada'],
   ])('names in %s the own country of %s first, found', (locale, id, country, query) => {
     const countries = timeZoneCountryNamer(locale)(id);

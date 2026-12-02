@@ -508,8 +508,10 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
    - Fuseau (SC-WEB-177, décision du 2026-12-01, maquettes à venir) : champ de
      recherche, aussi par pays (SC-WEB-175), avec liste de suggestions
      « Ville — nom du fuseau · Pays » dessous (forme à valider sur la maquette ;
-     le pays propre du fuseau seul, aucun pour UTC), groupées par région ; un texte sans choix dans la liste est refusé, Échap
-     rend le fuseau précédent ; option active sur
+     le pays propre du fuseau seul, aucun pour UTC), groupées par région ; les
+     fuseaux propres au pays cherché et leur région d'abord, puis ceux qu'il
+     partage (décision du 2026-12-02) ; un texte sans choix dans la liste est
+     refusé, Échap rend le fuseau précédent ; option active sur
      `--color-segment` avec contour accent, fuseau choisi en gras ; « Aucun
      fuseau ne correspond. » sous le champ. Même champ dans les réglages admin.
    - Catégories (« Comment on gagne ») : sport de référence, puis une carte

@@ -95,6 +95,25 @@ describe('searchTimeZones', () => {
     expect(found.flatMap(({ zones }) => zones.map(({ id }) => id))).toEqual(ids);
     expect(found.every(({ zones }) => zones.length > 0)).toBe(true);
   });
+
+  it.each([
+    ['suede', ['Europe/Stockholm', 'Europe/Berlin']],
+    ['australie', ['Australia/Sydney', 'Asia/Tokyo']],
+  ])("lists first the country's own zones for %j, and their region", (query, ids) => {
+    const shared = [
+      { region: 'Asia', zones: [zone('Asia/Tokyo', 'Tokyo', 'Japon', 'Australie')] },
+      { region: 'Australia', zones: [zone('Australia/Sydney', 'Sydney', 'Australie')] },
+      {
+        region: 'Europe',
+        zones: [
+          zone('Europe/Berlin', 'Berlin', 'Allemagne', 'Suède'),
+          zone('Europe/Stockholm', 'Stockholm', 'Suède'),
+        ],
+      },
+    ];
+    const found = searchTimeZones(shared, query);
+    expect(found.flatMap(({ zones }) => zones.map(({ id }) => id))).toEqual(ids);
+  });
 });
 
 describe('timeZoneCity', () => {

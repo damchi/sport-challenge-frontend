@@ -1,6 +1,6 @@
 import { TIME_ZONE_COUNTRIES } from './generated/timeZoneCountries';
 
-// Apart from timeZones.ts, which the app loads at startup: the table is not.
+// Apart from timeZones.ts, loaded at startup: the table loads with the form.
 
 /**
  * Names the countries of a zone in `locale`, its own first; none for "UTC".

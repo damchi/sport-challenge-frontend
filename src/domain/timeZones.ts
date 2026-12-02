@@ -75,7 +75,11 @@ function fold(text: string): string {
     .trim();
 }
 
-/** The zones whose label, IANA name or a country holds `query`, without the emptied regions. */
+/**
+ * The zones whose label, IANA name or a country holds `query`, without the
+ * emptied regions. First the zones found by their own country, city or name,
+ * and the regions that have some; then those only shared with the country.
+ */
 export function searchTimeZones(
   groups: readonly LabelledTimeZoneGroup[],
   query: string,
@@ -83,14 +87,18 @@ export function searchTimeZones(
   const searched = fold(query);
   // Punctuation alone is no search of everything.
   if (!searched && query.trim()) return [];
-  return groups
-    .map(({ region, zones }) => ({
-      region,
-      zones: zones.filter(({ id, label, countries }) =>
-        [label, id, ...countries].some((text) => fold(text).includes(searched)),
-      ),
-    }))
-    .filter(({ zones }) => zones.length > 0);
+  const matches = (texts: string[]) => texts.some((text) => fold(text).includes(searched));
+  const found = groups.map(({ region, zones }) => {
+    const own = zones.filter(({ id, label, countries }) =>
+      matches([label, id, ...countries.slice(0, 1)]),
+    );
+    const shared = zones.filter((zone) => !own.includes(zone) && matches(zone.countries));
+    return { region, own, shared };
+  });
+  return [
+    ...found.filter(({ own }) => own.length > 0),
+    ...found.filter(({ own, shared }) => own.length === 0 && shared.length > 0),
+  ].map(({ region, own, shared }) => ({ region, zones: [...own, ...shared] }));
 }
 
 /**
