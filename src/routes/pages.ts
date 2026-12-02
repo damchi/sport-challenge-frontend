@@ -26,6 +26,7 @@ export const pages = {
     import('../features/challenges/program/ChallengeProgram').then((m) => ({
       Component: m.ChallengeProgram,
     })),
+  wodCreate: () => import('../pages/WodCreatePage').then((m) => ({ Component: m.WodCreatePage })),
   participants: () =>
     import('../features/challenges/detail/ChallengeParticipants').then((m) => ({
       Component: m.ChallengeParticipants,
