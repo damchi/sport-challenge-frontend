@@ -83,6 +83,7 @@ describe('searchTimeZones', () => {
     ['ZÜRICH ', ['Europe/Zurich']],
     ['', ['America/Buenos_Aires', 'America/Toronto', 'Europe/Zurich']],
     ['xyz', []],
+    ['-', []],
   ])('finds %j by city, name or identifier', (query, ids) => {
     const found = searchTimeZones(groups, query);
     expect(found.flatMap(({ zones }) => zones.map(({ id }) => id))).toEqual(ids);

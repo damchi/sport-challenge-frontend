@@ -81,6 +81,8 @@ export function searchTimeZones(
   query: string,
 ): LabelledTimeZoneGroup[] {
   const searched = fold(query);
+  // Punctuation alone is no search of everything.
+  if (!searched && query.trim()) return [];
   return groups
     .map(({ region, zones }) => ({
       region,
