@@ -274,6 +274,9 @@
     }
   },
   "wodForm": {
+    "heading": "Add a WOD",
+    "noDay": "No free day for a new WOD.",
+    "cancel": "Cancel",
     "day": { "required": "Choose a free day, today or later." },
     "title": { "length": "Write a title of 80 characters at most, or leave it empty." },
     "description": { "required": "Write a description." },

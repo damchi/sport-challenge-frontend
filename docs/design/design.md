@@ -479,6 +479,9 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      `--color-accent-soft`, bordure de 2 px ; les suivantes (créateurs) en
      `--color-muted`, bordure en tirets, « à venir » pour les lecteurs d'écran ;
      pas de puces pour une seule semaine.
+     Page « Ajouter un WOD » (créateurs, SC-WEB-183) : en mobile, croix à
+     gauche du titre et nom du défi dessous ; en web, « ‹ nom du défi » au-dessus
+     du titre. Encart en tirets quand aucun jour n'est libre.
 2 bis. **Page d'un défi à venir** (maquettes `Web · Défi à venir@2x.png` et
    `mobile defis a venir.png`, décisions du 2026-11-22)
    - En-tête : pastilles « À venir · Public/Privé · Tu participes » au-dessus

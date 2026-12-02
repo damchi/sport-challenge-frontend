@@ -281,6 +281,9 @@
     }
   },
   "wodForm": {
+    "heading": "Ajouter un WOD",
+    "noDay": "Aucun jour libre pour un nouveau WOD.",
+    "cancel": "Annuler",
     "day": { "required": "Choisis un jour libre, aujourd'hui ou plus tard." },
     "title": { "length": "Écris un titre de 80 caractères au plus, ou laisse-le vide." },
     "description": { "required": "Écris une description." },

@@ -78,6 +78,11 @@ export const routes: RouteObject[] = [
                         ],
                       },
                       {
+                        path: '/challenges/:challengeId/program/new',
+                        lazy: pages.wodCreate,
+                        handle: title('wodForm.heading'),
+                      },
+                      {
                         path: '/activities',
                         lazy: pages.activities,
                         handle: title('activities.title'),
