@@ -62,6 +62,22 @@ export function hasProgram(challenge: {
   return challenge.reference_sport === CROSSFIT && canSeeParticipantActivities(challenge.my_role);
 }
 
+/**
+ * The weeks of the program the user may open: up to the current one, and the
+ * next ones for a creator, who prepares them; all of them once finished. The
+ * server filters the WODs (listWods); an admin who takes part gets those of
+ * the next weeks too, not shown here.
+ */
+export function programWeeks<Week extends { number: number }>(challenge: {
+  my_role: ChallengeRole;
+  current_week: number | null;
+  weeks: Week[];
+}): Week[] {
+  const { my_role, current_week, weeks } = challenge;
+  if (my_role === 'creator' || current_week === null) return weeks;
+  return weeks.filter(({ number }) => number <= current_week);
+}
+
 /** An action of the challenge page's menu. */
 export type ChallengeAction = 'edit' | 'delete' | 'abandon';
 

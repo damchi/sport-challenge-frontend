@@ -473,6 +473,12 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      « Temps », « Temps · cap 8 min », « Rounds + reps », « Reps », « Calories »,
      « Charge · kg » ou « Charge · lb », « Hauteur ou distance · m » (en mètres,
      malgré les maquettes). Cap en minutes et secondes, sans heures (SC-WEB-179).
+     Choix de la semaine (SC-WEB-180) : puces S1…Sn (44 px, rayon 10 px,
+     `aria-pressed`), sous les dates en web, au-dessus du titre en mobile, où
+     elles défilent sur une ligne ; la choisie en `--color-accent` sur
+     `--color-accent-soft`, bordure de 2 px ; les suivantes (créateurs) en
+     `--color-muted`, bordure en tirets, « à venir » pour les lecteurs d'écran ;
+     pas de puces pour une seule semaine.
 2 bis. **Page d'un défi à venir** (maquettes `Web · Défi à venir@2x.png` et
    `mobile defis a venir.png`, décisions du 2026-11-22)
    - En-tête : pastilles « À venir · Public/Privé · Tu participes » au-dessus

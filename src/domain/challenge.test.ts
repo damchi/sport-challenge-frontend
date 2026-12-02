@@ -3,6 +3,7 @@ import {
   challengeIdList,
   isChallengeId,
   isUserId,
+  programWeeks,
   challengeActions,
   shownFactors,
 } from './challenge';
@@ -55,6 +56,21 @@ describe('canSeeParticipantActivities', () => {
   it('keeps the others out', () => {
     expect(canSeeParticipantActivities('invited')).toBe(false);
     expect(canSeeParticipantActivities('outsider')).toBe(false);
+  });
+});
+
+describe('programWeeks', () => {
+  const weeks = [1, 2, 3].map((number) => ({ number }));
+
+  it.each([
+    ['participant', 2, [1, 2]],
+    ['abandoned', 2, [1, 2]],
+    ['creator', 2, [1, 2, 3]],
+    // Finished.
+    ['participant', null, [1, 2, 3]],
+  ] as const)('gives a %s the weeks in week %s: %o', (my_role, current_week, expected) => {
+    const given = programWeeks({ my_role, current_week, weeks });
+    expect(given.map(({ number }) => number)).toEqual(expected);
   });
 });
 
