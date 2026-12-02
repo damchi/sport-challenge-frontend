@@ -5,6 +5,7 @@ import {
   isActivityId,
   isSportCode,
   keptSport,
+  scoresToKeep,
   sortSportsForEntry,
 } from './activity';
 
@@ -171,5 +172,47 @@ describe('holdsEntry', () => {
     [{ elevation_gain_meters: 85 }, false],
   ])('compares the activity recorded, changed by %o, with the entry', (change, same) => {
     expect(holdsEntry({ ...recorded, ...change }, entry)).toBe(same);
+  });
+});
+
+describe('scoresToKeep', () => {
+  const noValue = {
+    time_seconds: null,
+    rounds: null,
+    reps: null,
+    calories: null,
+    load: null,
+    height_distance_meters: null,
+  };
+
+  it('keeps nothing for an activity without scores', () => {
+    expect(scoresToKeep([])).toEqual([]);
+  });
+
+  it('keeps every value of a score, and Scaled as Scaled', () => {
+    const score = {
+      part_id: 'part-1',
+      rx: false,
+      time_seconds: 540,
+      rounds: 3,
+      reps: 12,
+      calories: 40,
+      load: 60.5,
+      height_distance_meters: 1.5,
+    };
+    expect(scoresToKeep([score])).toEqual([score]);
+  });
+
+  it('keeps a zero value and leaves out one not entered, so none is written as null', () => {
+    const [kept] = scoresToKeep([{ part_id: 'part-1', rx: true, ...noValue, reps: 0 }]);
+    expect(JSON.parse(JSON.stringify(kept))).toEqual({ part_id: 'part-1', rx: true, reps: 0 });
+  });
+
+  it('keeps one score per part, in the same order', () => {
+    const kept = scoresToKeep([
+      { part_id: 'part-2', rx: true, ...noValue, time_seconds: 300 },
+      { part_id: 'part-1', rx: false, ...noValue, calories: 25 },
+    ]);
+    expect(kept.map((score) => score.part_id)).toEqual(['part-2', 'part-1']);
   });
 });

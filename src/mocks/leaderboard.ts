@@ -25,6 +25,7 @@ export function answerLeaderboard(
   const shown = asked ? categories.filter((category) => category.type === asked) : categories;
   return {
     computed_at: computedAt,
+    week: null,
     categories: shown.map((category) => {
       const me = category.entries.find((entry) => entry.user.id === myId) ?? null;
       if (limit === null) return { ...category, podium: null, me, next_cursor: null };
