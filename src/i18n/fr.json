@@ -905,7 +905,7 @@
     "provisional_other": "+ {{count}} pts provisoires",
     "pointsRule": "Les points d'une semaine sont acquis à 7 h le premier jour de la semaine suivante, heure du défi ({{zone}}). D'ici là, ils sont provisoires et ne comptent pas dans le rang.",
     "empty": "Personne n'est encore classé dans ce défi.",
-    "wodSoon": "Le classement du WOD arrive bientôt.",
+    "soon": "Ce classement arrive bientôt.",
     "final": "Résultats définitifs : le défi s'est terminé le {{date}}",
     "final_zone": "Résultats définitifs : le défi s'est terminé le {{date}}, {{zone}}",
     "updated": "Classements mis à jour : {{date}}",

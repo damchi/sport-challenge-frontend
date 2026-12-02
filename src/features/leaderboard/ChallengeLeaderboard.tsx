@@ -121,9 +121,9 @@ export function ChallengeLeaderboard() {
         })}
       </p>
 
-      {/* The API has no ranking of the WOD yet (SC-WEB-163). */}
-      {category.type === 'wod' ? (
-        <EmptyState message={t('leaderboard.wodSoon')} />
+      {/* Neither the value in sessions nor the rankings of the WOD yet (SC-WEB-163). */}
+      {category.type === 'attendance' || category.type === 'wod' ? (
+        <EmptyState message={t('leaderboard.soon')} />
       ) : (
         <CategoryLeaderboard
           // Its own state (the participant detailed) belongs to one category.

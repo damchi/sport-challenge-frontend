@@ -300,7 +300,7 @@ describe('ChallengeLeaderboard', () => {
     expect(categories.getByRole('button', { name: 'Vélo avec élimination' })).toBeInTheDocument();
   });
 
-  it('asks the API for no ranking of the WOD, which it does not have yet', async () => {
+  it.each(['attendance', 'wod'])('says the %s ranking is coming soon', async (type) => {
     const asked: (string | null)[] = [];
     answer({
       my_role: 'outsider',
@@ -319,9 +319,9 @@ describe('ChallengeLeaderboard', () => {
         );
       }),
     );
-    renderAt(`/challenges/${id}?category=wod`);
+    renderAt(`/challenges/${id}?category=${type}`);
 
-    expect(await screen.findByText('Le classement du WOD arrive bientôt.')).toBeInTheDocument();
+    expect(await screen.findByText('Ce classement arrive bientôt.')).toBeInTheDocument();
     // The whole leaderboard, for « Où tu en es », and no category alone.
     await waitFor(() => expect(asked).toEqual([null]));
   });
