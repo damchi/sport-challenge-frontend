@@ -11,7 +11,7 @@ import {
 // translation keys, so the schema stays free of any language.
 
 // Without `load`, which needs its unit (SC-WEB-188).
-const SCORE_TYPES = ['time', 'rounds_reps', 'reps', 'calories', 'height_distance'] as const;
+export const SCORE_TYPES = ['time', 'rounds_reps', 'reps', 'calories', 'height_distance'] as const;
 
 const TITLE_MAX_LENGTH = 80;
 const DESCRIPTION_MAX_LENGTH = 2000;
