@@ -70,12 +70,14 @@ export function hasProgram(challenge: {
  */
 export function programWeeks<Week extends { number: number }>(challenge: {
   my_role: ChallengeRole;
+  status: 'upcoming' | 'ongoing' | 'finished';
   current_week: number | null;
   weeks: Week[];
 }): Week[] {
-  const { my_role, current_week, weeks } = challenge;
-  if (my_role === 'creator' || current_week === null) return weeks;
-  return weeks.filter(({ number }) => number <= current_week);
+  const { my_role, status, current_week, weeks } = challenge;
+  if (my_role === 'creator' || status === 'finished') return weeks;
+  // Null before the start too: no week is open yet.
+  return weeks.filter(({ number }) => current_week !== null && number <= current_week);
 }
 
 /** An action of the challenge page's menu. */
