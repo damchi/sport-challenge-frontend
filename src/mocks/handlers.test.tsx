@@ -3,6 +3,7 @@ import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { createApiClient } from '../api/client';
+import type { ChallengeCreate } from '../api/hooks/useChallenges';
 import { server } from './server';
 import { createTestQueryClient, renderWithProviders } from '../test/render';
 
@@ -13,6 +14,45 @@ const signedOut = {
   getAccessToken: () => Promise.resolve(undefined),
   renew: () => Promise.resolve(false),
 };
+
+describe('the challenge creation mock', () => {
+  const create = (weeks: number, categories?: ChallengeCreate['categories']) =>
+    createApiClient({ baseUrl: 'https://api.test', session: signedOut }).POST(
+      '/api/v1/challenges',
+      {
+        body: {
+          title: 'Défi',
+          visibility: 'private',
+          timezone: 'America/Montreal',
+          start_date: '2026-12-07',
+          weeks,
+          categories,
+        },
+      },
+    );
+  const elimination = { elimination: { step_meters: 2000 } };
+
+  it.each([
+    [0, undefined, 'weeks'],
+    [1.5, undefined, 'weeks'],
+    [53, undefined, 'weeks'],
+    [1, elimination, 'categories.elimination'],
+  ])('refuses %d week(s) with %o on %s', async (weeks, categories, fields) => {
+    await expect(create(weeks, categories)).rejects.toMatchObject({
+      code: 'validation_failed',
+      params: { fields },
+    });
+  });
+
+  it.each([
+    [1, undefined],
+    [2, elimination],
+    [52, elimination],
+  ])('creates a challenge of %d week(s) with %o', async (weeks, categories) => {
+    const { response } = await create(weeks, categories);
+    expect(response.status).toBe(201);
+  });
+});
 
 // Stand-in hook of this test only (the real sports hook comes with its screen,
 // with its key in src/api/queryKeys.ts).

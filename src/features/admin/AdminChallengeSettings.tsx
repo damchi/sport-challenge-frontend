@@ -164,7 +164,9 @@ function SettingsForm({
       return await updateAdminChallenge(client, challenge.id, update.current, body);
     } catch (error) {
       if (error instanceof ApiError && error.code === 'validation_failed') {
-        for (const field of (error.params.fields ?? '').split(',').map(formFieldOf)) {
+        const weeks = form.getValues('weeks');
+        for (const serverField of (error.params.fields ?? '').split(',')) {
+          const field = formFieldOf(serverField, weeks);
           // formFieldOf only gives fields of this form: the cast names its
           // type, it adds none.
           if (field) {
