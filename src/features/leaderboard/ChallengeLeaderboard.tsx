@@ -122,7 +122,9 @@ export function ChallengeLeaderboard() {
       </p>
 
       {/* The API has no ranking of the WOD yet (SC-WEB-163). */}
-      {category.type !== 'wod' && (
+      {category.type === 'wod' ? (
+        <EmptyState message={t('leaderboard.wodSoon')} />
+      ) : (
         <CategoryLeaderboard
           // Its own state (the participant detailed) belongs to one category.
           key={category.type}

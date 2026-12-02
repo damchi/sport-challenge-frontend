@@ -884,6 +884,7 @@
     "provisional_other": "+ {{count}} pts provisional",
     "pointsRule": "A week's points are secured at 7 am on the first day of the next week, challenge time ({{zone}}). Until then, they are provisional and do not count in the rank.",
     "empty": "No one is ranked in this challenge yet.",
+    "wodSoon": "The WOD ranking is coming soon.",
     "final": "Final results: the challenge ended on {{date}}",
     "final_zone": "Final results: the challenge ended on {{date}}, {{zone}}",
     "updated": "Leaderboards updated {{date}}",

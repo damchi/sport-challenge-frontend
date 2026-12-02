@@ -321,7 +321,7 @@ describe('ChallengeLeaderboard', () => {
     );
     renderAt(`/challenges/${id}?category=wod`);
 
-    expect(await screen.findByRole('heading', { name: 'Classement · WOD' })).toBeInTheDocument();
+    expect(await screen.findByText('Le classement du WOD arrive bientôt.')).toBeInTheDocument();
     // The whole leaderboard, for « Où tu en es », and no category alone.
     await waitFor(() => expect(asked).toEqual([null]));
   });
