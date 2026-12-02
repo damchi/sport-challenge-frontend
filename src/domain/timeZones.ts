@@ -24,6 +24,12 @@ export interface TimeZoneGroup {
   zones: { id: string; city: string }[];
 }
 
+/** A group as the picker shows it: each zone with its city and its name. */
+export interface LabelledTimeZoneGroup {
+  region: string;
+  zones: { id: string; label: string }[];
+}
+
 /** The device's IANA time zone, read from Intl on each call. */
 export function deviceTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -57,6 +63,32 @@ export function groupTimeZones(timeZones: readonly string[]): TimeZoneGroup[] {
     region,
     zones: zones.sort((a, b) => a.city.localeCompare(b.city)),
   }));
+}
+
+/** Case, accents and punctuation set aside: "Heure de l’Est" → "heure de l est". */
+function fold(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/** The zones whose label (city and name) or IANA name holds `query`, without the emptied regions. */
+export function searchTimeZones(
+  groups: readonly LabelledTimeZoneGroup[],
+  query: string,
+): LabelledTimeZoneGroup[] {
+  const searched = fold(query);
+  return groups
+    .map(({ region, zones }) => ({
+      region,
+      zones: zones.filter(({ id, label }) =>
+        [label, id].some((text) => fold(text).includes(searched)),
+      ),
+    }))
+    .filter(({ zones }) => zones.length > 0);
 }
 
 /**

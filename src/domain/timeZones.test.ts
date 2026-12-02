@@ -2,6 +2,7 @@ import {
   defaultTimeZone,
   deviceTimeZone,
   groupTimeZones,
+  searchTimeZones,
   supportedTimeZones,
   timeZoneCity,
 } from './timeZones';
@@ -59,6 +60,33 @@ describe('groupTimeZones', () => {
         ({ region }) => region,
       ),
     ).toEqual(['Europe', 'Other']);
+  });
+});
+
+describe('searchTimeZones', () => {
+  const groups = [
+    {
+      region: 'America',
+      zones: [
+        { id: 'America/Buenos_Aires', label: 'Buenos Aires — heure de l’Argentine' },
+        { id: 'America/Toronto', label: 'Toronto — heure de l’Est' },
+      ],
+    },
+    { region: 'Europe', zones: [{ id: 'Europe/Zurich', label: 'Zürich — Europe centrale' }] },
+  ];
+
+  it.each([
+    ['buenos aires', ['America/Buenos_Aires']],
+    ["Heure de l'est", ['America/Toronto']],
+    ['america/tor', ['America/Toronto']],
+    ['zurich', ['Europe/Zurich']],
+    ['ZÜRICH ', ['Europe/Zurich']],
+    ['', ['America/Buenos_Aires', 'America/Toronto', 'Europe/Zurich']],
+    ['xyz', []],
+  ])('finds %j by city, name or identifier', (query, ids) => {
+    const found = searchTimeZones(groups, query);
+    expect(found.flatMap(({ zones }) => zones.map(({ id }) => id))).toEqual(ids);
+    expect(found.every(({ zones }) => zones.length > 0)).toBe(true);
   });
 });
 
