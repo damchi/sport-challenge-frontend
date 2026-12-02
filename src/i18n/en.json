@@ -280,13 +280,16 @@
     "day": {
       "label": "Day",
       "hint": "Each WOD is done on any day of its week. Only one WOD per day.",
-      "required": "Choose a free day, today or later."
+      "required": "Choose a free day, today or later.",
+      "taken": "This day already has a WOD. Choose another day.",
+      "locked": "The week of this day is over. Choose another day."
     },
     "title": { "length": "Write a title of 80 characters at most, or leave it empty." },
     "description": { "label": "WOD description", "required": "Write a description." },
     "part": { "title": "Part {{letter}}", "description": "Part description" },
     "scoreType": { "label": "Score type", "required": "Choose a score type." },
     "parts": { "count": "A WOD has 1 to 10 parts." },
+    "serverInvalid": "Value refused. Check it, then try again.",
     "submit": "Publish the WOD",
     "submitting": "Publishing…"
   },

@@ -488,7 +488,9 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      score en pastilles de 44 px, sans choix au départ, la choisie en
      `--color-accent` sur `--color-accent-soft` (SC-WEB-191). « Publier le WOD »
      sur toute la largeur en mobile ; en web, sous un filet, avec « Annuler » ;
-     le refus du serveur au-dessus (SC-WEB-193).
+     le refus du serveur au-dessus (SC-WEB-193). Un champ refusé porte aussi son
+     erreur, le premier prend le focus ; jour pris ou semaine terminée : sous le
+     jour seulement (SC-WEB-190).
 2 bis. **Page d'un défi à venir** (maquettes `Web · Défi à venir@2x.png` et
    `mobile defis a venir.png`, décisions du 2026-11-22)
    - En-tête : pastilles « À venir · Public/Privé · Tu participes » au-dessus

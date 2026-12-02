@@ -13,6 +13,15 @@ import { deviceTimeZone } from '../../../domain/timeZones';
 import { FieldError } from '../create/FieldError';
 import { describedBy, inputClass } from '../create/fields';
 
+// The fields, named as the server names them in validation_failed, in the
+// order of the screen: the first one refused takes the focus.
+const FIELDS = ['day', 'description', 'parts.0.description', 'parts.0.score_type'] as const;
+// The refusals of the day itself, shown under it.
+const DAY_REFUSALS = new Map([
+  ['wod_day_taken', 'wodForm.day.taken'],
+  ['week_locked', 'wodForm.day.locked'],
+]);
+
 // A score type to pick: accent once chosen, the ring adding the second pixel.
 const CHIP =
   'relative flex min-h-11 cursor-pointer items-center rounded-full border border-border bg-surface px-4 text-sm font-bold hover-choice has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent';
@@ -42,6 +51,7 @@ export function WodForm({
     register,
     control,
     handleSubmit,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(wodCreateSchema(freeDays)),
@@ -60,6 +70,18 @@ export function WodForm({
     try {
       await createWod.mutateAsync(wod);
     } catch (error) {
+      const dayRefusal = error instanceof ApiError && DAY_REFUSALS.get(error.code);
+      if (dayRefusal) {
+        setError('day', { message: dayRefusal }, { shouldFocus: true });
+        return;
+      }
+      const refused =
+        error instanceof ApiError && error.code === 'validation_failed'
+          ? (error.params.fields ?? '').split(',').map((field) => field.trim())
+          : [];
+      FIELDS.filter((field) => refused.includes(field)).forEach((field, index) =>
+        setError(field, { message: 'wodForm.serverInvalid' }, { shouldFocus: index === 0 }),
+      );
       const { key, values } =
         error instanceof ApiError
           ? errorMessage(error, (candidate) => i18n.exists(candidate))

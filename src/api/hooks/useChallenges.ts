@@ -87,12 +87,15 @@ export function useWods(challengeId: string) {
 }
 
 /**
- * Adds a WOD to a CrossFit challenge (creators only): its program reloads.
- * Its errors are shown by the form, not the global banner.
+ * Adds a WOD to a CrossFit challenge (creators only): its program reloads, as
+ * it does when another creator took the day. Its errors are shown by the form
+ * (by field), not the global banner.
  */
 export function useCreateWod(challengeId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
+  const reload = () =>
+    queryClient.invalidateQueries({ queryKey: queryKeys.challenges.wods(challengeId) });
   return useMutation({
     meta: { handlesError: true },
     mutationFn: async (wod: WODCreate) => {
@@ -101,8 +104,10 @@ export function useCreateWod(challengeId: string) {
         body: wod,
       });
     },
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: queryKeys.challenges.wods(challengeId) }),
+    onSuccess: reload,
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'wod_day_taken') void reload();
+    },
   });
 }
 
