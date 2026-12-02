@@ -2,6 +2,7 @@
   "ticket_prefix": "SC-WEB",
   "project": "Olympish",
   "auto_pr": true,
+  "epic_branches": ["crossfit"],
   "checks": [
     { "run": "pnpm check" },
     { "run": "pnpm e2e", "when": "le ticket touche un parcours critique (connexion, création de challenge, saisie d'activité, invitation)" },
