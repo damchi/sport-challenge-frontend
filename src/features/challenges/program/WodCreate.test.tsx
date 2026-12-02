@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
@@ -78,6 +78,45 @@ describe('WodCreate', () => {
     vi.setSystemTime(new Date('2026-12-07T05:00:00Z'));
     open({});
     expect(await screen.findByText('No free day for a new WOD.')).toBeInTheDocument();
+  });
+
+  it('offers the free days from today on, in the time zone of the challenge', async () => {
+    // December 3 in UTC, still the 2nd in Montréal.
+    vi.setSystemTime(new Date('2026-12-03T03:00:00Z'));
+    open({}, HttpResponse.json({ wods: [{ day: '2026-12-04' }] }));
+    const day = await screen.findByLabelText('Jour');
+    expect(day).toHaveValue('2026-12-02');
+    const offered = within(day).getAllByRole<HTMLOptionElement>('option');
+    expect(offered.map(({ value }) => value)).toEqual([
+      '2026-12-02',
+      '2026-12-03',
+      '2026-12-05',
+      '2026-12-06',
+    ]);
+    expect(day).toHaveAccessibleDescription(/Un seul WOD par jour/);
+  });
+
+  it('names the time zone of the challenge when the device is elsewhere', async () => {
+    open({ timezone: 'Asia/Tokyo' });
+    expect(await screen.findByLabelText('Jour')).toHaveAccessibleDescription(/Japon|Tokyo/);
+  });
+
+  it('checks each description once left', async () => {
+    open({});
+    for (const name of ['Description du WOD', 'Description de la partie']) {
+      const field = await screen.findByRole('textbox', { name });
+      fireEvent.blur(field);
+      await waitFor(() => expect(field).toHaveAccessibleDescription('Écris une description.'));
+      fireEvent.change(field, { target: { value: '21-15-9' } });
+      await waitFor(() => expect(field).not.toHaveAttribute('aria-invalid'));
+    }
+  });
+
+  it('names its fields in English too', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+    open({});
+    expect(await screen.findByLabelText('Day')).toHaveAccessibleDescription(/one WOD per day/);
+    expect(screen.getByRole('region', { name: 'Part A' })).toBeInTheDocument();
   });
 
   it('asks again after an error', async () => {
