@@ -119,6 +119,8 @@ function StandingCard({
     } else if (category.type === 'cumulative_elevation') {
       value = formatMeters(entry.value, locale);
       detail = t('standings.elevation');
+    } else if (category.type === 'attendance') {
+      value = t('activities.sessions', { count: entry.value });
     } else if (category.type === 'points') {
       value = t('leaderboard.points', { count: entry.value });
       detail = entry.provisional_points

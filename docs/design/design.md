@@ -463,6 +463,9 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      gagne » reprennent les textes de « Règles des catégories » des maquettes
      `Web · Page d'un défi CrossFit@2x.png` et `Mobile · Page d'un défi
      CrossFit@2x.png`, avec le scratch, absent des maquettes (SC-WEB-157).
+     Présence : « 14 séances » au podium, dans la suite du classement et sur la
+     carte de « Où tu en es », sans « dont 3 cette semaine », absent du contrat
+     (SC-WEB-163).
      Création, étape 3 (`Mobile · Créer un défi · étape 3@2x.png`) : ces deux
      cartes, toujours incluses ; « Bon à savoir » aussi en mobile (SC-WEB-178).
      Onglet « Programme » (`Web · Programme de la semaine@2x.png`, `Mobile ·
