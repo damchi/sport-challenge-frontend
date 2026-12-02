@@ -4,6 +4,7 @@ import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { timeZoneName } from '../../../domain/format/challengeDates';
 import type { ChallengeCreateInput } from '../../../domain/schemas/challenge';
+import { timeZoneCountryNamer } from '../../../domain/timeZoneCountries';
 import { groupTimeZones, searchTimeZones } from '../../../domain/timeZones';
 import { ChangedPill } from './ChangedPill';
 import { FieldError } from './FieldError';
@@ -29,20 +30,21 @@ export function TimeZoneField({ timeZones }: { timeZones: readonly string[] }) {
   // The text typed since the last choice, and the zone chosen before it.
   const [typed, setTyped] = useState<{ text: string; former: string }>();
   const [activeZone, setActiveZone] = useState<string>();
-  const groups = useMemo(
-    () =>
-      groupTimeZones(timeZones).map(({ region, zones }) => ({
-        region,
-        zones: zones.map(({ id, city }) => ({
-          id,
-          label: t('challengeCreate.fields.timezone.option', {
-            city,
-            name: timeZoneName(id, locale),
-          }),
-        })),
-      })),
-    [timeZones, locale, t],
-  );
+  const groups = useMemo(() => {
+    const countryNames = timeZoneCountryNamer(locale);
+    return groupTimeZones(timeZones).map(({ region, zones }) => ({
+      region,
+      zones: zones.map(({ id, city }) => {
+        const countries = countryNames(id);
+        const [country] = countries;
+        const name = timeZoneName(id, locale);
+        const label = country
+          ? t('challengeCreate.fields.timezone.optionWithCountry', { city, name, country })
+          : t('challengeCreate.fields.timezone.option', { city, name });
+        return { id, label, countries };
+      }),
+    }));
+  }, [timeZones, locale, t]);
   const matches = open ? searchTimeZones(groups, typed?.text ?? '') : [];
   const zones = matches.flatMap((group) => group.zones.map(({ id }) => id));
   const noMatch = open && zones.length === 0;

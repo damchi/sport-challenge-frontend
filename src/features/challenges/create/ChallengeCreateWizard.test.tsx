@@ -65,7 +65,8 @@ const next = () => fireEvent.click(screen.getByRole('button', { name: 'Suivant' 
 const weeks = () => screen.getByRole('spinbutton', { name: 'Durée' });
 const startDate = () => screen.getByLabelText('Premier jour');
 const timeZone = () => screen.getByRole('combobox', { name: 'Fuseau horaire' });
-const zoneLabel = (city: string, id: string) => `${city} — ${timeZoneName(id, 'fr')}`;
+const zoneLabel = (city: string, id: string, country: string) =>
+  `${city} — ${timeZoneName(id, 'fr')} · ${country}`;
 const searchZone = (text: string) => fireEvent.change(timeZone(), { target: { value: text } });
 function chooseTimeZone(city: string) {
   searchZone(city);
@@ -255,7 +256,7 @@ describe('ChallengeCreateWizard', () => {
       renderWizard({ deviceZone: 'Europe/Paris' });
       await fillInfoStep();
 
-      expect(timeZone()).toHaveValue(zoneLabel('Paris', 'Europe/Paris'));
+      expect(timeZone()).toHaveValue(zoneLabel('Paris', 'Europe/Paris', 'France'));
       await fillDurationStep();
       next();
       await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
@@ -269,14 +270,14 @@ describe('ChallengeCreateWizard', () => {
       renderWizard({ deviceZone: 'Mars/Olympus' });
       await fillInfoStep();
 
-      expect(timeZone()).toHaveValue(zoneLabel('Toronto', 'America/Toronto'));
+      expect(timeZone()).toHaveValue(zoneLabel('Toronto', 'America/Toronto', 'Canada'));
     });
 
     it('starts on today as the earliest date, in the time zone chosen', async () => {
       renderWizard();
       await fillInfoStep();
 
-      expect(timeZone()).toHaveValue(zoneLabel('Toronto', 'America/Toronto'));
+      expect(timeZone()).toHaveValue(zoneLabel('Toronto', 'America/Toronto', 'Canada'));
       expect(startDate()).toHaveAttribute('min', '2026-09-30');
       expect(startDate()).toHaveAttribute('max', '2027-09-30');
       expect(weeks()).toHaveValue(null);
@@ -449,14 +450,14 @@ describe('ChallengeCreateWizard', () => {
       expect(active()).toHaveTextContent(/^Tokyo/);
       press('Escape');
       expect(timeZone()).toHaveAttribute('aria-expanded', 'false');
-      expect(timeZone()).toHaveValue(zoneLabel('Toronto', 'America/Toronto'));
+      expect(timeZone()).toHaveValue(zoneLabel('Toronto', 'America/Toronto', 'Canada'));
 
       searchZone('par');
       press('Escape');
-      expect(timeZone()).toHaveValue(zoneLabel('Toronto', 'America/Toronto'));
+      expect(timeZone()).toHaveValue(zoneLabel('Toronto', 'America/Toronto', 'Canada'));
       searchZone('par');
       press('Enter');
-      expect(timeZone()).toHaveValue(zoneLabel('Paris', 'Europe/Paris'));
+      expect(timeZone()).toHaveValue(zoneLabel('Paris', 'Europe/Paris', 'France'));
 
       await fillDurationStep();
       next();
@@ -518,6 +519,7 @@ describe('ChallengeCreateWizard', () => {
       await fillInfoStep();
 
       fireEvent.click(timeZone());
+      expect(screen.getByRole('option', { name: /^UTC/ })).not.toHaveTextContent('·');
       const regions = screen.getAllByRole('group').map((group) => group.getAttribute('aria-label'));
       expect(regions).toEqual([
         'Afrique',

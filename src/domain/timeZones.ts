@@ -24,10 +24,10 @@ export interface TimeZoneGroup {
   zones: { id: string; city: string }[];
 }
 
-/** A group as the picker shows it: each zone with its city and its name. */
+/** A group as the picker shows it: each zone with its city, its name and its countries. */
 export interface LabelledTimeZoneGroup {
   region: string;
-  zones: { id: string; label: string }[];
+  zones: { id: string; label: string; countries: string[] }[];
 }
 
 /** The device's IANA time zone, read from Intl on each call. */
@@ -75,7 +75,7 @@ function fold(text: string): string {
     .trim();
 }
 
-/** The zones whose label (city and name) or IANA name holds `query`, without the emptied regions. */
+/** The zones whose label, IANA name or a country holds `query`, without the emptied regions. */
 export function searchTimeZones(
   groups: readonly LabelledTimeZoneGroup[],
   query: string,
@@ -86,8 +86,8 @@ export function searchTimeZones(
   return groups
     .map(({ region, zones }) => ({
       region,
-      zones: zones.filter(({ id, label }) =>
-        [label, id].some((text) => fold(text).includes(searched)),
+      zones: zones.filter(({ id, label, countries }) =>
+        [label, id, ...countries].some((text) => fold(text).includes(searched)),
       ),
     }))
     .filter(({ zones }) => zones.length > 0);

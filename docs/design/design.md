@@ -506,8 +506,9 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      lettres, jour et fuseau où commence chaque semaine, une tuile par
      semaine (2 colonnes en mobile, 4 en web).
    - Fuseau (SC-WEB-177, décision du 2026-12-01, maquettes à venir) : champ de
-     recherche avec liste de suggestions « Ville — nom du fuseau » dessous,
-     groupées par région ; un texte sans choix dans la liste est refusé, Échap
+     recherche, aussi par pays (SC-WEB-175), avec liste de suggestions
+     « Ville — nom du fuseau · Pays » dessous (forme à valider sur la maquette ;
+     le pays propre du fuseau seul, aucun pour UTC), groupées par région ; un texte sans choix dans la liste est refusé, Échap
      rend le fuseau précédent ; option active sur
      `--color-segment` avec contour accent, fuseau choisi en gras ; « Aucun
      fuseau ne correspond. » sous le champ. Même champ dans les réglages admin.

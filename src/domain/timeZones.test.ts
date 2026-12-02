@@ -64,15 +64,19 @@ describe('groupTimeZones', () => {
 });
 
 describe('searchTimeZones', () => {
+  const zone = (id: string, label: string, ...countries: string[]) => ({ id, label, countries });
   const groups = [
     {
       region: 'America',
       zones: [
-        { id: 'America/Buenos_Aires', label: 'Buenos Aires — heure de l’Argentine' },
-        { id: 'America/Toronto', label: 'Toronto — heure de l’Est' },
+        zone('America/Buenos_Aires', 'Buenos Aires — heure de l’Argentine', 'Argentine'),
+        zone('America/Toronto', 'Toronto — heure de l’Est', 'Canada'),
       ],
     },
-    { region: 'Europe', zones: [{ id: 'Europe/Zurich', label: 'Zürich — Europe centrale' }] },
+    {
+      region: 'Europe',
+      zones: [zone('Europe/Zurich', 'Zürich — Europe centrale', 'Suisse', 'Liechtenstein')],
+    },
   ];
 
   it.each([
@@ -82,9 +86,11 @@ describe('searchTimeZones', () => {
     ['zurich', ['Europe/Zurich']],
     ['ZÜRICH ', ['Europe/Zurich']],
     ['', ['America/Buenos_Aires', 'America/Toronto', 'Europe/Zurich']],
+    ['canada', ['America/Toronto']],
+    ['SUISSE', ['Europe/Zurich']],
     ['xyz', []],
     ['-', []],
-  ])('finds %j by city, name or identifier', (query, ids) => {
+  ])('finds %j by city, name, identifier or country', (query, ids) => {
     const found = searchTimeZones(groups, query);
     expect(found.flatMap(({ zones }) => zones.map(({ id }) => id))).toEqual(ids);
     expect(found.every(({ zones }) => zones.length > 0)).toBe(true);
