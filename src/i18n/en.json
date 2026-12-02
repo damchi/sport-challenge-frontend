@@ -257,7 +257,20 @@
     "title": "Program · Week {{week}}",
     "dates": "{{start}} to {{end}} · Each WOD is done on any day of the week, only one per day.",
     "noWod": "No WOD",
-    "notFound": "This program isn't available."
+    "notFound": "This program isn't available.",
+    "score": {
+      "time": "Time",
+      "rounds_reps": "Rounds + reps",
+      "reps": "Reps",
+      "calories": "Calories",
+      "load": "Load",
+      "height_distance": "Height or distance · m"
+    },
+    "timeCap": "Time · {{cap}} cap",
+    "load": {
+      "kg": "Load · kg",
+      "lbs": "Load · lb"
+    }
   },
   "challengeActivities": {
     "label": "Challenge activities",

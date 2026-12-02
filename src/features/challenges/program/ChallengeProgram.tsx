@@ -13,6 +13,7 @@ import {
   otherTimeZoneName,
 } from '../../../domain/format/challengeDates';
 import { deviceTimeZone } from '../../../domain/timeZones';
+import { WodParts } from './WodParts';
 
 // What its creators wrote, line breaks kept, as plain text.
 const WRITTEN = 'whitespace-pre-line [overflow-wrap:anywhere]';
@@ -70,7 +71,8 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
             <li key={day} className="rounded-card border border-border p-4">
               <h3 className="text-xs font-bold tracking-[0.6px] text-muted uppercase">{name}</h3>
               {wod.title && <p className={`mt-2 font-bold ${WRITTEN}`}>{wod.title}</p>}
-              <p className={`mt-1 ${WRITTEN}`}>{wod.description}</p>
+              <p className={`mt-1 text-muted ${WRITTEN}`}>{wod.description}</p>
+              <WodParts parts={wod.parts} />
             </li>
           ) : (
             <li key={day} className="rounded-card border border-dashed border-border-dashed p-4">

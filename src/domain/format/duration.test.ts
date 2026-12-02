@@ -1,4 +1,10 @@
-import { hoursAndMinutes, formatActivityDuration, formatDuration, formatPace } from './duration';
+import {
+  hoursAndMinutes,
+  formatActivityDuration,
+  formatDuration,
+  formatPace,
+  formatTimeCap,
+} from './duration';
 
 describe('formatDuration', () => {
   it('writes hours and minutes', () => {
@@ -42,5 +48,18 @@ describe('hoursAndMinutes', () => {
     expect(hoursAndMinutes(45 * 60 + 59)).toEqual({ hours: 0, minutes: 45 });
     expect(hoursAndMinutes(14 * 3600)).toEqual({ hours: 14, minutes: 0 });
     expect(hoursAndMinutes(14 * 3600 + 30 * 60 + 12)).toEqual({ hours: 14, minutes: 30 });
+  });
+});
+
+describe('formatTimeCap', () => {
+  it.each([
+    [45, 'fr', '45 s'],
+    [60, 'fr', '1 min'],
+    [510, 'fr', '8 min 30 s'],
+    [510, 'en', '8 min 30 sec'],
+    [14_400, 'fr', '240 min'],
+  ])('writes %i seconds in %s, without a zero', (seconds, locale, expected) => {
+    // Intl chooses the kind of space before the unit.
+    expect(formatTimeCap(seconds, locale).replace(/\s/g, ' ')).toBe(expected);
   });
 });
