@@ -31,8 +31,8 @@ export function cleanSportLabel(label: string): string {
   return label.replace(/\s+/gu, ' ').trim();
 }
 
-// A part of the duration: empty counts as 0.
-function durationPart(value: string, max: number): number | undefined {
+/** A part of a duration as typed, `max` at most: empty counts as 0. */
+export function durationPart(value: string, max: number): number | undefined {
   const text = value.trim();
   if (text === '') return 0;
   if (!WHOLE.test(text)) return undefined;

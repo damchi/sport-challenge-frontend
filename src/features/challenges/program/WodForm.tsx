@@ -28,6 +28,9 @@ const DAY_REFUSALS = new Map([
   ['week_locked', 'wodForm.day.locked'],
 ]);
 
+// Without `load`, whose unit has no field yet (SC-WEB-184).
+const OFFERED_TYPES = SCORE_TYPES.filter((type) => type !== 'load');
+
 // A score type to pick: accent once chosen, the ring adding the second pixel.
 const CHIP =
   'relative flex min-h-11 cursor-pointer items-center rounded-full border border-border bg-surface px-4 text-sm font-bold hover-choice has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent';
@@ -62,7 +65,12 @@ export function WodForm({
   } = useForm({
     resolver: zodResolver(wodCreateSchema(freeDays)),
     mode: 'onTouched',
-    defaultValues: { day: days[0], title: '', description: '', parts: [{ description: '' }] },
+    defaultValues: {
+      day: days[0],
+      title: '',
+      description: '',
+      parts: [{ description: '', cap_minutes: '', cap_seconds: '' }],
+    },
   });
   const zone = otherTimeZoneName(challenge.timezone, deviceTimeZone(), locale);
   const part = errors.parts?.[0];
@@ -169,7 +177,7 @@ export function WodForm({
         <fieldset aria-describedby={part?.score_type && 'score-type-error'}>
           <legend className="font-semibold">{t('wodForm.scoreType.label')}</legend>
           <div className="mt-2 flex flex-wrap gap-2">
-            {SCORE_TYPES.map((type) => (
+            {OFFERED_TYPES.map((type) => (
               <label key={type} className={CHIP}>
                 <input
                   type="radio"
