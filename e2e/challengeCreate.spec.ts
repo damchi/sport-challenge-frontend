@@ -16,8 +16,8 @@ test('a user creates a challenge and lands on its page', async ({ page }) => {
   await page.getByLabel('Premier jour').fill(FIRST_DAY);
   const timeZone = page.getByRole('combobox', { name: 'Fuseau horaire' });
   await expect(timeZone).toHaveValue(/^Toronto — /);
-  await timeZone.fill('zurich');
-  await page.getByRole('option', { name: /^Zurich — / }).click();
+  await timeZone.fill('suisse');
+  await page.getByRole('option', { name: /^Zurich — .+ · Suisse$/ }).click();
   await expect(timeZone).toHaveValue(/^Zurich — /);
   await page.getByRole('button', { name: 'Suivant' }).click();
 

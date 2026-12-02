@@ -80,7 +80,7 @@ describe('AdminChallengeSettings', () => {
     // The first day is past: an admin may keep it.
     expect(screen.getByLabelText('Premier jour')).toHaveValue('2026-11-02');
     expect(screen.getByRole('combobox', { name: /Fuseau/ })).toHaveValue(
-      `Montreal — ${timeZoneName('America/Montreal', 'fr')}`,
+      `Montreal — ${timeZoneName('America/Montreal', 'fr')} · Canada`,
     );
     expect(screen.getByRole('combobox', { name: 'Sport de référence' })).toHaveValue('run');
     expect(screen.getByRole('switch', { name: 'Distance cumulée' })).toBeChecked();
