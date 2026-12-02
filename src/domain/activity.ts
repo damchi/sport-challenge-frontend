@@ -130,3 +130,32 @@ export function holdsEntry(recorded: EntryFields, entry: EntryFields): boolean {
     (recorded.elevation_gain_meters ?? null) === (entry.elevation_gain_meters ?? null)
   );
 }
+
+/** The values of a WOD score, as recorded: null when not entered. */
+interface RecordedScore {
+  part_id: string;
+  rx: boolean;
+  time_seconds: number | null;
+  rounds: number | null;
+  reps: number | null;
+  calories: number | null;
+  load: number | null;
+  height_distance_meters: number | null;
+}
+
+/**
+ * The WOD scores an activity carries, as a change sends them back: a value
+ * not entered is left out (undefined, never written in the request).
+ */
+export function scoresToKeep(scores: readonly RecordedScore[]) {
+  return scores.map((score) => ({
+    part_id: score.part_id,
+    rx: score.rx,
+    time_seconds: score.time_seconds ?? undefined,
+    rounds: score.rounds ?? undefined,
+    reps: score.reps ?? undefined,
+    calories: score.calories ?? undefined,
+    load: score.load ?? undefined,
+    height_distance_meters: score.height_distance_meters ?? undefined,
+  }));
+}

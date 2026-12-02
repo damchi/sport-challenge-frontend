@@ -35,11 +35,17 @@
     "rate_limited": "Trop de requêtes. Réessaie dans un instant.",
     "rate_limited_delay": "Trop de requêtes. Réessaie dans {{retry_after}} s.",
     "registration_closed": "Les inscriptions à ce défi sont closes depuis la fin de la semaine 1.",
+    "score_already_entered": "Tu as déjà saisi ce WOD dans une autre activité : il se saisit une seule fois.",
+    "scores_not_allowed": "Cette activité contient les scores d'un WOD : son sport doit rester CrossFit.",
     "token_expired": "Ta session a pris fin. Reconnecte-toi.",
     "unauthenticated": "Ta session a pris fin. Reconnecte-toi.",
     "unknown": "Une erreur est survenue. Réessaie.",
     "validation_failed": "Certaines informations sont invalides. Vérifie-les, puis réessaie.",
-    "week_locked": "La semaine de cette activité est terminée dans un de tes défis : elle ne peut plus être ajoutée. Vérifie la date de début."
+    "week_locked": "La semaine de cette activité est terminée dans un de tes défis : elle ne peut plus être ajoutée. Vérifie la date de début.",
+    "wod_already_entered": "Tu as déjà saisi ce WOD dans une autre activité : il se saisit une seule fois.",
+    "wod_day_already_entered": "Tu as déjà un WOD ce jour-là dans ce défi : un seul par jour. Vérifie la date de début.",
+    "wod_other_week": "Le WOD de cette activité est dans une autre semaine que sa date de début. Vérifie-la.",
+    "wod_part_unavailable": "Le WOD de cette activité n'est plus disponible, ou elle ne compte pas dans son défi à cette date."
   },
   "errorPage": {
     "title": "Oups, cette page n'a pas pu s'afficher",

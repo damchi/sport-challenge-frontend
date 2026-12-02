@@ -34,6 +34,7 @@ interface Sent {
 function correction(dryRun: boolean): AdminCorrection {
   const ranking = {
     computed_at: '2026-11-24T12:00:00Z',
+    week: null,
     categories: [],
   };
   return {

@@ -866,7 +866,11 @@ export const handlers = [
       const author = mockParticipants[(from + index) % mockParticipants.length];
       if (!author) throw new Error('No mock participant');
       const { user_id: id, pseudo, first_name, last_name } = author;
-      return { ...activity, user: { id, pseudo, first_name, last_name, avatar: null } };
+      return {
+        ...activity,
+        scores: activity.scores ?? [],
+        user: { id, pseudo, first_name, last_name, avatar: null },
+      };
     });
     const next = from + size < mockActivities.length ? String(from + size) : null;
     return HttpResponse.json<ChallengeActivityPage>({ items, next_cursor: next });

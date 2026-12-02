@@ -5,7 +5,7 @@ import { useParams } from 'react-router';
 import { useMyActivities, useUpdateActivity, type Activity } from '../../api/hooks/useActivities';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { isActivityId } from '../../domain/activity';
+import { isActivityId, scoresToKeep } from '../../domain/activity';
 import { activityFormValues, type ActivityCreateValues } from '../../domain/schemas/activity';
 import { ActivityFormFields } from './ActivityForm';
 import { ActivitySaved } from './ActivitySaved';
@@ -80,7 +80,14 @@ function ActivityEditContent({
   if (loaded.state !== 'ready') return loaded.view;
 
   const replace = async (values: ActivityCreateValues) => {
-    setSaved(await updateActivity.mutateAsync({ activityId, activity: values }));
+    // The form does not hold them, and a change that leaves them out removes them.
+    const scores = scoresToKeep(activity.scores ?? []);
+    setSaved(
+      await updateActivity.mutateAsync({
+        activityId,
+        activity: scores.length > 0 ? { ...values, scores } : values,
+      }),
+    );
   };
 
   return (

@@ -51,8 +51,11 @@ function listing(...pages: Activity[][]) {
   return cursors;
 }
 
-/** Answers the change with `respond`, keeping each request's id and body. */
-function replaceWith(respond: (body: ActivityCreate) => Response) {
+/**
+ * Answers the change with `respond`, keeping each request's id and body. The
+ * API's answer does not show the scores sent.
+ */
+function replaceWith(respond: (body: Omit<ActivityCreate, 'scores'>) => Response) {
   const sent: { id: string; body: ActivityCreate }[] = [];
   server.use(
     http.patch('*/api/v1/activities/:activityId', async ({ params, request }) => {
@@ -167,7 +170,7 @@ describe('ActivityEdit', () => {
   });
 
   it('replaces the activity and shows where it now counts', async () => {
-    listing([run]);
+    listing([{ ...run, scores: [] }]);
     const sent = replaceWith((body) =>
       HttpResponse.json<Activity>({
         ...run,
@@ -273,6 +276,62 @@ describe('ActivityEdit', () => {
     fireEvent.click(save());
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]?.body).not.toHaveProperty('repetitions');
+  });
+
+  describe('with the scores of a WOD', () => {
+    const crossfit: Activity = {
+      ...run,
+      sport_code: 'crossfit',
+      distance_meters: null,
+      scores: [
+        {
+          challenge_id: '00000000-0000-4000-8000-000000000002',
+          wod_id: '00000000-0000-4000-8000-0000000002a1',
+          day: '2026-11-18',
+          part_id: '00000000-0000-4000-8000-0000000003a1',
+          rx: true,
+          time_seconds: null,
+          rounds: 6,
+          reps: 0,
+          calories: null,
+          load: null,
+          height_distance_meters: null,
+        },
+      ],
+    };
+
+    it('sends them back as recorded, even with another sport: the API judges', async () => {
+      listing([crossfit]);
+      const sent = replaceWith((body) => HttpResponse.json<Activity>({ ...crossfit, ...body }));
+      renderEdit();
+
+      fireEvent.click(await screen.findByRole('radio', { name: 'Yoga' }));
+      fireEvent.click(save());
+
+      await waitFor(() => expect(sent).toHaveLength(1));
+      expect(sent[0]?.body.sport_code).toBe('yoga');
+      expect(sent[0]?.body.scores).toEqual([
+        { part_id: '00000000-0000-4000-8000-0000000003a1', rx: true, rounds: 6, reps: 0 },
+      ]);
+    });
+
+    it.each([
+      ['scores_not_allowed', /son sport doit rester CrossFit/],
+      ['wod_other_week', /dans une autre semaine/],
+      ['wod_day_already_entered', /déjà un WOD ce jour-là/],
+      ['wod_part_unavailable', /n'est plus disponible/],
+      ['wod_already_entered', /déjà saisi ce WOD/],
+      ['score_already_entered', /déjà saisi ce WOD/],
+    ])('says why the change is refused with them (%s)', async (code, message) => {
+      listing([crossfit]);
+      replaceWith(() => refusal(code, code === 'score_already_entered' ? 409 : 422));
+      renderEdit();
+      await screen.findByRole('radio', { name: 'CrossFit', checked: true });
+
+      fireEvent.click(save());
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    });
   });
 
   describe('elevation gain', () => {
