@@ -797,12 +797,13 @@ describe('ChallengeDetailView', () => {
     };
     const refusal = (status: number) =>
       HttpResponse.json({ error: { code: 'not_found', message: '' } }, { status });
-
-    it('shows the days of the week, the clocks changing on the last, after a retry', async () => {
+    it.each([3, null])('shows the current week, else the last (%s)', async (current_week) => {
       const week = { starts_at: '2026-10-26T04:00:00Z', ends_at: '2026-11-02T05:00:00Z' };
-      open({ weeks: [3, 4].map((number) => ({ number, ...week })) }, refusal(500));
+      const weeks = [3, 4].map((number) => ({ number, ...week }));
+      open({ weeks, current_week, status: current_week ? 'ongoing' : 'finished' }, refusal(500));
       fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
-      const region = await screen.findByRole('region', { name: 'Programme · Semaine 3' });
+      const name = `Programme · Semaine ${current_week ?? 4}`;
+      const region = await screen.findByRole('region', { name });
       expect(region).toHaveTextContent(/Du 26 oct\. au 1 nov\. · Chaque.*heure de l’Est/);
       const days = within(region).getAllByRole('listitem');
       expect(days).toHaveLength(7);

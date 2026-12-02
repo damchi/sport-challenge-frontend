@@ -20,8 +20,7 @@ const WRITTEN = 'whitespace-pre-line [overflow-wrap:anywhere]';
 /**
  * The Program section of a CrossFit challenge: the days of the current week
  * (the last one once finished), each with its WOD or none. Without a program
- * (hasProgram), nothing is sent. Rendered under the challenge page, which has
- * already loaded the challenge.
+ * (hasProgram), nothing is sent. The page above has loaded the challenge.
  */
 export function ChallengeProgram() {
   const { t } = useTranslation();
