@@ -225,6 +225,8 @@ describe('WodCreate', () => {
     const second = within(await screen.findByRole('region', { name: 'Partie B' }));
     expect(second.getByRole('textbox', { name: 'Description de la partie' })).toHaveFocus();
     expect(screen.getByText('Partie B ajoutée.')).toBeInTheDocument();
+    // No part checked before its fields are left.
+    await expect(screen.findAllByText('Écris une description.')).rejects.toThrow();
     for (let count = 3; count <= 10; count += 1) fireEvent.click(add);
     const last = within(await screen.findByRole('region', { name: 'Partie J' }));
     // On the tenth, though the button it came from is gone.

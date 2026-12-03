@@ -2,7 +2,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useFieldArray, useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
-import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
+import type {
+  Control,
+  FieldErrors,
+  FieldNamesMarkedBoolean,
+  UseFormRegister,
+} from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { ApiError, errorMessage } from '../../../api/errors';
@@ -65,7 +70,7 @@ export function WodForm({
     control,
     handleSubmit,
     setError,
-    formState: { errors, dirtyFields, isSubmitting },
+    formState: { errors, dirtyFields, touchedFields, isSubmitted, isSubmitting },
   } = useForm<WodInput, unknown, WodValues>({
     resolver: zodResolver(wodCreateSchema(freeDays)),
     mode: 'onTouched',
@@ -203,7 +208,11 @@ export function WodForm({
             control={control}
             register={register}
             scoreType={parts[index]?.score_type}
-            errors={errors.parts?.[index]}
+            errors={
+              isSubmitted
+                ? errors.parts?.[index]
+                : leftErrors(errors.parts?.[index], touchedFields.parts?.[index])
+            }
           />
         ))}
         {partFields.length < MAX_PARTS ? (
@@ -325,6 +334,24 @@ function PartFields({
       />
     </section>
   );
+}
+
+type Part = WodInput['parts'][number];
+
+/**
+ * Adding a part checks them all (useFieldArray): before sending, a part shows
+ * the errors of the fields left only, the cap's once its minutes or seconds are.
+ */
+function leftErrors(
+  errors: FieldErrors<Part> | undefined,
+  left: FieldNamesMarkedBoolean<Part> = {},
+) {
+  return {
+    description: left.description ? errors?.description : undefined,
+    score_type: left.score_type ? errors?.score_type : undefined,
+    cap_minutes: left.cap_minutes || left.cap_seconds ? errors?.cap_minutes : undefined,
+    load_unit: left.load_unit ? errors?.load_unit : undefined,
+  };
 }
 
 /** A description, of the WOD or of its part, on several lines. */
