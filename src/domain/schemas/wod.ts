@@ -23,7 +23,7 @@ export const LOAD_UNITS = ['kg', 'lbs'] as const;
 
 const TITLE_MAX_LENGTH = 80;
 const DESCRIPTION_MAX_LENGTH = 2000;
-const MAX_PARTS = 10;
+export const MAX_PARTS = 10;
 const MAX_TIME_MINUTES = 240;
 
 // Optional: empty, the WOD has no title.

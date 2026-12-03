@@ -320,7 +320,13 @@
       "load": "La plus lourde gagne.",
       "height_distance": "La plus grande hauteur ou distance gagne."
     },
-    "parts": { "count": "Un WOD a de 1 à 10 parties." },
+    "parts": {
+      "title": "Parties",
+      "hint": "Chaque partie a ses classements, hommes, femmes et scratch : les 10 premiers de chacun marquent des points.",
+      "add": "Ajouter une partie",
+      "added": "Partie {{letter}} ajoutée.",
+      "count": "Un WOD a de 1 à 10 parties."
+    },
     "serverInvalid": "Valeur refusée. Vérifie-la, puis réessaie.",
     "submit": "Publier le WOD",
     "submitting": "Publication…",

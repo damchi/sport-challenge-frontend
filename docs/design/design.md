@@ -516,7 +516,10 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      (SC-WEB-189) dans une carte en web, sans carte en mobile : jour (liste des
      jours libres ; le jour choisi y reste, refusé, s'il passe pendant la
      saisie), nom du WOD « (facultatif) », sans l'aide ni l'exemple des maquettes
-     (un seul WOD par jour, SC-WEB-196), description, puis la carte « Partie A » :
+     (un seul WOD par jour, SC-WEB-196), description, puis « Parties » et sa
+     phrase en `--color-muted` (trois classements, hommes, femmes et scratch,
+     top 10 de chacun, malgré les maquettes), et une carte par partie,
+     « Partie A », « Partie B »… :
      description et type de score en pastilles de 44 px, sans choix au départ,
      la choisie en `--color-accent` sur `--color-accent-soft` (SC-WEB-191), puis
      en `--color-muted` la phrase qui dit qui gagne ; pour une charge, à sa
@@ -525,6 +528,9 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      (SC-WEB-184) ; pour un temps, au-dessus d'elle, « Time cap (facultatif) »,
      champs « min » et « s » côte à côte, 360 px au plus en web, et la phrase
      dit aussi que Rx passe toujours devant Scaled (SC-WEB-221).
+     Sous les cartes, tuile en tirets « + Ajouter une partie », jusqu'à 10
+     parties, puis la phrase de la limite à sa place ; la nouvelle partie prend
+     le focus et son ajout est annoncé (SC-WEB-185).
      « Publier le WOD » sur toute la largeur en mobile ; en web, sous un filet,
      avec « Annuler » ; le refus du serveur au-dessus (SC-WEB-193). Un champ
      refusé porte aussi son erreur, le premier prend le focus ; jour pris ou

@@ -313,7 +313,13 @@
       "load": "The heaviest wins.",
       "height_distance": "The greatest height or distance wins."
     },
-    "parts": { "count": "A WOD has 1 to 10 parts." },
+    "parts": {
+      "title": "Parts",
+      "hint": "Each part has its own rankings, men, women and scratch: the top 10 of each score points.",
+      "add": "Add a part",
+      "added": "Part {{letter}} added.",
+      "count": "A WOD has 1 to 10 parts."
+    },
     "serverInvalid": "Value refused. Check it, then try again.",
     "submit": "Publish the WOD",
     "submitting": "Publishing…",
