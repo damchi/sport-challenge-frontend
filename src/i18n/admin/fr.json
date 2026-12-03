@@ -360,7 +360,12 @@
     "factor": "Coefficient : {{sport}}",
     "serverInvalid": "Valeur refusée. Vérifie-la, puis relance l'aperçu.",
     "bounds": "Les bornes ne changent pas : {{minWeeks}} à {{maxWeeks}} semaines, coefficients de {{minFactor}} à {{maxFactor}}.",
-    "invalid": "Un champ est refusé : corrige-le, puis relance l'aperçu."
+    "invalid": "Un champ est refusé : corrige-le, puis relance l'aperçu.",
+    "fixedTimeZone": "Le fuseau d'un défi CrossFit ne se change pas.",
+    "fixedCategories": "Le sport de référence et les catégories d'un défi CrossFit ne se changent pas.",
+    "errors": {
+      "wod_outside_challenge": "Un WOD se retrouverait hors du défi avec cette durée ou ce premier jour : supprime-le ou déplace-le d'abord, puis relance l'aperçu."
+    }
   },
   "participants": {
     "title": "Participants",

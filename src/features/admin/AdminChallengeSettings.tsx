@@ -22,7 +22,7 @@ import {
   settingsUpdate,
 } from '../../domain/adminChallengeSettings';
 import { isChallengeId } from '../../domain/challenge';
-import { formFieldOf, type CatalogueSport } from '../../domain/challengeCreate';
+import { CROSSFIT, formFieldOf, type CatalogueSport } from '../../domain/challengeCreate';
 import {
   challengeCreateSchema,
   MAX_FACTOR,
@@ -48,8 +48,9 @@ const sheetPath = (challengeId: string) => `/admin/challenges/${encodeURICompone
  * An admin changes any setting of a challenge (mockup « Modifier les
  * réglages d'un défi »): the creation's fields, filled with the challenge's
  * settings and checked by the same rules, but the first day, which may be
- * past. Then the preview of the recompute, and the reason. Tests give `now`
- * and the offered time zones.
+ * past. A CrossFit challenge keeps its reference sport, its categories and its
+ * time zone (README §2.12 of the backend). Then the preview of the recompute,
+ * and the reason. Tests give `now` and the offered time zones.
  */
 export function AdminChallengeSettings({
   now,
@@ -141,6 +142,7 @@ function SettingsForm({
   // The settings as they were on opening: a later read of the challenge
   // leaves the fields as the admin set them.
   const [initial] = useState(() => settingsFormValues(challenge));
+  const crossfit = initial.reference_sport === CROSSFIT;
   const form = useForm<ChallengeCreateInput, unknown, ChallengeCreateValues>({
     resolver: zodResolver(challengeCreateSchema(now, { pastStart: true })),
     // Checked once the field is left, then at each keystroke.
@@ -196,6 +198,7 @@ function SettingsForm({
       }}
       reasonTitle={t('admin.settings.reasonTitle')}
       confirmLabel={t('admin.settings.confirm')}
+      errorScope="admin.settings.errors"
       send={send}
       onDone={() => void navigate(sheetPath(challenge.id))}
     >
@@ -251,10 +254,24 @@ function SettingsForm({
                     <InfoStep />
                   </Section>
                   <Section id="dates" title={t('admin.settings.sections.dates')}>
-                    <DurationStep now={now} timeZones={timeZones} pastStart />
+                    <DurationStep
+                      now={now}
+                      timeZones={timeZones}
+                      pastStart
+                      timeZoneFixed={crossfit ? t('admin.settings.fixedTimeZone') : undefined}
+                    />
                   </Section>
                   <Section id="categories" title={t('admin.settings.sections.categories')}>
-                    <CategoriesStep sportsWaiting={false} />
+                    {crossfit ? (
+                      <fieldset disabled aria-labelledby="settings-fixed" className="min-w-0">
+                        <p id="settings-fixed" className="mb-6 font-semibold">
+                          {t('admin.settings.fixedCategories')}
+                        </p>
+                        <CategoriesStep sportsWaiting={false} />
+                      </fieldset>
+                    ) : (
+                      <CategoriesStep sportsWaiting={false} />
+                    )}
                   </Section>
                 </div>
                 <div className="flex flex-col gap-4 lg:sticky lg:top-6">

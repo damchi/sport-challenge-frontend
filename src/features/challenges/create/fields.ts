@@ -2,7 +2,7 @@
 
 // No width: a field takes the whole line (w-full) or a fixed one (w-24).
 export const inputClass =
-  'mt-2 rounded-row border border-border bg-surface px-4 text-ink aria-[invalid=true]:border-2 aria-[invalid=true]:border-risk-fg';
+  'mt-2 rounded-row border border-border bg-surface px-4 text-ink aria-[invalid=true]:border-2 aria-[invalid=true]:border-risk-fg disabled:cursor-not-allowed disabled:bg-segment disabled:opacity-100';
 
 // A choice drawn as a card (a radio and its text): accent once chosen, the
 // ring adding the second pixel without moving the content.
