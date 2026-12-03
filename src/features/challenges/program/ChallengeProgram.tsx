@@ -24,11 +24,11 @@ const WRITTEN = 'whitespace-pre-line [overflow-wrap:anywhere]';
 
 /**
  * The Program section of a CrossFit challenge: the days of the chosen week
- * (at first that of the WOD just published, else the current one, the last
- * once finished), each with its WOD or none, today marked in the challenge's
- * time zone. Its creators get the link to add a WOD while a day is left for
- * one (wodDays). Without a program (hasProgram), nothing is sent. The page above
- * has loaded the challenge.
+ * (at first that of the WOD just published, else the current one, the first
+ * before the start, the last once finished), each with its WOD or none, today
+ * marked in the challenge's time zone. Its creators get the link to add a WOD
+ * while a day is left for one (wodDays). Without a program (hasProgram),
+ * nothing is sent. The page above has loaded the challenge.
  */
 export function ChallengeProgram() {
   const { t } = useTranslation();
@@ -45,6 +45,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const { timezone, current_week } = challenge;
+  const upcoming = challenge.status === 'upcoming';
   const now = useNow();
   const today = localDate(now, timezone);
   const location = useLocation();
@@ -54,7 +55,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
   const week =
     weeks.find(({ number }) => number === chosen) ??
     weeks.find(({ number }) => number === current_week) ??
-    weeks.at(-1);
+    weeks.at(upcoming ? 0 : -1);
 
   if (wods.isPending) return <LoadingState />;
   // No longer a member: the same words, even after a first load.
@@ -93,7 +94,8 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
         <div className="max-md:order-first max-md:mb-3 md:mt-3">
           <WeekPicker
             weeks={weeks}
-            currentWeek={current_week}
+            // Before the start, every week is still to come.
+            currentWeek={upcoming ? 0 : current_week}
             selected={week.number}
             onSelect={setChosen}
           />

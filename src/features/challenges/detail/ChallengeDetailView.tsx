@@ -24,8 +24,8 @@ import { UpcomingChallenge } from './UpcomingChallenge';
 /**
  * Page of a challenge: its header (invite, menu of the role's actions), where
  * it stands in time, « Où tu en es », its sections (nested routes), how it
- * is won and its details. Before the start, no sections: its participants,
- * how it is won and its details (UpcomingChallenge), whatever the address.
+ * is won and its details. Before the start, no sections: a single page
+ * (UpcomingChallenge), whatever the address.
  * An id that cannot be one is not sent to the API.
  */
 export function ChallengeDetailView() {
