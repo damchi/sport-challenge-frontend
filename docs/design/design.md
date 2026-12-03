@@ -507,7 +507,11 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      saisie), nom du WOD « (facultatif) », sans l'aide ni l'exemple des maquettes
      (un seul WOD par jour, SC-WEB-196), description, puis la carte « Partie A » :
      description et type de score en pastilles de 44 px, sans choix au départ,
-     la choisie en `--color-accent` sur `--color-accent-soft` (SC-WEB-191).
+     la choisie en `--color-accent` sur `--color-accent-soft` (SC-WEB-191), puis
+     en `--color-muted` la phrase qui dit qui gagne ; pour une charge, à sa
+     gauche en web et au-dessus en mobile, « Unité » et son sélecteur à onglets
+     « kg », « lb » sur une ligne, sans choix au départ, malgré les maquettes
+     (SC-WEB-184).
      « Publier le WOD » sur toute la largeur en mobile ; en web, sous un filet,
      avec « Annuler » ; le refus du serveur au-dessus (SC-WEB-193). Un champ
      refusé porte aussi son erreur, le premier prend le focus ; jour pris ou

@@ -301,7 +301,15 @@
     "part": { "title": "Part {{letter}}", "description": "Part description" },
     "scoreType": { "label": "Score type", "required": "Choose a score type." },
     "timeCap": { "range": "Enter a time cap from 1 s to 240 min, or leave it empty." },
-    "loadUnit": { "required": "Choose kg or lb." },
+    "loadUnit": { "label": "Unit", "kg": "kg", "lbs": "lb", "required": "Choose kg or lb." },
+    "wins": {
+      "time": "The fastest wins.",
+      "rounds_reps": "The most rounds wins, then the most reps.",
+      "reps": "The most reps wins.",
+      "calories": "The most calories wins.",
+      "load": "The heaviest wins.",
+      "height_distance": "The greatest height or distance wins."
+    },
     "parts": { "count": "A WOD has 1 to 10 parts." },
     "serverInvalid": "Value refused. Check it, then try again.",
     "submit": "Publish the WOD",
