@@ -48,6 +48,13 @@ describe('wodCreateSchema', () => {
     ]);
   });
 
+  it('points a refusal at the part that has it, not the first', () => {
+    const refused = { ...part, description: '' };
+    expect(errors({ parts: [part, refused] })).toEqual([
+      'parts.1.description: wodForm.description.required',
+    ]);
+  });
+
   it('takes 1 to 10 parts', () => {
     expect(errors({ parts: Array(10).fill(part) })).toEqual([]);
     expect(errors({ parts: Array(11).fill(part) })).toEqual(['parts: wodForm.parts.count']);

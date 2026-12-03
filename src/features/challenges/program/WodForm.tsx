@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
+import { useFieldArray, useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
 import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -10,7 +11,7 @@ import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { EmptyState } from '../../../components/states/EmptyState';
 import { partLetter, weekOfDay, wodDays } from '../../../domain/challenge';
 import { challengeStartDay, otherTimeZoneName } from '../../../domain/format/challengeDates';
-import { SCORE_TYPES, wodCreateSchema } from '../../../domain/schemas/wod';
+import { MAX_PARTS, SCORE_TYPES, wodCreateSchema } from '../../../domain/schemas/wod';
 import type { WodInput, WodValues } from '../../../domain/schemas/wod';
 import { deviceTimeZone } from '../../../domain/timeZones';
 import { FieldError } from '../create/FieldError';
@@ -21,15 +22,11 @@ import { WodPartSettings } from './WodPartSettings';
 // The fields, named as the server names them in validation_failed (but the
 // time cap, typed in two), in the order of the screen: the first one refused
 // takes the focus.
-const FIELDS = [
-  'day',
-  'title',
-  'description',
-  'parts.0.description',
-  'parts.0.score_type',
-  'parts.0.cap_minutes',
-  'parts.0.load_unit',
-] as const;
+const WOD_FIELDS = ['day', 'title', 'description'] as const;
+const PART_FIELDS = ['description', 'score_type', 'cap_minutes', 'load_unit'] as const;
+// No score type at first: the creator chooses it, the schema asks for it. Cast,
+// since the form's type holds the type chosen, as `append` asks.
+const NEW_PART = { description: '', cap_minutes: '', cap_seconds: '' } as WodInput['parts'][number];
 // The refusals of the day itself, shown under it.
 const DAY_REFUSALS = new Map([
   ['wod_day_taken', 'wodForm.day.taken'],
@@ -41,7 +38,7 @@ const CHIP =
   'relative flex min-h-11 cursor-pointer items-center rounded-full border border-border bg-surface px-4 text-sm font-bold hover-choice has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent';
 
 /**
- * The entry of a WOD of one part, each field checked once left. `wods` are
+ * The entry of a WOD of 1 to 10 parts, each field checked once left. `wods` are
  * those of the challenge: their days are taken. Once published, the program
  * (its path) opens at the week of the WOD. Leaving an entry started asks first.
  */
@@ -59,6 +56,8 @@ export function WodForm({
   const navigate = useNavigate();
   const createWod = useCreateWod(challenge.id);
   const [refusal, setRefusal] = useState<string>();
+  // The last part added, said to a screen reader.
+  const [added, setAdded] = useState<string>();
   const freeDays = () => wodDays(challenge, wods, new Date());
   const days = freeDays();
   const {
@@ -74,9 +73,11 @@ export function WodForm({
       day: days[0],
       title: '',
       description: '',
-      parts: [{ description: '', cap_minutes: '', cap_seconds: '' }],
+      parts: [NEW_PART],
     },
   });
+  // `append` focuses the first field of the new part, its description.
+  const { fields: partFields, append } = useFieldArray({ control, name: 'parts' });
   const zone = otherTimeZoneName(challenge.timezone, deviceTimeZone(), locale);
   // Read here, not in each part: a change renders the form, the free days checked again.
   const parts = useWatch({ control, name: 'parts' });
@@ -101,9 +102,17 @@ export function WodForm({
               .split(',')
               .map((field) => field.trim().replace(/time_cap_seconds$/, 'cap_minutes'))
           : [];
-      FIELDS.filter((field) => refused.includes(field)).forEach((field, index) =>
-        setError(field, { message: 'wodForm.serverInvalid' }, { shouldFocus: index === 0 }),
-      );
+      const fields = [
+        ...WOD_FIELDS,
+        ...partFields.flatMap((_part, partIndex) =>
+          PART_FIELDS.map((field) => `parts.${partIndex}.${field}` as const),
+        ),
+      ];
+      fields
+        .filter((field) => refused.includes(field))
+        .forEach((field, index) =>
+          setError(field, { message: 'wodForm.serverInvalid' }, { shouldFocus: index === 0 }),
+        );
       const { key, values } =
         error instanceof ApiError
           ? errorMessage(error, (candidate) => i18n.exists(candidate))
@@ -182,13 +191,40 @@ export function WodForm({
         error={errors.description?.message}
         field={register('description')}
       />
-      <PartFields
-        index={0}
-        control={control}
-        register={register}
-        scoreType={parts[0]?.score_type}
-        errors={errors.parts?.[0]}
-      />
+      <div className="flex flex-col gap-4">
+        <div>
+          <h2 className="font-display text-xl font-bold">{t('wodForm.parts.title')}</h2>
+          <p className="mt-1 text-sm text-muted">{t('wodForm.parts.hint')}</p>
+        </div>
+        {partFields.map((part, index) => (
+          <PartFields
+            key={part.id}
+            index={index}
+            control={control}
+            register={register}
+            scoreType={parts[index]?.score_type}
+            errors={errors.parts?.[index]}
+          />
+        ))}
+        {partFields.length < MAX_PARTS ? (
+          <button
+            type="button"
+            onClick={() => {
+              append(NEW_PART);
+              setAdded(t('wodForm.parts.added', { letter: partLetter(partFields.length + 1) }));
+            }}
+            className="flex min-h-13 items-center justify-center gap-2 rounded-card border border-dashed border-border-dashed font-bold hover-border"
+          >
+            <Plus aria-hidden="true" className="size-5" />
+            {t('wodForm.parts.add')}
+          </button>
+        ) : (
+          <p className="text-sm text-muted">{t('wodForm.parts.count')}</p>
+        )}
+        <p aria-live="polite" className="sr-only">
+          {added}
+        </p>
+      </div>
       <div className="flex flex-col gap-3 lg:border-t lg:border-border lg:pt-6">
         {refusal && (
           <p role="alert" className="font-semibold text-risk-fg">
@@ -247,9 +283,9 @@ function PartFields({
       aria-labelledby={`${id}-title`}
       className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 lg:p-6"
     >
-      <h2 id={`${id}-title`} className="font-display text-lg font-bold">
+      <h3 id={`${id}-title`} className="font-display text-lg font-bold">
         {t('wodForm.part.title', { letter: partLetter(index + 1) })}
-      </h2>
+      </h3>
       <DescriptionField
         id={`${id}-description`}
         label={t('wodForm.part.description')}
