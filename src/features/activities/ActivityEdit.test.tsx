@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { Activity, ActivityCreate } from '../../api/hooks/useActivities';
@@ -400,10 +401,7 @@ describe('ActivityEdit', () => {
     });
 
     it.each([
-      ['scores_not_allowed', /son sport doit rester CrossFit/],
-      ['wod_other_week', /dans une autre semaine/],
       ['wod_day_already_entered', /déjà un WOD ce jour-là/],
-      ['wod_part_unavailable', /n'est plus disponible/],
       ['wod_already_entered', /déjà saisi ce WOD/],
       ['score_already_entered', /déjà saisi ce WOD/],
     ])('says why the change is refused with them (%s)', async (code, message) => {
@@ -415,6 +413,82 @@ describe('ActivityEdit', () => {
       fireEvent.click(save());
 
       expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    });
+
+    describe('no longer allowed by the change', () => {
+      const removal = (name = 'Retirer le WOD ?') => screen.findByRole('dialog', { name });
+
+      /** The first change, to yoga, refused with `code`, the next one saved. */
+      async function refusedOnce(
+        code: string,
+        submit = 'Enregistrer les modifications',
+        next = (body: Omit<ActivityCreate, 'scores'>): Response =>
+          HttpResponse.json<Activity>({ ...run, ...body }),
+      ) {
+        listing([crossfit]);
+        const sent = replaceWith((body) => (sent.length === 1 ? refusal(code, 422) : next(body)));
+        renderEdit();
+        fireEvent.click(await screen.findByRole('radio', { name: 'Yoga' }));
+        fireEvent.click(screen.getByRole('button', { name: submit }));
+        return sent;
+      }
+
+      it.each([
+        ['scores_not_allowed', /n'est plus du CrossFit/],
+        ['wod_other_week', /plus dans la semaine du WOD/],
+        ['wod_part_unavailable', /tu ne fais plus partie de son défi/],
+      ])('explains and removes the WOD once agreed (%s)', async (code, reason) => {
+        const sent = await refusedOnce(code);
+
+        const dialog = await removal();
+        expect(dialog).toHaveAccessibleDescription(reason);
+        expect(sent).toHaveLength(1);
+        fireEvent.click(
+          within(dialog).getByRole('button', { name: 'Retirer le WOD et enregistrer' }),
+        );
+
+        expect(await screen.findByText('Activité modifiée.')).toBeInTheDocument();
+        expect(sent).toHaveLength(2);
+        expect(sent[1]?.body).not.toHaveProperty('scores');
+        expect(sent[1]?.body.sport_code).toBe('yoga');
+      });
+
+      it('removes nothing when refused: the form keeps the entry and says why', async () => {
+        const sent = await refusedOnce('scores_not_allowed');
+
+        fireEvent.click(within(await removal()).getByRole('button', { name: 'Garder le WOD' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          /son sport doit rester CrossFit/,
+        );
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.getByRole('radio', { name: 'Yoga' })).toBeChecked();
+        expect(sent).toHaveLength(1);
+      });
+
+      it('says why when the change without the WOD is refused too', async () => {
+        const sent = await refusedOnce('scores_not_allowed', undefined, () =>
+          refusal('week_locked', 422),
+        );
+        const remove = { name: 'Retirer le WOD et enregistrer' };
+        fireEvent.click(within(await removal()).getByRole('button', remove));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(/Une semaine terminée/);
+        expect(sent).toHaveLength(2);
+      });
+
+      it('asks in English', async () => {
+        await i18n.changeLanguage('en');
+        try {
+          await refusedOnce('wod_part_unavailable', 'Save changes');
+          const dialog = await removal('Remove the WOD?');
+          expect(dialog).toHaveAccessibleDescription(/you are no longer in its challenge/);
+          within(dialog).getByRole('button', { name: 'Remove the WOD and save' });
+          within(dialog).getByRole('button', { name: 'Keep the WOD' });
+        } finally {
+          await i18n.changeLanguage('fr');
+        }
+      });
     });
   });
 
