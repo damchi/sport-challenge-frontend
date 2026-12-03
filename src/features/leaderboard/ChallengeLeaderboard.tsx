@@ -53,7 +53,7 @@ const OFFSCREEN_ROW = '-m-1 p-1 [content-visibility:auto] [contain-intrinsic-siz
  * every line after the podium (one choice for every category, kept on the
  * device), and, apart, the participants who abandoned or, in the
  * elimination, were eliminated. The WOD has three rankings, men, women and
- * scratch, one at a time (?division=, the scratch by default). Ranks, order and statuses are the server's.
+ * scratch (?division=, the default). Ranks, order and statuses are the server's.
  * The user's row stands out and stays on screen, even before the page that
  * holds it is loaded. No live update in V1: the page's banner says when the
  * server computed it, or that the results are final.
@@ -162,7 +162,7 @@ export function ChallengeLeaderboard() {
 
 /**
  * The ranking of one category, or of one division of the WOD: its podium,
- * whole on every page, the lines after it page by page, and the user's line, from `me`, while the page that
+ * whole on every page, the rest by page, and the user's line (`me`), while the page that
  * holds it is not loaded yet (never twice).
  */
 function CategoryLeaderboard({

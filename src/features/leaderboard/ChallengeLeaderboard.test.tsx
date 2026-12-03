@@ -390,7 +390,7 @@ describe('ChallengeLeaderboard', () => {
     });
 
     it('pages the scratch, with the line of the user before its page', async () => {
-      renderAt(`/challenges/${id}?category=wod`);
+      renderAt(`/challenges/${id}?category=wod&division=unknown`);
       expect(await screen.findByRole('radio', { name: 'Scratch' })).toBeChecked();
 
       const rest = within(await section('Suite du classement'));
