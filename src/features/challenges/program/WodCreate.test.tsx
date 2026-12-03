@@ -406,6 +406,7 @@ describe('WodCreate', () => {
       const unit = screen.getByRole('group', { name: 'Unit' });
       const refused = 'The heaviest wins. Value refused. Check it, then try again.';
       await waitFor(() => expect(unit).toHaveAccessibleDescription(refused));
+      expect(within(unit).getByRole('radio', { name: 'kg' })).toHaveFocus();
     });
 
     it('says above the button that a field it does not show is refused', async () => {

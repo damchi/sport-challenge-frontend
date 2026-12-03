@@ -73,6 +73,7 @@ export function WodForm({
   });
   const zone = otherTimeZoneName(challenge.timezone, deviceTimeZone(), locale);
   const part = errors.parts?.[0];
+  const scoreType = useWatch({ control, name: 'parts.0.score_type' });
   // The chosen day stays listed once it is no longer free (midnight passed, or
   // taken by another creator), at its place: the list shows the value checked.
   const chosenDay = useWatch({ control, name: 'day' });
@@ -174,7 +175,13 @@ export function WodForm({
           field={register('parts.0.description')}
         />
         {/* part-hint: who wins, once a type is chosen (WodPartSettings). */}
-        <fieldset aria-describedby={`part-hint${part?.score_type ? ' score-type-error' : ''}`}>
+        <fieldset
+          aria-describedby={
+            [scoreType && 'part-hint', part?.score_type && 'score-type-error']
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
+        >
           <legend className="font-semibold">{t('wodForm.scoreType.label')}</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {SCORE_TYPES.map((type) => (
