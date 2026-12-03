@@ -174,7 +174,8 @@ export function ActivityForm({
  * shown here: on the refused fields, or above the button (`weekLockedKey`
  * words a week that has ended; `errorScope` holds the caller's own words for
  * the API's codes). `submitKey` holds the button's label and busy label;
- * "Annuler" goes to `cancelTo`. `choosesWod` shows the CrossFit challenges a
+ * "Annuler" goes to `cancelTo`. `forAdmin` words the hints for an admin entering
+ * someone else's session. `choosesWod` shows the CrossFit challenges a
  * CrossFit session counts in (SessionWods), the `edited` one's WODs chosen at
  * first; `save` gets those shown too. Leaving with a changed entry asks first.
  */
@@ -191,6 +192,7 @@ export function ActivityFormFields({
   errorScope,
   cancelTo = '/activities',
   choosesWod = false,
+  forAdmin = false,
   edited,
 }: {
   sports: readonly Sport[];
@@ -205,6 +207,7 @@ export function ActivityFormFields({
   errorScope?: string;
   cancelTo?: string;
   choosesWod?: boolean;
+  forAdmin?: boolean;
   edited?: EditedSession;
 }) {
   const { t, i18n } = useTranslation();
@@ -457,7 +460,9 @@ export function ActivityFormFields({
           </fieldset>
 
           <fieldset className="min-w-0" aria-describedby={describedBy('duration', durationError)}>
-            <legend className={legendClass}>{t('activityForm.fields.duration.label')}</legend>
+            <legend className={legendClass}>
+              {t(`activityForm.fields.duration.${sportCode === CROSSFIT ? 'session' : 'label'}`)}
+            </legend>
             {/* Side by side, one under the other when the text is enlarged. */}
             <div className="mt-3 flex flex-wrap gap-3">
               {DURATION_PARTS.map((part) => (
@@ -484,7 +489,9 @@ export function ActivityFormFields({
               ))}
             </div>
             <p id="duration-hint" className="mt-2 text-sm text-muted">
-              {t('activityForm.fields.duration.hint')}
+              {t(
+                `activityForm.fields.duration.${sportCode === CROSSFIT && !forAdmin ? 'sessionHint' : 'hint'}`,
+              )}
             </p>
             <FieldError id="duration-error" message={durationError} />
           </fieldset>

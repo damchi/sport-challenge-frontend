@@ -10,12 +10,15 @@ import {
   type ActivityCreateValues,
 } from '../../domain/schemas/activity';
 import { useSportName } from '../challenges/create/useSportName';
+import { WodsSummary } from './WodsSummary';
 
 /**
  * The entry so far, each line once it reads as a value: sport, start (in
  * `timeZone`), duration, distance (for a sport with km). No pace nor speed:
  * the API computes them once recorded (owner's decision of 2026-11-22).
- * Beside the form (from `lg`), it also says what happens next.
+ * A CrossFit session in a CrossFit challenge adds one attendance, then the
+ * WODs chosen with their scores, and the reminder of one WOD a day. Beside
+ * the form (from `lg`), it also says what happens next.
  */
 export function ActivitySummary({
   control,
@@ -52,6 +55,9 @@ export function ActivitySummary({
       : input.sport_code
         ? sportName(input.sport_code)
         : undefined;
+  // A WOD choice, even « Aucun WOD », is a CrossFit challenge it counts in.
+  const counts = draft.start !== undefined && Object.keys(input.wod_choices ?? {}).length > 0;
+  const choosesWod = counts && Object.values(input.wod_choices ?? {}).some(Boolean);
   const rows = [
     ...(sport ? [{ key: 'sport', value: sport }] : []),
     ...(draft.start ? [{ key: 'start', value: activityStart(draft.start, timeZone, locale) }] : []),
@@ -61,6 +67,7 @@ export function ActivitySummary({
     ...(hasDistance && draft.distanceMeters !== undefined
       ? [{ key: 'distance', value: formatEnteredKm(draft.distanceMeters / 1000, locale) }]
       : []),
+    ...(counts ? [{ key: 'presence', value: t('activityForm.summary.presenceValue') }] : []),
   ] as const;
 
   return (
@@ -86,7 +93,13 @@ export function ActivitySummary({
       ) : (
         <p className="mt-2 text-muted">{t('activityForm.summary.empty')}</p>
       )}
-      <p className="mt-4 hidden text-muted lg:block">{t('activityForm.summary.note')}</p>
+      {/* With a start, so after its rows. */}
+      {counts && <WodsSummary control={control} />}
+      {choosesWod ? (
+        <p className="mt-4 text-muted">{t('activityForm.summary.wodNote')}</p>
+      ) : (
+        <p className="mt-4 hidden text-muted lg:block">{t('activityForm.summary.note')}</p>
+      )}
     </section>
   );
 }

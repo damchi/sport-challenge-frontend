@@ -653,7 +653,10 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
    - Carte « Résumé » (sport, début avec le jour, durée, distance), remplie
      au fil de la saisie, sans allure ni vitesse : sous les champs en
      mobile, en colonne de droite à partir de `lg`, avec la phrase sur
-     l'allure et la vitesse calculées après l'enregistrement.
+     l'allure et la vitesse calculées après l'enregistrement. Séance CrossFit
+     dans un défi CrossFit : « Présence · +1 séance », puis chaque WOD choisi
+     et le score de ses parties avec Rx ou Scaled, et le rappel d'un seul WOD
+     par jour à la place de cette phrase (SC-WEB-206).
    - « Enregistrer l'activité » tenu en bas de l'écran en mobile ; à partir
      de `md`, dans le pied de la carte avec « Annuler ». Quitter une saisie
      modifiée demande confirmation.
