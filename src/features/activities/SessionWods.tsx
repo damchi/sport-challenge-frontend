@@ -32,8 +32,9 @@ export function SessionWods({ start, timeZone }: { start: Date | undefined; time
   const [retried, setRetried] = useState(false);
   const mine = useAllMyChallenges(undefined);
   if (start && start.getTime() !== lastStart?.getTime()) setLastStart(start);
-  // Retried until a first page comes: the next ones load as the first time.
-  if (retried && mine.challenges.length > 0) setRetried(false);
+  // Retried until a first page comes, or the attempt ends: the next pages,
+  // and any later load, show as the first time.
+  if (retried && (mine.challenges.length > 0 || !mine.isPending)) setRetried(false);
   if (!lastStart) return null;
   const challenges = crossfitChallengesAt(mine.challenges, lastStart);
   // After an error, the section stays with its loading while it is retried.
