@@ -4,14 +4,14 @@ type Leaderboard = components['schemas']['Leaderboard'];
 type CategoryRanking = Leaderboard['categories'][number];
 
 /** A category's whole ranking, as the mocks and tests write it. */
-export type FullRanking = Pick<CategoryRanking, 'type' | 'ranked_count' | 'entries'>;
+export type FullRanking = Pick<CategoryRanking, 'type' | 'division' | 'ranked_count' | 'entries'>;
 
 /**
  * The leaderboard as the API answers `query` (openapi.yaml): without `limit`,
  * every category whole; with it, each category's podium (ranks 1 to 3 with a
  * value above 0, ties included), then `limit` lines after it and the cursor of
- * the rest (here the index of the next line); `category` answers that one
- * alone. `me` is the line of `myId`, wherever it is.
+ * the rest (here the index of the next line); `category` (and `division`)
+ * answers that one alone. `me` is the line of `myId`, wherever it is.
  */
 export function answerLeaderboard(
   computedAt: string,
@@ -22,7 +22,11 @@ export function answerLeaderboard(
   const asked = query.get('category');
   const limit = query.get('limit');
   const from = Number(query.get('cursor') ?? 0);
-  const shown = asked ? categories.filter((category) => category.type === asked) : categories;
+  const division = query.get('division');
+  const shown = categories.filter(
+    (category) =>
+      (!asked || category.type === asked) && (!division || category.division === division),
+  );
   return {
     computed_at: computedAt,
     week: null,

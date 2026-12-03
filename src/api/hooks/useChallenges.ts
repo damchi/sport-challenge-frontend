@@ -17,6 +17,8 @@ export type Leaderboard = components['schemas']['Leaderboard'];
 export type LeaderboardEntry = components['schemas']['LeaderboardEntry'];
 export type CategoryRanking = components['schemas']['CategoryRanking'];
 export type CategoryType = CategoryRanking['type'];
+/** The rankings of the WOD: a division, or everyone. */
+export type WodDivision = NonNullable<CategoryRanking['division']>;
 export type PointsBreakdown = components['schemas']['PointsBreakdown'];
 export type WOD = components['schemas']['WOD'];
 export type WODCreate = components['schemas']['WODCreate'];
@@ -184,20 +186,21 @@ export function useParticipantPoints(challengeId: string, userId: string | null)
 /**
  * The ranking of one category, page by page (cursor) of `size` after its
  * podium, which every page gives whole (ties included), with the user's line
- * (`me`) wherever it is. Each size of each category is cached on its own,
- * under the leaderboard (reloaded with it). The ranking changed since a
- * cursor was given (`cursor_invalid`): it starts again from the first page,
- * without the error banner.
+ * (`me`) wherever it is; the WOD has a ranking per `division`, always given
+ * with it. Each size of each ranking is cached on its own, under the
+ * leaderboard (reloaded with it). The ranking changed since a cursor was given
+ * (`cursor_invalid`): it starts again from the first page, without a banner.
  */
 export function useCategoryLeaderboard(
   challengeId: string,
   category: CategoryType,
   size: PageSize,
+  division?: WodDivision,
 ) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const query = useInfiniteQuery({
-    queryKey: queryKeys.challenges.leaderboardCategory(challengeId, category, size),
+    queryKey: queryKeys.challenges.leaderboardCategory(challengeId, category, size, division),
     staleTime: staleTimes.leaderboard,
     meta: { restartsOnInvalidCursor: true },
     initialPageParam: undefined as string | undefined,
@@ -205,7 +208,7 @@ export function useCategoryLeaderboard(
       const { data } = await client.GET('/api/v1/challenges/{challengeId}/leaderboard', {
         params: {
           path: { challengeId },
-          query: { category, limit: pageLimit(size), cursor: pageParam },
+          query: { category, division, limit: pageLimit(size), cursor: pageParam },
         },
         signal,
       });
@@ -218,10 +221,10 @@ export function useCategoryLeaderboard(
   const reset = useCallback(
     () =>
       queryClient.resetQueries({
-        queryKey: queryKeys.challenges.leaderboardCategory(challengeId, category, size),
+        queryKey: queryKeys.challenges.leaderboardCategory(challengeId, category, size, division),
         exact: true,
       }),
-    [queryClient, challengeId, category, size],
+    [queryClient, challengeId, category, size, division],
   );
   // Restarts in a row, without a next page read in between: a ranking that
   // keeps moving (or a server that keeps refusing) stops them, the list then
