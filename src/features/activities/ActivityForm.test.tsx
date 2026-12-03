@@ -1238,12 +1238,60 @@ describe('ActivityForm', () => {
         fireEvent.click(radio(crossfit.title, /Fran/));
         expect(value('A')).toHaveValue('');
         expect(level('A', 'Scaled')).toBeChecked();
-        // With a part in time, still without its field: sent, scores not yet.
+      });
+
+      it('sends the scores typed, each by its rules, an empty part left out', async () => {
+        await chooseFran();
+        const sent = recordWith(() => recorded());
+        type(minutes(), '45');
+        type(value('A'), '100');
+        fireEvent.click(level('A', 'Rx'));
+        ['', '61,25', '40,125', '1,5'].forEach((typed, index) =>
+          type(value(partLetter(index + 2)), typed),
+        );
+        fireEvent.click(save());
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body.scores).toEqual([
+          { part_id: 'part-0', rx: true, reps: 100 },
+          { part_id: 'part-2', rx: false, load: 61.25 },
+          { part_id: 'part-3', rx: false, load: 40.125 },
+          { part_id: 'part-4', rx: false, height_distance_meters: 1.5 },
+        ]);
+      });
+
+      it('says a refused score under its field, which takes the focus', async () => {
+        await chooseFran();
+        const sent = recordWith(() => recorded());
+        type(minutes(), '45');
+        type(value('A'), '100');
+        type(value('B'), '0');
+        fireEvent.click(save());
+        await waitFor(() => expect(value('B')).toHaveFocus());
+        expect(value('B')).toBeInvalid();
+        expect(value('B')).toHaveAccessibleDescription(
+          'Calories cal Indique un nombre entier de calories, de 1 à 10 000.',
+        );
+        expect(sent).toHaveLength(0);
+      });
+
+      it('asks for a score, or « Aucun WOD », once a WOD is chosen', async () => {
+        await chooseFran();
         const sent = recordWith(() => recorded());
         type(minutes(), '45');
         fireEvent.click(save());
+        await waitFor(() => expect(radio(crossfit.title, /Fran/)).toHaveFocus());
+        expect(screen.getByRole('group', { name: crossfit.title })).toHaveAccessibleDescription(
+          'Saisis au moins un score de ce WOD, ou choisis « Aucun WOD ».',
+        );
+        await act(() => i18n.changeLanguage('en'));
+        expect(
+          screen.getByText('Enter at least one score for this WOD, or choose “No WOD”.'),
+        ).toBeInTheDocument();
+        await act(() => i18n.changeLanguage('fr'));
+        fireEvent.click(radio(crossfit.title, /^Aucun WOD/));
+        fireEvent.click(save());
         await waitFor(() => expect(sent).toHaveLength(1));
-        expect(sent[0]?.body).not.toHaveProperty('wod_scores');
+        expect(sent[0]?.body).not.toHaveProperty('scores');
       });
     });
 

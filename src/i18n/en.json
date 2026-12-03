@@ -336,6 +336,7 @@
     "empty": "No WOD this week: the session counts for your attendance.",
     "none": "No WOD",
     "noneHint": "attendance only",
+    "noScore": "Enter at least one score for this WOD, or choose “No WOD”.",
     "carried": "already entered in your session on {{start}}",
     "value": "Score of part {{letter}}",
     "level": "Part {{letter}}: Rx or Scaled",
