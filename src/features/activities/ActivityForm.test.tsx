@@ -4,7 +4,7 @@ import i18n from 'i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { Activity, ActivityContribution, ActivityCreate } from '../../api/hooks/useActivities';
 import type { components } from '../../api/generated/schema';
-import { mockChallenges } from '../../mocks/handlers';
+import { mockChallengeDetail, mockChallenges } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
 import { AppProviders } from '../../test/AppProviders';
 import { createFakeAuth } from '../../test/fakeAuth';
@@ -940,7 +940,7 @@ describe('ActivityForm', () => {
       reference_sport: 'crossfit',
       my_status: 'active' as const,
     };
-    // Over since Friday midnight in Montréal, its last week still open.
+    // Over since Friday midnight in Montréal.
     const finished = {
       ...crossfit,
       id: 'finished',
@@ -951,8 +951,33 @@ describe('ActivityForm', () => {
     const name = /^(Scores de WOD|WOD scores)$/;
     const titles = () =>
       within(screen.getByRole('region', { name }))
-        .queryAllByRole('listitem')
-        .map((item) => item.textContent);
+        .queryAllByRole('heading', { level: 3 })
+        .map((title) => title.textContent);
+    const weeks = () =>
+      within(screen.getByRole('region', { name }))
+        .getAllByRole('listitem')
+        .map((item) => item.querySelector('p')?.textContent);
+    // Its weeks start 14 hours before those of Montréal.
+    const tokyo = {
+      ...crossfit,
+      id: 'tokyo',
+      title: 'Open entre amis',
+      timezone: 'Asia/Tokyo',
+      starts_at: '2026-11-01T15:00:00Z',
+      ends_at: '2026-11-29T15:00:00Z',
+    };
+
+    /** Answers the detail of these challenges, those in `failing` with an error. */
+    function details(items: ChallengePage['items'], failing = new Set<string>()) {
+      server.use(
+        http.get('*/api/v1/challenges/:challengeId', ({ params }) => {
+          const item = items.find(({ id }) => id === params.challengeId);
+          return item && !failing.has(item.id)
+            ? HttpResponse.json(mockChallengeDetail(item))
+            : failure(500);
+        }),
+      );
+    }
 
     /** Answers the whole list of my challenges with `respond`; none is ongoing. */
     function mine(respond: () => Response | Promise<Response>) {
@@ -993,6 +1018,59 @@ describe('ActivityForm', () => {
       typeStart('2026-11-19', '07:30');
       await pick('Yoga');
       expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
+    });
+
+    it('shows the week of each challenge, in its time zone', async () => {
+      mine(() => page([crossfit, tokyo]));
+      details([crossfit, tokyo]);
+      renderForm();
+      await pick('CrossFit');
+      // Sunday in Montréal, already Monday in Tokyo.
+      typeStart('2026-11-15', '11:00');
+      await waitFor(() =>
+        expect(weeks()).toEqual([
+          'Semaine du 9 nov.',
+          expect.stringMatching(/^Semaine du 16 nov\..*Japon/),
+        ]),
+      );
+      await act(() => i18n.changeLanguage('en'));
+      expect(weeks()).toEqual(['Week of Nov 9', expect.stringMatching(/^Week of Nov 16.*Japan/)]);
+      await act(() => i18n.changeLanguage('fr'));
+      typeStart('2026-11-16', '00:30');
+      expect(weeks()[0]).toBe('Semaine du 16 nov.');
+    });
+
+    it('shows the last week of a finished challenge, still open', async () => {
+      // Over since midnight there, its last week open until 7:00, an hour after NOW.
+      const over = {
+        ...finished,
+        timezone: 'Pacific/Pago_Pago',
+        starts_at: '2026-10-23T11:00:00Z',
+        ends_at: '2026-11-20T11:00:00Z',
+      };
+      mine(() => page([over]));
+      details([over]);
+      renderForm();
+      await pick('CrossFit');
+      typeStart('2026-11-19', '07:30');
+      await waitFor(() => expect(weeks()[0]).toMatch(/^Semaine du 13 nov\./));
+    });
+
+    it('loads the week of each challenge, and retries only the failed one', async () => {
+      const failing = new Set([tokyo.id]);
+      mine(() => page([crossfit, tokyo]));
+      details([crossfit, tokyo], failing);
+      renderForm();
+      await pick('CrossFit');
+      typeStart('2026-11-19', '07:30');
+      await waitFor(() => expect(titles()).toHaveLength(2));
+      const section = within(screen.getByRole('region', { name }));
+      expect(section.getAllByRole('status')).toHaveLength(2);
+      const retry = await section.findByRole('button', { name: 'Réessayer' });
+      await waitFor(() => expect(weeks()[0]).toBe('Semaine du 16 nov.'));
+      failing.clear();
+      fireEvent.click(retry);
+      await waitFor(() => expect(weeks()[1]).toMatch(/^Semaine du 16 nov\./));
     });
 
     it('loads, then offers a retry after an error', async () => {

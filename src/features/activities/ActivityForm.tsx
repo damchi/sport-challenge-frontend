@@ -461,7 +461,9 @@ export function ActivityFormFields({
             <FieldError id="duration-error" message={durationError} />
           </fieldset>
 
-          {choosesWod && sportCode === CROSSFIT && entryStart && <SessionWods start={entryStart} />}
+          {choosesWod && sportCode === CROSSFIT && entryStart && (
+            <SessionWods start={entryStart} timeZone={timeZone} />
+          )}
 
           {hasDistance && (
             <div>
