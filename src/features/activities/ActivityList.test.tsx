@@ -259,6 +259,127 @@ describe('ActivityList', () => {
     });
   });
 
+  describe('WOD scores', () => {
+    afterEach(async () => {
+      await i18n.changeLanguage('fr');
+    });
+
+    const BOX = '00000000-0000-4000-8000-0000000006c1';
+    const OPEN = '00000000-0000-4000-8000-0000000006c2';
+    type WodScore = NonNullable<Activity['scores']>[number];
+    // Part A of the WOD of Tuesday, December 1 in the box challenge, untitled.
+    const part: WodScore = {
+      challenge_id: BOX,
+      wod_id: '00000000-0000-4000-8000-0000000006a1',
+      wod_title: null,
+      day: '2026-12-01',
+      part_id: '00000000-0000-4000-8000-0000000006b1',
+      part_position: 1,
+      score_type: 'reps',
+      load_unit: null,
+      rx: true,
+      time_seconds: null,
+      rounds: null,
+      reps: 124,
+      calories: null,
+      load: null,
+      height_distance_meters: null,
+    };
+    // "Snatch et EMOM" of the other challenge: a load then calories, Scaled.
+    const snatch: WodScore = {
+      ...part,
+      challenge_id: OPEN,
+      wod_id: '00000000-0000-4000-8000-0000000006a2',
+      wod_title: 'Snatch et EMOM',
+      rx: false,
+      reps: null,
+    };
+    const crossfit: Activity = {
+      ...run,
+      sport_code: 'crossfit',
+      distance_meters: null,
+      speed_mps: null,
+      pace_seconds_per_km: null,
+      contributions: [
+        { ...contribution('Hiver à la box', null), challenge_id: BOX },
+        { ...contribution('Open entre amis', null), challenge_id: OPEN },
+      ],
+      // The other challenge's WOD first, part B first: the boxes follow
+      // `contributions`, the parts their position.
+      scores: [
+        {
+          ...snatch,
+          part_id: '00000000-0000-4000-8000-0000000006b3',
+          part_position: 2,
+          score_type: 'calories',
+          calories: 68,
+        },
+        {
+          ...snatch,
+          part_id: '00000000-0000-4000-8000-0000000006b2',
+          score_type: 'load',
+          load_unit: 'kg',
+          load: 52.5,
+        },
+        part,
+      ],
+    };
+
+    /** The WOD boxes of an activity: title, then each part's line, spaces made plain. */
+    const wodsOf = (activity: HTMLElement) =>
+      within(activity)
+        .queryAllByRole('heading', { level: 4 })
+        .map((heading) => ({
+          title: heading.textContent,
+          parts: within(heading.parentElement as HTMLElement)
+            .getAllByRole('definition')
+            .map((value) =>
+              `${value.previousElementSibling?.textContent} ${value.textContent}`.replace(
+                /\s+/g,
+                ' ',
+              ),
+            ),
+        }));
+
+    it('shows a box per WOD with the title of its challenge, nothing without a score', async () => {
+      listing([crossfit, run]);
+      renderList();
+
+      expect(wodsOf(await item('CrossFit'))).toEqual([
+        { title: 'WOD du mardi 1 déc. · Hiver à la box', parts: ['A 124 repsRx'] },
+        {
+          title: 'Snatch et EMOM · Open entre amis',
+          parts: ['A 52,5 kgScaled', 'B 68 calScaled'],
+        },
+      ]);
+      expect(wodsOf(await item('Course'))).toEqual([]);
+    });
+
+    it('leaves out the title of a challenge left, its WOD last', async () => {
+      listing([{ ...crossfit, contributions: crossfit.contributions.slice(1) }]);
+      renderList();
+
+      expect(wodsOf(await item('CrossFit')).map(({ title }) => title)).toEqual([
+        'Snatch et EMOM · Open entre amis',
+        'WOD du mardi 1 déc.',
+      ]);
+    });
+
+    it('writes them in English', async () => {
+      await i18n.changeLanguage('en');
+      listing([crossfit]);
+      renderList();
+
+      expect(wodsOf(await item('CrossFit'))).toEqual([
+        { title: 'WOD of Tuesday, Dec 1 · Hiver à la box', parts: ['A 124 repsRx'] },
+        {
+          title: 'Snatch et EMOM · Open entre amis',
+          parts: ['A 52.5 kgScaled', 'B 68 calScaled'],
+        },
+      ]);
+    });
+  });
+
   it('shows the label of the sport "other", no distance, and neither pace nor speed without one', async () => {
     listing([padel]);
     renderList();

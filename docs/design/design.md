@@ -689,6 +689,12 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      semaine suivent le filtre, gardé dans l'adresse (`?sport=`).
    - Totaux de chaque semaine (« 4 séances · 2:36 · 26 km », distance omise
      à 0) : sous le titre en mobile, à droite à partir de `lg`.
+   - Scores de WOD (maquettes `Web · Mes activités avec scores de WOD@2x.png`
+     et `Mobile · …`, SC-WEB-208) : un encart par WOD, comme dans les
+     activités d'un défi, suivi de « · » et du titre de son défi en
+     `--color-muted` (omis pour un défi quitté, son encart en dernier), dans
+     l'ordre de « Compte pour ». Sous les chiffres en mobile, l'un sous
+     l'autre ; sous les détails à partir de `lg`, deux côte à côte.
 
 7. **Profil** (maquettes `WebProfil.png` et `Profil.png`, décisions du
    2026-11-23, SC-WEB-078)
