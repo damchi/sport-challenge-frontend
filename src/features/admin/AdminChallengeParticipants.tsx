@@ -1,4 +1,4 @@
-import { Crown, Ellipsis, Flag, Search, User, UserCheck, UserPlus, X } from 'lucide-react';
+import { Crown, Ellipsis, Flag, Search, User, UserCheck, UserPlus, Users, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -19,6 +19,7 @@ import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { participantChanges } from '../../domain/adminParticipants';
 import { MAX_USER_SEARCH_LENGTH } from '../../domain/adminUsers';
+import { CROSSFIT } from '../../domain/challengeCreate';
 import { displayName } from '../../domain/displayName';
 import { challengeDay } from '../../domain/format/challengeDates';
 import { usePageSize } from '../../lib/pageSize';
@@ -46,12 +47,15 @@ const ICONS = {
   reinstate: UserCheck,
   makeCreator: Crown,
   removeCreator: Crown,
+  divisionMen: Users,
+  divisionWomen: Users,
 } as const;
 
 /**
  * The participants of a challenge for the admin, and the changes made to
  * them (mockup « Fiche d'un défi »): add an account, exclude or reinstate a
- * participant, make one a creator or remove the role. Each change goes
+ * participant, make one a creator or remove the role, and, in a CrossFit
+ * challenge, put one in a division. Each change goes
  * through `RecomputeFlow` (preview, reason, confirmation, "danger" for an
  * exclusion), whose preview takes the place of the whole sheet: `children`
  * gets the card to place in it. What is open in the card, and the search, are
@@ -61,10 +65,12 @@ const ICONS = {
 export function AdminParticipantChanges({
   challengeId,
   timeZone,
+  referenceSport,
   children,
 }: {
   challengeId: string;
   timeZone: string;
+  referenceSport: string;
   children: (participants: ReactNode) => ReactNode;
 }) {
   const { t } = useTranslation();
@@ -109,6 +115,7 @@ export function AdminParticipantChanges({
           <ParticipantsCard
             challengeId={challengeId}
             timeZone={timeZone}
+            referenceSport={referenceSport}
             open={open}
             onOpen={(next) => {
               setOpen(next);
@@ -136,6 +143,7 @@ export function AdminParticipantChanges({
 interface CardProps {
   challengeId: string;
   timeZone: string;
+  referenceSport: string;
   open: Open;
   onOpen: (open: Open) => void;
   q: string | undefined;
@@ -225,6 +233,7 @@ function ParticipantRows({
   participant,
   joined,
   columns,
+  referenceSport,
   open,
   onOpen,
   pending,
@@ -240,7 +249,7 @@ function ParticipantRows({
     refused && refused.target.userId === participant.user_id && refused.target.change !== 'add'
       ? refused.error
       : undefined;
-  const changes = participantChanges(participant);
+  const changes = participantChanges(participant, referenceSport);
   // What leaving or coming back does: the change of the participation.
   const [participation] = changes;
   return (
@@ -329,6 +338,9 @@ function ParticipantRows({
                 }`,
               )}
             </p>
+            {referenceSport === CROSSFIT && (
+              <p className="mt-2 text-sm text-muted">{t('admin.participants.help.division')}</p>
+            )}
             {error && (
               <p role="alert" className={`mt-2 ${ERROR}`}>
                 {error}

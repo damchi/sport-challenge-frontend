@@ -55,5 +55,16 @@ export async function sendAdminParticipantChange(
       );
       return data;
     }
+    case 'divisionMen':
+    case 'divisionWomen': {
+      const { data } = await client.PUT(
+        '/api/v1/admin/challenges/{challengeId}/participants/{userId}/division',
+        {
+          params: { path },
+          body: { division: change === 'divisionMen' ? 'men' : 'women', ...body },
+        },
+      );
+      return data;
+    }
   }
 }

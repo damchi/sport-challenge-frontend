@@ -141,7 +141,8 @@
     "participant": {
       "add": "Participant ajouté",
       "exclude": "Participant exclu",
-      "reinstate": "Participant réintégré"
+      "reinstate": "Participant réintégré",
+      "division": "Division d'un participant changée"
     },
     "activity": {
       "create": "Activité ajoutée",
@@ -396,7 +397,8 @@
     "help": {
       "exclude": "Exclu, il est éliminé de toutes les catégories et affiché « a abandonné ». Tu pourras le réintégrer.",
       "excludeCreator": "Exclu, il est éliminé de toutes les catégories et affiché « a abandonné », mais garde son rôle de créateur : retire-le à part. Tu pourras le réintégrer.",
-      "reinstate": "Réintégré, il redevient actif : les semaines déjà verrouillées sont jugées de nouveau avec lui."
+      "reinstate": "Réintégré, il redevient actif : les semaines déjà verrouillées sont jugées de nouveau avec lui.",
+      "division": "La division sert aux classements du WOD de ce défi. L'actuelle n'est pas affichée ici, et celle du profil du compte ne change pas."
     },
     "search": {
       "label": "Rechercher le compte à ajouter par pseudo, nom ou e-mail",
@@ -440,6 +442,20 @@
         "reasonTitle": "Confirmer le retrait du rôle",
         "confirm": "Retirer le rôle",
         "made": "{{name}} n'est plus créateur du défi."
+      },
+      "divisionMen": {
+        "button": "Mettre en division Hommes",
+        "title": "Mettre {{name}} en division Hommes",
+        "reasonTitle": "Confirmer la division",
+        "confirm": "Mettre en division Hommes",
+        "made": "{{name}} est maintenant en division Hommes dans ce défi."
+      },
+      "divisionWomen": {
+        "button": "Mettre en division Femmes",
+        "title": "Mettre {{name}} en division Femmes",
+        "reasonTitle": "Confirmer la division",
+        "confirm": "Mettre en division Femmes",
+        "made": "{{name}} est maintenant en division Femmes dans ce défi."
       }
     },
     "errors": {
@@ -450,6 +466,7 @@
       "not_active_participant": "Ce compte ne participe pas à ce défi.",
       "last_creator": "C'est le dernier créateur du défi : nomme d'abord un autre créateur.",
       "not_found": "Ce compte ne participe plus à ce défi.",
+      "not_crossfit_challenge": "Ce défi n'est pas un défi CrossFit : il n'a pas de divisions.",
       "challenge_not_found": "Ce défi n'existe plus ou a été supprimé."
     }
   },
