@@ -473,7 +473,12 @@ describe('WodCreate', () => {
       const refused =
         /^The fastest wins\. .+ Rx always ranks ahead of Scaled\. Value refused\. Check it, then try again\.$/;
       await waitFor(() => expect(cap).toHaveAccessibleDescription(refused));
-      expect(within(cap).getByRole('textbox', { name: 'Minutes' })).toHaveFocus();
+      const minutes = within(cap).getByRole('textbox', { name: 'Minutes' });
+      expect(minutes).toHaveFocus();
+      expect(minutes).toHaveAccessibleDescription('Value refused. Check it, then try again.');
+      expect(
+        within(cap).getByRole('textbox', { name: 'Seconds' }),
+      ).not.toHaveAccessibleDescription();
     });
 
     it('says above the button that a field it does not show is refused', async () => {

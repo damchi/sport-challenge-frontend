@@ -99,7 +99,8 @@ function TimeCap({
               inputMode="numeric"
               autoComplete="off"
               aria-invalid={error ? true : undefined}
-              aria-describedby={describedBy('part', error)}
+              // The group gives the sentence; its one error is on the minutes.
+              aria-describedby={part === 'minutes' && error ? 'part-error' : undefined}
               className={`${inputClass} mt-0! h-13 w-full pr-14`}
               {...register(`parts.0.cap_${part}`, {
                 // The one error of the cap is on its minutes.
