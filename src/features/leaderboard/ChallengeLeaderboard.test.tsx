@@ -390,6 +390,48 @@ describe('ChallengeLeaderboard', () => {
       expect(screen.queryByText(rule)).not.toBeInTheDocument();
     });
 
+    it.each([
+      ['fr', 'Général', 'Semaine', /provisoires jusqu'à 7.h/, 'Ils sont acquis.'],
+      ['en', 'Overall', 'Week', /provisional until 7 am/, 'They are secured.'],
+    ])('ranks a started week (%s)', async (language, general, name, provisional, locked) => {
+      server.use(
+        http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language })),
+        http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) => {
+          const week = new URL(request.url).searchParams.get('week');
+          const leader = entry(week ? `week${week}` : 'overall', 1, 25);
+          return HttpResponse.json(served(request, [ranking('scratch', [leader])]));
+        }),
+      );
+      // A week not started yet opens the general ranking.
+      const router = renderAt(`/challenges/${id}?category=wod&division=scratch&week=4`);
+      expect(await screen.findByText('overall')).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: general })).toBeChecked();
+
+      fireEvent.click(screen.getByRole('radio', { name: `${name} 3` }));
+      expect(await screen.findByText('week3')).toBeInTheDocument();
+      expect(screen.getByText(provisional)).toBeInTheDocument();
+      expect(router.state.location.search).toContain('week=3');
+
+      // A past week, of the address.
+      await act(() => router.navigate(`/challenges/${id}?category=wod&division=scratch&week=1`));
+      expect(await screen.findByText('week1')).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: `${name} 1` })).toBeChecked();
+      expect(screen.getByText(new RegExp(locked))).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('radio', { name: general }));
+      expect(await screen.findByText('overall')).toBeInTheDocument();
+      expect(router.state.location.search).not.toContain('week');
+    });
+
+    it('opens the last week of a finished challenge', async () => {
+      answer({ ...crossfit, status: 'finished', current_week: null });
+      renderAt(`/challenges/${id}?category=wod&division=scratch`);
+      fireEvent.click(await screen.findByRole('radio', { name: 'Semaine 4' }));
+      expect(
+        await screen.findByText(/^Ici, le rang porte sur les points de la semaine 4/),
+      ).toBeVisible();
+    });
+
     it('pages the scratch, with the line of the user before its page', async () => {
       renderAt(`/challenges/${id}?category=wod&division=scratch`);
       expect(await screen.findByRole('radio', { name: 'Scratch' })).toBeChecked();

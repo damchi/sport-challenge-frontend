@@ -1,5 +1,5 @@
 import type { CategoryRanking, LeaderboardEntry } from '../../api/hooks/useChallenges';
-import { shownDivision } from './shownCategory';
+import { shownDivision, shownWeek } from './shownCategory';
 
 // Of someone who abandoned: still in their division.
 const line: LeaderboardEntry = {
@@ -32,5 +32,13 @@ describe('shownDivision', () => {
     ['the division when the address is unknown', rankings('men', 'scratch'), 'other', 'men'],
   ])('opens %s', (_, categories, asked, expected) => {
     expect(shownDivision(categories, asked)).toBe(expected);
+  });
+});
+
+describe('shownWeek', () => {
+  it('opens a started week of the address, else the general ranking', () => {
+    const started = [{ number: 1 }, { number: 2 }];
+    expect([shownWeek(started, '2'), shownWeek(started, '3')]).toEqual([2, undefined]);
+    expect([shownWeek(started, '02'), shownWeek(started, null)]).toEqual([undefined, undefined]);
   });
 });
