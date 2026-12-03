@@ -63,6 +63,7 @@ function entry(
     abandoned: rank === null,
     elimination: null,
     provisional_points: provisional,
+    score: null,
   };
 }
 

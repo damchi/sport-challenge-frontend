@@ -9,6 +9,7 @@ const line: LeaderboardEntry = {
   abandoned: true,
   elimination: null,
   provisional_points: null,
+  score: null,
 };
 
 /** The rankings of a CrossFit challenge, with the user's line in `mine`. */

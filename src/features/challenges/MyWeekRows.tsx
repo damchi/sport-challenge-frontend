@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { ChallengeSummary } from '../../api/hooks/useChallenges';
 import { EliminationStatusPill } from '../leaderboard/EliminationProgress';
 import { eliminationLine, STATUS_BARS } from '../leaderboard/eliminationWeek';
+import { useDivisionName } from '../leaderboard/useDivisionName';
 import { useEliminationAmount } from '../leaderboard/useEntryValue';
 import { useCategoryName } from './detail/categoryNames';
 
@@ -12,16 +13,23 @@ type MyRanking = MyWeek['rankings'][number];
  * The user's line in each category of an ongoing challenge, on its card:
  * the category, then the rank among the ranked ones ("4e sur 8"); the
  * elimination shows the week's distance against its minimum, with its status and
- * a bar, or the amount alone in week 1; the points add the provisional ones.
+ * a bar, or the amount alone in week 1; the points add the provisional ones;
+ * the WOD has a line per ranking, the user's division then the scratch.
  * Every value is the server's (my_week).
  */
 export function MyWeekRows({ week, referenceSport }: { week: MyWeek; referenceSport: string }) {
   const categoryName = useCategoryName(referenceSport);
+  const divisionName = useDivisionName();
+  const rankingName = ({ type, division }: MyRanking) =>
+    division ? `${categoryName(type)} · ${divisionName(division)}` : categoryName(type);
   return (
     <ul className="mt-4">
       {week.rankings.map((ranking) => (
-        <li key={ranking.type} className="border-t border-border py-3 last:pb-0">
-          <RankingRow ranking={ranking} name={categoryName(ranking.type)} />
+        <li
+          key={`${ranking.type}-${ranking.division}`}
+          className="border-t border-border py-3 last:pb-0"
+        >
+          <RankingRow ranking={ranking} name={rankingName(ranking)} />
         </li>
       ))}
     </ul>

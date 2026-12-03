@@ -57,6 +57,7 @@ function line(rank: number, value: number, me = false): LeaderboardEntry {
     abandoned: false,
     elimination: null,
     provisional_points: null,
+    score: null,
   };
 }
 
