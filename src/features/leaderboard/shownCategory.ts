@@ -1,4 +1,9 @@
-import type { ChallengeDetail, Leaderboard, LeaderboardEntry } from '../../api/hooks/useChallenges';
+import type {
+  ChallengeDetail,
+  Leaderboard,
+  LeaderboardEntry,
+  WodDivision,
+} from '../../api/hooks/useChallenges';
 
 type CategoryRanking = Leaderboard['categories'][number];
 
@@ -11,6 +16,25 @@ export function shownCategory<Category extends { type: string }>(
   asked: string | null,
 ): Category | undefined {
   return categories.find((category) => category.type === asked) ?? categories[0];
+}
+
+/** The rankings of the WOD, in the server's order. */
+export const WOD_DIVISIONS: readonly WodDivision[] = ['men', 'women', 'scratch'];
+
+/**
+ * The ranking of the WOD shown: the one of the address (?division=), else the
+ * first one with the user's line (`me`): their division, or the scratch
+ * without one. The scratch for someone in none of them.
+ */
+export function shownDivision(
+  categories: readonly Pick<CategoryRanking, 'type' | 'division' | 'me'>[],
+  asked: string | null,
+): WodDivision {
+  return (
+    WOD_DIVISIONS.find((division) => division === asked) ??
+    categories.find((category) => category.type === 'wod' && category.me)?.division ??
+    'scratch'
+  );
 }
 
 /**

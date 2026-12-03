@@ -469,7 +469,8 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      Classement du WOD (SC-WEB-209) : sélecteur à onglets « Hommes », « Femmes »,
      « Scratch » sous la phrase de la catégorie, sans « Général », « Semaine »
      ni « Par WOD » (SC-WEB-164) ; points et points provisoires comme le Grand
-     prix, avec la phrase qui dit quand ils sont acquis.
+     prix, avec la phrase qui dit quand ils sont acquis. Ouvert sur la division
+     de la personne, sinon sur le scratch (SC-WEB-212).
      Création, étape 3 (`Mobile · Créer un défi · étape 3@2x.png`) : ces deux
      cartes, toujours incluses ; « Bon à savoir » aussi en mobile (SC-WEB-178).
      Onglet « Programme » (`Web · Programme de la semaine@2x.png`, `Mobile ·

@@ -375,7 +375,8 @@ describe('ChallengeLeaderboard', () => {
       server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language })));
       renderAt(`/challenges/${id}?category=wod`);
 
-      fireEvent.click(await screen.findByRole('radio', { name: men }));
+      // Opened on the division of the user, without a choice.
+      expect(await screen.findByRole('radio', { name: men })).toBeChecked();
       await screen.findByText('hugo');
       const podium = within(await section('Podium')).getAllByRole('listitem');
       expect(podium).toHaveLength(3);
@@ -390,7 +391,7 @@ describe('ChallengeLeaderboard', () => {
     });
 
     it('pages the scratch, with the line of the user before its page', async () => {
-      renderAt(`/challenges/${id}?category=wod&division=unknown`);
+      renderAt(`/challenges/${id}?category=wod&division=scratch`);
       expect(await screen.findByRole('radio', { name: 'Scratch' })).toBeChecked();
 
       const rest = within(await section('Suite du classement'));
@@ -398,6 +399,49 @@ describe('ChallengeLeaderboard', () => {
       expect(rest.getByText('Toi').closest('li')).toHaveTextContent('60 pts');
       fireEvent.click(screen.getByRole('button', { name: 'Charger plus' }));
       await waitFor(() => expect(rest.getAllByRole('listitem')).toHaveLength(12));
+    });
+
+    it.each([
+      ['', [], 'Hommes', ['men']],
+      ['&division=women', ['women'], 'Femmes', ['women']],
+    ])(
+      'waits for the ranking of the user, unless the address has one (%s)',
+      async (address, before, shown, after) => {
+        const asked: (string | null)[] = [];
+        let release: () => void = () => undefined;
+        const released = new Promise<void>((resolve) => (release = resolve));
+        server.use(
+          http.get('*/api/v1/challenges/:challengeId/leaderboard', async ({ request }) => {
+            const query = new URL(request.url).searchParams;
+            if (query.has('limit')) asked.push(query.get('division'));
+            else await released;
+            return HttpResponse.json(
+              served(request, [ranking('men', [mine]), ranking('women', [])]),
+            );
+          }),
+        );
+        renderAt(`/challenges/${id}?category=wod${address}`);
+
+        await screen.findByRole('heading', { name: 'Classement · WOD' });
+        await waitFor(() => expect(asked).toEqual(before));
+        release();
+        expect(await screen.findByRole('radio', { name: shown })).toBeChecked();
+        await waitFor(() => expect(asked).toEqual(after));
+      },
+    );
+
+    it('opens the scratch when the whole leaderboard fails', async () => {
+      server.use(
+        http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) =>
+          new URL(request.url).searchParams.has('limit')
+            ? undefined
+            : HttpResponse.json({ error: { code: 'forbidden', message: '' } }, { status: 403 }),
+        ),
+      );
+      renderAt(`/challenges/${id}?category=wod`);
+
+      expect(await screen.findByRole('radio', { name: 'Scratch' })).toBeChecked();
+      expect(await screen.findByText('athlete0')).toBeInTheDocument();
     });
   });
 
