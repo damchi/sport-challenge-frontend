@@ -1103,7 +1103,7 @@ describe('ActivityForm', () => {
       await act(() => i18n.changeLanguage('fr'));
     });
 
-    it('drops the choice in another week, and for another sport', async () => {
+    it('keeps the choice in the same week only, and for CrossFit only', async () => {
       mine(() => page([crossfit]));
       details([crossfit]);
       renderForm();
@@ -1111,11 +1111,20 @@ describe('ActivityForm', () => {
       typeStart('2026-11-19', '07:30');
       await screen.findByRole('group', { name: crossfit.title });
       fireEvent.click(radio(crossfit.title, /Fran/));
+      // Hidden while the date or the hour is typed again, the choice kept.
+      type(startDate(), '');
+      expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
+      type(startDate(), '2026-11-19');
+      expect(radio(crossfit.title, /Fran/)).toBeChecked();
+      type(startHour(), '');
+      expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
       type(startHour(), '18');
       expect(radio(crossfit.title, /Fran/)).toBeChecked();
       // Only one in a challenge, later than the session too.
       fireEvent.click(radio(crossfit.title, /Murph/));
       expect(radio(crossfit.title, /Fran/)).not.toBeChecked();
+      // Typed again in another week, then back: no choice left.
+      type(startHour(), '');
       typeStart('2026-11-12', '18:30');
       typeStart('2026-11-19', '18:30');
       expect(radio(crossfit.title, /^Aucun WOD/)).toBeChecked();

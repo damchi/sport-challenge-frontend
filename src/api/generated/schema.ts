@@ -3397,13 +3397,16 @@ export interface components {
         /**
          * @description Score of a part of a WOD, with the values of `ScoreCreate`, each null
          *     when not entered. To send it back as a `ScoreCreate`, leave out the
-         *     null ones, `challenge_id`, `wod_id` and `day`.
+         *     null ones, `challenge_id`, `wod_id`, `wod_title`, `day`,
+         *     `part_position`, `score_type` and `load_unit`.
          */
         WODScore: {
             /** Format: uuid */
             challenge_id: string;
             /** Format: uuid */
             wod_id: string;
+            /** @description Null when the WOD has no title. */
+            wod_title: string | null;
             /**
              * Format: date
              * @description Local day of the WOD in its challenge.
@@ -3411,6 +3414,11 @@ export interface components {
             day: string;
             /** Format: uuid */
             part_id: string;
+            /** @description Position of the part in its WOD, from 1. */
+            part_position: number;
+            score_type: components["schemas"]["ScoreType"];
+            /** @description Unit of `load`; null when the part is not scored for `load`. */
+            load_unit: (string & components["schemas"]["LoadUnit"]) | null;
             /** @description Done as prescribed (Rx); false is Scaled. */
             rx: boolean;
             time_seconds: number | null;

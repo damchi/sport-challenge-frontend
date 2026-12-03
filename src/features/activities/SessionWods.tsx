@@ -26,16 +26,21 @@ import { useAllMyChallenges } from './useActivityTimeZone';
 /**
  * The CrossFit challenges a session started at `start` counts in, each with
  * its week that holds the start and the choice of the WOD done. Nothing
- * without such a challenge. `timeZone` is the one the start is entered in.
+ * without such a challenge. Hidden while the start is incomplete: it keeps
+ * the last complete one, so the choices stay while the week does.
+ * `timeZone` is the one the start is entered in.
  */
-export function SessionWods({ start, timeZone }: { start: Date; timeZone: string }) {
+export function SessionWods({ start, timeZone }: { start: Date | undefined; timeZone: string }) {
   const { t } = useTranslation();
+  const [lastStart, setLastStart] = useState(start);
   const mine = useAllMyChallenges(undefined);
-  const challenges = crossfitChallengesAt(mine.challenges, start);
+  if (start && start.getTime() !== lastStart?.getTime()) setLastStart(start);
+  if (!lastStart) return null;
+  const challenges = crossfitChallengesAt(mine.challenges, lastStart);
   const loaded = !mine.isPending && !mine.isError;
   if (loaded && challenges.length === 0) return null;
   return (
-    <section aria-labelledby="session-wods-title">
+    <section aria-labelledby="session-wods-title" hidden={!start}>
       <h2 id="session-wods-title" className="font-display text-lg font-bold">
         {t('sessionWods.title')}
       </h2>
@@ -48,7 +53,7 @@ export function SessionWods({ start, timeZone }: { start: Date; timeZone: string
             <SessionChallenge
               key={challenge.id}
               challenge={challenge}
-              start={start}
+              start={lastStart}
               timeZone={timeZone}
             />
           ))}

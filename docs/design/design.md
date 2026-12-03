@@ -552,6 +552,12 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      créé ce défi » (titre et description modifiables) avec « Modifier le
      défi ». En mobile, tout s'empile dans cet ordre.
    - L'encart du lien d'invitation de la maquette n'est pas fait.
+   - Onglet « Activités » et activités d'un participant (maquettes `Web ·
+     Activités du défi avec scores de WOD@2x.png` et `Mobile · Activités d'un
+     participant avec scores@2x.png`, SC-WEB-207) : sous la durée, l'encart
+     du WOD du défi (fond `--color-bg`, sans nom du défi) : titre, sinon « WOD
+     du mardi 1 déc. », puis par partie lettre en gras, valeur, pastille Rx
+     (fond `--color-segment`) ou Scaled (bordure `--color-muted`).
 3. **Classement**
    - Mobile : retour, titre et nom du défi ; sélecteur « Semaine N » /
      « Général » ; phrase de contexte (objectif, clôture et fuseau) ; liste

@@ -287,8 +287,12 @@ describe('ActivityEdit', () => {
         {
           challenge_id: '00000000-0000-4000-8000-000000000002',
           wod_id: '00000000-0000-4000-8000-0000000002a1',
+          wod_title: null,
           day: '2026-11-18',
           part_id: '00000000-0000-4000-8000-0000000003a1',
+          part_position: 1,
+          score_type: 'rounds_reps',
+          load_unit: null,
           rx: true,
           time_seconds: null,
           rounds: 6,

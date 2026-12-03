@@ -359,6 +359,11 @@
       "calories": "{{count, number}} cal"
     }
   },
+  "wodScores": {
+    "untitled": "WOD of {{day}}",
+    "rx": "Rx",
+    "scaled": "Scaled"
+  },
   "challengeActivities": {
     "label": "Challenge activities",
     "empty": "No activity in this challenge yet.",
