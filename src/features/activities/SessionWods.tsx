@@ -35,7 +35,7 @@ import { useAllMyChallenges } from './useActivityTimeZone';
  * show while the next pages load. Hidden while the start is incomplete: it
  * keeps the last complete one, so the choices stay while the week does.
  * `timeZone` is the one the start is entered in. `refusal`, the translation
- * key of the server's refusal of the WODs sent, is said under the hint and
+ * key and values of the server's refusal of the WODs sent, is said under the hint and
  * takes the focus.
  */
 export function SessionWods({
@@ -45,7 +45,7 @@ export function SessionWods({
 }: {
   start: Date | undefined;
   timeZone: string;
-  refusal?: string;
+  refusal?: { key: string; values: Record<string, string> };
 }) {
   const { t } = useTranslation();
   const [lastStart, setLastStart] = useState(start);
@@ -73,7 +73,7 @@ export function SessionWods({
           role="alert"
           className="mb-4 font-semibold text-risk-fg"
         >
-          {t(refusal)}
+          {t(refusal.key, refusal.values)}
         </p>
       )}
       {challenges.length > 0 && (

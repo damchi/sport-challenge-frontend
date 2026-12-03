@@ -207,8 +207,8 @@ export function ActivityFormFields({
   const { t, i18n } = useTranslation();
   const sportName = useSportName();
   const [submitError, setSubmitError] = useState<string>();
-  // The translation key of a refusal of the WODs, shown in their section.
-  const [wodRefusal, setWodRefusal] = useState<string>();
+  // A refusal of the WODs, as a translation key and its values: shown in their section.
+  const [wodRefusal, setWodRefusal] = useState<{ key: string; values: Record<string, string> }>();
   // Set at once, unlike the mutation's state: a second click in the same
   // instant sends nothing.
   const sending = useRef(false);
@@ -293,7 +293,7 @@ export function ActivityFormFields({
         : { key: 'errors.unknown', values: {} };
     // Without scores sent, no WOD section to say it in: above the button.
     if (error instanceof ApiError && WOD_REFUSALS.has(error.code) && activity.scores) {
-      setWodRefusal(key);
+      setWodRefusal({ key, values });
       return;
     }
     setSubmitError(t(key, values));
