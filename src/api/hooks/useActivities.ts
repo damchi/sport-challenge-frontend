@@ -160,6 +160,8 @@ export function useChallengeActivities(challengeId: string, size: PageSize) {
  * with every attempt: a request sent again records nothing more. Once
  * recorded, the activities, the challenges and their leaderboards reload with
  * it. Its errors are shown by the entry form, not the global banner.
+ * `replayed`: the activity recorded first with this key, given back (200),
+ * not this request's body.
  */
 export function useCreateActivity() {
   const client = useApiClient();
@@ -173,12 +175,12 @@ export function useCreateActivity() {
       activity: ActivityCreate;
       idempotencyKey: string;
     }) => {
-      const { data } = await client.POST('/api/v1/activities', {
+      const { data, response } = await client.POST('/api/v1/activities', {
         params: { header: { 'Idempotency-Key': idempotencyKey } },
         body: activity,
       });
       if (!data) throw new Error('Empty activity response');
-      return data;
+      return { activity: data, replayed: response.status === 200 };
     },
     // Not awaited: the outcome shows at once, however slow the reloads.
     onSuccess: () => {

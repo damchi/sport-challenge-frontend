@@ -40,8 +40,8 @@ describe('useCreateActivity', () => {
     );
     const { result } = renderHook(() => useCreateActivity(), { wrapper });
 
-    // The development mock records it.
-    await result.current.mutateAsync({
+    // The development mock records it, with 201: not given back.
+    const created = await result.current.mutateAsync({
       activity: {
         sport_code: 'run',
         started_at: '2026-11-20T12:30:00.000Z',
@@ -51,6 +51,7 @@ describe('useCreateActivity', () => {
       idempotencyKey: 'key-1',
     });
 
+    expect(created.replayed).toBe(false);
     const invalidated = (key: readonly unknown[]) => queryClient.getQueryState(key)?.isInvalidated;
     expect(invalidated(keys.activities)).toBe(true);
     expect(invalidated(keys.list)).toBe(true);
