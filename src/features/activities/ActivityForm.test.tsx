@@ -1110,7 +1110,11 @@ describe('ActivityForm', () => {
       typeStart('2026-11-19', '07:30');
       await screen.findByRole('group', { name: crossfit.title });
       fireEvent.click(radio(crossfit.title, /Fran/));
-      // Hidden while the hour is typed again, the choice kept.
+      // Hidden while the date or the hour is typed again, the choice kept.
+      type(startDate(), '');
+      expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
+      type(startDate(), '2026-11-19');
+      expect(radio(crossfit.title, /Fran/)).toBeChecked();
       type(startHour(), '');
       expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
       type(startHour(), '18');
