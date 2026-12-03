@@ -1,15 +1,17 @@
 import { useChallenges } from '../../api/hooks/useChallenges';
 import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
 import { challengeTimeZone } from '../../domain/activity';
+import type { ChallengeStatus } from '../../domain/challenge';
 import { deviceTimeZone } from '../../domain/timeZones';
 
 /**
- * Every page of the user's ongoing challenges, read one after the other
- * until `paused`. A failed refresh keeps the challenges already loaded: it
- * fails only with nothing loaded, or a page still missing.
+ * Every page of the user's challenges with this status (all of them without),
+ * read one after the other until `paused`. A failed refresh keeps the
+ * challenges already loaded: it fails only with nothing loaded, or a page
+ * still missing.
  */
-function useAllOngoingChallenges(paused: boolean) {
-  const query = useChallenges('mine', 'ongoing', 'all');
+export function useAllMyChallenges(status: ChallengeStatus | undefined, paused = false) {
+  const query = useChallenges('mine', status, 'all');
   useFetchAllPages(query, !paused);
   const { hasNextPage, isError } = query;
   const isPending = query.isPending || (hasNextPage && !isError);
@@ -30,7 +32,7 @@ function useAllOngoingChallenges(paused: boolean) {
  * once it is no longer needed.
  */
 export function useActivityTimeZone(givenTimeZone: string | undefined, paused = false) {
-  const ongoing = useAllOngoingChallenges(paused);
+  const ongoing = useAllMyChallenges('ongoing', paused);
   const device = givenTimeZone ?? deviceTimeZone();
   return {
     ...ongoing,

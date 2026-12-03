@@ -1,9 +1,10 @@
 // Time zone of an activity's start: an activity belongs to no challenge, but
 // its start is read in the device's time zone, its equivalent shown in the
 // one the user's ongoing challenges share, where it counts (owner's
-// decision, 2026-11-30). The server then counts it in every ongoing
-// challenge whose window holds it.
+// decision, 2026-11-30). The server then counts it in every challenge
+// whose window holds it.
 
+import { CROSSFIT } from './challengeCreate';
 import { isUuid } from './uuid';
 
 /** A challenge of the user, as far as the time zone of an entry goes. */
@@ -41,6 +42,26 @@ export function challengeTimeZone(
 ): string | undefined {
   const zone = activityTimeZone(ongoing, deviceTimeZone);
   return zone === deviceTimeZone ? undefined : zone;
+}
+
+/**
+ * The CrossFit challenges a session started at `start` counts in: the user
+ * takes part and their window, its end excluded, holds it, even once finished.
+ */
+export function crossfitChallengesAt<
+  Challenge extends Pick<ZonedChallenge, 'my_status'> & {
+    reference_sport: string;
+    starts_at: string;
+    ends_at: string;
+  },
+>(challenges: readonly Challenge[], start: Date): Challenge[] {
+  return challenges.filter(
+    ({ reference_sport, my_status, starts_at, ends_at }) =>
+      reference_sport === CROSSFIT &&
+      my_status === 'active' &&
+      new Date(starts_at) <= start &&
+      start < new Date(ends_at),
+  );
 }
 
 /** Whether an address parameter can be an activity id, checked before any request. */

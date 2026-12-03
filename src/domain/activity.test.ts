@@ -1,6 +1,7 @@
 import {
   activityTimeZone,
   challengeTimeZone,
+  crossfitChallengesAt,
   holdsEntry,
   isActivityId,
   isSportCode,
@@ -214,5 +215,23 @@ describe('scoresToKeep', () => {
       { part_id: 'part-1', rx: false, ...noValue, calories: 25 },
     ]);
     expect(kept.map((score) => score.part_id)).toEqual(['part-2', 'part-1']);
+  });
+});
+
+describe('crossfitChallengesAt', () => {
+  it.each([
+    ['2026-11-30T23:59:59Z', 0],
+    ['2026-12-01T00:00:00Z', 1],
+    ['2026-12-07T23:59:59Z', 1],
+    ['2026-12-08T00:00:00Z', 0],
+  ])('holds its first instant, not its end (%s)', (start, count) => {
+    const window = { starts_at: '2026-12-01T00:00:00Z', ends_at: '2026-12-08T00:00:00Z' };
+    const challenge = {
+      my_status: 'active',
+      reference_sport: 'crossfit',
+    } as const;
+    expect(crossfitChallengesAt([{ ...challenge, ...window }], new Date(start))).toHaveLength(
+      count,
+    );
   });
 });
