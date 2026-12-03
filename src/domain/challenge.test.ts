@@ -2,6 +2,7 @@ import {
   canSeeParticipantActivities,
   challengeIdList,
   isChallengeId,
+  isWodChangeable,
   isUserId,
   programWeeks,
   readProgramWeek,
@@ -104,6 +105,20 @@ describe('weekOfDay', () => {
     expect(weekOfDay(challenge, '2026-11-01')).toBe(1);
     expect(weekOfDay(challenge, '2026-11-02')).toBe(2);
     expect(weekOfDay(challenge, '2026-11-09')).toBeUndefined();
+  });
+});
+
+describe('isWodChangeable', () => {
+  const wod = (...editable: boolean[]) => ({
+    parts: editable.map((value) => ({ editable: value })),
+  });
+
+  it('follows the server: changeable while every part is editable', () => {
+    expect(isWodChangeable(wod(true))).toBe(true);
+    expect(isWodChangeable(wod(true, true))).toBe(true);
+    // A part scored, or the week locked.
+    expect(isWodChangeable(wod(true, false))).toBe(false);
+    expect(isWodChangeable(wod(false))).toBe(false);
   });
 });
 

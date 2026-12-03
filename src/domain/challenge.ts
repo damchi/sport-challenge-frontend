@@ -106,6 +106,15 @@ export function weekOfDay(
 }
 
 /**
+ * Whether its creators may still change a WOD: every part `editable`, which the
+ * server sets to false once a part is scored or once the week of the WOD is
+ * locked (decision of 2026-12-03: the server decides, not `current_week`).
+ */
+export function isWodChangeable(wod: { parts: readonly { editable: boolean }[] }): boolean {
+  return wod.parts.every((part) => part.editable);
+}
+
+/**
  * The days a creator may add a WOD to at `now`: those of the challenge not
  * past in its time zone, today included (decision of 2026-12-02), without a
  * WOD yet (`wods`: one per day at most).

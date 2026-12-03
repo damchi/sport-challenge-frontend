@@ -88,12 +88,16 @@ export function useWods(challengeId: string) {
   });
 }
 
+// Refusals meaning the program shown is out of date: a day taken, a part scored, a week locked.
+const STALE_PROGRAM = new Set(['wod_day_taken', 'wod_scored', 'wod_part_scored', 'week_locked']);
+
 /**
- * Adds a WOD to a CrossFit challenge (creators only): its program reloads, as
- * it does when another creator took the day. Its errors are shown by the form
+ * Adds a WOD to a CrossFit challenge, or changes the one of `wodId` (creators
+ * only; every field replaced): its program reloads, as it does when a refusal
+ * says it is out of date. Its errors are shown by the form
  * (by field), not the global banner.
  */
-export function useCreateWod(challengeId: string) {
+export function useSaveWod(challengeId: string, wodId?: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const reload = () =>
@@ -101,6 +105,13 @@ export function useCreateWod(challengeId: string) {
   return useMutation({
     meta: { handlesError: true },
     mutationFn: async (wod: WODCreate) => {
+      if (wodId) {
+        await client.PATCH('/api/v1/challenges/{challengeId}/wods/{wodId}', {
+          params: { path: { challengeId, wodId } },
+          body: wod,
+        });
+        return;
+      }
       await client.POST('/api/v1/challenges/{challengeId}/wods', {
         params: { path: { challengeId } },
         body: wod,
@@ -108,7 +119,7 @@ export function useCreateWod(challengeId: string) {
     },
     onSuccess: reload,
     onError: (error) => {
-      if (error instanceof ApiError && error.code === 'wod_day_taken') void reload();
+      if (error instanceof ApiError && STALE_PROGRAM.has(error.code)) void reload();
     },
   });
 }
