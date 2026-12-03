@@ -183,7 +183,7 @@ export function holdsEntry(recorded: EntryFields, entry: EntryFields): boolean {
 }
 
 /** The values of a WOD score, as recorded: null when not entered. */
-interface RecordedScore {
+export interface RecordedScore {
   part_id: string;
   rx: boolean;
   time_seconds: number | null;

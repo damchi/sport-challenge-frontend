@@ -26,7 +26,7 @@ import { useLeaveWarning } from '../challenges/create/useLeaveWarning';
 import { useSportName } from '../challenges/create/useSportName';
 import { ActivitySaved } from './ActivitySaved';
 import { ActivitySummary } from './ActivitySummary';
-import { SessionWods } from './SessionWods';
+import { SessionWods, type EditedSession } from './SessionWods';
 import { useActivityFormData } from './useActivityFormData';
 
 const DURATION_PARTS = ['hours', 'minutes', 'seconds'] as const;
@@ -176,7 +176,8 @@ export function ActivityForm({
  * the API's codes). `submitKey` holds the button's label and busy label;
  * "Annuler" goes to `cancelTo`. `forAdmin` words the hints for an admin entering
  * someone else's session. `choosesWod` shows the CrossFit challenges a
- * CrossFit session counts in (SessionWods). Leaving with a changed entry asks first.
+ * CrossFit session counts in (SessionWods), the `edited` one's WODs chosen at
+ * first; `save` gets those shown too. Leaving with a changed entry asks first.
  */
 export function ActivityFormFields({
   sports,
@@ -192,6 +193,7 @@ export function ActivityFormFields({
   cancelTo = '/activities',
   choosesWod = false,
   forAdmin = false,
+  edited,
 }: {
   sports: readonly Sport[];
   timeZone: string;
@@ -200,12 +202,13 @@ export function ActivityFormFields({
   initialValues: ActivityCreateInput;
   submitKey: 'activityForm.submit' | 'activityEdit.submit' | 'admin.activityForm.preview';
   busy: boolean;
-  save: (activity: ActivityCreateValues) => Promise<void>;
+  save: (activity: ActivityCreateValues, wodChallenges: readonly string[]) => Promise<void>;
   weekLockedKey?: 'activityEdit.weekLocked';
   errorScope?: string;
   cancelTo?: string;
   choosesWod?: boolean;
   forAdmin?: boolean;
+  edited?: EditedSession;
 }) {
   const { t, i18n } = useTranslation();
   const sportName = useSportName();
@@ -310,7 +313,7 @@ export function ActivityFormFields({
     setSubmitError(undefined);
     setWodRefusal(undefined);
     try {
-      await save(activity);
+      await save(activity, Object.keys(form.getValues('wod_choices') ?? {}));
     } catch (error) {
       showError(error, activity);
       sending.current = false;
@@ -496,7 +499,12 @@ export function ActivityFormFields({
           {choosesWod && sportCode === CROSSFIT && (
             // Its score fields are fields of this form.
             <FormProvider {...form}>
-              <SessionWods start={entryStart} timeZone={timeZone} refusal={wodRefusal} />
+              <SessionWods
+                start={entryStart}
+                timeZone={timeZone}
+                refusal={wodRefusal}
+                edited={edited}
+              />
             </FormProvider>
           )}
 
