@@ -250,7 +250,11 @@ export function activityCreateSchema(
             }),
           ),
         );
-        if (scores.every(({ result }) => result.success && result.data === undefined)) {
+        // Not for a WOD without a field yet (SC-WEB-201), or gone, its fields with it.
+        if (
+          scores.length > 0 &&
+          scores.every(({ result }) => result.success && result.data === undefined)
+        ) {
           context.addIssue({
             code: 'custom',
             path: ['wod_choices', challengeId],

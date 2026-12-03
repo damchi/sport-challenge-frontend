@@ -292,6 +292,8 @@ describe('WOD scores', () => {
         .error?.issues.map(({ path, message }) => [path.join('.'), message]);
     expect(issues('0')).toEqual([['wod_scores.fran.b.value', 'wodScore.calories']]);
     expect(issues('')).toEqual([['wod_choices.box', 'sessionWods.noScore']]);
+    const timeOnly = { id: 'run', parts: fran.parts.slice(3) };
+    expect(schema.safeParse({ ...valid, wod_choices: { box: timeOnly } }).success).toBe(true);
   });
 });
 

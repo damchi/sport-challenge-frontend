@@ -258,7 +258,7 @@ function WodPartScore({ wodId, part }: { wodId: string; part: WODPart }) {
         </span>
       </div>
       {type !== 'time' && type !== 'rounds_reps' && (
-        <OneValueScore wodId={wodId} part={part} id={id} invalid={error !== undefined} />
+        <OneValueScore wodId={wodId} part={part} id={id} />
       )}
       <FieldError id={`${id}-error`} message={error} />
     </li>
@@ -266,22 +266,13 @@ function WodPartScore({ wodId, part }: { wodId: string; part: WODPart }) {
 }
 
 /** A part scored by one value: its field, in its unit, and Rx or Scaled (Scaled at first). */
-function OneValueScore({
-  wodId,
-  part,
-  id,
-  invalid,
-}: {
-  wodId: string;
-  part: WODPart;
-  id: string;
-  invalid: boolean;
-}) {
+function OneValueScore({ wodId, part, id }: { wodId: string; part: WODPart; id: string }) {
   const { t } = useTranslation();
   const letter = partLetter(part.position);
   const { score_type: type, load_unit: unit } = part;
   const path = `wod_scores.${wodId}.${part.id}` as const;
-  const { register } = useFormContext<ActivityCreateInput>();
+  const { register, getFieldState, formState } = useFormContext<ActivityCreateInput>();
+  const { invalid } = getFieldState(`${path}.value`, formState);
   const rx = useController({ name: `${path}.rx`, defaultValue: false, shouldUnregister: true });
   return (
     <div className="mt-3 flex flex-col gap-3 md:flex-row">
