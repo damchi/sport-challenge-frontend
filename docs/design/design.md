@@ -641,6 +641,10 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      sans bouton radio : cadenas, fond `--color-segment`, jour, puis « déjà
      saisi dans ta séance du » et son début dans le fuseau du défi
      (SC-WEB-202).
+     Sous le WOD choisi, chaque partie : lettre et description, type à droite
+     (« Temps · cap 8 min »), champs avec l'unité dedans, puis Rx / Scaled.
+     Temps : min et s ; avec un cap, case « Pas fini avant le cap », qui les
+     remplace par « reps faites ». Rounds + reps : deux champs (SC-WEB-201).
    - Carte « Résumé » (sport, début avec le jour, durée, distance), remplie
      au fil de la saisie, sans allure ni vitesse : sous les champs en
      mobile, en colonne de droite à partir de `lg`, avec la phrase sur

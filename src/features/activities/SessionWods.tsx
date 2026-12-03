@@ -1,6 +1,6 @@
 import { Lock } from 'lucide-react';
 import { useId, useState } from 'react';
-import { useController, useFormContext, useFormState } from 'react-hook-form';
+import { useController, useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import {
   useChallenge,
@@ -22,6 +22,7 @@ import {
   challengeStartDay,
   otherTimeZoneName,
 } from '../../domain/format/challengeDates';
+import { formatTimeCap } from '../../domain/format/duration';
 import type { ActivityCreateInput } from '../../domain/schemas/activity';
 import { FieldError } from '../challenges/create/FieldError';
 import { choiceFrameClass, inputClass, unitClass } from '../challenges/create/fields';
@@ -239,14 +240,33 @@ function WodChoice({
 
 const LEVELS = ['rx', 'scaled'] as const;
 
-/** A part of the chosen WOD (time cap, time and rounds fields: SC-WEB-201). */
+type ScoreField = 'value' | 'minutes' | 'seconds' | 'rounds' | 'reps';
+
+// The fields of a score type: the reps done replace the time not finished at the cap.
+function scoreFields(type: WODPart['score_type'], atCap: boolean): ScoreField[] {
+  if (type === 'rounds_reps') return ['rounds', 'reps'];
+  if (type !== 'time') return ['value'];
+  return atCap ? ['reps'] : ['minutes', 'seconds'];
+}
+
+/**
+ * A part of the chosen WOD, its type with its cap. A time with a cap can be
+ * « not finished »: its reps done are typed instead.
+ */
 function WodPartScore({ wodId, part }: { wodId: string; part: WODPart }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const id = useId();
   const letter = partLetter(part.position);
-  const { score_type: type } = part;
-  const error = useFormState<ActivityCreateInput>({ name: `wod_scores.${wodId}.${part.id}` }).errors
-    .wod_scores?.[wodId]?.[part.id]?.value?.message;
+  const { score_type: type, time_cap_seconds: cap } = part;
+  const path = `wod_scores.${wodId}.${part.id}` as const;
+  const { register } = useFormContext<ActivityCreateInput>();
+  const errors = useFormState<ActivityCreateInput>({ name: path }).errors.wod_scores?.[wodId]?.[
+    part.id
+  ];
+  const atCap = useWatch<ActivityCreateInput, `${typeof path}.not_finished`>({
+    name: `${path}.not_finished`,
+  });
+  const fields = scoreFields(type, cap !== null && atCap === true);
   return (
     <li className="mt-4 border-t border-border pt-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -254,44 +274,97 @@ function WodPartScore({ wodId, part }: { wodId: string; part: WODPart }) {
           {letter}. {part.description}
         </p>
         <span id={`${id}-type`} className="text-sm text-muted">
-          {t(`challengeProgram.score.${type}`)}
+          {type === 'time' && cap !== null
+            ? t('challengeProgram.timeCap', {
+                cap: formatTimeCap(cap, i18n.resolvedLanguage ?? 'fr'),
+              })
+            : t(`challengeProgram.score.${type}`)}
         </span>
       </div>
-      {type !== 'time' && type !== 'rounds_reps' && (
-        <OneValueScore wodId={wodId} part={part} id={id} />
+      {type === 'time' && cap !== null && (
+        <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3">
+          <input
+            type="checkbox"
+            aria-describedby={`${id}-type`}
+            className="size-5 flex-none accent-accent"
+            {...register(`${path}.not_finished`, { shouldUnregister: true })}
+          />
+          {t('sessionWods.notFinished')}
+        </label>
       )}
-      <FieldError id={`${id}-error`} message={error} />
+      <ScoreFields wodId={wodId} part={part} id={id} fields={fields} />
+      <FieldError
+        id={`${id}-error`}
+        message={fields.map((field) => errors?.[field]?.message).find(Boolean)}
+      />
     </li>
   );
 }
 
-/** A part scored by one value: its field, in its unit, and Rx or Scaled (Scaled at first). */
-function OneValueScore({ wodId, part, id }: { wodId: string; part: WODPart; id: string }) {
+/** The fields of a part's score, each in its unit, and Rx or Scaled (Scaled at first). */
+function ScoreFields({
+  wodId,
+  part,
+  id,
+  fields,
+}: {
+  wodId: string;
+  part: WODPart;
+  id: string;
+  fields: ScoreField[];
+}) {
   const { t } = useTranslation();
   const letter = partLetter(part.position);
   const { score_type: type, load_unit: unit } = part;
   const path = `wod_scores.${wodId}.${part.id}` as const;
   const { register, getFieldState, formState } = useFormContext<ActivityCreateInput>();
-  const { invalid } = getFieldState(`${path}.value`, formState);
   const rx = useController({ name: `${path}.rx`, defaultValue: false, shouldUnregister: true });
+  const units: Record<ScoreField, string> = {
+    value: `sessionWods.unit.${unit ?? type}`,
+    minutes: 'activityForm.fields.duration.unitMinutes',
+    seconds: 'activityForm.fields.duration.unitSeconds',
+    rounds: 'sessionWods.unit.rounds',
+    reps: type === 'time' ? 'sessionWods.unit.capReps' : 'sessionWods.unit.reps',
+  };
   return (
     <div className="mt-3 flex flex-col gap-3 md:flex-row">
-      <div className="relative md:flex-1">
-        <label htmlFor={id} className="sr-only">
-          {t('sessionWods.value', { letter })}
-        </label>
-        <input
-          id={id}
-          inputMode={type === 'reps' || type === 'calories' ? 'numeric' : 'decimal'}
-          autoComplete="off"
-          aria-invalid={invalid ? true : undefined}
-          aria-describedby={`${id}-type ${id}-unit${invalid ? ` ${id}-error` : ''}`}
-          className={`${inputClass} mt-0! h-13 w-full pr-16`}
-          {...register(`${path}.value`, { shouldUnregister: true })}
-        />
-        <span id={`${id}-unit`} className={unitClass}>
-          {t(`sessionWods.unit.${unit ?? type}`)}
-        </span>
+      {/* One under the other when the text is enlarged. */}
+      <div className="flex flex-wrap gap-3 md:flex-1">
+        {fields.map((field) => {
+          const { invalid } = getFieldState(`${path}.${field}`, formState);
+          return (
+            <div key={field} className="relative min-w-32 flex-1">
+              <label htmlFor={`${id}-${field}`} className="sr-only">
+                {t(field === 'value' ? 'sessionWods.value' : `sessionWods.field.${field}`, {
+                  letter,
+                })}
+              </label>
+              <input
+                id={`${id}-${field}`}
+                inputMode={
+                  field !== 'value' || type === 'reps' || type === 'calories'
+                    ? 'numeric'
+                    : 'decimal'
+                }
+                autoComplete="off"
+                aria-invalid={invalid ? true : undefined}
+                aria-describedby={`${id}-type ${id}-${field}-unit${invalid ? ` ${id}-error` : ''}`}
+                // « reps faites », the longest unit, is a whole line.
+                className={`${inputClass} mt-0! h-13 w-full ${type === 'time' && field === 'reps' ? 'pr-28' : 'pr-16'}`}
+                {...register(`${path}.${field}`, {
+                  shouldUnregister: true,
+                  // The one error of the part moves between its fields.
+                  deps: fields
+                    .filter((other) => other !== field)
+                    .map((other) => `${path}.${other}` as const),
+                })}
+              />
+              <span id={`${id}-${field}-unit`} className={unitClass}>
+                {t(units[field])}
+              </span>
+            </div>
+          );
+        })}
       </div>
       <div className="md:w-64 md:flex-none">
         <Segmented

@@ -1187,12 +1187,15 @@ describe('ActivityForm', () => {
 
     describe('the parts of the chosen WOD', () => {
       const types = [['reps'], ['calories'], ['load', 'lbs'], ['load', 'kg'], ['height_distance']];
-      const parts = [...types, ['time']].map(([score_type, load_unit = null], index) => ({
-        id: `part-${index}`,
-        position: index + 1,
-        description: `Part ${index + 1}`,
-        ...{ score_type, load_unit, time_cap_seconds: null, editable: true },
-      }));
+      const parts = [...types, ['time'], ['rounds_reps']].map(
+        ([score_type, load_unit = null], index) => ({
+          id: `part-${index}`,
+          position: index + 1,
+          description: `Part ${index + 1}`,
+          // The time with a cap of 8 min.
+          ...{ score_type, load_unit, time_cap_seconds: index === 5 ? 480 : null, editable: true },
+        }),
+      );
       const chooseFran = async () => {
         listWods.mockImplementation(() =>
           HttpResponse.json({ wods: [{ ...wod, parts }, wods[2]] }),
@@ -1206,6 +1209,7 @@ describe('ActivityForm', () => {
       };
       const value = (letter: string) =>
         screen.getByRole('textbox', { name: `Score de la partie ${letter}` });
+      const field = (name: string) => screen.getByRole('textbox', { name });
       const level = (letter: string, name: string) => {
         const group = screen.getByRole('group', { name: `Partie ${letter} : Rx ou Scaled` });
         return within(group).getByRole('radio', { name });
@@ -1213,8 +1217,6 @@ describe('ActivityForm', () => {
 
       it('shows each one, with a field in its unit and Rx or Scaled', async () => {
         await chooseFran();
-        expect(screen.getByText('F. Part 6')).toBeInTheDocument();
-        expect(screen.queryByRole('textbox', { name: /partie F/ })).not.toBeInTheDocument();
         const descriptions = [
           'Reps reps',
           'Calories cal',
@@ -1226,7 +1228,26 @@ describe('ActivityForm', () => {
           expect(value(partLetter(index + 1))).toHaveAccessibleDescription(description),
         );
         expect(level('A', 'Scaled')).toBeChecked();
+        expect(field('Minutes de la partie F')).toHaveAccessibleDescription(
+          /^Temps · cap 8\smin min$/,
+        );
+        expect(field('Secondes de la partie F')).toHaveAccessibleDescription(
+          /^Temps · cap 8\smin s$/,
+        );
+        expect(field('Rounds de la partie G')).toHaveAccessibleDescription('Rounds + reps rounds');
+        expect(field('Reps de la partie G')).toHaveAccessibleDescription('Rounds + reps reps');
+        // Not finished at the cap: the reps done instead of the time.
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Pas fini avant le cap' }));
+        expect(screen.queryByRole('textbox', { name: 'Minutes de la partie F' })).toBeNull();
+        expect(field('Reps de la partie F')).toHaveAccessibleDescription(
+          /^Temps · cap 8\smin reps faites$/,
+        );
         await act(() => i18n.changeLanguage('en'));
+        expect(screen.getByRole('checkbox', { name: 'Not finished before the cap' })).toBeChecked();
+        expect(field('Reps of part F')).toHaveAccessibleDescription(
+          /^Time · 8\smin cap reps done$/,
+        );
+        expect(field('Rounds of part G')).toBeInTheDocument();
         expect(screen.getByRole('textbox', { name: 'Score of part A' })).toBeInTheDocument();
         expect(screen.getByRole('group', { name: 'Part A: Rx or Scaled' })).toBeInTheDocument();
         await act(() => i18n.changeLanguage('fr'));
@@ -1249,6 +1270,10 @@ describe('ActivityForm', () => {
         ['', '61,25', '40,125', '1,5'].forEach((typed, index) =>
           type(value(partLetter(index + 2)), typed),
         );
+        type(field('Minutes de la partie F'), '7');
+        type(field('Secondes de la partie F'), '5');
+        type(field('Rounds de la partie G'), '6');
+        type(field('Reps de la partie G'), '14');
         fireEvent.click(save());
         await waitFor(() => expect(sent).toHaveLength(1));
         expect(sent[0]?.body.scores).toEqual([
@@ -1256,6 +1281,8 @@ describe('ActivityForm', () => {
           { part_id: 'part-2', rx: false, load: 61.25 },
           { part_id: 'part-3', rx: false, load: 40.125 },
           { part_id: 'part-4', rx: false, height_distance_meters: 1.5 },
+          { part_id: 'part-5', rx: false, time_seconds: 425 },
+          { part_id: 'part-6', rx: false, rounds: 6, reps: 14 },
         ]);
       });
 
@@ -1272,6 +1299,23 @@ describe('ActivityForm', () => {
           'Calories cal Indique un nombre entier de calories, de 1 à 10 000.',
         );
         expect(sent).toHaveLength(0);
+      });
+
+      it('refuses a time over the cap on its minutes, and sends the reps done at it', async () => {
+        await chooseFran();
+        const sent = recordWith(() => recorded());
+        type(minutes(), '45');
+        type(field('Minutes de la partie F'), '9');
+        fireEvent.click(save());
+        await waitFor(() => expect(field('Minutes de la partie F')).toHaveFocus());
+        expect(field('Minutes de la partie F')).toHaveAccessibleDescription(
+          /^Temps · cap 8\smin min Indique un temps entre 1\ss et le time cap/,
+        );
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Pas fini avant le cap' }));
+        type(field('Reps de la partie F'), '92');
+        fireEvent.click(save());
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body.scores).toEqual([{ part_id: 'part-5', rx: false, reps: 92 }]);
       });
 
       it('asks for a score, or « Aucun WOD », once a WOD is chosen', async () => {

@@ -264,13 +264,15 @@ describe('WOD scores', () => {
   const fran: ChosenWod = {
     id: 'fran',
     parts: [
-      { id: 'a', score_type: 'reps', load_unit: null },
-      { id: 'b', score_type: 'calories', load_unit: null },
-      { id: 'c', score_type: 'load', load_unit: 'lbs' },
-      { id: 'd', score_type: 'time', load_unit: null },
+      { id: 'a', score_type: 'reps', load_unit: null, time_cap_seconds: null },
+      { id: 'b', score_type: 'calories', load_unit: null, time_cap_seconds: null },
+      { id: 'c', score_type: 'load', load_unit: 'lbs', time_cap_seconds: null },
+      { id: 'd', score_type: 'time', load_unit: null, time_cap_seconds: null },
+      { id: 'e', score_type: 'time', load_unit: null, time_cap_seconds: 480 },
+      { id: 'f', score_type: 'rounds_reps', load_unit: null, time_cap_seconds: null },
     ],
   };
-  const typed = (scores: Record<string, { value: string; rx: boolean }>) => ({
+  const typed = (scores: NonNullable<ActivityCreateInput['wod_scores']>[string]) => ({
     ...valid,
     wod_choices: { box: fran, other: null },
     wod_scores: { fran: scores },
@@ -285,6 +287,19 @@ describe('WOD scores', () => {
     expect(schema.parse({ ...valid, wod_choices: { box: null } })).not.toHaveProperty('scores');
   });
 
+  it('reads a time, the reps done at the cap and rounds + reps', () => {
+    const scores = {
+      d: { minutes: '11', seconds: '42', rx: true },
+      e: { not_finished: true, reps: '92', rx: true },
+      f: { rounds: '6', reps: '14', rx: false },
+    };
+    expect(schema.parse(typed(scores)).scores).toEqual([
+      { part_id: 'd', rx: true, time_seconds: 702 },
+      { part_id: 'e', rx: true, reps: 92 },
+      { part_id: 'f', rx: false, rounds: 6, reps: 14 },
+    ]);
+  });
+
   it('says a refused score on its field, and asks for one once a WOD is chosen', () => {
     const issues = (value: string) =>
       schema
@@ -292,7 +307,11 @@ describe('WOD scores', () => {
         .error?.issues.map(({ path, message }) => [path.join('.'), message]);
     expect(issues('0')).toEqual([['wod_scores.fran.b.value', 'wodScore.calories']]);
     expect(issues('')).toEqual([['wod_choices.box', 'sessionWods.noScore']]);
-    const timeOnly = { id: 'run', parts: fran.parts.slice(3) };
+    const overCap = schema.safeParse(typed({ e: { minutes: '9', seconds: '', rx: false } }));
+    expect(overCap.error?.issues[0]?.path.join('.')).toBe('wod_scores.fran.e.minutes');
+    const noReps = schema.safeParse(typed({ e: { not_finished: true, reps: '', rx: false } }));
+    expect(noReps.error?.issues[0]?.path.join('.')).toBe('wod_scores.fran.e.reps');
+    const timeOnly = { id: 'run', parts: fran.parts.slice(3, 4) };
     expect(schema.safeParse({ ...valid, wod_choices: { box: timeOnly } }).success).toBe(true);
   });
 });

@@ -340,9 +340,24 @@
     "carried": "already entered in your session on {{start}}",
     "value": "Score of part {{letter}}",
     "level": "Part {{letter}}: Rx or Scaled",
+    "notFinished": "Not finished before the cap",
+    "field": {
+      "minutes": "Minutes of part {{letter}}",
+      "seconds": "Seconds of part {{letter}}",
+      "rounds": "Rounds of part {{letter}}",
+      "reps": "Reps of part {{letter}}"
+    },
     "rx": "Rx",
     "scaled": "Scaled",
-    "unit": { "reps": "reps", "calories": "cal", "kg": "kg", "lbs": "lb", "height_distance": "m" }
+    "unit": {
+      "reps": "reps",
+      "calories": "cal",
+      "kg": "kg",
+      "lbs": "lb",
+      "height_distance": "m",
+      "rounds": "rounds",
+      "capReps": "reps done"
+    }
   },
   "wodScore": {
     "reps": "Enter a whole number of reps, from 1 to 10,000.",

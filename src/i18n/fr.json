@@ -347,9 +347,24 @@
     "carried": "déjà saisi dans ta séance du {{start}}",
     "value": "Score de la partie {{letter}}",
     "level": "Partie {{letter}} : Rx ou Scaled",
+    "notFinished": "Pas fini avant le cap",
+    "field": {
+      "minutes": "Minutes de la partie {{letter}}",
+      "seconds": "Secondes de la partie {{letter}}",
+      "rounds": "Rounds de la partie {{letter}}",
+      "reps": "Reps de la partie {{letter}}"
+    },
     "rx": "Rx",
     "scaled": "Scaled",
-    "unit": { "reps": "reps", "calories": "cal", "kg": "kg", "lbs": "lb", "height_distance": "m" }
+    "unit": {
+      "reps": "reps",
+      "calories": "cal",
+      "kg": "kg",
+      "lbs": "lb",
+      "height_distance": "m",
+      "rounds": "rounds",
+      "capReps": "reps faites"
+    }
   },
   "wodScore": {
     "reps": "Indique un nombre entier de reps, de 1 à 10 000.",
