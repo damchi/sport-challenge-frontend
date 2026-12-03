@@ -283,6 +283,11 @@
       "lbs": "Load · lb"
     }
   },
+  "wodRanking": {
+    "heading": "Ranking",
+    "score": "Score:",
+    "empty": "No one has a score in this ranking yet."
+  },
   "wodForm": {
     "heading": "Add a WOD",
     "editHeading": "Edit the WOD",

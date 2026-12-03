@@ -27,8 +27,8 @@ interface EntryProps {
 interface RankedProps extends EntryProps {
   /** Another participant holds the same rank. */
   tied: boolean;
-  /** The sport the cumulative distance is brought back to. */
-  referenceSport: string;
+  /** The sport the cumulative distance is brought back to; none for a WOD. */
+  referenceSport?: string;
 }
 
 const BOX = 'rounded-row border';
@@ -122,7 +122,11 @@ export function LeaderboardRow({
   onOpen,
   tied,
   referenceSport,
-}: RankedProps) {
+  score,
+}: RankedProps & {
+  /** What the participant did, before the points (a part of a WOD). */
+  score?: ReactNode;
+}) {
   const { t } = useTranslation();
   const name = useEntryName(entry, me);
   const value = useEntryValue(type, entry.value, referenceSport);
@@ -144,6 +148,7 @@ export function LeaderboardRow({
         </span>
         {entry.elimination && <EliminationProgress progress={entry.elimination} />}
       </span>
+      {score}
       <span className="shrink-0 text-right font-bold tabular-nums">
         {value}
         <ProvisionalPoints points={entry.provisional_points} />
