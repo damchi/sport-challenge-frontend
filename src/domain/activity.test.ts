@@ -8,6 +8,7 @@ import {
   keptSport,
   scoresToKeep,
   sortSportsForEntry,
+  weekAt,
 } from './activity';
 
 describe('activityTimeZone', () => {
@@ -234,4 +235,23 @@ describe('crossfitChallengesAt', () => {
       count,
     );
   });
+});
+
+describe('weekAt', () => {
+  it.each([
+    ['2026-10-26T03:59:59Z', undefined],
+    ['2026-10-26T04:00:00Z', 1],
+    ['2026-11-02T04:59:59Z', 1],
+    ['2026-11-02T05:00:00Z', 2],
+    ['2026-11-09T05:00:00Z', undefined],
+  ])(
+    'finds the week that holds an instant, across a DST change in Toronto (%s)',
+    (instant, number) => {
+      const weeks = [
+        { number: 1, starts_at: '2026-10-26T04:00:00Z', ends_at: '2026-11-02T05:00:00Z' },
+        { number: 2, starts_at: '2026-11-02T05:00:00Z', ends_at: '2026-11-09T05:00:00Z' },
+      ];
+      expect(weekAt(weeks, new Date(instant))?.number).toBe(number);
+    },
+  );
 });

@@ -56,11 +56,20 @@ export function crossfitChallengesAt<
   },
 >(challenges: readonly Challenge[], start: Date): Challenge[] {
   return challenges.filter(
-    ({ reference_sport, my_status, starts_at, ends_at }) =>
-      reference_sport === CROSSFIT &&
-      my_status === 'active' &&
-      new Date(starts_at) <= start &&
-      start < new Date(ends_at),
+    (challenge) =>
+      challenge.reference_sport === CROSSFIT &&
+      challenge.my_status === 'active' &&
+      weekAt([challenge], start) !== undefined,
+  );
+}
+
+/** The week, or window, of the API that holds an instant, its end excluded. */
+export function weekAt<Week extends { starts_at: string; ends_at: string }>(
+  weeks: readonly Week[],
+  instant: Date,
+): Week | undefined {
+  return weeks.find(
+    ({ starts_at, ends_at }) => new Date(starts_at) <= instant && instant < new Date(ends_at),
   );
 }
 
