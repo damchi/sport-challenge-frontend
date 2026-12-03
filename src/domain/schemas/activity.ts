@@ -416,12 +416,37 @@ const FORM_FIELDS = {
 
 export type ActivityFormField = (typeof FORM_FIELDS)[keyof typeof FORM_FIELDS];
 
+type ScoreFormField = `wod_scores.${string}.${string}.${'value' | 'minutes' | 'rounds' | 'reps'}`;
+
+// A score of the request: `scores.<index>`, then its field, if named.
+const SCORE_FIELD = /^scores\.(\d+)(?:\.(\w+))?$/;
+
+// The form field of a score's field, by the type of its part: a time is typed
+// in minutes and seconds, or as the reps done at its cap.
+function scoreFieldOf(type: ChosenWod['parts'][number]['score_type'], serverField?: string) {
+  if (type === 'time') return serverField === 'reps' ? 'reps' : 'minutes';
+  if (type === 'rounds_reps') return serverField === 'reps' ? 'reps' : 'rounds';
+  return 'value';
+}
+
 /**
  * The form field of a field the server refused (`params.fields` of
- * validation_failed). Undefined for a field the form lacks.
+ * validation_failed). A score's, `scores.<index>.<field>`, is found by the
+ * `scores` sent and the `wods` chosen. Undefined for a field the form lacks.
  */
-export function activityFormFieldOf(serverField: string): ActivityFormField | undefined {
-  return Object.hasOwn(FORM_FIELDS, serverField)
-    ? FORM_FIELDS[serverField as keyof typeof FORM_FIELDS]
-    : undefined;
+export function activityFormFieldOf(
+  serverField: string,
+  sent?: { scores?: readonly { part_id: string }[]; wods: readonly (ChosenWod | null)[] },
+): ActivityFormField | ScoreFormField | undefined {
+  if (Object.hasOwn(FORM_FIELDS, serverField)) {
+    return FORM_FIELDS[serverField as keyof typeof FORM_FIELDS];
+  }
+  const [, index, field] = SCORE_FIELD.exec(serverField) ?? [];
+  const partId = index === undefined ? undefined : sent?.scores?.[Number(index)]?.part_id;
+  for (const wod of sent?.wods ?? []) {
+    const part = wod?.parts.find((candidate) => candidate.id === partId);
+    if (wod && part)
+      return `wod_scores.${wod.id}.${part.id}.${scoreFieldOf(part.score_type, field)}`;
+  }
+  return undefined;
 }

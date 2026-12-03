@@ -47,6 +47,14 @@ const DURATION_UNITS = {
 } as const;
 // Statuses of POST /activities that record nothing.
 const REFUSED_FOR_GOOD = new Set([400, 404, 422]);
+// Refusals of the WODs a session carries: said in « Scores de WOD ».
+const WOD_REFUSALS = new Set([
+  'wod_already_entered',
+  'score_already_entered',
+  'wod_day_already_entered',
+  'wod_other_week',
+  'wod_part_unavailable',
+]);
 
 // A section's title: "Sport", "Début", "Durée", "Distance".
 const legendClass = 'font-display text-lg font-bold';
@@ -199,6 +207,8 @@ export function ActivityFormFields({
   const { t, i18n } = useTranslation();
   const sportName = useSportName();
   const [submitError, setSubmitError] = useState<string>();
+  // The translation key of a refusal of the WODs, shown in their section.
+  const [wodRefusal, setWodRefusal] = useState<string>();
   // Set at once, unlike the mutation's state: a second click in the same
   // instant sends nothing.
   const sending = useRef(false);
@@ -225,6 +235,16 @@ export function ActivityFormFields({
     control: form.control,
     name: ['start_date', 'start_hour', 'start_minute'],
   });
+  const wodChoices = useWatch({ control: form.control, name: 'wod_choices' });
+  // A refusal of the WODs goes once the sport, the start or a WOD chosen changes.
+  const refusedEntry = [sportCode, startDate, startHour, startMinute]
+    .concat(Object.values(wodChoices ?? {}).map((wod) => wod?.id ?? ''))
+    .join('|');
+  const [refusalFor, setRefusalFor] = useState(refusedEntry);
+  if (refusedEntry !== refusalFor) {
+    setRefusalFor(refusedEntry);
+    setWodRefusal(undefined);
+  }
   const entryStart = startOf(
     { start_date: startDate, start_hour: startHour, start_minute: startMinute },
     timeZone,
@@ -243,12 +263,14 @@ export function ActivityFormFields({
   }, [hasElevation, form]);
 
   // validation_failed names the refused fields: each shows an error where it
-  // is entered. Other codes are said above the button.
-  const showError = (error: unknown) => {
+  // is entered, a score's found by the `activity` sent. A refusal of its WODs
+  // is said in their section, other codes above the button.
+  const showError = (error: unknown, activity: ActivityCreateValues) => {
+    const wods = Object.values(form.getValues('wod_choices') ?? {});
     if (error instanceof ApiError && error.code === 'validation_failed') {
       const fields = (error.params.fields ?? '')
         .split(',')
-        .map((field) => activityFormFieldOf(field.trim()))
+        .map((field) => activityFormFieldOf(field.trim(), { scores: activity.scores, wods }))
         .filter((field) => field !== undefined);
       // The first refused field takes the focus.
       fields.forEach((field, index) =>
@@ -269,6 +291,11 @@ export function ActivityFormFields({
           ? { key: weekLockedKey, values: {} }
           : errorMessage(error, (candidate) => i18n.exists(candidate), errorScope)
         : { key: 'errors.unknown', values: {} };
+    // Without scores sent, no WOD section to say it in: above the button.
+    if (error instanceof ApiError && WOD_REFUSALS.has(error.code) && activity.scores) {
+      setWodRefusal(key);
+      return;
+    }
     setSubmitError(t(key, values));
     // Said where the eye is: the message may be off screen on a phone.
     focusError.current = true;
@@ -278,10 +305,11 @@ export function ActivityFormFields({
     if (sending.current) return;
     sending.current = true;
     setSubmitError(undefined);
+    setWodRefusal(undefined);
     try {
       await save(activity);
     } catch (error) {
-      showError(error);
+      showError(error, activity);
       sending.current = false;
     }
   };
@@ -461,7 +489,7 @@ export function ActivityFormFields({
           {choosesWod && sportCode === CROSSFIT && (
             // Its score fields are fields of this form.
             <FormProvider {...form}>
-              <SessionWods start={entryStart} timeZone={timeZone} />
+              <SessionWods start={entryStart} timeZone={timeZone} refusal={wodRefusal} />
             </FormProvider>
           )}
 
