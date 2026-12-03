@@ -1,15 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
+import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { ApiError, errorMessage } from '../../../api/errors';
 import { useCreateWod, type ChallengeDetail, type WOD } from '../../../api/hooks/useChallenges';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { EmptyState } from '../../../components/states/EmptyState';
-import { weekOfDay, wodDays } from '../../../domain/challenge';
+import { partLetter, weekOfDay, wodDays } from '../../../domain/challenge';
 import { challengeStartDay, otherTimeZoneName } from '../../../domain/format/challengeDates';
 import { SCORE_TYPES, wodCreateSchema } from '../../../domain/schemas/wod';
+import type { WodInput, WodValues } from '../../../domain/schemas/wod';
 import { deviceTimeZone } from '../../../domain/timeZones';
 import { FieldError } from '../create/FieldError';
 import { describedBy, inputClass } from '../create/fields';
@@ -65,7 +67,7 @@ export function WodForm({
     handleSubmit,
     setError,
     formState: { errors, dirtyFields, isSubmitting },
-  } = useForm({
+  } = useForm<WodInput, unknown, WodValues>({
     resolver: zodResolver(wodCreateSchema(freeDays)),
     mode: 'onTouched',
     defaultValues: {
@@ -76,8 +78,8 @@ export function WodForm({
     },
   });
   const zone = otherTimeZoneName(challenge.timezone, deviceTimeZone(), locale);
-  const part = errors.parts?.[0];
-  const scoreType = useWatch({ control, name: 'parts.0.score_type' });
+  // Read here, not in each part: a change renders the form, the free days checked again.
+  const parts = useWatch({ control, name: 'parts' });
   // The chosen day stays listed once it is no longer free (midnight passed, or
   // taken by another creator), at its place: the list shows the value checked.
   const chosenDay = useWatch({ control, name: 'day' });
@@ -180,50 +182,13 @@ export function WodForm({
         error={errors.description?.message}
         field={register('description')}
       />
-      <section
-        aria-labelledby="part-title"
-        className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 lg:p-6"
-      >
-        <h2 id="part-title" className="font-display text-lg font-bold">
-          {t('wodForm.part.title', { letter: 'A' })}
-        </h2>
-        <DescriptionField
-          id="part-description"
-          label={t('wodForm.part.description')}
-          error={part?.description?.message}
-          field={register('parts.0.description')}
-        />
-        {/* part-hint: who wins, once a type is chosen (WodPartSettings). */}
-        <fieldset
-          aria-describedby={
-            [scoreType && 'part-hint', part?.score_type && 'score-type-error']
-              .filter(Boolean)
-              .join(' ') || undefined
-          }
-        >
-          <legend className="font-semibold">{t('wodForm.scoreType.label')}</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {SCORE_TYPES.map((type) => (
-              <label key={type} className={CHIP}>
-                <input
-                  type="radio"
-                  value={type}
-                  className="sr-only"
-                  {...register('parts.0.score_type')}
-                />
-                {t(`challengeProgram.score.${type}`)}
-              </label>
-            ))}
-          </div>
-          <FieldError id="score-type-error" message={part?.score_type?.message} />
-        </fieldset>
-        <WodPartSettings
-          control={control}
-          register={register}
-          capError={part?.cap_minutes?.message}
-          unitError={part?.load_unit?.message}
-        />
-      </section>
+      <PartFields
+        index={0}
+        control={control}
+        register={register}
+        scoreType={parts[0]?.score_type}
+        errors={errors.parts?.[0]}
+      />
       <div className="flex flex-col gap-3 lg:border-t lg:border-border lg:pt-6">
         {refusal && (
           <p role="alert" className="font-semibold text-risk-fg">
@@ -258,6 +223,71 @@ export function WodForm({
         onCancel={() => blocker.reset?.()}
       />
     </form>
+  );
+}
+
+/** The part at `index`: its letter, description and score type. */
+function PartFields({
+  index,
+  control,
+  register,
+  scoreType,
+  errors,
+}: {
+  index: number;
+  control: Control<WodInput, unknown, WodValues>;
+  register: UseFormRegister<WodInput>;
+  scoreType: WodInput['parts'][number]['score_type'] | undefined;
+  errors: FieldErrors<WodInput['parts'][number]> | undefined;
+}) {
+  const { t } = useTranslation();
+  const id = `part-${index}`;
+  return (
+    <section
+      aria-labelledby={`${id}-title`}
+      className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 lg:p-6"
+    >
+      <h2 id={`${id}-title`} className="font-display text-lg font-bold">
+        {t('wodForm.part.title', { letter: partLetter(index + 1) })}
+      </h2>
+      <DescriptionField
+        id={`${id}-description`}
+        label={t('wodForm.part.description')}
+        error={errors?.description?.message}
+        field={register(`parts.${index}.description`)}
+      />
+      {/* The hint: who wins, once a type is chosen (WodPartSettings). */}
+      <fieldset
+        aria-describedby={
+          [scoreType && `${id}-hint`, errors?.score_type && `${id}-score-type-error`]
+            .filter(Boolean)
+            .join(' ') || undefined
+        }
+      >
+        <legend className="font-semibold">{t('wodForm.scoreType.label')}</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {SCORE_TYPES.map((type) => (
+            <label key={type} className={CHIP}>
+              <input
+                type="radio"
+                value={type}
+                className="sr-only"
+                {...register(`parts.${index}.score_type`)}
+              />
+              {t(`challengeProgram.score.${type}`)}
+            </label>
+          ))}
+        </div>
+        <FieldError id={`${id}-score-type-error`} message={errors?.score_type?.message} />
+      </fieldset>
+      <WodPartSettings
+        index={index}
+        control={control}
+        register={register}
+        capError={errors?.cap_minutes?.message}
+        unitError={errors?.load_unit?.message}
+      />
+    </section>
   );
 }
 
