@@ -526,6 +526,10 @@
       "made": "“{{title}}” is restored and its rankings are recalculated."
     }
   },
+  "wods": {
+    "title": "Program",
+    "empty": "No WOD is published in this challenge."
+  },
   "account": {
     "update": {
       "button": "Edit profile",

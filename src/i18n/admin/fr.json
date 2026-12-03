@@ -529,6 +529,10 @@
       "made": "« {{title}} » est restauré et ses classements sont recalculés."
     }
   },
+  "wods": {
+    "title": "Programme",
+    "empty": "Aucun WOD n'est publié dans ce défi."
+  },
   "account": {
     "update": {
       "button": "Modifier le profil",

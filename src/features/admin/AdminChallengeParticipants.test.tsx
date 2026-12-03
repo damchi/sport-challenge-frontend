@@ -75,6 +75,7 @@ const serveCrossfit = () => {
         categories: [],
       }),
     ),
+    http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods: [] })),
   );
 };
 

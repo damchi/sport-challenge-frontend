@@ -17,10 +17,7 @@ import {
 import { deviceTimeZone } from '../../../domain/timeZones';
 import { useNow } from '../../../lib/useNow';
 import { WeekPicker } from './WeekPicker';
-import { WodParts } from './WodParts';
-
-// What its creators wrote, line breaks kept, as plain text.
-const WRITTEN = 'whitespace-pre-line [overflow-wrap:anywhere]';
+import { WodDetails } from './WodDetails';
 
 /**
  * The Program section of a CrossFit challenge: the days of the chosen week
@@ -121,9 +118,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
                 {name}
               </h3>
               {pill}
-              {wod.title && <p className={`mt-2 font-bold ${WRITTEN}`}>{wod.title}</p>}
-              <p className={`mt-1 text-muted ${WRITTEN}`}>{wod.description}</p>
-              <WodParts parts={wod.parts} />
+              <WodDetails wod={wod} />
             </li>
           ) : (
             <li
