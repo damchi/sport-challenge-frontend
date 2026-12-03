@@ -44,8 +44,11 @@
     "week_locked": "The week of this activity has ended in one of your challenges: it can no longer be added. Check the start date.",
     "wod_already_entered": "You already entered this WOD in another activity: it is entered only once.",
     "wod_day_already_entered": "You already have a WOD that day in this challenge: only one per day. Check the start date.",
+    "wod_not_found": "This WOD no longer exists.",
     "wod_other_week": "This activity's WOD is in a different week from its start date. Check the date.",
-    "wod_part_unavailable": "This activity's WOD is no longer available, or the activity does not count in its challenge on this date."
+    "wod_part_scored": "A part of this WOD already has a score: only its description can still change.",
+    "wod_part_unavailable": "This activity's WOD is no longer available, or the activity does not count in its challenge on this date.",
+    "wod_scored": "A part of this WOD already has a score: its day and parts can't change anymore."
   },
   "errorPage": {
     "title": "Oops, this page couldn't be displayed",
@@ -282,7 +285,10 @@
   },
   "wodForm": {
     "heading": "Add a WOD",
+    "editHeading": "Edit the WOD",
     "noDay": "No free day for a new WOD.",
+    "notFound": "This WOD no longer exists.",
+    "locked": "This WOD can't be edited anymore: a part already has a score, or its week is over.",
     "cancel": "Cancel",
     "day": {
       "label": "Day",
@@ -323,6 +329,8 @@
     "serverInvalid": "Value refused. Check it, then try again.",
     "submit": "Publish the WOD",
     "submitting": "Publishing…",
+    "save": "Save",
+    "saving": "Saving…",
     "leave": {
       "title": "Leave this WOD?",
       "message": "Your entry isn't saved: it will be lost.",

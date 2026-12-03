@@ -8,14 +8,14 @@ import { PageTitle } from '../../../components/Page';
 import { EmptyState } from '../../../components/states/EmptyState';
 import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
-import { hasProgram, isChallengeId } from '../../../domain/challenge';
+import { hasProgram, isChallengeId, isWodChangeable } from '../../../domain/challenge';
 import { ChallengeNotFound } from '../detail/ChallengeNotFound';
 import { WodForm } from './WodForm';
 
 /**
- * Page to add a WOD to a CrossFit challenge, for its creators only (the
- * server's role): nothing more is asked for anyone else. Its title stays in
- * every state.
+ * Page to add a WOD to a CrossFit challenge, or to change one (`wodId` of the
+ * path), for its creators only (the server's role): nothing more is asked for
+ * anyone else. Its title stays in every state.
  */
 export function WodCreate() {
   const { challengeId } = useParams();
@@ -49,12 +49,19 @@ function WodCreateAccess({ challengeId }: { challengeId: string }) {
   return <WodCreateContent challenge={challenge.data} />;
 }
 
+/** The title of the page: to add a WOD, or to change the one of the path. */
+function useHeading() {
+  const { t } = useTranslation();
+  const { wodId } = useParams();
+  return t(wodId === undefined ? 'wodForm.heading' : 'wodForm.editHeading');
+}
+
 /** A state of the page under its title. */
 function Titled({ children }: { children: ReactNode }) {
-  const { t } = useTranslation();
+  const heading = useHeading();
   return (
     <>
-      <PageTitle>{t('wodForm.heading')}</PageTitle>
+      <PageTitle>{heading}</PageTitle>
       <div className="mt-6">{children}</div>
     </>
   );
@@ -91,11 +98,21 @@ function BackLink({ to, title, className }: { to: string; title: string; classNa
 
 function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
   const { t } = useTranslation();
+  const heading = useHeading();
+  const { wodId } = useParams();
   const wods = useWods(challenge.id);
+  const wod = wodId === undefined ? undefined : wods.data?.find(({ id }) => id === wodId);
   const program = `/challenges/${challenge.id}/program`;
   // No longer a member: the same words as the program, even after a first load.
   if (wods.error instanceof ApiError && wods.error.status === 404) {
     return <Refused challenge={challenge} message={t('challengeProgram.notFound')} />;
+  }
+  if (wodId !== undefined && wods.data && !wod) {
+    return <Refused challenge={challenge} message={t('wodForm.notFound')} />;
+  }
+  // The server decides; a score sent meanwhile (the program reloaded) ends the entry.
+  if (wod && !isWodChangeable(wod)) {
+    return <Refused challenge={challenge} message={t('wodForm.locked')} />;
   }
   return (
     <>
@@ -110,7 +127,7 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
         </Link>
         <BackLink to={program} title={challenge.title} className="hidden md:inline-flex" />
         <div className="min-w-0 md:mt-2">
-          <PageTitle>{t('wodForm.heading')}</PageTitle>
+          <PageTitle>{heading}</PageTitle>
           <p className="[overflow-wrap:anywhere] text-muted md:hidden">{challenge.title}</p>
         </div>
       </div>
@@ -120,7 +137,7 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
         ) : !wods.data ? (
           <ErrorState error={wods.error} onRetry={() => void wods.refetch()} />
         ) : (
-          <WodForm challenge={challenge} wods={wods.data} program={program} />
+          <WodForm challenge={challenge} wods={wods.data} wod={wod} program={program} />
         )}
       </div>
     </>
