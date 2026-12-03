@@ -1,5 +1,6 @@
 import {
   activityTimeZone,
+  carriedWods,
   challengeTimeZone,
   crossfitChallengesAt,
   holdsEntry,
@@ -254,4 +255,19 @@ describe('weekAt', () => {
       expect(weekAt(weeks, new Date(instant))?.number).toBe(number);
     },
   );
+});
+
+describe('carriedWods', () => {
+  const score = (challenge_id: string, wod_id: string) => ({ challenge_id, wod_id });
+  it('keeps the WODs of the challenge, each once, with its first session', () => {
+    const sessions = [
+      { started_at: '2026-11-17T23:00:00Z', scores: [score('box', 'fran'), score('box', 'fran')] },
+      {
+        started_at: '2026-11-18T23:00:00Z',
+        scores: [score('other', 'murph'), score('box', 'fran')],
+      },
+      { started_at: '2026-11-19T23:00:00Z' },
+    ];
+    expect([...carriedWods(sessions, 'box')]).toEqual([['fran', '2026-11-17T23:00:00Z']]);
+  });
 });

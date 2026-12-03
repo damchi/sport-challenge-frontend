@@ -637,6 +637,10 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      capitales, semaine, puis une carte radio par WOD (jour en gras, titre ou
      description, deux lignes au plus) et « Aucun WOD », choisi au départ.
      Sans la phrase « restent à faire un autre jour » : fausse en fin de semaine.
+     Un WOD déjà saisi dans une autre séance de la semaine reste à sa place,
+     sans bouton radio : cadenas, fond `--color-segment`, jour, puis « déjà
+     saisi dans ta séance du » et son début dans le fuseau du défi
+     (SC-WEB-202).
    - Carte « Résumé » (sport, début avec le jour, durée, distance), remplie
      au fil de la saisie, sans allure ni vitesse : sous les champs en
      mobile, en colonne de droite à partir de `lg`, avec la phrase sur
