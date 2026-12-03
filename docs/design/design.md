@@ -499,7 +499,9 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      `--color-accent`, en tirets sans WOD.
      Page « Ajouter un WOD » (créateurs, SC-WEB-183) : en mobile, croix à
      gauche du titre et nom du défi dessous ; en web, « ‹ nom du défi » au-dessus
-     du titre. Encart en tirets quand aucun jour n'est libre. Formulaire
+     du titre. Le titre reste pendant le chargement, l'erreur et le refus d'accès,
+     celui-ci avec « ‹ nom du défi » vers le défi, en mobile aussi (SC-WEB-192).
+     Encart en tirets quand aucun jour n'est libre. Formulaire
      (SC-WEB-189) dans une carte en web, sans carte en mobile : jour (liste des
      jours libres ; le jour choisi y reste, refusé, s'il passe pendant la
      saisie), nom du WOD « (facultatif) », sans l'aide ni l'exemple des maquettes
