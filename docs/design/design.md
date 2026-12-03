@@ -473,6 +473,11 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      « provisoires » ou « acquis » (SC-WEB-164) ; points et points provisoires
      comme le Grand prix, avec la phrase qui dit quand ils sont acquis. Ouvert
      sur la division de la personne, sinon sur le scratch (SC-WEB-212).
+     « Où tu en es » : une carte par classement du WOD, « WOD · Hommes » puis
+     « WOD · Scratch » (absente des maquettes), avec points, « + 33 pts
+     provisoires » comme le Grand prix et « 2e sur 5 », sans « cette semaine » ni
+     « hommes » des maquettes ; sans division, le scratch seul. Une carte ouvre
+     le classement général (SC-WEB-165, décision du 2026-12-02).
      Création, étape 3 (`Mobile · Créer un défi · étape 3@2x.png`) : ces deux
      cartes, toujours incluses ; « Bon à savoir » aussi en mobile (SC-WEB-178).
      Onglet « Programme » (`Web · Programme de la semaine@2x.png`, `Mobile ·
