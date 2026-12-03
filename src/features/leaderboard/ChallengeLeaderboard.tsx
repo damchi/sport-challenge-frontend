@@ -37,6 +37,7 @@ import {
   shownWeek,
   WOD_DIVISIONS,
 } from './shownCategory';
+import { useDivisionName } from './useDivisionName';
 
 const SEGMENT =
   'min-h-11 min-w-fit flex-1 rounded-tab px-2 py-1 text-sm leading-tight font-semibold';
@@ -77,6 +78,7 @@ export function ChallengeLeaderboard() {
   // challenge has loaded, so the fallback never shows.
   const categoryName = useCategoryName(challenge.data?.reference_sport ?? 'run');
   const sportName = useSportName();
+  const divisionName = useDivisionName();
 
   if (!challenge.data) return null;
   const { categories } = challenge.data;
@@ -173,9 +175,7 @@ export function ChallengeLeaderboard() {
             options={WOD_DIVISIONS}
             selected={division}
             onSelect={(value) => choose('division', value)}
-            label={(value) =>
-              t(value === 'scratch' ? 'leaderboard.scratch' : `profile.division.${value}`)
-            }
+            label={divisionName}
           />
         </div>
       )}

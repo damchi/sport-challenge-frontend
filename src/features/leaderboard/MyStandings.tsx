@@ -14,7 +14,8 @@ import { useCategoryName } from '../challenges/detail/categoryNames';
 import { useSportName } from '../challenges/create/useSportName';
 import { EliminationStatusPill } from './EliminationProgress';
 import { minimumShare, STATUS_BARS } from './eliminationWeek';
-import { hasStandings, myLines, shownCategory } from './shownCategory';
+import { hasStandings, myLines, shownCategory, shownDivision } from './shownCategory';
+import { useDivisionName } from './useDivisionName';
 import { useEliminationAmount } from './useEntryValue';
 
 type CategoryRanking = Leaderboard['categories'][number];
@@ -26,7 +27,8 @@ const CARD_OFF = 'border border-border bg-surface hover-border';
 
 /**
  * « Où tu en es »: the user's line in each category of a challenge, in their
- * order, for an active participant of a started challenge (hasStandings).
+ * order, for an active participant of a started challenge (hasStandings);
+ * the WOD has a card per ranking, the user's division then the scratch.
  * Each card is a link to the leaderboard of its category; the one the
  * leaderboard shows stands out (aria-current). Every figure is the
  * server's: value, rank among the ranked ones, the elimination's week and
@@ -44,6 +46,9 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
   if (!hasStandings(challenge) || !leaderboard.data || !me.data) return null;
   const { categories } = leaderboard.data;
   const shown = onLeaderboard ? shownCategory(categories, params.get('category'))?.type : undefined;
+  const division = shownDivision(categories, params.get('division'));
+  const isShown = (category: CategoryRanking) =>
+    category.type === shown && (category.type !== 'wod' || category.division === division);
   const cards = myLines(categories, me.data.id);
   if (cards.length === 0) return null;
 
@@ -56,14 +61,16 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
       <ul className="-mx-5 mt-3 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 py-1 md:mx-0 md:grid md:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] md:overflow-visible md:px-0">
         {cards.map(({ category, entry }) => (
           <li
-            key={category.type}
+            key={`${category.type}-${category.division}`}
             className="w-[80%] max-w-72 flex-none snap-start md:w-auto md:max-w-none"
           >
             <Link
-              to={`/challenges/${challenge.id}?category=${category.type}`}
-              aria-current={category.type === shown ? 'true' : undefined}
+              to={`/challenges/${challenge.id}?category=${category.type}${
+                category.division ? `&division=${category.division}` : ''
+              }`}
+              aria-current={isShown(category) ? 'true' : undefined}
               className={`${CARD} ${
-                category.type === shown
+                isShown(category)
                   ? CARD_ON
                   : entry.elimination?.status === 'at_risk'
                     ? CARD_RISK
@@ -95,6 +102,7 @@ function StandingCard({
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const categoryName = useCategoryName(referenceSport);
+  const divisionName = useDivisionName();
   const sportName = useSportName();
   const amount = useEliminationAmount();
   // Inside a sentence: "en équivalent course".
@@ -121,7 +129,7 @@ function StandingCard({
       detail = t('standings.elevation');
     } else if (category.type === 'attendance') {
       value = t('activities.sessions', { count: entry.value });
-    } else if (category.type === 'points') {
+    } else if (category.type === 'points' || category.type === 'wod') {
       value = t('leaderboard.points', { count: entry.value });
       detail = entry.provisional_points
         ? t('leaderboard.provisional', { count: entry.provisional_points })
@@ -151,6 +159,7 @@ function StandingCard({
       <span className="flex items-center gap-2 text-xs font-bold tracking-wide text-muted uppercase">
         <Icon aria-hidden="true" size={16} strokeWidth={2} className="flex-none" />
         {categoryName(category.type)}
+        {category.division && ` · ${divisionName(category.division)}`}
       </span>
       {/* No value only for one who abandoned, who has no cards: nothing shown. */}
       {value && <span className="mt-1 font-display text-3xl font-bold tabular-nums">{value}</span>}
