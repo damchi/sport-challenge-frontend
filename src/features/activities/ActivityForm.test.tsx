@@ -1187,6 +1187,12 @@ describe('ActivityForm', () => {
         fireEvent.click(radio(crossfit.title, /Fran/));
         expect(value('A')).toHaveValue('');
         expect(level('A', 'Scaled')).toBeChecked();
+        // With a part in time, still without its field: sent, scores not yet.
+        const sent = recordWith(() => recorded());
+        type(minutes(), '45');
+        fireEvent.click(save());
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body).not.toHaveProperty('wod_scores');
       });
     });
 

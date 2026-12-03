@@ -171,17 +171,11 @@ function WodChoice({ labelledBy, wods }: { labelledBy: string; wods: WOD[] }) {
 
 const LEVELS = ['rx', 'scaled'] as const;
 
-/**
- * A part of the chosen WOD (time cap: SC-WEB-201); scored by one value, its
- * field in its unit and Rx or Scaled (Scaled at first), gone with the part.
- */
+/** A part of the chosen WOD (time cap, time and rounds fields: SC-WEB-201). */
 function WodPartScore({ wodId, part }: { wodId: string; part: WODPart }) {
   const { t } = useTranslation();
   const id = useId();
   const letter = partLetter(part.position);
-  const { register } = useFormContext<ActivityCreateInput>();
-  const path = `wod_scores.${wodId}.${part.id}` as const;
-  const rx = useController({ name: `${path}.rx`, defaultValue: false, shouldUnregister: true });
   const { score_type: type } = part;
   return (
     <li className="mt-4 border-t border-border pt-4">
@@ -194,35 +188,48 @@ function WodPartScore({ wodId, part }: { wodId: string; part: WODPart }) {
         </span>
       </div>
       {type !== 'time' && type !== 'rounds_reps' && (
-        <div className="mt-3 flex flex-col gap-3 md:flex-row">
-          <div className="relative md:flex-1">
-            <label htmlFor={id} className="sr-only">
-              {t('sessionWods.value', { letter })}
-            </label>
-            <input
-              id={id}
-              inputMode={type === 'reps' || type === 'calories' ? 'numeric' : 'decimal'}
-              autoComplete="off"
-              aria-describedby={`${id}-type ${id}-unit`}
-              className={`${inputClass} mt-0! h-13 w-full pr-16`}
-              {...register(`${path}.value`, { shouldUnregister: true })}
-            />
-            <span id={`${id}-unit`} className={unitClass}>
-              {t(`sessionWods.unit.${part.load_unit ?? type}`)}
-            </span>
-          </div>
-          <div className="md:w-64 md:flex-none">
-            <Segmented
-              legend={t('sessionWods.level', { letter })}
-              options={LEVELS}
-              selected={rx.field.value ? 'rx' : 'scaled'}
-              onSelect={(level) => rx.field.onChange(level === 'rx')}
-              label={(level) => t(`sessionWods.${level}`)}
-              hideLegend
-            />
-          </div>
-        </div>
+        <OneValueScore wodId={wodId} part={part} id={id} />
       )}
     </li>
+  );
+}
+
+/** A part scored by one value: its field, in its unit, and Rx or Scaled (Scaled at first). */
+function OneValueScore({ wodId, part, id }: { wodId: string; part: WODPart; id: string }) {
+  const { t } = useTranslation();
+  const letter = partLetter(part.position);
+  const { score_type: type, load_unit: unit } = part;
+  const path = `wod_scores.${wodId}.${part.id}` as const;
+  const { register } = useFormContext<ActivityCreateInput>();
+  const rx = useController({ name: `${path}.rx`, defaultValue: false, shouldUnregister: true });
+  return (
+    <div className="mt-3 flex flex-col gap-3 md:flex-row">
+      <div className="relative md:flex-1">
+        <label htmlFor={id} className="sr-only">
+          {t('sessionWods.value', { letter })}
+        </label>
+        <input
+          id={id}
+          inputMode={type === 'reps' || type === 'calories' ? 'numeric' : 'decimal'}
+          autoComplete="off"
+          aria-describedby={`${id}-type ${id}-unit`}
+          className={`${inputClass} mt-0! h-13 w-full pr-16`}
+          {...register(`${path}.value`, { shouldUnregister: true })}
+        />
+        <span id={`${id}-unit`} className={unitClass}>
+          {t(`sessionWods.unit.${unit ?? type}`)}
+        </span>
+      </div>
+      <div className="md:w-64 md:flex-none">
+        <Segmented
+          legend={t('sessionWods.level', { letter })}
+          options={LEVELS}
+          selected={rx.field.value ? 'rx' : 'scaled'}
+          onSelect={(level) => rx.field.onChange(level === 'rx')}
+          label={(level) => t(`sessionWods.${level}`)}
+          hideLegend
+        />
+      </div>
+    </div>
   );
 }
