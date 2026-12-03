@@ -515,7 +515,8 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      « Publier le WOD » sur toute la largeur en mobile ; en web, sous un filet,
      avec « Annuler » ; le refus du serveur au-dessus (SC-WEB-193). Un champ
      refusé porte aussi son erreur, le premier prend le focus ; jour pris ou
-     semaine terminée : sous le jour seulement (SC-WEB-190).
+     semaine terminée : sous le jour seulement (SC-WEB-190). Quitter une saisie
+     commencée demande confirmation, pas après la publication (SC-WEB-195).
 2 bis. **Page d'un défi à venir** (maquettes `Web · Défi à venir@2x.png` et
    `mobile defis a venir.png`, décisions du 2026-11-22)
    - En-tête : pastilles « À venir · Public/Privé · Tu participes » au-dessus

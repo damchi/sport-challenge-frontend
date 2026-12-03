@@ -25,6 +25,7 @@ const title = () => screen.getByRole('heading', { level: 1 });
 const refusal = (status: number) =>
   HttpResponse.json({ error: { code: 'not_found', message: '' } }, { status });
 
+let opened: ReturnType<typeof createMemoryRouter>;
 function open(detail: Partial<ChallengeDetail> | Response, ...answers: Response[]) {
   const list = vi.fn(() => answers.shift() ?? HttpResponse.json({ wods: [] }));
   server.use(
@@ -39,6 +40,7 @@ function open(detail: Partial<ChallengeDetail> | Response, ...answers: Response[
       <RouterProvider router={router} />
     </AppProviders>,
   );
+  opened = router;
   return list;
 }
 
@@ -455,6 +457,90 @@ describe('WodCreate', () => {
       await refuse('2026-12-04', 422, 'week_locked');
       const over = /The week of this day is over\./;
       await waitFor(() => expect(screen.getByLabelText('Day')).toHaveAccessibleDescription(over));
+    });
+  });
+
+  describe('leaving', () => {
+    const description = () => screen.findByRole('textbox', { name: /^(Description du WOD|WOD d)/ });
+    const write = async (value: string) =>
+      fireEvent.change(await description(), { target: { value } });
+    const path = () => opened.state.location.pathname;
+    // Whether closing the tab gets the browser's own warning.
+    const warnsOnClose = () =>
+      !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+    it.each(['Annuler', 'Hiver à la box'])(
+      'asks first from « %s », the entry kept',
+      async (name) => {
+        open({});
+        await write('Fran');
+        fireEvent.change(screen.getByLabelText('Jour'), { target: { value: '2026-12-04' } });
+        fireEvent.click(screen.getByRole('radio', { name: 'Temps' }));
+        for (const link of screen.getAllByRole('link', { name })) {
+          fireEvent.click(link);
+          const dialog = await screen.findByRole('dialog', { name: /^Quitter la saisie du WOD/ });
+          expect(dialog).toHaveAccessibleDescription(
+            /^Ta saisie n'est pas enregistrée.: elle sera perdue/,
+          );
+          fireEvent.click(within(dialog).getByRole('button', { name: 'Continuer la saisie' }));
+          await waitFor(() => expect(dialog).not.toBeVisible());
+          expect(path()).toBe(`${programPath}/new`);
+          expect(await description()).toHaveValue('Fran');
+          expect(screen.getByLabelText('Jour')).toHaveValue('2026-12-04');
+          expect(screen.getByRole('radio', { name: 'Temps' })).toBeChecked();
+        }
+      },
+    );
+
+    it('leaves once confirmed, in English too', async () => {
+      server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+      open({});
+      await write('Fran');
+      fireEvent.click(screen.getByRole('link', { name: 'Hiver à la box' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Leave this WOD?' });
+      expect(within(dialog).getByRole('button', { name: 'Keep editing' })).toHaveFocus();
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Leave' }));
+      await waitFor(() => expect(path()).toBe(programPath));
+    });
+
+    it('asks first from the back button of the browser', async () => {
+      open({});
+      await description();
+      // An entry of the history to go back to.
+      await opened.navigate(programPath);
+      await opened.navigate(`${programPath}/new`);
+      await write('Fran');
+      await opened.navigate(-1);
+      expect(await screen.findByRole('dialog', { name: /^Quitter la saisie/ })).toBeVisible();
+      expect(path()).toBe(`${programPath}/new`);
+    });
+
+    it('asks nothing once no day is left, the form gone', async () => {
+      vi.setSystemTime(new Date('2026-12-06T15:00:00Z'));
+      open({});
+      await write('Fran');
+      await waitFor(() => expect(warnsOnClose()).toBe(true));
+      // Midnight passes in Montréal: the next change finds no day left.
+      vi.setSystemTime(new Date('2026-12-07T05:00:00Z'));
+      fireEvent.click(screen.getByRole('radio', { name: 'Temps' }));
+      expect(await screen.findByText(/^Aucun jour libre/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('link', { name: 'Hiver à la box' }));
+      await waitFor(() => expect(path()).toBe(programPath));
+    });
+
+    it('warns before the tab is closed with an entry', async () => {
+      open({});
+      await description();
+      expect(warnsOnClose()).toBe(false);
+      await write('Fran');
+      await waitFor(() => expect(warnsOnClose()).toBe(true));
+    });
+
+    it('asks nothing without an entry', async () => {
+      open({});
+      await description();
+      fireEvent.click(screen.getByRole('link', { name: 'Hiver à la box' }));
+      await waitFor(() => expect(path()).toBe(programPath));
     });
   });
 

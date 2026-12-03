@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { ApiError, errorMessage } from '../../../api/errors';
 import { useCreateWod, type ChallengeDetail, type WOD } from '../../../api/hooks/useChallenges';
+import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { EmptyState } from '../../../components/states/EmptyState';
 import { weekOfDay, wodDays } from '../../../domain/challenge';
 import { challengeStartDay, otherTimeZoneName } from '../../../domain/format/challengeDates';
@@ -12,6 +13,7 @@ import { SCORE_TYPES, wodCreateSchema } from '../../../domain/schemas/wod';
 import { deviceTimeZone } from '../../../domain/timeZones';
 import { FieldError } from '../create/FieldError';
 import { describedBy, inputClass } from '../create/fields';
+import { useLeaveWarning } from '../create/useLeaveWarning';
 import { WodPartSettings } from './WodPartSettings';
 
 // The fields, named as the server names them in validation_failed, in the
@@ -37,7 +39,7 @@ const CHIP =
 /**
  * The entry of a WOD of one part, each field checked once left. `wods` are
  * those of the challenge: their days are taken. Once published, the program
- * (its path) opens at the week of the WOD.
+ * (its path) opens at the week of the WOD. Leaving an entry started asks first.
  */
 export function WodForm({
   challenge,
@@ -60,7 +62,7 @@ export function WodForm({
     control,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, dirtyFields, isSubmitting },
   } = useForm({
     resolver: zodResolver(wodCreateSchema(freeDays)),
     mode: 'onTouched',
@@ -101,14 +103,27 @@ export function WodForm({
           ? errorMessage(error, (candidate) => i18n.exists(candidate))
           : { key: 'errors.unknown', values: {} };
       setRefusal(t(key, values));
-      return;
     }
-    await navigate(program, { replace: true, state: { week: weekOfDay(challenge, wod.day) } });
   });
 
   // Not once sent, until the program opens: the WOD may take the last free day.
   const leaving = createWod.isPending || createWod.isSuccess;
-  if (days.length === 0 && !leaving) return <EmptyState message={t('wodForm.noDay')} />;
+  const busy = isSubmitting || leaving;
+  const noDay = days.length === 0 && !leaving;
+  // Nothing is left to lose once published, or without the form. Not
+  // `isDirty`: see ChallengeCreateWizard.
+  const blocker = useLeaveWarning(
+    !createWod.isSuccess && !noDay && Object.keys(dirtyFields).length > 0,
+  );
+
+  // After the render that lifted the leave warning, so it does not block.
+  const publishedDay = createWod.isSuccess ? createWod.variables.day : undefined;
+  const publishedWeek = publishedDay && weekOfDay(challenge, publishedDay);
+  useEffect(() => {
+    if (publishedDay) void navigate(program, { replace: true, state: { week: publishedWeek } });
+  }, [publishedDay, publishedWeek, program, navigate]);
+
+  if (noDay) return <EmptyState message={t('wodForm.noDay')} />;
 
   return (
     <form
@@ -209,11 +224,11 @@ export function WodForm({
         <div className="flex items-center gap-6">
           <button
             type="submit"
-            disabled={isSubmitting}
-            aria-busy={isSubmitting}
+            disabled={busy}
+            aria-busy={busy}
             className="h-13 flex-1 rounded-full bg-accent px-8 text-button font-bold text-on-accent hover-accent disabled:opacity-60 md:flex-none"
           >
-            {isSubmitting ? t('wodForm.submitting') : t('wodForm.submit')}
+            {busy ? t('wodForm.submitting') : t('wodForm.submit')}
           </button>
           {/* A phone leaves by the cross of the header. */}
           <Link
@@ -224,6 +239,15 @@ export function WodForm({
           </Link>
         </div>
       </div>
+      <ConfirmDialog
+        open={blocker.state === 'blocked'}
+        title={t('wodForm.leave.title')}
+        message={t('wodForm.leave.message')}
+        confirmLabel={t('wodForm.leave.confirm')}
+        cancelLabel={t('wodForm.leave.cancel')}
+        onConfirm={() => blocker.proceed?.()}
+        onCancel={() => blocker.reset?.()}
+      />
     </form>
   );
 }
