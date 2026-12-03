@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import { useFieldArray, useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
 import type {
   Control,
@@ -65,8 +65,18 @@ export function WodForm({
   const navigate = useNavigate();
   const saveWod = useSaveWod(challenge.id, wod?.id);
   const [refusal, setRefusal] = useState<string>();
-  // The last part added, said to a screen reader.
-  const [added, setAdded] = useState<string>();
+  // The last part added or removed, said to a screen reader: counted, so the
+  // same words said twice (part B removed twice) are a new node, read again.
+  const [announced, setAnnounced] = useState<{ message: string; count: number }>();
+  const announce = (message: string) =>
+    setAnnounced((last) => ({ message, count: (last?.count ?? 0) + 1 }));
+  // Once a part is removed, the card at its place (or the one before) takes the
+  // focus: a new object each time, so removing at the same index focuses again.
+  const [focusedPart, setFocusedPart] = useState<{ index: number }>();
+  const partCards = useRef<(HTMLElement | null)[]>([]);
+  useEffect(() => {
+    if (focusedPart) partCards.current[focusedPart.index]?.focus();
+  }, [focusedPart]);
   const otherWods = wod ? wods.filter(({ id }) => id !== wod.id) : wods;
   const freeDays = () => {
     const free = wodDays(challenge, otherWods, new Date());
@@ -87,7 +97,7 @@ export function WodForm({
       : { day: days[0], title: '', description: '', parts: [NEW_PART] },
   });
   // `append` focuses the first field of the new part, its description.
-  const { fields: partFields, append } = useFieldArray({ control, name: 'parts' });
+  const { fields: partFields, append, remove } = useFieldArray({ control, name: 'parts' });
   const zone = otherTimeZoneName(challenge.timezone, deviceTimeZone(), locale);
   // Read here, not in each part: a change renders the form, the free days checked again.
   const parts = useWatch({ control, name: 'parts' });
@@ -210,6 +220,19 @@ export function WodForm({
           <PartFields
             key={part.id}
             index={index}
+            cardRef={(card) => {
+              partCards.current[index] = card;
+            }}
+            // A WOD keeps one part at least.
+            onRemove={
+              partFields.length > 1
+                ? () => {
+                    remove(index);
+                    setFocusedPart({ index: Math.min(index, partFields.length - 2) });
+                    announce(t('wodForm.parts.removed', { letter: partLetter(index + 1) }));
+                  }
+                : undefined
+            }
             control={control}
             register={register}
             scoreType={parts[index]?.score_type}
@@ -225,7 +248,7 @@ export function WodForm({
             type="button"
             onClick={() => {
               append(NEW_PART);
-              setAdded(t('wodForm.parts.added', { letter: partLetter(partFields.length + 1) }));
+              announce(t('wodForm.parts.added', { letter: partLetter(partFields.length + 1) }));
             }}
             className="flex min-h-13 items-center justify-center gap-2 rounded-card border border-dashed border-border-dashed font-bold hover-border"
           >
@@ -236,7 +259,7 @@ export function WodForm({
           <p className="text-sm text-muted">{t('wodForm.parts.count')}</p>
         )}
         <p aria-live="polite" className="sr-only">
-          {added}
+          {announced && <span key={announced.count}>{announced.message}</span>}
         </p>
       </div>
       <div className="flex flex-col gap-3 lg:border-t lg:border-border lg:pt-6">
@@ -288,15 +311,19 @@ export function WodForm({
   );
 }
 
-/** The part at `index`: its letter, description and score type. */
+/** The part at `index`: its letter, description and score type, and its removal. */
 function PartFields({
   index,
+  cardRef,
+  onRemove,
   control,
   register,
   scoreType,
   errors,
 }: {
   index: number;
+  cardRef: Ref<HTMLElement>;
+  onRemove: (() => void) | undefined;
   control: Control<WodInput, unknown, WodValues>;
   register: UseFormRegister<WodInput>;
   scoreType: WodInput['parts'][number]['score_type'] | undefined;
@@ -304,14 +331,29 @@ function PartFields({
 }) {
   const { t } = useTranslation();
   const id = `part-${index}`;
+  const letter = partLetter(index + 1);
   return (
     <section
+      ref={cardRef}
+      tabIndex={-1}
       aria-labelledby={`${id}-title`}
       className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 lg:p-6"
     >
-      <h3 id={`${id}-title`} className="font-display text-lg font-bold">
-        {t('wodForm.part.title', { letter: partLetter(index + 1) })}
-      </h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 id={`${id}-title`} className="font-display text-lg font-bold">
+          {t('wodForm.part.title', { letter })}
+        </h3>
+        {onRemove && (
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={t('wodForm.part.remove', { letter })}
+            className="-mr-3 -my-2 inline-flex size-11 flex-none items-center justify-center rounded-full hover-fill"
+          >
+            <Trash2 aria-hidden="true" size={20} />
+          </button>
+        )}
+      </div>
       <DescriptionField
         id={`${id}-description`}
         label={t('wodForm.part.description')}

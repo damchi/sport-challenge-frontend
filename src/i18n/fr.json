@@ -311,7 +311,11 @@
       "characters": "Le nom contient un caractère non autorisé (retour à la ligne, tabulation ou caractère invisible)."
     },
     "description": { "label": "Description du WOD", "required": "Écris une description." },
-    "part": { "title": "Partie {{letter}}", "description": "Description de la partie" },
+    "part": {
+      "title": "Partie {{letter}}",
+      "description": "Description de la partie",
+      "remove": "Retirer la partie {{letter}}"
+    },
     "scoreType": { "label": "Type de score", "required": "Choisis un type de score." },
     "timeCap": {
       "label": "Time cap",
@@ -331,6 +335,7 @@
       "hint": "Chaque partie a ses classements, hommes, femmes et scratch : les 10 premiers de chacun marquent des points.",
       "add": "Ajouter une partie",
       "added": "Partie {{letter}} ajoutée.",
+      "removed": "Partie {{letter}} retirée.",
       "count": "Un WOD a de 1 à 10 parties."
     },
     "serverInvalid": "Valeur refusée. Vérifie-la, puis réessaie.",

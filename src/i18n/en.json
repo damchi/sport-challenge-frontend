@@ -304,7 +304,11 @@
       "characters": "The name contains a character that is not allowed (line break, tab or invisible character)."
     },
     "description": { "label": "WOD description", "required": "Write a description." },
-    "part": { "title": "Part {{letter}}", "description": "Part description" },
+    "part": {
+      "title": "Part {{letter}}",
+      "description": "Part description",
+      "remove": "Remove part {{letter}}"
+    },
     "scoreType": { "label": "Score type", "required": "Choose a score type." },
     "timeCap": {
       "label": "Time cap",
@@ -324,6 +328,7 @@
       "hint": "Each part has its own rankings, men, women and scratch: the top 10 of each score points.",
       "add": "Add a part",
       "added": "Part {{letter}} added.",
+      "removed": "Part {{letter}} removed.",
       "count": "A WOD has 1 to 10 parts."
     },
     "serverInvalid": "Value refused. Check it, then try again.",

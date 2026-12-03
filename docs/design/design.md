@@ -530,7 +530,11 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      dit aussi que Rx passe toujours devant Scaled (SC-WEB-221).
      Sous les cartes, tuile en tirets « + Ajouter une partie », jusqu'à 10
      parties, puis la phrase de la limite à sa place ; la nouvelle partie prend
-     le focus et son ajout est annoncé (SC-WEB-185).
+     le focus et son ajout est annoncé (SC-WEB-185). Tant qu'il y a au moins
+     deux parties, corbeille « Retirer la partie A » en haut à droite de chaque
+     carte (icône seule de 44 px, survol `hover-fill`) ; les lettres suivent,
+     la carte qui prend la place (ou la précédente) prend le focus et le
+     retrait est annoncé (SC-WEB-226).
      « Publier le WOD » sur toute la largeur en mobile ; en web, sous un filet,
      avec « Annuler » ; le refus du serveur au-dessus (SC-WEB-193). Un champ
      refusé porte aussi son erreur, le premier prend le focus ; jour pris ou
