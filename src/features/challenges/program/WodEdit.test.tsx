@@ -113,6 +113,23 @@ describe('WodEdit', () => {
     await waitFor(() => expect(day).toHaveAccessibleDescription(/Ce jour a déjà un WOD/));
   });
 
+  it('refuses the WOD scored meanwhile, the program reloaded', async () => {
+    open(`${programPath}/${later.id}/edit`);
+    const button = await screen.findByRole('button', { name: 'Enregistrer' });
+    const reloaded = wods.map((entry) => (entry === later ? wod('2', later.day, false) : entry));
+    server.use(
+      http.patch('*/api/v1/challenges/:challengeId/wods/:wodId', () =>
+        HttpResponse.json({ error: { code: 'wod_scored', message: '' } }, { status: 409 }),
+      ),
+      http.get('*/api/v1/challenges/:challengeId/wods', () =>
+        HttpResponse.json({ wods: reloaded }),
+      ),
+    );
+    fireEvent.click(button);
+    expect(await screen.findByText(/Ce WOD ne peut plus être modifié/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Modifier le WOD');
+  });
+
   it('asks first to leave a changed WOD only', async () => {
     open(`${programPath}/${later.id}/edit`);
     const title = await screen.findByRole('textbox', { name: 'Nom du WOD (facultatif)' });
