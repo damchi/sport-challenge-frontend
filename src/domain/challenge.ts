@@ -122,6 +122,11 @@ export function wodDays(
     .filter((day) => day >= today && !wods.some((wod) => wod.day === day));
 }
 
+/** The letter of a part of a WOD: 1 is A; a WOD has 10 parts at most. */
+export function partLetter(position: number): string {
+  return String.fromCharCode('A'.charCodeAt(0) + position - 1);
+}
+
 /** An action of the challenge page's menu. */
 export type ChallengeAction = 'edit' | 'delete' | 'abandon';
 

@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { WODPart } from '../../../api/hooks/useChallenges';
+import { partLetter } from '../../../domain/challenge';
 import { formatTimeCap } from '../../../domain/format/duration';
 
 /** The parts of a WOD, in the order of the API: letter, description, how it is scored. */
@@ -22,11 +23,6 @@ export function WodParts({ parts }: { parts: WODPart[] }) {
       ))}
     </ol>
   );
-}
-
-/** 1 is A; a WOD has 10 parts at most. */
-function partLetter(position: number): string {
-  return String.fromCharCode('A'.charCodeAt(0) + position - 1);
 }
 
 /** The score type with its unit (a load) or its cap (a time that has one). */

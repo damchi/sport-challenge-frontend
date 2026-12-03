@@ -12,37 +12,40 @@ const CAP_UNITS = {
 } as const;
 
 /**
- * What the chosen score type of a part asks for, the time cap of a time or the
- * unit of a load, then who wins. Nothing before the choice. `capError` and
- * `unitError` are translation keys.
+ * What the chosen score type of the part at `index` asks for, the time cap of
+ * a time or the unit of a load, then who wins. Nothing before the choice.
+ * `capError` and `unitError` are translation keys.
  */
 export function WodPartSettings({
+  index,
   control,
   register,
   capError,
   unitError,
 }: {
+  index: number;
   control: Control<WodInput, unknown, WodValues>;
   register: UseFormRegister<WodInput>;
   capError: string | undefined;
   unitError: string | undefined;
 }) {
   const { t } = useTranslation();
-  const type = useWatch({ control, name: 'parts.0.score_type' });
+  const type = useWatch({ control, name: `parts.${index}.score_type` });
   // No unit at first: the creator chooses it. Kept when the type changes.
-  const { field: unit } = useController({ control, name: 'parts.0.load_unit' });
+  const { field: unit } = useController({ control, name: `parts.${index}.load_unit` });
+  const id = `part-${index}`;
   if (!type) return null;
   const wins = (
-    <p id="part-hint" className="text-sm text-muted">
+    <p id={`${id}-hint`} className="text-sm text-muted">
       {t(`wodForm.wins.${type}`)}
     </p>
   );
   if (type === 'time') {
     return (
       <div>
-        <TimeCap register={register} error={capError} />
+        <TimeCap index={index} register={register} error={capError} />
         <div className="mt-2">{wins}</div>
-        <FieldError id="part-error" message={capError} />
+        <FieldError id={`${id}-error`} message={capError} />
       </div>
     );
   }
@@ -62,27 +65,29 @@ export function WodPartSettings({
             onSelect={unit.onChange}
             label={(value) => t(`wodForm.loadUnit.${value}`)}
             inline
-            describedBy={describedBy('part', unitError)}
+            describedBy={describedBy(id, unitError)}
           />
         </div>
         {wins}
       </div>
-      <FieldError id="part-error" message={unitError} />
+      <FieldError id={`${id}-error`} message={unitError} />
     </div>
   );
 }
 
 /** The optional time cap of a part, its minutes and seconds side by side. */
 function TimeCap({
+  index,
   register,
   error,
 }: {
+  index: number;
   register: UseFormRegister<WodInput>;
   error: string | undefined;
 }) {
   const { t } = useTranslation();
   return (
-    <fieldset className="min-w-0" aria-describedby={describedBy('part', error)}>
+    <fieldset className="min-w-0" aria-describedby={describedBy(`part-${index}`, error)}>
       <legend className="font-semibold">
         {t('wodForm.timeCap.label')}{' '}
         <span className="font-normal text-muted">{t('wodForm.title.optional')}</span>
@@ -91,20 +96,20 @@ function TimeCap({
       <div className="mt-2 flex flex-wrap gap-3 md:max-w-90">
         {CAP_PARTS.map((part) => (
           <div key={part} className="relative min-w-24 flex-1">
-            <label htmlFor={`cap-${part}`} className="sr-only">
+            <label htmlFor={`cap-${index}-${part}`} className="sr-only">
               {t(`activityForm.fields.duration.${part}`)}
             </label>
             <input
-              id={`cap-${part}`}
+              id={`cap-${index}-${part}`}
               inputMode="numeric"
               autoComplete="off"
               aria-invalid={error ? true : undefined}
               // The group gives the sentence; its one error is on the minutes.
-              aria-describedby={part === 'minutes' && error ? 'part-error' : undefined}
+              aria-describedby={part === 'minutes' && error ? `part-${index}-error` : undefined}
               className={`${inputClass} mt-0! h-13 w-full pr-14`}
-              {...register(`parts.0.cap_${part}`, {
+              {...register(`parts.${index}.cap_${part}`, {
                 // The one error of the cap is on its minutes.
-                deps: part === 'seconds' ? 'parts.0.cap_minutes' : undefined,
+                deps: part === 'seconds' ? `parts.${index}.cap_minutes` : undefined,
               })}
             />
             <span aria-hidden="true" className={unitClass}>
