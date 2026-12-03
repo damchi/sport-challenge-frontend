@@ -63,6 +63,18 @@ export function hasProgram(challenge: {
   return challenge.reference_sport === CROSSFIT && canSeeParticipantActivities(challenge.my_role);
 }
 
+/** The weeks of a challenge that have started: up to the current one, all of them once finished. */
+export function startedWeeks<Week extends { number: number }>(challenge: {
+  status: ChallengeStatus;
+  current_week: number | null;
+  weeks: Week[];
+}): Week[] {
+  const { status, current_week, weeks } = challenge;
+  if (status === 'finished') return weeks;
+  // Null before the start too: no week is open yet.
+  return weeks.filter(({ number }) => current_week !== null && number <= current_week);
+}
+
 /**
  * The weeks of the program the user may open: up to the current one, and the
  * next ones for a creator, who prepares them; all of them once finished. The
@@ -71,14 +83,11 @@ export function hasProgram(challenge: {
  */
 export function programWeeks<Week extends { number: number }>(challenge: {
   my_role: ChallengeRole;
-  status: 'upcoming' | 'ongoing' | 'finished';
+  status: ChallengeStatus;
   current_week: number | null;
   weeks: Week[];
 }): Week[] {
-  const { my_role, status, current_week, weeks } = challenge;
-  if (my_role === 'creator' || status === 'finished') return weeks;
-  // Null before the start too: no week is open yet.
-  return weeks.filter(({ number }) => current_week !== null && number <= current_week);
+  return challenge.my_role === 'creator' ? challenge.weeks : startedWeeks(challenge);
 }
 
 /**

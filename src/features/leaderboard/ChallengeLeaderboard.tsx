@@ -18,7 +18,7 @@ import { Segmented } from '../../components/Segmented';
 import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { canSeeParticipantActivities } from '../../domain/challenge';
+import { canSeeParticipantActivities, startedWeeks } from '../../domain/challenge';
 import { timeZoneName } from '../../domain/format/challengeDates';
 import { sharedRanks } from '../../domain/format/rank';
 import type { PageSize } from '../../domain/pageSize';
@@ -34,6 +34,7 @@ import {
   myLines,
   shownCategory,
   shownDivision,
+  shownWeek,
   WOD_DIVISIONS,
 } from './shownCategory';
 
@@ -56,7 +57,8 @@ const OFFSCREEN_ROW = '-m-1 p-1 [content-visibility:auto] [contain-intrinsic-siz
  * every line after the podium (one choice for every category, kept on the
  * device), and, apart, the participants who abandoned or, in the
  * elimination, were eliminated. The WOD has three rankings, men, women and
- * scratch (?division=, else the user's). Ranks, order and statuses are the server's.
+ * scratch (?division=, else the user's), overall or of a started week
+ * (?week=). Ranks, order and statuses are the server's.
  * The user's row stands out and stays on screen, even before the page that
  * holds it is loaded. No live update in V1: the page's banner says when the
  * server computed it, or that the results are final.
@@ -101,9 +103,15 @@ export function ChallengeLeaderboard() {
   const waiting =
     division !== undefined && division !== params.get('division') && leaderboard.isPending;
 
-  const choose = (param: 'category' | 'division', value: string) => {
+  const weeks = category.type === 'wod' ? startedWeeks(challenge.data) : [];
+  const week = shownWeek(weeks, params.get('week'));
+  // The one « Semaine » opens: the current week, the last once finished.
+  const lastWeek = weeks.at(-1)?.number;
+
+  const choose = (param: 'category' | 'division' | 'week', value: string | undefined) => {
     const next = new URLSearchParams(params);
-    next.set(param, value);
+    if (value === undefined) next.delete(param);
+    else next.set(param, value);
     setParams(next, { replace: true });
   };
 
@@ -141,6 +149,22 @@ export function ChallengeLeaderboard() {
         })}
       </p>
 
+      {lastWeek !== undefined && !waiting && (
+        <div className="mt-4">
+          <Segmented
+            legend={t('leaderboard.period')}
+            hideLegend
+            options={['general', 'week']}
+            selected={week === undefined ? 'general' : 'week'}
+            onSelect={(value) => choose('week', value === 'week' ? String(lastWeek) : undefined)}
+            label={(value) =>
+              value === 'week'
+                ? t('pointsBreakdown.week', { week: week ?? lastWeek })
+                : t('leaderboard.general')
+            }
+          />
+        </div>
+      )}
       {division && !waiting && (
         <div className="mt-4">
           <Segmented
@@ -164,6 +188,7 @@ export function ChallengeLeaderboard() {
           challenge={challenge.data}
           type={category.type}
           division={division}
+          week={week}
           myId={me.data?.id}
           size={size}
           onSize={setSize}
@@ -174,7 +199,7 @@ export function ChallengeLeaderboard() {
 }
 
 /**
- * The ranking of one category, or of one division of the WOD: its podium,
+ * The ranking of one category, or of one division of the WOD (overall or of a week): its podium,
  * whole on every page, the rest by page, and the user's line (`me`), while the page that
  * holds it is not loaded yet (never twice).
  */
@@ -182,6 +207,7 @@ function CategoryLeaderboard({
   challenge,
   type,
   division,
+  week,
   myId,
   size,
   onSize,
@@ -189,12 +215,13 @@ function CategoryLeaderboard({
   challenge: ChallengeDetail;
   type: CategoryType;
   division: WodDivision | undefined;
+  week: number | undefined;
   myId: string | undefined;
   size: PageSize;
   onSize: (size: PageSize) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const ranking = useCategoryLeaderboard(challenge.id, type, size, division);
+  const ranking = useCategoryLeaderboard(challenge.id, type, size, division, week);
   useFetchAllPages(ranking, size === 'all');
 
   const pages = ranking.data?.pages;
@@ -241,16 +268,24 @@ function CategoryLeaderboard({
     };
   };
   const locale = i18n.resolvedLanguage ?? 'fr';
+  const zone = timeZoneName(challenge.timezone, locale);
 
   return (
     <>
+      {first?.week && (
+        <p className="mt-4 text-sm text-muted">
+          {t(first.week.locked ? 'leaderboard.weekLocked' : 'leaderboard.weekProvisional', {
+            week: first.week.number,
+            zone,
+          })}
+        </p>
+      )}
+
       {/* While the server still gives provisional points: until the last
           week locks, after the challenge's end too. */}
       {(type === 'points' || type === 'wod') &&
         [...loaded, ...(mine ? [mine] : [])].some((entry) => entry.provisional_points !== null) && (
-          <p className="mt-4 text-sm text-muted">
-            {t('leaderboard.pointsRule', { zone: timeZoneName(challenge.timezone, locale) })}
-          </p>
+          <p className="mt-4 text-sm text-muted">{t('leaderboard.pointsRule', { zone })}</p>
         )}
 
       {/* Only during the weeks of the challenge: the minimum then applies. */}

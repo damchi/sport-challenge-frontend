@@ -187,7 +187,8 @@ export function useParticipantPoints(challengeId: string, userId: string | null)
  * The ranking of one category, page by page (cursor) of `size` after its
  * podium, which every page gives whole (ties included), with the user's line
  * (`me`) wherever it is; the WOD has a ranking per `division`, always given
- * with it. Each size of each ranking is cached on its own, under the
+ * with it, in general or on the points of one `week`, which each page then
+ * gives with whether it is locked. Each size of each ranking is cached on its own, under the
  * leaderboard (reloaded with it). The ranking changed since a cursor was given
  * (`cursor_invalid`): it starts again from the first page, without a banner.
  */
@@ -196,11 +197,12 @@ export function useCategoryLeaderboard(
   category: CategoryType,
   size: PageSize,
   division?: WodDivision,
+  week?: number,
 ) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const query = useInfiniteQuery({
-    queryKey: queryKeys.challenges.leaderboardCategory(challengeId, category, size, division),
+    queryKey: queryKeys.challenges.leaderboardCategory(challengeId, category, size, division, week),
     staleTime: staleTimes.leaderboard,
     meta: { restartsOnInvalidCursor: true },
     initialPageParam: undefined as string | undefined,
@@ -208,23 +210,29 @@ export function useCategoryLeaderboard(
       const { data } = await client.GET('/api/v1/challenges/{challengeId}/leaderboard', {
         params: {
           path: { challengeId },
-          query: { category, division, limit: pageLimit(size), cursor: pageParam },
+          query: { category, division, week, limit: pageLimit(size), cursor: pageParam },
         },
         signal,
       });
       const ranking = data?.categories[0];
       if (!ranking) throw new Error('Empty leaderboard page');
-      return ranking;
+      return { ...ranking, week: data.week };
     },
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   });
   const reset = useCallback(
     () =>
       queryClient.resetQueries({
-        queryKey: queryKeys.challenges.leaderboardCategory(challengeId, category, size, division),
+        queryKey: queryKeys.challenges.leaderboardCategory(
+          challengeId,
+          category,
+          size,
+          division,
+          week,
+        ),
         exact: true,
       }),
-    [queryClient, challengeId, category, size, division],
+    [queryClient, challengeId, category, size, division, week],
   );
   // Restarts in a row, without a next page read in between: a ranking that
   // keeps moving (or a server that keeps refusing) stops them, the list then

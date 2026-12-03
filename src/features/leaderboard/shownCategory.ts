@@ -38,6 +38,17 @@ export function shownDivision(
 }
 
 /**
+ * The week of the WOD ranked: the one of the address (?week=) when it has
+ * started, else none, for the general ranking.
+ */
+export function shownWeek(
+  started: readonly { number: number }[],
+  asked: string | null,
+): number | undefined {
+  return started.find(({ number }) => String(number) === asked)?.number;
+}
+
+/**
  * Whether the page shows « Où tu en es »: to an active participant (the
  * server's my_status) of a challenge started (the server's status). Its
  * cards then choose the leaderboard's category.
