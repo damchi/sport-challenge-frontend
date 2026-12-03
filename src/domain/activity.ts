@@ -63,6 +63,27 @@ export function crossfitChallengesAt<
   );
 }
 
+/**
+ * The WODs of a challenge these sessions already carry, each with the start
+ * of its session: a WOD is carried once only, whatever the day of its
+ * session (README backend §2.5, Q3).
+ */
+export function carriedWods(
+  sessions: readonly {
+    started_at: string;
+    scores?: readonly { challenge_id: string; wod_id: string }[];
+  }[],
+  challengeId: string,
+): Map<string, string> {
+  const carried = new Map<string, string>();
+  for (const { started_at, scores = [] } of sessions) {
+    for (const { challenge_id, wod_id } of scores) {
+      if (challenge_id === challengeId && !carried.has(wod_id)) carried.set(wod_id, started_at);
+    }
+  }
+  return carried;
+}
+
 /** The week, or window, of the API that holds an instant, its end excluded. */
 export function weekAt<Week extends { starts_at: string; ends_at: string }>(
   weeks: readonly Week[],

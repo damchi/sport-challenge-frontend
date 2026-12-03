@@ -14,6 +14,7 @@ import { partLetter } from '../../domain/challenge';
 import { ActivityForm } from './ActivityForm';
 
 type ChallengePage = components['schemas']['ChallengePage'];
+type ActivityPage = components['schemas']['ActivityPage'];
 
 const found = mockChallenges[1];
 if (!found) throw new Error('No mock challenge');
@@ -1132,6 +1133,56 @@ describe('ActivityForm', () => {
       await pick('Yoga');
       await pick('CrossFit');
       expect(radio(crossfit.title, /^Aucun WOD/)).toBeChecked();
+    });
+
+    describe('the WODs already carried', () => {
+      /** My sessions of the week, each carrying a WOD of a challenge; the bounds asked kept. */
+      function carrying(...carried: [startedAt: string, challengeId: string, wodId: string][]) {
+        const asked: URLSearchParams[] = [];
+        const items = carried.map(([started_at, challenge_id, wod_id], index) => ({
+          ...{ id: `session-${index}`, sport_code: 'crossfit', sport_label: null, started_at },
+          ...{ duration_seconds: 3600, distance_meters: null, elevation_gain_meters: null },
+          ...{ source: 'manual' as const, speed_mps: null, pace_seconds_per_km: null },
+          ...{ contributions: [], locked: false },
+          scores: [
+            {
+              ...{ challenge_id, wod_id, wod_title: null, day: '2026-11-16', part_id: 'part' },
+              ...{ part_position: 1, score_type: 'reps' as const, load_unit: null, rx: false },
+              ...{ time_seconds: null, rounds: null, reps: 100, calories: null, load: null },
+              height_distance_meters: null,
+            },
+          ],
+        }));
+        server.use(
+          http.get('*/api/v1/me/activities', ({ request }) => {
+            asked.push(new URL(request.url).searchParams);
+            return HttpResponse.json<ActivityPage>({ items, next_cursor: null });
+          }),
+        );
+        return asked;
+      }
+
+      it('closes a WOD carried by a session of another day, and says which one', async () => {
+        // Tuesday 18:00 in Montréal, Wednesday 8:00 in Tokyo, where it is read.
+        const asked = carrying(['2026-11-17T23:00:00Z', tokyo.id, 'fran']);
+        mine(() => page([tokyo]));
+        details([tokyo]);
+        renderForm();
+        await pick('CrossFit');
+        typeStart('2026-11-19', '07:30');
+        await waitFor(() =>
+          expect(choices(tokyo.title)).toEqual([
+            'dimanche 22 nov. · Murph',
+            'Aucun WOD · présence seulement',
+          ]),
+        );
+        expect(screen.getByText('lundi 16 nov.').closest('label')?.textContent).toBe(
+          'lundi 16 nov. · déjà saisi dans ta séance du mercredi 18 nov., 8:00',
+        );
+        const week = mockChallengeDetail(tokyo).weeks.find(({ number }) => number === 3);
+        expect(asked[0]?.get('from')).toBe(week?.starts_at);
+        expect(asked[0]?.get('to')).toBe(week?.ends_at);
+      });
     });
 
     describe('the parts of the chosen WOD', () => {

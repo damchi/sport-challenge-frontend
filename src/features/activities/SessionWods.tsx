@@ -1,3 +1,4 @@
+import { Lock } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -8,13 +9,15 @@ import {
   type WOD,
   type WODPart,
 } from '../../api/hooks/useChallenges';
+import { useMyActivitiesBetween } from '../../api/hooks/useActivities';
 import { Segmented } from '../../components/Segmented';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { crossfitChallengesAt, weekAt } from '../../domain/activity';
+import { carriedWods, crossfitChallengesAt, weekAt } from '../../domain/activity';
 import { partLetter } from '../../domain/challenge';
 import { weekDays } from '../../domain/challengeWindow';
 import {
+  activityStart,
   challengeDay,
   challengeStartDay,
   otherTimeZoneName,
@@ -79,7 +82,8 @@ export function SessionWods({ start, timeZone }: { start: Date | undefined; time
 
 /**
  * One challenge: its week, from the server, in its own time zone, named when
- * it is not `timeZone`, and the WODs of that week.
+ * it is not `timeZone`, and the WODs of that week, those another session
+ * already carries closed (README backend §2.5, Q3).
  */
 function SessionChallenge({
   challenge,
@@ -96,9 +100,11 @@ function SessionChallenge({
   const detail = useChallenge(challenge.id);
   const wods = useWods(challenge.id);
   const week = detail.data && weekAt(detail.data.weeks, start);
+  const sessions = useMyActivitiesBetween(week?.starts_at, week?.ends_at);
   const days = week ? weekDays(week, challenge.timezone) : [];
   const zone = otherTimeZoneName(challenge.timezone, timeZone, locale);
-  const failed = [detail, wods].filter((query) => !query.data && query.isError);
+  const carried = sessions.data && carriedWods(sessions.data, challenge.id);
+  const failed = [detail, wods, sessions].filter((query) => !query.data && query.isError);
   return (
     <li>
       <h3
@@ -115,56 +121,84 @@ function SessionChallenge({
           {zone && <span className="block">{zone}</span>}
         </p>
       )}
-      {(detail.isPending || wods.isPending) && <LoadingState />}
+      {(detail.isPending || wods.isPending || (week && sessions.isPending)) && <LoadingState />}
       {failed[0] && (
         <ErrorState
           error={failed[0].error}
           onRetry={() => failed.forEach((query) => void query.refetch())}
         />
       )}
-      {week && wods.data && (
+      {week && wods.data && carried && (
         // Another week: another choice, none at first.
         <WodChoice
           key={week.number}
           labelledBy={titleId}
           wods={wods.data.filter((wod) => days.includes(wod.day))}
+          carried={carried}
+          timeZone={challenge.timezone}
         />
       )}
     </li>
   );
 }
 
-/** One of these WODs, or none, chosen at first; the chosen one shows its parts. */
-function WodChoice({ labelledBy, wods }: { labelledBy: string; wods: WOD[] }) {
+/**
+ * One of these WODs, or none, chosen at first, those `carried` closed with the
+ * start of their session in `timeZone`; the chosen one shows its parts.
+ */
+function WodChoice({
+  labelledBy,
+  wods,
+  carried,
+  timeZone,
+}: {
+  labelledBy: string;
+  wods: WOD[];
+  carried: ReadonlyMap<string, string>;
+  timeZone: string;
+}) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const name = useId();
   const [chosen, setChosen] = useState('');
   if (wods.length === 0) return <p className="mt-2 text-sm text-muted">{t('sessionWods.empty')}</p>;
   // A WOD deleted meanwhile is no longer chosen.
-  const chosenWod = wods.find((wod) => wod.id === chosen);
+  const chosenWod = wods.find((wod) => wod.id === chosen && !carried.has(wod.id));
+  const carriedIn = (wodId: string) => {
+    const start = carried.get(wodId);
+    return start === undefined
+      ? undefined
+      : t('sessionWods.carried', { start: activityStart(new Date(start), timeZone, locale) });
+  };
   const options = [
     ...wods.map((wod) => ({
       id: wod.id,
       // A calendar day, read as it is written.
       label: challengeStartDay(wod.day, 'UTC', locale),
-      text: wod.title ?? wod.description,
+      text: carriedIn(wod.id) ?? wod.title ?? wod.description,
     })),
     { id: '', label: t('sessionWods.none'), text: t('sessionWods.noneHint') },
   ];
   return (
     <fieldset aria-labelledby={labelledBy} className="mt-3 flex min-w-0 flex-col gap-3">
       {options.map(({ id, label, text }) => (
-        <div key={id} className={choiceFrameClass}>
-          <label className="flex min-h-11 cursor-pointer items-start gap-3 p-4">
-            <input
-              type="radio"
-              name={name}
-              checked={id === (chosenWod?.id ?? '')}
-              onChange={() => setChosen(id)}
-              className="mt-0.5 size-5 flex-none accent-accent"
-            />
-            <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">
+        <div key={id} className={carried.has(id) ? 'rounded-row bg-segment' : choiceFrameClass}>
+          <label className="flex min-h-11 items-start gap-3 p-4 has-[input]:cursor-pointer">
+            {carried.has(id) ? (
+              <Lock aria-hidden="true" className="mt-0.5 size-5 flex-none text-muted" />
+            ) : (
+              <input
+                type="radio"
+                name={name}
+                checked={id === (chosenWod?.id ?? '')}
+                onChange={() => setChosen(id)}
+                className="mt-0.5 size-5 flex-none accent-accent"
+              />
+            )}
+            {/* A closed one says its session whole. */}
+            <span
+              className={`min-w-0 [overflow-wrap:anywhere] ${carried.has(id) ? '' : 'line-clamp-2'}`}
+            >
               <span className="inline-block font-bold first-letter:uppercase">{label}</span>
               <span className="text-muted"> · {text}</span>
             </span>

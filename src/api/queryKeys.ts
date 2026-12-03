@@ -22,6 +22,8 @@ export const queryKeys = {
     summary: (timeZone: string) => ['activities', 'summary', timeZone] as const,
     weeks: (timeZone: string, sport?: string) =>
       ['activities', 'weeks', timeZone, sport ?? 'all'] as const,
+    // Started in `[from, to)`.
+    between: (from: string, to: string) => ['activities', 'between', from, to] as const,
   },
   invitations: {
     // The preview of a link; the token stays in memory only (gcTime 0).

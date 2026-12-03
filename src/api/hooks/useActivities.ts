@@ -34,6 +34,32 @@ export function useMyActivities(sport: string | undefined, size: PageSize) {
 }
 
 /**
+ * The user's activities started in `[from, to)`, every page, each with its
+ * WOD scores. Waits while a bound is not known.
+ */
+export function useMyActivitiesBetween(from: string | undefined, to: string | undefined) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.activities.between(from ?? '', to ?? ''),
+    enabled: from !== undefined && to !== undefined,
+    queryFn: async ({ signal }) => {
+      const activities: Activity[] = [];
+      let cursor: string | undefined;
+      do {
+        const { data } = await client.GET('/api/v1/me/activities', {
+          params: { query: { from, to, cursor, limit: 100 } }, // the largest page
+          signal,
+        });
+        if (!data) throw new Error('Empty activity page');
+        activities.push(...data.items);
+        cursor = data.next_cursor ?? undefined;
+      } while (cursor);
+      return activities;
+    },
+  });
+}
+
+/**
  * The totals of the user's current week, day by day, and the number of
  * activities of each sport, weeks and days cut in `timeZone` (Monday to
  * Sunday). Waits while the zone is not known.
