@@ -320,6 +320,8 @@ describe('AdminActivityEditor', () => {
       type(textbox('Heures'), '1');
 
       expect(screen.queryByText(/répétitions/i)).not.toBeInTheDocument();
+      // Not « tes défis »: the session is someone else's.
+      expect(screen.getByText('Obligatoire, 24 h au plus.')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
       await waitFor(() => expect(sent).toHaveLength(1));
       expect(sent[0]?.body).not.toHaveProperty('repetitions');

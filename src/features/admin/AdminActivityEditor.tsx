@@ -247,6 +247,7 @@ function Flow({
             busy={pending}
             errorScope="admin.activityForm.errors"
             cancelTo={accountPath(user.id)}
+            forAdmin
             save={(values) =>
               new Promise<void>((resolve, reject) => {
                 asked.current = values;

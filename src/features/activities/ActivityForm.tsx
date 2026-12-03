@@ -174,7 +174,8 @@ export function ActivityForm({
  * shown here: on the refused fields, or above the button (`weekLockedKey`
  * words a week that has ended; `errorScope` holds the caller's own words for
  * the API's codes). `submitKey` holds the button's label and busy label;
- * "Annuler" goes to `cancelTo`. `choosesWod` shows the CrossFit challenges a
+ * "Annuler" goes to `cancelTo`. `forAdmin` words the hints for an admin entering
+ * someone else's session. `choosesWod` shows the CrossFit challenges a
  * CrossFit session counts in (SessionWods). Leaving with a changed entry asks first.
  */
 export function ActivityFormFields({
@@ -190,6 +191,7 @@ export function ActivityFormFields({
   errorScope,
   cancelTo = '/activities',
   choosesWod = false,
+  forAdmin = false,
 }: {
   sports: readonly Sport[];
   timeZone: string;
@@ -203,6 +205,7 @@ export function ActivityFormFields({
   errorScope?: string;
   cancelTo?: string;
   choosesWod?: boolean;
+  forAdmin?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const sportName = useSportName();
@@ -483,9 +486,8 @@ export function ActivityFormFields({
               ))}
             </div>
             <p id="duration-hint" className="mt-2 text-sm text-muted">
-              {/* Said to the one whose session it is, not to an admin. */}
               {t(
-                `activityForm.fields.duration.${sportCode === CROSSFIT && submitKey !== 'admin.activityForm.preview' ? 'sessionHint' : 'hint'}`,
+                `activityForm.fields.duration.${sportCode === CROSSFIT && !forAdmin ? 'sessionHint' : 'hint'}`,
               )}
             </p>
             <FieldError id="duration-error" message={durationError} />
