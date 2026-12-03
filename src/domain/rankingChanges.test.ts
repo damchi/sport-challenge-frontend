@@ -83,6 +83,30 @@ describe('categoryChanges', () => {
     ]);
   });
 
+  it('pairs each WOD ranking with the one of its division', () => {
+    const men = { type: 'wod', division: 'men' };
+    const women = { type: 'wod', division: 'women' };
+    const scratch = { type: 'wod', division: 'scratch' };
+
+    expect(categoryChanges([men, scratch], [men, women, scratch])).toEqual([
+      { type: 'wod', division: 'men', before: men, after: men },
+      { type: 'wod', division: 'women', before: null, after: women },
+      { type: 'wod', division: 'scratch', before: scratch, after: scratch },
+    ]);
+  });
+
+  it('lists a removed WOD division after the others', () => {
+    const men = { type: 'wod', division: 'men' };
+    const women = { type: 'wod', division: 'women' };
+    const points = { type: 'points' };
+
+    expect(categoryChanges([women, points], [men, points])).toEqual([
+      { type: 'wod', division: 'men', before: null, after: men },
+      { type: 'points', before: points, after: points },
+      { type: 'wod', division: 'women', before: women, after: null },
+    ]);
+  });
+
   it('takes the only side there is', () => {
     expect(categoryChanges(null, [{ type: 'points' }])).toEqual([
       { type: 'points', before: null, after: { type: 'points' } },

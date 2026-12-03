@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import type {
   AdminChallengePreview,
@@ -45,7 +46,7 @@ function entry(
 
 function ranking(
   entries: LeaderboardEntry[],
-  type: 'cumulative_time' | 'attendance' = 'cumulative_time',
+  type: 'cumulative_time' | 'attendance' | 'wod' = 'cumulative_time',
 ) {
   return {
     computed_at: '2026-11-24T12:00:00Z',
@@ -91,6 +92,10 @@ function row(card: HTMLElement, name: string) {
 }
 
 describe('RecomputePreview', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
   it('shows the ranks that move, said in words, ties at the same rank', async () => {
     renderPreview([
       {
@@ -146,6 +151,67 @@ describe('RecomputePreview', () => {
 
     expect(row(await category('Présence'), 'ami_1')).toEqual(['1er', '2 séances', '1 séance']);
   });
+
+  it.each([
+    ['fr', 'Hommes', 'Femmes', 'pts', 'Sort du classement', 'Entre dans le classement'],
+    ['en', 'Men', 'Women', 'pts', 'Leaves the ranking', 'Enters the ranking'],
+  ])(
+    'compares each WOD ranking with the one of its division (%s)',
+    async (language, men, women, points, leaves, enters) => {
+      await i18n.changeLanguage(language);
+      const wod = (division: 'men' | 'women' | 'scratch', entries: LeaderboardEntry[]) =>
+        ranking(entries, 'wod').categories.map((category) => ({ ...category, division }));
+      const board = (...rankings: ReturnType<typeof wod>[]) => ({
+        ...ranking([]),
+        categories: rankings.flat(),
+      });
+      const everyone = wod('scratch', [
+        entry('ami_1', 1, 40),
+        entry('ami_2', 2, 30),
+        entry('ami_3', 3, 20),
+      ]);
+      // ami_2 goes from the men to the women.
+      renderPreview([
+        {
+          challenge_id: challenge.id,
+          ...unchanged,
+          before: board(
+            wod('men', [entry('ami_1', 1, 50), entry('ami_2', 2, 40)]),
+            wod('women', [entry('ami_3', 1, 25)]),
+            everyone,
+          ),
+          after: board(
+            wod('men', [entry('ami_1', 1, 50)]),
+            wod('women', [entry('ami_2', 1, 50), entry('ami_3', 2, 18)]),
+            everyone,
+          ),
+          eliminations: [],
+        },
+      ]);
+
+      const menTable = await screen.findByRole('region', { name: `WOD · ${men}` });
+      const womenTable = screen.getByRole('region', { name: `WOD · ${women}` });
+      expect(row(menTable, 'ami_2')).toEqual([
+        expect.stringContaining(leaves),
+        `40 ${points}`,
+        '—',
+      ]);
+      expect(within(menTable).queryByRole('rowheader', { name: 'ami_1' })).not.toBeInTheDocument();
+      expect(row(womenTable, 'ami_2')).toEqual([
+        expect.stringContaining(enters),
+        '—',
+        `50 ${points}`,
+      ]);
+      expect(row(womenTable, 'ami_3')).toEqual([
+        expect.stringMatching(/^(Descend|Down)/),
+        `25 ${points}`,
+        `18 ${points}`,
+      ]);
+      // Nothing moves in the scratch: no table.
+      expect(screen.getByRole('heading', { level: 4, name: 'WOD · Scratch' })).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'WOD · Scratch' })).not.toBeInTheDocument();
+    },
+  );
 
   it('says who leaves the ranking, and a category where nothing changes', async () => {
     renderPreview([

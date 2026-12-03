@@ -26,9 +26,16 @@ export interface LineChange<Line extends RankedLine> {
   move: Move | null;
 }
 
+/** A ranking as much as pairing needs: the WOD has one per division. */
+interface RankedCategory {
+  type: string;
+  division?: string;
+}
+
 /** A category before and after the change (null: the challenge has not got it then). */
-export interface CategoryChange<Category extends { type: string }> {
+export interface CategoryChange<Category extends RankedCategory> {
   type: Category['type'];
+  division: Category['division'];
   before: Category | null;
   after: Category | null;
 }
@@ -82,23 +89,31 @@ export function rankingChanges<Line extends RankedLine>(
 }
 
 /**
- * The categories of a challenge before and after the change, in the order of
- * those after it, then those it removes.
+ * The categories of a challenge (each ranking of the WOD, by its division)
+ * before and after the change, in the order of those after it, then those it
+ * removes.
  */
-export function categoryChanges<Category extends { type: string }>(
+export function categoryChanges<Category extends RankedCategory>(
   before: readonly Category[] | null,
   after: readonly Category[] | null,
 ): CategoryChange<Category>[] {
-  const afterTypes = new Set((after ?? []).map((category) => category.type));
-  const find = (type: string) => before?.find((category) => category.type === type) ?? null;
+  const pairOf = (categories: readonly Category[] | null, { type, division }: Category) =>
+    categories?.find((category) => category.type === type && category.division === division) ??
+    null;
   return [
     ...(after ?? []).map((category) => ({
       type: category.type,
-      before: find(category.type),
+      division: category.division,
+      before: pairOf(before, category),
       after: category,
     })),
     ...(before ?? [])
-      .filter((category) => !afterTypes.has(category.type))
-      .map((category) => ({ type: category.type, before: category, after: null })),
+      .filter((category) => !pairOf(after, category))
+      .map((category) => ({
+        type: category.type,
+        division: category.division,
+        before: category,
+        after: null,
+      })),
   ];
 }
