@@ -53,10 +53,12 @@ export function WodPartRanking({
       </div>
     );
   }
-  if (!ranking.data) {
+  // Without the WOD's leaderboard, the user's division is unknown: never a wrong one.
+  const failed = !ranking.data ? ranking : asked === null && overall.isError ? overall : null;
+  if (!ranking.data || failed) {
     return (
       <div className="mt-4">
-        <ErrorState error={ranking.error} onRetry={() => void ranking.refetch()} />
+        <ErrorState error={failed?.error} onRetry={() => void failed?.refetch()} />
       </div>
     );
   }

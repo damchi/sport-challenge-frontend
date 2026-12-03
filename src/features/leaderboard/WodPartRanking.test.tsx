@@ -153,4 +153,20 @@ describe('WodPartRanking', () => {
 
     expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
   });
+
+  it("never guesses the user's division when the WOD's leaderboard fails", async () => {
+    answer({ men: [], women: [], scratch: [line('marc', 1, null)] }, { mine: 'women' });
+    server.use(
+      http.get(
+        '*/api/v1/challenges/:challengeId/leaderboard',
+        () => HttpResponse.json({ code: 'internal' }, { status: 500 }),
+        { once: true },
+      ),
+    );
+    open();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByText(/Personne n'a encore de score/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Femmes' })).toBeChecked();
+  });
 });
