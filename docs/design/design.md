@@ -493,7 +493,10 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      elles défilent sur une ligne ; la choisie en `--color-accent` sur
      `--color-accent-soft`, bordure de 2 px ; les suivantes (créateurs) en
      `--color-muted`, bordure en tirets, « à venir » pour les lecteurs d'écran ;
-     pas de puces pour une seule semaine.
+     pas de puces pour une seule semaine. Jour en cours, dans le fuseau du défi
+     (SC-WEB-182) : pastille « Aujourd'hui » (`--color-accent` sur
+     `--color-accent-soft`) après la date et bordure de 2 px en
+     `--color-accent`, en tirets sans WOD.
      Page « Ajouter un WOD » (créateurs, SC-WEB-183) : en mobile, croix à
      gauche du titre et nom du défi dessous ; en web, « ‹ nom du défi » au-dessus
      du titre. Encart en tirets quand aucun jour n'est libre. Formulaire
