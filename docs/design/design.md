@@ -670,6 +670,13 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
    - Bouton pleine largeur « C'est parti », puis « Tout se change plus tard
      dans ton profil. ».
 
+9. **Page de présentation : le CrossFit** (maquettes `Web · Landing · défi
+   CrossFit@2x.png`, `Mobile · Landing · défi CrossFit@2x.png` et `Mobile
+   sombre · Landing · défi CrossFit@2x.png`)
+   - « Tous les sports » : pastille CrossFit à bordure accent de 2 px,
+     « temps · Présence · WOD », et sa phrase sous les coefficients
+     (SC-WEB-169).
+
 À dessiner plus tard dans le même style, en mobile et en web : lien
 d'invitation à partager, et en V1.1 les badges (obtenus en
 couleur, à obtenir en silhouette avec leur condition).
