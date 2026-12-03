@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 import { loadLanguage } from '../../i18n';
-import { wodScoreValue } from './wodScoreValue';
+import { spokenWodScoreValue, wodScoreValue } from './wodScoreValue';
 
 const nothing = {
   time_seconds: null,
@@ -53,5 +53,29 @@ describe('wodScoreValue', () => {
     expect(wodScoreValue(roundsReps, score, i18n.getFixedT('fr'), 'fr')).toBe(
       '6\u00a0rounds + 14\u00a0reps',
     );
+  });
+});
+
+describe('spokenWodScoreValue', () => {
+  beforeAll(() => Promise.all([loadLanguage('fr'), loadLanguage('en')]));
+
+  it.each([
+    [time, { time_seconds: 1 }, '1 seconde', '1 second'],
+    [time, { time_seconds: 60 }, '1 minute', '1 minute'],
+    [time, { time_seconds: 3600 }, '1 heure', '1 hour'],
+    [time, { time_seconds: 3605 }, '1 heure 5 secondes', '1 hour 5 seconds'],
+    [time, { time_seconds: 0 }, '0 seconde', '0 seconds'],
+    [time, { reps: 1 }, 'Cap atteint, 1 rep', 'Time cap reached, 1 rep'],
+    [roundsReps, { rounds: 6, reps: 14 }, undefined, undefined],
+    [reps, { reps: 124 }, undefined, undefined],
+  ])('reads %o %o as %j, %j in English', (part, values, french, english) => {
+    const score = { ...nothing, ...values };
+    // Spaces made plain, undefined kept: the value is then read as written.
+    const spoken = (language: string) => {
+      const value = spokenWodScoreValue(part, score, i18n.getFixedT(language));
+      return value && plain(value);
+    };
+    expect(spoken('fr')).toBe(french);
+    expect(spoken('en')).toBe(english);
   });
 });

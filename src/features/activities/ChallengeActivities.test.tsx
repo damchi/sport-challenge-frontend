@@ -267,19 +267,53 @@ describe('ChallengeActivities', () => {
       [
         {
           title: 'WOD du mardi 1 déc.',
-          parts: ['A Cap · 92 repsRx', 'B 6 rounds + 14 repsScaled'],
+          parts: ['A Cap · 92 repsCap atteint, 92 repsRx', 'B 6 rounds + 14 repsScaled'],
         },
       ],
-      [{ title: 'Fran', parts: ['A 11:42Rx'] }],
+      [{ title: 'Fran', parts: ['A 11:4211 minutes 42 secondesRx'] }],
       // Nothing for an activity without a score.
       [],
     ]);
   });
 
+  it('reads a time out as a duration and a cap without its middle dot, the rest as written', async () => {
+    answer();
+    listing([
+      {
+        ...crossfit,
+        scores: [
+          ...crossfit.scores,
+          { ...part, part_position: 3, time_seconds: 702 },
+          { ...part, part_position: 4, time_seconds: 3725 },
+        ],
+      },
+    ]);
+    renderAt(path);
+
+    const article = within(await list()).getByRole('article');
+    expect(wodsOf(article)[0]?.parts).toEqual([
+      'A Cap · 92 repsCap atteint, 92 repsRx',
+      'B 6 rounds + 14 repsScaled',
+      'C 11:4211 minutes 42 secondesRx',
+      'D 1:02:051 heure 2 minutes 5 secondesRx',
+    ]);
+    // The written value is hidden when a phrase reads it out instead.
+    const activity = within(article);
+    for (const written of ['Cap · 92 reps', '11:42', '1:02:05']) {
+      expect(activity.getByText(written)).toHaveAttribute('aria-hidden', 'true');
+    }
+    expect(activity.getByText('6 rounds + 14 reps')).not.toHaveAttribute('aria-hidden');
+  });
+
   it('writes the scores of a WOD in English', async () => {
     server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
     answer();
-    listing([crossfit]);
+    listing([
+      {
+        ...crossfit,
+        scores: [...crossfit.scores, { ...part, part_position: 3, time_seconds: 3725 }],
+      },
+    ]);
     renderAt(path);
 
     const region = await screen.findByRole('region', { name: 'Challenge activities' });
@@ -287,7 +321,11 @@ describe('ChallengeActivities', () => {
     expect(wodsOf(activity)).toEqual([
       {
         title: 'WOD of Tuesday, Dec 1',
-        parts: ['A Cap · 92 repsRx', 'B 6 rounds + 14 repsScaled'],
+        parts: [
+          'A Cap · 92 repsTime cap reached, 92 repsRx',
+          'B 6 rounds + 14 repsScaled',
+          'C 1:02:051 hour 2 minutes 5 secondsRx',
+        ],
       },
     ]);
   });

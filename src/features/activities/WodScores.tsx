@@ -2,11 +2,12 @@ import { useTranslation } from 'react-i18next';
 import type { Activity } from '../../api/hooks/useActivities';
 import { challengeStartDay } from '../../domain/format/challengeDates';
 import { partLetter } from '../../domain/format/wodScore';
-import { wodScoreValue } from './wodScoreValue';
+import { spokenWodScoreValue, wodScoreValue } from './wodScoreValue';
 
 /**
  * The WOD scores of an activity in a challenge: the WOD's title, else its day
- * ("WOD du mardi 1 déc."), then each part's letter, value and Rx or Scaled.
+ * ("WOD du mardi 1 déc."), then each part's letter, value and Rx or Scaled;
+ * a time and a cap are read out as phrases (`spokenWodScoreValue`).
  * Nothing without a score. The lists of a challenge give its WOD's scores
  * only, and an activity does one WOD at most a day in a challenge. With
  * `challengeTitle`, the title of the WOD's challenge follows its own; its
@@ -36,21 +37,29 @@ export function WodScores({
         {challengeTitle && <span className="font-normal text-muted"> · {challengeTitle}</span>}
       </Heading>
       <dl className="mt-1">
-        {parts.map((score) => (
-          <div key={score.part_id} className="flex min-h-8 items-center gap-3">
-            <dt className="w-4 flex-none font-bold">{partLetter(score.part_position)}</dt>
-            <dd className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <span className="text-base font-semibold tabular-nums">
-                {wodScoreValue(score, score, t, locale)}
-              </span>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${score.rx ? 'bg-segment' : 'border border-muted'}`}
-              >
-                {t(score.rx ? 'wodScores.rx' : 'wodScores.scaled')}
-              </span>
-            </dd>
-          </div>
-        ))}
+        {parts.map((score) => {
+          const spoken = spokenWodScoreValue(score, score, t);
+          return (
+            <div key={score.part_id} className="flex min-h-8 items-center gap-3">
+              <dt className="w-4 flex-none font-bold">{partLetter(score.part_position)}</dt>
+              <dd className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                {/* The written value, hidden when a phrase reads it out instead. */}
+                <span
+                  aria-hidden={spoken !== undefined || undefined}
+                  className="text-base font-semibold tabular-nums"
+                >
+                  {wodScoreValue(score, score, t, locale)}
+                </span>
+                {spoken !== undefined && <span className="sr-only">{spoken}</span>}
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${score.rx ? 'bg-segment' : 'border border-muted'}`}
+                >
+                  {t(score.rx ? 'wodScores.rx' : 'wodScores.scaled')}
+                </span>
+              </dd>
+            </div>
+          );
+        })}
       </dl>
     </div>
   );

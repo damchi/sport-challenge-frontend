@@ -231,7 +231,7 @@ describe('ParticipantActivities', () => {
     renderAt(path);
 
     const wod = within(await list()).getByRole('heading', { level: 3, name: 'Fran' });
-    expect(wod.nextElementSibling?.textContent).toBe('A11:42Rx');
+    expect(wod.nextElementSibling?.textContent).toBe('A11:4211 minutes 42 secondesRx');
   });
 
   it('opens for a creator too', async () => {
