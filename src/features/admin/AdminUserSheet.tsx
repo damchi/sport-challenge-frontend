@@ -172,6 +172,13 @@ function SheetContent({
     [t('admin.users.sheet.firstName'), user.first_name ?? missing],
     [t('admin.users.sheet.lastName'), user.last_name ?? missing],
     [t('admin.users.sheet.email'), user.email ?? missing],
+    [
+      t('admin.users.sheet.division'),
+      // Erased with the account, as the rest of its profile.
+      user.division
+        ? t(`profile.division.${user.division}`)
+        : t(`admin.users.sheet.${user.deleted_at === null ? 'noDivision' : 'missing'}`),
+    ],
     [t('admin.users.sheet.createdAt'), at(user.created_at)],
     ...(user.deleted_at
       ? [[t('admin.users.sheet.deletedAt'), at(user.deleted_at)] as [string, ReactNode]]

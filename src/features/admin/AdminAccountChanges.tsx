@@ -9,9 +9,14 @@ import {
   type AdminProfileUpdate,
 } from '../../api/hooks/admin/adminAccounts';
 import type { AdminUser } from '../../api/hooks/admin/useAdminUsers';
-import { identitySchema, identityUpdate, type IdentityInput } from '../../domain/schemas/profile';
+import {
+  identityUpdate,
+  profileIdentitySchema,
+  type ProfileIdentityInput,
+} from '../../domain/schemas/profile';
+import { DivisionChoice } from '../profile/DivisionChoice';
 import { NameInput } from '../profile/NameInput';
-import { fieldErrors } from '../profile/profileErrors';
+import { divisionError, fieldErrors } from '../profile/profileErrors';
 import { ReasonDialog } from './ReasonDialog';
 
 /** What the changes of an account place in its sheet. */
@@ -28,16 +33,20 @@ export interface AccountParts {
 
 type Kind = AdminAccountChange['kind'];
 
+/** The fields of the form the server refuses, each with its message. */
+const refusedFields = (error: unknown) => [...fieldErrors(error), ...divisionError(error)];
+
 const OUTLINE =
   'inline-flex h-11 items-center gap-2 self-start rounded-full border bg-surface px-5 font-bold hover-fill';
 
 /**
  * The changes an admin makes to an account (mockup « Fiche d'un compte »):
- * its pseudo and names, with the rules of the profile; block or unblock it;
- * delete it. Each asks for the reason in a dialog ("danger" to block or
- * delete), then is made at once: none judges a challenge again. A pseudo or
- * a name the server refuses goes back to the form, by its field. Kept above
- * the sheet, so that the change made is said once the sheet is read again.
+ * its pseudo, names and division, with the rules of the profile; block or
+ * unblock it; delete it. Each asks for the reason in a dialog ("danger" to
+ * block or delete), then is made at once: none judges a challenge again. A
+ * field the server refuses goes back to the form, with its message. Kept
+ * above the sheet, so that the change made is said once the sheet is read
+ * again.
  * A deleted account changes no more: `children` gets no parts.
  */
 export function AdminAccountChanges({
@@ -87,7 +96,7 @@ export function AdminAccountChanges({
       (error: unknown) => {
         // A refused field is said by the field, the dialog closed; anything
         // else is said in the dialog.
-        if (change.kind === 'update' && fieldErrors(error).length > 0) {
+        if (change.kind === 'update' && refusedFields(error).length > 0) {
           setAsked(null);
           setRefused(error);
         }
@@ -223,6 +232,15 @@ function UpdateDetails({ user, update }: { user: AdminUser; update: AdminProfile
         ]
       : [],
   );
+  if (update.division) {
+    rows.push({
+      label: t('admin.users.sheet.division'),
+      before: user.division
+        ? t(`profile.division.${user.division}`)
+        : t('admin.users.sheet.noDivision'),
+      after: t(`profile.division.${update.division}`),
+    });
+  }
   return (
     <ul className="mt-2 flex flex-col gap-1">
       {rows.map(({ label, before, after }) => (
@@ -235,9 +253,10 @@ function UpdateDetails({ user, update }: { user: AdminUser; update: AdminProfile
 }
 
 /**
- * The pseudo and the names of the account, with the rules of the profile:
- * names required, an emptied pseudo removed. Only what changed is sent,
- * once the reason is given; "Enregistrer" waits for a change.
+ * The pseudo, the names and the division of the account, with the rules of
+ * the profile: names required, an emptied pseudo removed, a division never.
+ * Only what changed is sent, once the reason is given; "Enregistrer" waits
+ * for a change.
  */
 function ProfileForm({
   user,
@@ -256,25 +275,28 @@ function ProfileForm({
     handleSubmit,
     setError,
     setFocus,
+    setValue,
     control,
     formState: { errors },
-  } = useForm<IdentityInput>({
-    resolver: zodResolver(identitySchema),
+  } = useForm<ProfileIdentityInput>({
+    resolver: zodResolver(profileIdentitySchema),
     mode: 'onTouched',
     reValidateMode: 'onChange',
     defaultValues: {
       first_name: user.first_name ?? '',
       last_name: user.last_name ?? '',
       pseudo: user.pseudo ?? '',
+      division: user.division,
     },
   });
-  const [firstName, lastName, pseudo] = useWatch({
+  const [firstName, lastName, pseudo, division] = useWatch({
     control,
-    name: ['first_name', 'last_name', 'pseudo'],
+    name: ['first_name', 'last_name', 'pseudo', 'division'],
   });
   const unchanged =
-    Object.keys(identityUpdate({ first_name: firstName, last_name: lastName, pseudo }, user))
-      .length === 0;
+    Object.keys(
+      identityUpdate({ first_name: firstName, last_name: lastName, pseudo, division }, user),
+    ).length === 0;
 
   // Opened to type in it.
   useEffect(() => {
@@ -283,7 +305,7 @@ function ProfileForm({
 
   // What the server refused goes to its field, the first one focused.
   useEffect(() => {
-    fieldErrors(refused).forEach(([field, message], index) =>
+    refusedFields(refused).forEach(([field, message], index) =>
       setError(field, { message }, { shouldFocus: index === 0 }),
     );
   }, [refused, setError]);
@@ -348,6 +370,12 @@ function ProfileForm({
             </p>
           )}
         </div>
+        <DivisionChoice
+          selected={division}
+          onSelect={(chosen) => setValue('division', chosen, { shouldValidate: true })}
+          message={errors.division?.message}
+          hint={t('admin.account.update.divisionHint')}
+        />
         <div className="flex flex-wrap justify-end gap-3">
           <button
             type="button"

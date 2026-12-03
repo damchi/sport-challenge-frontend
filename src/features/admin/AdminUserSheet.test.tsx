@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { mockActivities, mockAdminChallenges, mockAdminUsers } from '../../mocks/handlers';
@@ -81,6 +82,7 @@ describe('AdminUserSheet', () => {
     expect(fact('Prénom')).toHaveTextContent('Marie');
     expect(fact('Nom')).toHaveTextContent('Tremblay');
     expect(fact('E-mail')).toHaveTextContent('marie@example.com');
+    expect(fact('Division')).toHaveTextContent('Femmes');
     expect(fact('Inscrit le')).toHaveTextContent('20 nov. 2026, 09:00');
     expect(fact('Dernière activité')).toHaveTextContent('19 nov. 2026, 07:30');
     expect(screen.queryByText('Supprimé le')).not.toBeInTheDocument();
@@ -135,6 +137,29 @@ describe('AdminUserSheet', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('says when the account has no division', async () => {
+    renderSheet(other.id);
+
+    expect(await screen.findByText('Division', { selector: 'dt' })).toBeInTheDocument();
+    expect(fact('Division')).toHaveTextContent('Aucune');
+  });
+
+  it('shows the division in English, in the sheet and in the form', async () => {
+    await i18n.changeLanguage('en');
+    try {
+      renderSheet(marie.id);
+
+      expect(await screen.findByText('Division', { selector: 'dt' })).toBeInTheDocument();
+      expect(fact('Division')).toHaveTextContent('Women');
+      fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+      expect(screen.getByRole('group', { name: 'Division' })).toHaveAccessibleDescription(
+        'In CrossFit challenges already joined, the division stays the same.',
+      );
+    } finally {
+      await i18n.changeLanguage('fr');
+    }
+  });
+
   it('says when the account has no challenge and no activity', async () => {
     renderSheet(other.id);
 
@@ -150,6 +175,7 @@ describe('AdminUserSheet', () => {
     ).toBeInTheDocument();
     expect(fact('État')).toHaveTextContent('Supprimé');
     expect(fact('E-mail')).toHaveTextContent('Non renseigné');
+    expect(fact('Division')).toHaveTextContent('Non renseigné');
     expect(fact('Supprimé le')).toHaveTextContent('21 nov. 2026, 05:00');
   });
 
