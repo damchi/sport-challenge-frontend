@@ -1162,17 +1162,42 @@ describe('ActivityForm', () => {
       await waitFor(() => expect(weeks()[1]).toMatch(/^Semaine du 16 nov\./));
     });
 
-    it('loads, then offers a retry after an error', async () => {
+    it('stays hidden after a retry while the next pages load without CrossFit', async () => {
+      let showNext = () => {};
+      const answers = [
+        () => failure(500),
+        () =>
+          HttpResponse.json<ChallengePage>({
+            items: [{ ...crossfit, id: 'run', reference_sport: 'run' }],
+            next_cursor: 'next',
+            counts: { upcoming: 0, ongoing: 0, finished: 0 },
+          }),
+        () => new Promise<Response>((resolve) => (showNext = () => resolve(page([crossfit])))),
+      ];
+      mine(() => (answers.shift() ?? (() => page([])))());
+      renderForm();
+      await pick('CrossFit');
+      typeStart('2026-11-19', '07:30');
+      const retry = await screen.findByRole('button', { name: 'Réessayer' });
+      fireEvent.click(retry);
+      await waitFor(() => expect(answers).toHaveLength(0));
+      expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
+      showNext();
+      await waitFor(() => expect(titles()).toEqual(['Hiver à la box']));
+    });
+
+    it('stays hidden while it first loads, then offers a retry after an error', async () => {
       let answer = () => failure(500);
       mine(() => answer());
       renderForm();
       await pick('CrossFit');
       typeStart('2026-11-19', '07:30');
-      const section = within(screen.getByRole('region', { name }));
-      expect(section.getByRole('status')).toBeInTheDocument();
-      const retry = await section.findByRole('button', { name: 'Réessayer' });
+      expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
+      const section = within(await screen.findByRole('region', { name }));
       answer = () => page([crossfit]);
-      fireEvent.click(retry);
+      fireEvent.click(section.getByRole('button', { name: 'Réessayer' }));
+      // Still there, loading, while it is retried.
+      await section.findByRole('status');
       await waitFor(() => expect(titles()).toEqual(['Hiver à la box']));
       await act(() => i18n.changeLanguage('en'));
       expect(screen.getByRole('region', { name: 'WOD scores' })).toBeInTheDocument();
