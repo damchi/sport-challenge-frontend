@@ -92,8 +92,9 @@ export function timeScoreSchema(part: { id: string; time_cap_seconds: number | n
   const cap = part.time_cap_seconds;
   return z
     .object({
-      minutes: z.string(),
-      seconds: z.string(),
+      // Gone, and so absent, while the part is not finished at the cap.
+      minutes: z.string().default(''),
+      seconds: z.string().default(''),
       not_finished: z.boolean().default(false),
       reps: z.string().default(''),
       rx: z.boolean().default(false),

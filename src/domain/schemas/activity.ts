@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { toZonedDateTime, zonedDateTime } from '../challengeWindow';
-import { wodScoreSchema, type OneValuePart } from './score';
+import { roundsScoreSchema, timeScoreSchema, wodScoreSchema, type OneValuePart } from './score';
 import { characterCount, hasOnlyAllowedCharacters, visibleCount } from './text';
 
 // Activity entry rules of the API contract (ActivityCreate). The form holds
@@ -60,18 +60,38 @@ export interface ChosenWod {
   id: string;
   parts: readonly (Omit<OneValuePart, 'score_type'> & {
     score_type: OneValuePart['score_type'] | 'time' | 'rounds_reps';
+    time_cap_seconds: number | null;
   })[];
 }
 
-type TypedScores = Record<string, { value: string; rx: boolean }> | undefined;
+// What is typed for a part: the fields of its score type only.
+const typedScore = z
+  .object({
+    value: z.string(),
+    minutes: z.string(),
+    seconds: z.string(),
+    not_finished: z.boolean(),
+    rounds: z.string(),
+    reps: z.string(),
+  })
+  .partial()
+  .extend({ rx: z.boolean() });
+
+type TypedScores = Record<string, z.infer<typeof typedScore>> | undefined;
+
+// The rules of the score of `part`, by its type.
+function scoreSchema({ score_type: type, ...part }: ChosenWod['parts'][number]) {
+  if (type === 'time') return timeScoreSchema(part);
+  if (type === 'rounds_reps') return roundsScoreSchema(part);
+  return wodScoreSchema({ ...part, score_type: type });
+}
 
 // The scores typed for `wod`, part by part, each read by its rules; an empty
-// part has none. No field yet for time and rounds + reps (SC-WEB-201).
+// part has none.
 function partScores(wod: ChosenWod, typed: TypedScores) {
-  return wod.parts.flatMap(({ score_type: type, ...part }) => {
+  return wod.parts.flatMap((part) => {
     const input = typed?.[part.id];
-    if (!input || type === 'time' || type === 'rounds_reps') return [];
-    return [{ part, result: wodScoreSchema({ ...part, score_type: type }).safeParse(input) }];
+    return input ? [{ part, result: scoreSchema(part).safeParse(input) }] : [];
   });
 }
 
@@ -177,9 +197,7 @@ export function activityCreateSchema(
       // session (null for none), then what is typed, by WOD then by part, for
       // the parts shown only.
       wod_choices: z.record(z.string(), z.custom<ChosenWod | null>()).optional(),
-      wod_scores: z
-        .record(z.string(), z.record(z.string(), z.object({ value: z.string(), rx: z.boolean() })))
-        .optional(),
+      wod_scores: z.record(z.string(), z.record(z.string(), typedScore)).optional(),
     })
     .superRefine((input, context) => {
       const issue = (path: string, message: string) =>
@@ -250,7 +268,7 @@ export function activityCreateSchema(
             }),
           ),
         );
-        // Not for a WOD without a field yet (SC-WEB-201), or gone, its fields with it.
+        // Not for a WOD gone, its fields with it.
         if (
           scores.length > 0 &&
           scores.every(({ result }) => result.success && result.data === undefined)
