@@ -538,7 +538,10 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      diffère), « N semaines, jusqu'au … inclus » (`week_count`), frise
      S1…Sn (dates de chaque semaine : à venir du backend, SC-API-143), phrase
      « Seules les activités faites à partir du départ compteront ».
-   - Pas d'onglets avant le départ. Colonne principale : carte
+   - Pas d'onglets avant le départ. Colonne principale : pour les créateurs
+     d'un défi CrossFit seulement, la carte « Programme » (celle de l'onglet,
+     ouverte à la semaine 1, toutes les semaines « à venir », avec « + Ajouter
+     un WOD » ; pas de maquette, SC-WEB-186), puis carte
      « Participants » (inscrits seulement : invitations par lien), « Comment
      on gagne » (une carte par catégorie : icône, règle, « Le plus de … gagne »).
      Colonne latérale : « Détails » (période, durée, fuseau, visibilité,
