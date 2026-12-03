@@ -415,7 +415,10 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      catégorie : nom et rang « 4e sur 8 » ; élimination : badge de statut,
      « 18 km / 25 km » et barre, ou la distance de la semaine et « Pas
      d'élimination en semaine 1 », ou « Éliminé en semaine N » ; Grand prix :
-     points provisoires sous le nom.
+     points provisoires sous le nom. Défi CrossFit (absent des maquettes) : une
+     ligne par classement, « Présence », « WOD · Hommes » puis « WOD · Scratch »
+     (scratch seul sans division), points provisoires sous le nom comme le Grand
+     prix (SC-WEB-215, décision du 2026-12-02).
    - Carte à venir : badge « Tu as abandonné » (« Abandonné » en mobile) ;
      icône calendrier et « Commence mardi 1 déc. · dans 9 jours » (jours
      comptés dans le fuseau du défi) ; « Du … au … · Public · 1 participant ·

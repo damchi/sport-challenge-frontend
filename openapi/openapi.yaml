@@ -1277,7 +1277,8 @@ paths:
       summary: Publish a WOD
       description: |
         Adds a WOD to a CrossFit challenge (README §2.5). Creators only, even
-        after abandoning; one WOD per local day of the challenge.
+        after abandoning; one WOD per local day of the challenge, today or a
+        later day (a past day: `validation_failed`, `params.fields` = `day`).
       tags: [wods]
       parameters:
         - name: challengeId
@@ -1333,7 +1334,8 @@ paths:
         position (README §2.5). Creators only, even after abandoning. Once a
         part is scored, the day and the number of parts stay, and a scored
         part changes its description only (Q9, Q10); once its week is locked,
-        nothing changes, with or without a score.
+        nothing changes, with or without a score. It moves to today or a later
+        day only (`validation_failed` on `day`), but may keep a past day.
       tags: [wods]
       parameters:
         - name: challengeId
@@ -1449,7 +1451,8 @@ paths:
         points of the part, provisional until its week locks, and
         `provisional_points` is null. A participant without a score is not
         listed and has a null `me`; one who left after the week locked keeps
-        their line, `abandoned` false.
+        their line, `abandoned` false. `score` is the score of the line, for
+        the members of the challenge and the admins; null for the others.
       tags: [challenges]
       parameters:
         - name: challengeId
@@ -1729,7 +1732,8 @@ paths:
         (`activity_overlap`) when it would overlap another activity of the
         user. `scores` replaces the WOD scores it carries, judged with the new
         sport and `started_at` as at the creation: left out or empty, they are
-        removed.
+        removed. Those of a deleted challenge, which the lists leave out, stay
+        as they are and come back with it if it is restored.
       tags: [activities]
       requestBody:
         required: true
@@ -1781,11 +1785,11 @@ paths:
       summary: Delete an activity
       description: |
         Author only, as for the update (404 `activity_not_found`). The
-        activity stops counting at once; it is refused (`week_locked`) when
-        its week is locked in a challenge where it counts, or was already
-        locked when the user left a challenge (as at the creation). Deleting
-        it again
-        answers 404.
+        activity stops counting at once and its WOD scores are deleted with
+        it, those of a deleted challenge included; it is refused
+        (`week_locked`) when its week is locked in a challenge where it
+        counts, or was already locked when the user left a challenge (as at
+        the creation). Deleting it again answers 404.
       tags: [activities]
       responses:
         "204":
@@ -1968,7 +1972,10 @@ paths:
         (README §2.12); one that leaves it finished goes through. A new
         duration or first day that would leave a WOD outside a CrossFit
         challenge answers 422 `wod_outside_challenge`, `dry_run` included: the
-        admin deletes or moves the WOD first. The body is
+        admin deletes or moves the WOD first. A new first day after which a
+        session that carries a score of a WOD is no longer in the week of
+        that WOD, or is outside the challenge, answers 422
+        `wod_session_separated`, `dry_run` included. The body is
         optional in the contract: without one, the missing `reason` answers
         400 `validation_failed` to an admin, 404 `not_found` to anyone else.
       tags: [admin]
@@ -2009,8 +2016,9 @@ paths:
         "422":
           description: |
             The change would make a challenge without any creator upcoming or
-            ongoing (`no_creator`), or leave a WOD outside a CrossFit challenge
-            (`wod_outside_challenge`).
+            ongoing (`no_creator`), leave a WOD outside a CrossFit challenge
+            (`wod_outside_challenge`), or take a session out of the week
+            of a WOD it scores (`wod_session_separated`).
           content:
             application/json:
               schema:
@@ -2502,6 +2510,186 @@ paths:
           $ref: "#/components/responses/InternalError"
         "503":
           $ref: "#/components/responses/Busy"
+  /api/v1/admin/challenges/{challengeId}/wods:
+    post:
+      operationId: createAdminWod
+      summary: Add a WOD to a CrossFit challenge, for an admin
+      description: |
+        Admin only (404 `not_found` otherwise). Adds a WOD on any local day
+        of the challenge, at any time, in a locked week or a finished
+        challenge included (README §2.12), with the validations of
+        `POST /challenges/{challengeId}/wods` but the week lock and the past
+        days. Judged again, journal and `dry_run` as for `POST …/participants`.
+      tags: [admin]
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminWODCreate"
+      responses:
+        "200":
+          description: What the change did, or would do with `dry_run`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCorrection"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/AdminChallengeNotFound"
+        "409":
+          description: The challenge already has a WOD that day (`wod_day_taken`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Not a CrossFit challenge (`not_crossfit_challenge`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Busy"
+  /api/v1/admin/challenges/{challengeId}/wods/{wodId}:
+    patch:
+      operationId: updateAdminWod
+      summary: Change a WOD of a CrossFit challenge, for an admin
+      description: |
+        Admin only (404 `not_found` otherwise). Replaces every field of a WOD
+        at any time, scored or in a locked week included (README §2.12): an
+        omitted title is removed. A part with the `id` of a part of the WOD is
+        that part and keeps its scores, unless its score type changes; one
+        without is new; those left out are removed. The scores of a part
+        removed or of another type are deleted, so a body without any `id`
+        deletes every score of the WOD: preview it with `dry_run`, whose
+        answer shows who would lose points. The activities stay. An unknown or
+        repeated `id` answers 400 `validation_failed` on `parts.<i>.id`.
+        Judged again, journal and `dry_run` as for `POST …/participants`.
+      tags: [admin]
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: wodId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminWODUpdate"
+      responses:
+        "200":
+          description: What the change did, or would do with `dry_run`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCorrection"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/AdminWodNotFound"
+        "409":
+          description: The challenge already has a WOD that day (`wod_day_taken`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: |
+            Not a CrossFit challenge (`not_crossfit_challenge`), a scored WOD
+            moved to another week (`wod_session_separated`), or a time cap a
+            score does not fit in (`wod_part_scored`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Busy"
+    delete:
+      operationId: deleteAdminWod
+      summary: Delete a WOD of a CrossFit challenge, for an admin
+      description: |
+        Admin only (404 `not_found` otherwise). Deletes a WOD and its parts at
+        any time, scored or in a locked week included (README §2.12): its
+        scores go with it, their activities stay and count for the
+        attendance. With `dry_run`, the answer shows who would lose points.
+        Judged again, journal and `dry_run` as for `POST …/participants`. The
+        body carries the reason: a client that cannot send one with `DELETE`
+        cannot call this route.
+      tags: [admin]
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: wodId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCorrectionReason"
+      responses:
+        "200":
+          description: What the change did, or would do with `dry_run`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCorrection"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/AdminWodNotFound"
+        "422":
+          description: Not a CrossFit challenge (`not_crossfit_challenge`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Busy"
   /api/v1/admin/users:
     get:
       operationId: listAdminUsers
@@ -2856,7 +3044,10 @@ paths:
         included (README §2.12), with the validations of `POST /activities`:
         the account needs a complete profile (`profile_incomplete`), the
         activity never overlaps another of the account (`activity_overlap`),
-        and its end is never in the future. Its source is `manual`, as an
+        and its end is never in the future. Its `scores` follow the rules of
+        an entry but the week lock, in the challenges where the activity
+        counts, those the account left once that week was locked included.
+        Its source is `manual`, as an
         entry by the account; the journal tells them apart. An unknown or
         deleted account answers 404 `user_not_found`. Every challenge where
         the activity counts (the account an active participant, its window
@@ -2911,13 +3102,22 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: The account already entered a score for one of the parts of `scores` on another activity (`score_already_entered`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "422":
           description: |
             The profile of the account is incomplete (`profile_incomplete`),
             the sport needs a distance (`distance_required`) or takes none
             (`distance_not_allowed`), an elevation gain is sent for a sport
-            or an activity that takes none (`elevation_not_allowed`), or the
-            activity would overlap another of the account (`activity_overlap`).
+            or an activity that takes none (`elevation_not_allowed`), the
+            activity would overlap another of the account (`activity_overlap`),
+            or a score may not be carried by the activity (`scores_not_allowed`,
+            `wod_part_unavailable`, `wod_other_week`, `wod_already_entered`,
+            `wod_day_already_entered`).
           content:
             application/json:
               schema:
@@ -2943,7 +3143,10 @@ paths:
         Admin only (404 `not_found` otherwise). Replaces the activity, in any
         week, locked ones and those of a finished challenge included (README
         §2.12), with the validations of `PATCH /activities/{activityId}`: the
-        body replaces every field entered, a field left out is cleared. The
+        body replaces every field entered, a field left out is cleared, the
+        `scores` too (those of a deleted challenge stay, as for
+        `updateActivity`): send them all back to keep them, judged as for
+        `POST /admin/users/{userId}/activities`. The
         source stays. A missing or deleted activity, or that of a deleted
         account, answers 404 `activity_not_found`. Every challenge where it
         counts before the change, and after it (a new `started_at` may move
@@ -2969,12 +3172,21 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/AdminActivityNotFound"
+        "409":
+          description: The account already entered a score for one of the parts of `scores` on another activity (`score_already_entered`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "422":
           description: |
             The sport needs a distance (`distance_required`) or takes none
             (`distance_not_allowed`), an elevation gain is sent for a sport
-            or an activity that takes none (`elevation_not_allowed`), or the
-            activity would overlap another of the account (`activity_overlap`).
+            or an activity that takes none (`elevation_not_allowed`), the
+            activity would overlap another of the account (`activity_overlap`),
+            or a score may not be carried by the activity (`scores_not_allowed`,
+            `wod_part_unavailable`, `wod_other_week`, `wod_already_entered`,
+            `wod_day_already_entered`).
           content:
             application/json:
               schema:
@@ -3219,6 +3431,17 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+    AdminWodNotFound:
+      description: |
+        The account has no `admin` permission (`not_found`), or no such
+        challenge, or a deleted one (`challenge_not_found`), or no such WOD
+        in it (`wod_not_found`). `not_found` also answers a malformed request
+        (an id that is not a UUID, a body or a parameter that does not match)
+        without the permission, without `params`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
     AdminParticipantNotFound:
       description: |
         The account has no `admin` permission, or the account never joined
@@ -3338,6 +3561,7 @@ components:
         - wod_other_week
         - score_already_entered
         - wod_outside_challenge
+        - wod_session_separated
         - cursor_invalid
         - rate_limited
         - not_found
@@ -3912,6 +4136,94 @@ components:
           minimum: 0
           maximum: 20000
           description: As in `ActivityCreate`.
+        scores:
+          type: array
+          maxItems: 100
+          description: As in `ActivityCreate`, judged on the challenges of the account.
+          items:
+            $ref: "#/components/schemas/ScoreCreate"
+    AdminWODCreate:
+      type: object
+      required: [day, description, parts]
+      additionalProperties: false
+      description: |
+        A WOD added by an admin: the fields of `WODCreate`, with their bounds
+        and rules, and the reason of the change.
+      properties:
+        reason:
+          allOf:
+            - $ref: "#/components/schemas/AdminReason"
+          description: Required, except with `dry_run` (a preview writes nothing); checked whenever present.
+          x-go-type-skip-optional-pointer: true
+        dry_run:
+          type: boolean
+          description: Preview the change, writing nothing. `false` when absent.
+        day:
+          type: string
+          format: date
+          description: Any local day of the challenge, past ones included.
+        title:
+          type: string
+          nullable: true
+          description: As in `WODCreate`.
+        description:
+          $ref: "#/components/schemas/WODText"
+        parts:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/WODPartCreate"
+    AdminWODUpdate:
+      type: object
+      required: [day, description, parts]
+      additionalProperties: false
+      description: A WOD changed by an admin, as `AdminWODCreate`, its parts found by their ids.
+      properties:
+        reason:
+          allOf:
+            - $ref: "#/components/schemas/AdminReason"
+          description: Required, except with `dry_run` (a preview writes nothing); checked whenever present.
+          x-go-type-skip-optional-pointer: true
+        dry_run:
+          type: boolean
+          description: Preview the change, writing nothing. `false` when absent.
+        day:
+          type: string
+          format: date
+          description: Any local day of the challenge, past ones included.
+        title:
+          type: string
+          nullable: true
+          description: As in `WODCreate`.
+        description:
+          $ref: "#/components/schemas/WODText"
+        parts:
+          type: array
+          description: Those kept with their `id`; the scores of those left out are deleted.
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/AdminWODPart"
+    AdminWODPart:
+      type: object
+      required: [description, score_type]
+      additionalProperties: false
+      description: A part as in `WODPartCreate`, and the part of the WOD it is.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The part of the WOD kept, with its scores; absent for a new part.
+        description:
+          $ref: "#/components/schemas/WODText"
+        score_type:
+          $ref: "#/components/schemas/ScoreType"
+        time_cap_seconds:
+          type: integer
+          description: As in `WODPartCreate`.
+        load_unit:
+          $ref: "#/components/schemas/LoadUnit"
     AdminReason:
       type: string
       minLength: 1
@@ -4312,7 +4624,7 @@ components:
           description: Pass it as `cursor` for the next page; null on the last page.
     AdminActivity:
       type: object
-      required: [id, sport_code, sport_label, started_at, duration_seconds, distance_meters, elevation_gain_meters, source, speed_mps, pace_seconds_per_km, created_at, contributions, locked, admin_change]
+      required: [id, sport_code, sport_label, started_at, duration_seconds, distance_meters, elevation_gain_meters, source, speed_mps, pace_seconds_per_km, created_at, contributions, locked, scores, admin_change]
       additionalProperties: false
       description: An activity as stored, with where it counts now.
       properties:
@@ -4369,6 +4681,15 @@ components:
             in a challenge where it counts, or was already locked when the
             author left a challenge (abandoned or excluded). An admin can
             still change it.
+        scores:
+          type: array
+          description: |
+            The WOD scores the activity carries, possibly none, those of a
+            deleted challenge left out, as in the activities of its author.
+            `updateAdminActivity` removes those not sent back; `WODScore`
+            tells how to send one.
+          items:
+            $ref: "#/components/schemas/WODScore"
         admin_change:
           type: object
           nullable: true
@@ -4640,7 +4961,7 @@ components:
         day:
           type: string
           format: date
-          description: Local day of the challenge, before its start included.
+          description: Local day of the challenge, today or later (before its start included); a change may keep a past day.
         title:
           type: string
           nullable: true
@@ -5283,7 +5604,7 @@ components:
           description: The points of the scale for the rank (top 5 or top 10); 0 out of it.
     LeaderboardEntry:
       type: object
-      required: [rank, user, value, abandoned, elimination, provisional_points]
+      required: [rank, user, value, abandoned, elimination, provisional_points, score]
       additionalProperties: false
       properties:
         rank:
@@ -5316,6 +5637,49 @@ components:
             rank. Null in the other categories, for a participant who
             abandoned, once every started week is locked, in the frozen
             results, and in the rankings of a week or a part of the WOD.
+        score:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/PartScore"
+          description: |
+            Only in the leaderboard of a part of a WOD, for the members of the
+            challenge (participants, abandoned included, and creators) and the
+            admins; null for the other readers and in the other rankings.
+    PartScore:
+      type: object
+      required: [rx, time_seconds, rounds, reps, calories, load, height_distance_meters]
+      additionalProperties: false
+      description: |
+        The score of a participant on a part of a WOD, with the values of
+        `WODScore`, each null when not entered: `time_seconds`, or `reps` when
+        stopped at the time cap, for a part for time; `rounds` and `reps` for
+        rounds and reps; the value of its score type otherwise.
+      properties:
+        rx:
+          type: boolean
+          description: Done as prescribed (Rx); false is Scaled.
+        time_seconds:
+          type: integer
+          nullable: true
+        rounds:
+          type: integer
+          nullable: true
+        reps:
+          type: integer
+          nullable: true
+        calories:
+          type: integer
+          nullable: true
+        load:
+          type: number
+          format: double
+          nullable: true
+          description: In the `load_unit` of the part; in lbs, the load kept in grams rounded to 0.01 lbs.
+        height_distance_meters:
+          type: number
+          format: double
+          nullable: true
     LeaderboardUser:
       type: object
       required: [id, pseudo, first_name, last_name, avatar]
@@ -5495,17 +5859,29 @@ components:
           description: End of the current week.
         rankings:
           type: array
-          description: The user's line in each category of the challenge, in their order.
+          description: |
+            The user's line in each category of the challenge, in their order.
+            The `wod` category of a CrossFit challenge gives one line per
+            ranking: the user's division then `scratch`, or `scratch` alone
+            for a participant without a division. So the lines do not match
+            `categories` by position: read `type` and `division`.
           items:
             $ref: "#/components/schemas/MyRanking"
     MyRanking:
       type: object
-      required: [type, rank, ranked_count, elimination, provisional_points]
+      required: [type, division, rank, ranked_count, elimination, provisional_points]
       additionalProperties: false
       properties:
         type:
           type: string
-          enum: [cumulative_time, cumulative_distance, elimination, points, cumulative_elevation]
+          enum: [cumulative_time, cumulative_distance, elimination, points, cumulative_elevation, attendance, wod]
+        division:
+          type: string
+          nullable: true
+          enum: [men, women, scratch]
+          description: |
+            The ranking of the `wod` category: the user's division (`men` or
+            `women`), or `scratch` (everyone); null in the other categories.
         rank:
           type: integer
           minimum: 1
@@ -5525,9 +5901,9 @@ components:
           minimum: 0
           nullable: true
           description: |
-            Only in the `points` category, as in the leaderboard: the points of
-            the weeks started but not locked yet; null in the other categories
-            and once every started week is locked.
+            Only in the `points` and `wod` categories, as in the leaderboard:
+            the points of the weeks started but not locked yet; null in the
+            other categories and once every started week is locked.
     ChallengeDetail:
       type: object
       required: [id, title, description, visibility, members_can_invite, timezone, reference_sport, starts_at, ends_at, categories, participant_count, my_role, my_status, status, can_join, registration_deadline, current_week, week_ends_at, week_count, weeks]
@@ -5787,7 +6163,7 @@ components:
           description: |
             WOD scores the activity carries, one per part (a part sent twice
             is refused, `validation_failed`); `crossfit` only. On a change,
-            leaving it out removes them. 100 is a technical bound.
+            leaving it out removes them (see `updateActivity`). 100 is a technical bound.
           items:
             $ref: "#/components/schemas/ScoreCreate"
     ScoreCreate:

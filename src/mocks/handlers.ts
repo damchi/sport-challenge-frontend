@@ -368,6 +368,7 @@ function mockRanking(type: FullRanking['type'], value: (index: number) => number
         : null,
     // In the points category only.
     provisional_points: null,
+    score: null,
   }));
   for (const participant of mockParticipants.filter((p) => p.status === 'abandoned')) {
     entries.push({
@@ -377,6 +378,7 @@ function mockRanking(type: FullRanking['type'], value: (index: number) => number
       abandoned: true,
       elimination: null,
       provisional_points: null,
+      score: null,
     });
   }
   return { type, ranked_count: ranked.length, entries };
@@ -740,6 +742,7 @@ export const handlers = [
       created_at: activity.started_at,
       contributions: activity.contributions,
       locked: activity.locked,
+      scores: activity.scores ?? [],
       admin_change: null,
     }));
     return HttpResponse.json<AdminActivityPage>(

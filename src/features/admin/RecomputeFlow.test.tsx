@@ -31,6 +31,7 @@ function correction(dryRun: boolean): AdminCorrection {
     abandoned: false,
     elimination: null,
     provisional_points: null,
+    score: null,
   });
   const ranking = (entries: ReturnType<typeof entry>[]) => ({
     computed_at: '2026-11-24T12:00:00Z',
