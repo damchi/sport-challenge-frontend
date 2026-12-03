@@ -510,7 +510,16 @@
       "busy": "Enregistrement…"
     },
     "saved": "Activité modifiée.",
-    "weekLocked": "Une semaine terminée dans un de tes défis bloque ce changement : la nouvelle date est dans une semaine terminée, ou la semaine de cette activité vient de se terminer. Vérifie la date de début."
+    "weekLocked": "Une semaine terminée dans un de tes défis bloque ce changement : la nouvelle date est dans une semaine terminée, ou la semaine de cette activité vient de se terminer. Vérifie la date de début.",
+    "removeWod": {
+      "title": "Retirer le WOD ?",
+      "scores_not_allowed": "Cette activité n'est plus du CrossFit : elle ne peut plus garder les scores de son WOD.",
+      "wod_other_week": "La nouvelle date de début n'est plus dans la semaine du WOD de cette activité.",
+      "wod_part_unavailable": "Le WOD de cette activité ne compte plus à cette date, ou tu ne fais plus partie de son défi.",
+      "details": "Pour enregistrer la modification, les scores du WOD seront supprimés ; l'activité reste. Garde le WOD pour corriger ta saisie.",
+      "confirm": "Retirer le WOD et enregistrer",
+      "cancel": "Garder le WOD"
+    }
   },
   "settings": {
     "theme": {

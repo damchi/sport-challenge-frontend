@@ -2,7 +2,14 @@ import { Lock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
-import { useMyActivities, useUpdateActivity, type Activity } from '../../api/hooks/useActivities';
+import { ApiError } from '../../api/errors';
+import {
+  useMyActivities,
+  useUpdateActivity,
+  type Activity,
+  type ActivityCreate,
+} from '../../api/hooks/useActivities';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { isActivityId, scoresToKeep } from '../../domain/activity';
@@ -10,6 +17,10 @@ import { activityFormValues, type ActivityCreateValues } from '../../domain/sche
 import { ActivityFormFields } from './ActivityForm';
 import { ActivitySaved } from './ActivitySaved';
 import { useActivityFormData } from './useActivityFormData';
+
+// Refusals of a recorded WOD the change no longer allows: removing it lifts
+// them (README backend §2.5, Q13).
+const LOST_WOD = new Set(['scores_not_allowed', 'wod_other_week', 'wod_part_unavailable']);
 
 /**
  * Change of an activity of the address. An id that cannot be one is not
@@ -32,7 +43,8 @@ export function ActivityEdit({
  * page after page (one request per page for an old one, until the contract
  * offers a route for a single activity). It opens in the entry form while the server says it is
  * not locked; a locked one is read only and says why. Once changed, the
- * challenges where it now counts are shown.
+ * challenges where it now counts are shown. A recorded WOD the change no
+ * longer allows is removed only once the user agrees.
  */
 function ActivityEditContent({
   activityId,
@@ -49,6 +61,8 @@ function ActivityEditContent({
   const activities = useMyActivities(undefined, 'all');
   const updateActivity = useUpdateActivity();
   const [saved, setSaved] = useState<Activity>();
+  // The refusal of a recorded WOD, and the user's answer to its removal.
+  const [removal, setRemoval] = useState<{ code: string; answer: (remove: boolean) => void }>();
   const loaded = useActivityFormData(deviceTimeZone, saved !== undefined);
   const activity = activities.data?.pages
     .flatMap((page) => page.items)
@@ -85,29 +99,56 @@ function ActivityEditContent({
     const kept = scoresToKeep(
       (activity.scores ?? []).filter((score) => !wodChallenges.includes(score.challenge_id)),
     );
-    const scores = [...(values.scores ?? []), ...kept];
-    setSaved(
-      await updateActivity.mutateAsync({
-        activityId,
-        activity: { ...values, ...(scores.length > 0 && { scores }) },
-      }),
-    );
+    const chosen = values.scores ?? [];
+    const send = async (scores: NonNullable<ActivityCreate['scores']>) =>
+      setSaved(
+        await updateActivity.mutateAsync({
+          activityId,
+          activity: { ...values, ...(scores.length > 0 && { scores }) },
+        }),
+      );
+    try {
+      await send([...chosen, ...kept]);
+    } catch (error) {
+      // No recorded WOD sent back, nothing to remove: the refusal is another one.
+      if (kept.length === 0 || !(error instanceof ApiError && LOST_WOD.has(error.code)))
+        throw error;
+      const { code } = error;
+      const remove = await new Promise<boolean>((resolve) => setRemoval({ code, answer: resolve }));
+      setRemoval(undefined);
+      // Kept, the WOD is refused: the form says why and keeps the entry.
+      if (!remove) throw error;
+      await send(chosen);
+    }
   };
 
   return (
-    <ActivityFormFields
-      sports={loaded.sports}
-      timeZone={loaded.timeZone}
-      challengeTimeZone={loaded.challengeTimeZone}
-      now={now ?? (() => new Date())}
-      initialValues={activityFormValues(activity, loaded.timeZone, i18n.resolvedLanguage ?? 'fr')}
-      submitKey="activityEdit.submit"
-      busy={updateActivity.isPending}
-      save={replace}
-      weekLockedKey="activityEdit.weekLocked"
-      choosesWod
-      edited={activity}
-    />
+    <>
+      <ActivityFormFields
+        sports={loaded.sports}
+        timeZone={loaded.timeZone}
+        challengeTimeZone={loaded.challengeTimeZone}
+        now={now ?? (() => new Date())}
+        initialValues={activityFormValues(activity, loaded.timeZone, i18n.resolvedLanguage ?? 'fr')}
+        submitKey="activityEdit.submit"
+        busy={updateActivity.isPending}
+        save={replace}
+        weekLockedKey="activityEdit.weekLocked"
+        choosesWod
+        edited={activity}
+      />
+      <ConfirmDialog
+        open={removal !== undefined}
+        title={t('activityEdit.removeWod.title')}
+        message={t(`activityEdit.removeWod.${removal?.code ?? 'wod_part_unavailable'}`)}
+        details={<p className="mt-2">{t('activityEdit.removeWod.details')}</p>}
+        confirmLabel={t('activityEdit.removeWod.confirm')}
+        cancelLabel={t('activityEdit.removeWod.cancel')}
+        onConfirm={() => removal?.answer(true)}
+        onCancel={() => removal?.answer(false)}
+        variant="danger"
+      />
+    </>
   );
 }
 
