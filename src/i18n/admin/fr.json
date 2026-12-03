@@ -296,6 +296,9 @@
     "to": "à",
     "nothing": "Aucun rang ni aucune valeur ne change.",
     "others": "Les autres rangs ne bougent pas.",
+    "points": "Points par semaine",
+    "week": "Semaine",
+    "provisional": "Provisoire",
     "elimination": {
       "removed": "Élimination : {{name}} n'est plus éliminé en semaine {{week}}.",
       "given": "Élimination : {{name}} est éliminé en semaine {{week}}.",

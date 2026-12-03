@@ -296,6 +296,9 @@
     "to": "to",
     "nothing": "No rank and no value changes.",
     "others": "The other ranks do not move.",
+    "points": "Points by week",
+    "week": "Week",
+    "provisional": "Provisional",
     "elimination": {
       "removed": "Elimination: {{name}} is no longer eliminated in week {{week}}.",
       "given": "Elimination: {{name}} is eliminated in week {{week}}.",
