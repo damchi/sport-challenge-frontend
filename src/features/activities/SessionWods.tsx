@@ -1,21 +1,26 @@
 import { useId, useState } from 'react';
+import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import {
   useChallenge,
   useWods,
   type ChallengeSummary,
   type WOD,
+  type WODPart,
 } from '../../api/hooks/useChallenges';
+import { Segmented } from '../../components/Segmented';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { crossfitChallengesAt, weekAt } from '../../domain/activity';
+import { partLetter } from '../../domain/challenge';
 import { weekDays } from '../../domain/challengeWindow';
 import {
   challengeDay,
   challengeStartDay,
   otherTimeZoneName,
 } from '../../domain/format/challengeDates';
-import { choiceCardClass } from '../challenges/create/fields';
+import type { ActivityCreateInput } from '../../domain/schemas/activity';
+import { choiceFrameClass, inputClass, unitClass } from '../challenges/create/fields';
 import { useAllMyChallenges } from './useActivityTimeZone';
 
 /**
@@ -115,7 +120,7 @@ function SessionChallenge({
   );
 }
 
-/** One of these WODs, or none, chosen at first. Not sent yet (SC-WEB-200). */
+/** One of these WODs, or none, chosen at first; the chosen one shows its parts. */
 function WodChoice({ labelledBy, wods }: { labelledBy: string; wods: WOD[] }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -123,7 +128,7 @@ function WodChoice({ labelledBy, wods }: { labelledBy: string; wods: WOD[] }) {
   const [chosen, setChosen] = useState('');
   if (wods.length === 0) return <p className="mt-2 text-sm text-muted">{t('sessionWods.empty')}</p>;
   // A WOD deleted meanwhile is no longer chosen.
-  const selected = wods.some((wod) => wod.id === chosen) ? chosen : '';
+  const chosenWod = wods.find((wod) => wod.id === chosen);
   const options = [
     ...wods.map((wod) => ({
       id: wod.id,
@@ -136,20 +141,95 @@ function WodChoice({ labelledBy, wods }: { labelledBy: string; wods: WOD[] }) {
   return (
     <fieldset aria-labelledby={labelledBy} className="mt-3 flex min-w-0 flex-col gap-3">
       {options.map(({ id, label, text }) => (
-        <label key={id} className={choiceCardClass}>
-          <input
-            type="radio"
-            name={name}
-            checked={id === selected}
-            onChange={() => setChosen(id)}
-            className="mt-0.5 size-5 flex-none accent-accent"
-          />
-          <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">
-            <span className="inline-block font-bold first-letter:uppercase">{label}</span>
-            <span className="text-muted"> · {text}</span>
-          </span>
-        </label>
+        <div key={id} className={choiceFrameClass}>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 p-4">
+            <input
+              type="radio"
+              name={name}
+              checked={id === (chosenWod?.id ?? '')}
+              onChange={() => setChosen(id)}
+              className="mt-0.5 size-5 flex-none accent-accent"
+            />
+            <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">
+              <span className="inline-block font-bold first-letter:uppercase">{label}</span>
+              <span className="text-muted"> · {text}</span>
+            </span>
+          </label>
+          {/* Another WOD chosen, these fields go, and what they held. */}
+          {chosenWod && id === chosenWod.id && (
+            <ol className="px-4 pb-4">
+              {chosenWod.parts.map((part) => (
+                <WodPartScore key={part.id} wodId={id} part={part} />
+              ))}
+            </ol>
+          )}
+        </div>
       ))}
     </fieldset>
+  );
+}
+
+const LEVELS = ['rx', 'scaled'] as const;
+
+/** A part of the chosen WOD (time cap, time and rounds fields: SC-WEB-201). */
+function WodPartScore({ wodId, part }: { wodId: string; part: WODPart }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const letter = partLetter(part.position);
+  const { score_type: type } = part;
+  return (
+    <li className="mt-4 border-t border-border pt-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <p className="font-bold [overflow-wrap:anywhere] whitespace-pre-line">
+          {letter}. {part.description}
+        </p>
+        <span id={`${id}-type`} className="text-sm text-muted">
+          {t(`challengeProgram.score.${type}`)}
+        </span>
+      </div>
+      {type !== 'time' && type !== 'rounds_reps' && (
+        <OneValueScore wodId={wodId} part={part} id={id} />
+      )}
+    </li>
+  );
+}
+
+/** A part scored by one value: its field, in its unit, and Rx or Scaled (Scaled at first). */
+function OneValueScore({ wodId, part, id }: { wodId: string; part: WODPart; id: string }) {
+  const { t } = useTranslation();
+  const letter = partLetter(part.position);
+  const { score_type: type, load_unit: unit } = part;
+  const path = `wod_scores.${wodId}.${part.id}` as const;
+  const { register } = useFormContext<ActivityCreateInput>();
+  const rx = useController({ name: `${path}.rx`, defaultValue: false, shouldUnregister: true });
+  return (
+    <div className="mt-3 flex flex-col gap-3 md:flex-row">
+      <div className="relative md:flex-1">
+        <label htmlFor={id} className="sr-only">
+          {t('sessionWods.value', { letter })}
+        </label>
+        <input
+          id={id}
+          inputMode={type === 'reps' || type === 'calories' ? 'numeric' : 'decimal'}
+          autoComplete="off"
+          aria-describedby={`${id}-type ${id}-unit`}
+          className={`${inputClass} mt-0! h-13 w-full pr-16`}
+          {...register(`${path}.value`, { shouldUnregister: true })}
+        />
+        <span id={`${id}-unit`} className={unitClass}>
+          {t(`sessionWods.unit.${unit ?? type}`)}
+        </span>
+      </div>
+      <div className="md:w-64 md:flex-none">
+        <Segmented
+          legend={t('sessionWods.level', { letter })}
+          options={LEVELS}
+          selected={rx.field.value ? 'rx' : 'scaled'}
+          onSelect={(level) => rx.field.onChange(level === 'rx')}
+          label={(level) => t(`sessionWods.${level}`)}
+          hideLegend
+        />
+      </div>
+    </div>
   );
 }

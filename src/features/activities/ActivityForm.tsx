@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ApiError, errorMessage } from '../../api/errors';
@@ -459,7 +459,10 @@ export function ActivityFormFields({
           </fieldset>
 
           {choosesWod && sportCode === CROSSFIT && (
-            <SessionWods start={entryStart} timeZone={timeZone} />
+            // Its score fields are fields of this form.
+            <FormProvider {...form}>
+              <SessionWods start={entryStart} timeZone={timeZone} />
+            </FormProvider>
           )}
 
           {hasDistance && (

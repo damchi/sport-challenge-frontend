@@ -76,7 +76,7 @@ Règles de structure :
 - **Textes** : aucune chaîne en dur. Tout passe par i18next (français et anglais, clés présentes dans les deux langues).
 - **Erreurs** : l'API renvoie un code stable ; l'interface le traduit (`errors.<code>`). Jamais le message brut du serveur.
 - **Dates** : un challenge s'affiche dans **son** fuseau (ex. Montréal) ; indique-le quand le fuseau de l'utilisateur diffère. Utilise `Intl.DateTimeFormat` avec l'option `timeZone`.
-- **Distances** : km uniquement, formatés selon la langue (12,5 km / 12.5 km).
+- **Distances** : km uniquement, formatés selon la langue (12,5 km / 12.5 km). Un score de WOD reste dans l'unité de sa partie : charge en kg ou lb, hauteur ou distance en m.
 - **Classement** : rangs et ex aequo selon le README §2 ; un participant parti (abandon ou exclusion) est affiché « a abandonné », hors podium (README du backend §2.2, `docs/design/design.md`) ; rafraîchissement selon le README §4.3 (en V1, ni bouton « Actualiser » ni geste maison, pas de temps réel). Détail écran par écran : skill `challenge-ui-rules`.
 - **Le serveur décide, l'interface reflète** : ne recalcule pas côté client une règle que l'API peut fournir (peut-on rejoindre, objectif de la semaine, statut). Si le champ manque dans le contrat, demande-le au lieu de dupliquer la règle.
 - **États** : chaque écran gère chargement, erreur (avec réessai), vide et « connexion requise ».
