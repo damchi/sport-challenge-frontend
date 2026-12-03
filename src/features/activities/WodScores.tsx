@@ -51,16 +51,24 @@ export function WodScores({
                   {wodScoreValue(score, score, t, locale)}
                 </span>
                 {spoken !== undefined && <span className="sr-only">{spoken}</span>}
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${score.rx ? 'bg-segment' : 'border border-muted'}`}
-                >
-                  {t(score.rx ? 'wodScores.rx' : 'wodScores.scaled')}
-                </span>
+                <RxBadge rx={score.rx} />
               </dd>
             </div>
           );
         })}
       </dl>
     </div>
+  );
+}
+
+/** Rx (as prescribed), filled, or Scaled, outlined. */
+export function RxBadge({ rx }: { rx: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <span
+      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${rx ? 'bg-segment' : 'border border-muted'}`}
+    >
+      {t(rx ? 'wodScores.rx' : 'wodScores.scaled')}
+    </span>
   );
 }

@@ -293,6 +293,11 @@
       "lbs": "Charge · lb"
     }
   },
+  "wodRanking": {
+    "heading": "Classement",
+    "score": "Score :",
+    "empty": "Personne n'a encore de score dans ce classement."
+  },
   "wodForm": {
     "heading": "Ajouter un WOD",
     "editHeading": "Modifier le WOD",
