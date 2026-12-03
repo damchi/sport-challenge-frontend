@@ -1,4 +1,5 @@
 import { ChevronLeft, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../../api/errors';
@@ -13,7 +14,8 @@ import { WodForm } from './WodForm';
 
 /**
  * Page to add a WOD to a CrossFit challenge, for its creators only (the
- * server's role): nothing more is asked for anyone else.
+ * server's role): nothing more is asked for anyone else. Its title stays in
+ * every state.
  */
 export function WodCreate() {
   const { challengeId } = useParams();
@@ -24,17 +26,67 @@ export function WodCreate() {
 function WodCreateAccess({ challengeId }: { challengeId: string }) {
   const { t } = useTranslation();
   const challenge = useChallenge(challengeId);
-  if (challenge.isPending) return <LoadingState />;
+  if (challenge.isPending) {
+    return (
+      <Titled>
+        <LoadingState />
+      </Titled>
+    );
+  }
   if (challenge.error instanceof ApiError && challenge.error.status === 404) {
     return <ChallengeNotFound />;
   }
   if (!challenge.data) {
-    return <ErrorState error={challenge.error} onRetry={() => void challenge.refetch()} />;
+    return (
+      <Titled>
+        <ErrorState error={challenge.error} onRetry={() => void challenge.refetch()} />
+      </Titled>
+    );
   }
   if (challenge.data.my_role !== 'creator' || !hasProgram(challenge.data)) {
-    return <EmptyState message={t('errors.forbidden')} />;
+    return <Refused challenge={challenge.data} message={t('errors.forbidden')} />;
   }
   return <WodCreateContent challenge={challenge.data} />;
+}
+
+/** A state of the page under its title. */
+function Titled({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <PageTitle>{t('wodForm.heading')}</PageTitle>
+      <div className="mt-6">{children}</div>
+    </>
+  );
+}
+
+/** Why the page is not open to the user, with the way back to the challenge. */
+function Refused({ challenge, message }: { challenge: ChallengeDetail; message: string }) {
+  return (
+    <>
+      <BackLink
+        to={`/challenges/${challenge.id}`}
+        title={challenge.title}
+        className="mb-2 inline-flex"
+      />
+      <Titled>
+        <EmptyState message={message} />
+      </Titled>
+    </>
+  );
+}
+
+/** "‹ challenge". */
+function BackLink({ to, title, className }: { to: string; title: string; className: string }) {
+  return (
+    <Link
+      to={to}
+      className={`-ml-2 min-h-11 items-center gap-1 rounded-full px-2 font-semibold text-muted hover-fill ${className}`}
+    >
+      <ChevronLeft aria-hidden="true" size={22} strokeWidth={2} className="flex-none" />
+      <span className="[overflow-wrap:anywhere]">{title}</span>
+    </Link>
+  );
 }
 
 function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
@@ -43,7 +95,7 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
   const program = `/challenges/${challenge.id}/program`;
   // No longer a member: the same words as the program, even after a first load.
   if (wods.error instanceof ApiError && wods.error.status === 404) {
-    return <EmptyState message={t('challengeProgram.notFound')} />;
+    return <Refused challenge={challenge} message={t('challengeProgram.notFound')} />;
   }
   return (
     <>
@@ -56,13 +108,7 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
         >
           <X aria-hidden="true" size={24} strokeWidth={2} />
         </Link>
-        <Link
-          to={program}
-          className="-ml-2 hidden min-h-11 items-center gap-1 rounded-full px-2 font-semibold text-muted hover-fill md:inline-flex"
-        >
-          <ChevronLeft aria-hidden="true" size={22} strokeWidth={2} className="flex-none" />
-          <span className="[overflow-wrap:anywhere]">{challenge.title}</span>
-        </Link>
+        <BackLink to={program} title={challenge.title} className="hidden md:inline-flex" />
         <div className="min-w-0 md:mt-2">
           <PageTitle>{t('wodForm.heading')}</PageTitle>
           <p className="[overflow-wrap:anywhere] text-muted md:hidden">{challenge.title}</p>

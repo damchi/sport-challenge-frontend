@@ -10,7 +10,8 @@ import { createFakeAuth } from '../../../test/fakeAuth';
 
 const summary = mockChallenges[1];
 if (!summary) throw new Error('No mock challenge');
-const programPath = `/challenges/${summary.id}/program`;
+const challengePath = `/challenges/${summary.id}`;
+const programPath = `${challengePath}/program`;
 // Created by the user; its single week starts on November 30 in Montréal.
 const challenge: ChallengeDetail = {
   ...mockChallengeDetail(summary),
@@ -20,6 +21,7 @@ const challenge: ChallengeDetail = {
   timezone: 'America/Montreal',
   weeks: [{ number: 1, starts_at: '2026-11-30T05:00:00Z', ends_at: '2026-12-07T05:00:00Z' }],
 };
+const title = () => screen.getByRole('heading', { level: 1 });
 const refusal = (status: number) =>
   HttpResponse.json({ error: { code: 'not_found', message: '' } }, { status });
 
@@ -50,7 +52,7 @@ describe('WodCreate', () => {
   it('opens to a creator, even after abandoning, with the way back', async () => {
     open({ my_status: 'abandoned' });
     expect(await screen.findByRole('heading', { name: 'Ajouter un WOD' })).toBeInTheDocument();
-    const back = screen.getByRole('link', { name: 'Hiver à la box' });
+    const back = await screen.findByRole('link', { name: 'Hiver à la box' });
     expect(back).toHaveAttribute('href', programPath);
     await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
     expect(screen.queryByText(/Aucun jour libre/)).not.toBeInTheDocument();
@@ -59,11 +61,37 @@ describe('WodCreate', () => {
   it.each([
     { my_role: 'participant' },
     { my_role: 'abandoned' },
+    { my_role: 'invited' },
+    { my_role: 'outsider' },
     { reference_sport: 'run' },
   ] as const)('is refused with %o, nothing more asked', async (detail) => {
     const list = open(detail);
     expect(await screen.findByText("Tu n'as pas accès à cette page.")).toBeInTheDocument();
     expect(list).not.toHaveBeenCalled();
+    expect(title()).toHaveTextContent('Ajouter un WOD');
+    expect(screen.getByRole('link', { name: 'Hiver à la box' })).toHaveAttribute(
+      'href',
+      challengePath,
+    );
+  });
+
+  it('keeps its title while loading and after an error', async () => {
+    open(refusal(500));
+    expect(await screen.findByRole('heading', { name: 'Ajouter un WOD' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+    expect(title()).toHaveTextContent('Ajouter un WOD');
+  });
+
+  it('keeps its title and the way back when refused, in English too', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+    open({}, refusal(404));
+    expect(await screen.findByText("This program isn't available.")).toBeInTheDocument();
+    expect(title()).toHaveTextContent('Add a WOD');
+    expect(screen.getByRole('link', { name: 'Hiver à la box' })).toHaveAttribute(
+      'href',
+      challengePath,
+    );
   });
 
   it('shows a missing challenge, or a program no longer open', async () => {
