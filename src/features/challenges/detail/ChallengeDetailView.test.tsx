@@ -805,6 +805,8 @@ describe('ChallengeDetailView', () => {
     const refusal = (status: number) =>
       HttpResponse.json({ error: { code: 'not_found', message: '' } }, { status });
     it.each([3, null])('shows the current week, else the last (%s)', async (current_week) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-11-20T12:00:00Z'));
       const week = { starts_at: '2026-10-26T04:00:00Z', ends_at: '2026-11-02T05:00:00Z' };
       const weeks = [3, 4].map((number) => ({ number, ...week }));
       open({ weeks, current_week, status: current_week ? 'ongoing' : 'finished' }, refusal(500));
@@ -859,10 +861,33 @@ describe('ChallengeDetailView', () => {
       expect(screen.queryByRole('group', { name: 'Semaines du défi' })).not.toBeInTheDocument();
     });
 
+    it('marks today in the time zone of the challenge, read again on return', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      // Still Tuesday 27 in Montréal, Wednesday 28 in Paris.
+      vi.setSystemTime(new Date('2026-10-28T02:00:00Z'));
+      open(threeWeeks);
+      const marked = async () => (await screen.findByText("Aujourd'hui")).closest('li');
+      expect(await marked()).toHaveTextContent(/^mardi 27 oct\.Aujourd'huiFran/);
+      expect(await marked()).toHaveClass('border-accent');
+
+      vi.setSystemTime(new Date('2026-10-28T12:00:00Z'));
+      act(() => void document.dispatchEvent(new Event('visibilitychange')));
+      expect(await marked()).toHaveTextContent(/^mercredi 28 oct\.Aujourd'hui · Pas de WOD$/);
+      expect(await marked()).toHaveClass('border-dashed', 'border-accent');
+      expect(screen.getAllByText("Aujourd'hui")).toHaveLength(1);
+
+      // Not in another week.
+      fireEvent.click((await weekChoices())[0] as HTMLElement);
+      expect(screen.queryByText("Aujourd'hui")).not.toBeInTheDocument();
+    });
+
     it('is in English too', async () => {
       server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-10-27T12:00:00Z'));
       open({ ...threeWeeks, my_role: 'creator' });
       expect(await screen.findByRole('button', { name: 'W3 (upcoming)' })).toBeInTheDocument();
+      expect(screen.getByText('Today')).toBeInTheDocument();
     });
 
     it.each([{ my_role: 'outsider' }, { reference_sport: 'run' }] as const)(

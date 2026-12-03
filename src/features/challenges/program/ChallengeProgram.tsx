@@ -7,13 +7,14 @@ import { EmptyState } from '../../../components/states/EmptyState';
 import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
 import { hasProgram, programWeeks } from '../../../domain/challenge';
-import { weekDays } from '../../../domain/challengeWindow';
+import { localDate, weekDays } from '../../../domain/challengeWindow';
 import {
   challengePeriod,
   challengeStartDay,
   otherTimeZoneName,
 } from '../../../domain/format/challengeDates';
 import { deviceTimeZone } from '../../../domain/timeZones';
+import { useNow } from '../../../lib/useNow';
 import { WeekPicker } from './WeekPicker';
 import { WodParts } from './WodParts';
 
@@ -23,8 +24,8 @@ const WRITTEN = 'whitespace-pre-line [overflow-wrap:anywhere]';
 /**
  * The Program section of a CrossFit challenge: the days of the chosen week
  * (at first the current one, the last once finished), each with its WOD or
- * none. Without a program (hasProgram), nothing is sent. The page above has
- * loaded the challenge.
+ * none, today marked in the challenge's time zone. Without a program
+ * (hasProgram), nothing is sent. The page above has loaded the challenge.
  */
 export function ChallengeProgram() {
   const { t } = useTranslation();
@@ -41,6 +42,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const { timezone, current_week } = challenge;
+  const today = localDate(useNow(), timezone);
   const [chosen, setChosen] = useState<number>();
   const wods = useWods(challenge.id);
   const weeks = programWeeks(challenge);
@@ -81,16 +83,32 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
           // A calendar day, read as it is written.
           const name = challengeStartDay(day, 'UTC', locale);
           const wod = wods.data.find((candidate) => candidate.day === day);
+          const isToday = day === today;
+          const pill = isToday && (
+            <span className="ml-2 inline-block rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
+              {t('challengeProgram.today')}
+            </span>
+          );
           return wod ? (
-            <li key={day} className="rounded-card border border-border p-4">
-              <h3 className="text-xs font-bold tracking-[0.6px] text-muted uppercase">{name}</h3>
+            <li
+              key={day}
+              className={`rounded-card p-4 ${isToday ? 'border-2 border-accent' : 'border border-border'}`}
+            >
+              <h3 className="inline-block text-xs font-bold tracking-[0.6px] text-muted uppercase">
+                {name}
+              </h3>
+              {pill}
               {wod.title && <p className={`mt-2 font-bold ${WRITTEN}`}>{wod.title}</p>}
               <p className={`mt-1 text-muted ${WRITTEN}`}>{wod.description}</p>
               <WodParts parts={wod.parts} />
             </li>
           ) : (
-            <li key={day} className="rounded-card border border-dashed border-border-dashed p-4">
+            <li
+              key={day}
+              className={`rounded-card border-dashed p-4 ${isToday ? 'border-2 border-accent' : 'border border-border-dashed'}`}
+            >
               <h3 className="inline-block font-bold first-letter:uppercase">{name}</h3>
+              {pill}
               <span className="text-muted"> · {t('challengeProgram.noWod')}</span>
             </li>
           );
