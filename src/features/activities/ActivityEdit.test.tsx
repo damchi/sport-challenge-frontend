@@ -3,6 +3,8 @@ import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { Activity, ActivityCreate } from '../../api/hooks/useActivities';
 import type { components } from '../../api/generated/schema';
+import { scoresToKeep } from '../../domain/activity';
+import { mockChallenges } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
 import { AppProviders } from '../../test/AppProviders';
 import { createFakeAuth } from '../../test/fakeAuth';
@@ -11,6 +13,7 @@ import { createTestQueryClient } from '../../test/render';
 import { ActivityEdit } from './ActivityEdit';
 
 type ActivityPage = components['schemas']['ActivityPage'];
+type WODScore = components['schemas']['WODScore'];
 
 const RUN_ID = '00000000-0000-4000-8000-0000000001a1';
 
@@ -317,6 +320,83 @@ describe('ActivityEdit', () => {
       expect(sent[0]?.body.scores).toEqual([
         { part_id: '00000000-0000-4000-8000-0000000003a1', rx: true, rounds: 6, reps: 0 },
       ]);
+    });
+
+    describe('in a CrossFit challenge it counts in', () => {
+      const box = { ...mockChallenges[1], reference_sport: 'crossfit', my_status: 'active' };
+      const CHALLENGE_ID = '00000000-0000-4000-8000-000000000002';
+      // Each type, and a time not finished at its cap of 8 min (G), on Wednesday's WOD.
+      const recorded: Partial<WODScore>[] = [
+        { score_type: 'reps', reps: 100 },
+        { score_type: 'calories', calories: 42 },
+        { score_type: 'load', load_unit: 'kg', load: 52.5 },
+        { score_type: 'load', load_unit: 'lbs', load: 115.25 },
+        { score_type: 'height_distance', height_distance_meters: 1.75 },
+        { score_type: 'time', time_seconds: 702 },
+        { score_type: 'time', reps: 92 },
+        { score_type: 'rounds_reps', rounds: 6, reps: 14 },
+      ];
+      const scores = recorded.map((score, index): WODScore => ({
+        ...{ time_seconds: null, rounds: null, reps: null, calories: null, load: null },
+        ...{ height_distance_meters: null, load_unit: null, rx: index % 2 === 0 },
+        ...{ challenge_id: CHALLENGE_ID, wod_id: 'fran', wod_title: 'Fran', day: '2026-11-18' },
+        ...{ part_id: `part-${index}`, part_position: index + 1, score_type: 'reps', ...score },
+      }));
+      const parts = scores.map(({ part_id, part_position, score_type, load_unit }) => ({
+        ...{ id: part_id, position: part_position, description: `Part ${part_position}` },
+        ...{ score_type, load_unit, time_cap_seconds: part_position === 7 ? 480 : null },
+      }));
+      const murphPart = { ...parts[0], id: 'murph-part', time_cap_seconds: null };
+      const wods = [
+        { id: 'fran', day: '2026-11-18', title: 'Fran', description: '21-15-9', parts },
+        { id: 'murph', day: '2026-11-19', title: 'Murph', description: 'Run', parts: [murphPart] },
+      ];
+      const field = (name: string) => screen.getByRole('textbox', { name });
+
+      /** The session opened: its week holds it, the only one carrying Fran, not closed. */
+      async function openWithScores() {
+        listing([{ ...crossfit, scores }]);
+        const sent = replaceWith((body) => HttpResponse.json<Activity>({ ...crossfit, ...body }));
+        server.use(
+          http.get('*/api/v1/challenges', () =>
+            HttpResponse.json({ items: [box], next_cursor: null, counts: {} }),
+          ),
+          http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods })),
+        );
+        renderEdit();
+        expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
+        return sent;
+      }
+
+      it('opens with its WOD and its scores in their units, sent back unchanged', async () => {
+        const sent = await openWithScores();
+        const values = ['100', '42', '52,5', '115,25', '1,75'];
+        values.forEach((value, index) =>
+          expect(field(`Score de la partie ${String.fromCharCode(65 + index)}`)).toHaveValue(value),
+        );
+        expect(field('Minutes de la partie F')).toHaveValue('11');
+        expect(field('Secondes de la partie F')).toHaveValue('42');
+        expect(screen.getByRole('checkbox', { name: 'Pas fini avant le cap' })).toBeChecked();
+        expect(field('Reps de la partie G')).toHaveValue('92');
+        expect(field('Rounds de la partie H')).toHaveValue('6');
+        expect(field('Reps de la partie H')).toHaveValue('14');
+        expect(screen.getAllByRole('radio', { name: 'Rx', checked: true })).toHaveLength(4); // A, C, E, G
+
+        fireEvent.click(save());
+
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body.scores).toEqual(scoresToKeep(scores));
+      });
+
+      it('sends the scores of another WOD chosen instead', async () => {
+        const sent = await openWithScores();
+        fireEvent.click(screen.getByRole('radio', { name: /Murph/ }));
+        fireEvent.change(field('Score de la partie A'), { target: { value: '50' } });
+        fireEvent.click(save());
+
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body.scores).toEqual([{ part_id: 'murph-part', rx: false, reps: 50 }]);
+      });
     });
 
     it.each([

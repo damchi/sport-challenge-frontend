@@ -9,7 +9,7 @@ import {
   type WOD,
   type WODPart,
 } from '../../api/hooks/useChallenges';
-import { useMyActivitiesBetween } from '../../api/hooks/useActivities';
+import { useMyActivitiesBetween, type Activity } from '../../api/hooks/useActivities';
 import { Segmented } from '../../components/Segmented';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
@@ -36,16 +36,18 @@ import { useAllMyChallenges } from './useActivityTimeZone';
  * keeps the last complete one, so the choices stay while the week does.
  * `timeZone` is the one the start is entered in. `refusal`, the translation
  * key and values of the server's refusal of the WODs sent, is said under the hint and
- * takes the focus.
+ * takes the focus. The `edited` session's WODs are not already entered.
  */
 export function SessionWods({
   start,
   timeZone,
   refusal,
+  edited,
 }: {
   start: Date | undefined;
   timeZone: string;
   refusal?: { key: string; values: Record<string, string> };
+  edited?: EditedSession;
 }) {
   const { t } = useTranslation();
   const [lastStart, setLastStart] = useState(start);
@@ -84,6 +86,7 @@ export function SessionWods({
               challenge={challenge}
               start={lastStart}
               timeZone={timeZone}
+              edited={edited}
             />
           ))}
         </ul>
@@ -105,19 +108,24 @@ export function SessionWods({
 // Stable: the message takes the focus once shown, not at each render.
 const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
+/** The session changed, as far as its WODs go. */
+export type EditedSession = Pick<Activity, 'id' | 'scores'>;
+
 /**
  * One challenge: its week, from the server, in its own time zone, named when
  * it is not `timeZone`, and the WODs of that week, those another session
- * already carries closed (README backend §2.5, Q3).
+ * than the `edited` one already carries closed (README backend §2.5, Q3).
  */
 function SessionChallenge({
   challenge,
   start,
   timeZone,
+  edited,
 }: {
   challenge: ChallengeSummary;
   start: Date;
   timeZone: string;
+  edited?: EditedSession;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -128,7 +136,8 @@ function SessionChallenge({
   const sessions = useMyActivitiesBetween(week?.starts_at, week?.ends_at);
   const days = week ? weekDays(week, challenge.timezone) : [];
   const zone = otherTimeZoneName(challenge.timezone, timeZone, locale);
-  const carried = sessions.data && carriedWods(sessions.data, challenge.id);
+  const others = sessions.data?.filter((session) => session.id !== edited?.id);
+  const carried = others && carriedWods(others, challenge.id);
   const failed = [detail, wods, sessions].filter((query) => !query.data && query.isError);
   return (
     <li>
@@ -161,6 +170,7 @@ function SessionChallenge({
           labelledBy={titleId}
           wods={wods.data.filter((wod) => days.includes(wod.day))}
           carried={carried}
+          recorded={edited?.scores?.find((score) => score.challenge_id === challenge.id)?.wod_id}
           timeZone={challenge.timezone}
         />
       )}
@@ -169,21 +179,23 @@ function SessionChallenge({
 }
 
 /**
- * One of these WODs, or none, chosen at first, those `carried` closed with the
- * start of their session in `timeZone`; the chosen one, a field of the form,
- * shows its parts.
+ * One of these WODs, those `carried` closed with the start of their session
+ * in `timeZone`; at first the `recorded` one if it is still there, else none.
+ * The chosen one, a field of the form, shows its parts.
  */
 function WodChoice({
   challengeId,
   labelledBy,
   wods,
   carried,
+  recorded,
   timeZone,
 }: {
   challengeId: string;
   labelledBy: string;
   wods: WOD[];
   carried: ReadonlyMap<string, string>;
+  recorded: string | undefined;
   timeZone: string;
 }) {
   const { t, i18n } = useTranslation();
@@ -192,7 +204,7 @@ function WodChoice({
   const path = `wod_choices.${challengeId}` as const;
   const choice = useController<ActivityCreateInput, typeof path>({
     name: path,
-    defaultValue: null,
+    defaultValue: wods.find((wod) => wod.id === recorded && !carried.has(wod.id)) ?? null,
     shouldUnregister: true,
   });
   const error = useFormState<ActivityCreateInput>({ name: path }).errors.wod_choices?.[challengeId];

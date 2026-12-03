@@ -79,13 +79,17 @@ function ActivityEditContent({
   }
   if (loaded.state !== 'ready') return loaded.view;
 
-  const replace = async (values: ActivityCreateValues) => {
-    // The form does not hold them, and a change that leaves them out removes them.
-    const scores = scoresToKeep(activity.scores ?? []);
+  const replace = async (values: ActivityCreateValues, wodChallenges: readonly string[]) => {
+    // Scores left out are removed: those of a challenge whose WOD is not shown
+    // (another sport, another window, loading) go back as recorded, the API judges.
+    const kept = scoresToKeep(
+      (activity.scores ?? []).filter((score) => !wodChallenges.includes(score.challenge_id)),
+    );
+    const scores = [...(values.scores ?? []), ...kept];
     setSaved(
       await updateActivity.mutateAsync({
         activityId,
-        activity: scores.length > 0 ? { ...values, scores } : values,
+        activity: { ...values, ...(scores.length > 0 && { scores }) },
       }),
     );
   };
@@ -101,6 +105,8 @@ function ActivityEditContent({
       busy={updateActivity.isPending}
       save={replace}
       weekLockedKey="activityEdit.weekLocked"
+      choosesWod
+      edited={activity}
     />
   );
 }
