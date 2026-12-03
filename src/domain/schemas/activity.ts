@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { RecordedScore } from '../activity';
 import { toZonedDateTime, zonedDateTime } from '../challengeWindow';
 import { roundsScoreSchema, timeScoreSchema, wodScoreSchema, type OneValuePart } from './score';
 import { characterCount, hasOnlyAllowedCharacters, visibleCount } from './text';
@@ -352,6 +353,13 @@ export function activityDraft(input: ActivityCreateInput, timeZone: string): Act
   };
 }
 
+/** A recorded WOD score, with its WOD and its part's type. */
+interface RecordedWodScore extends RecordedScore {
+  wod_id: string;
+  score_type: ChosenWod['parts'][number]['score_type'];
+  load_unit: 'kg' | 'lbs' | null;
+}
+
 /** A recorded activity, as far as its entry goes. */
 export interface RecordedActivity {
   sport_code: string;
@@ -360,12 +368,42 @@ export interface RecordedActivity {
   duration_seconds: number;
   distance_meters: number | null;
   elevation_gain_meters: number | null;
+  scores?: readonly RecordedWodScore[];
+}
+
+// A decimal as typed in the user's language, `digits` decimals at most.
+function decimal(value: number | null, digits: number, locale: string) {
+  const options = { maximumFractionDigits: digits, useGrouping: false };
+  return value === null ? '' : new Intl.NumberFormat(locale, options).format(value);
+}
+
+// A recorded score as the fields of its type hold it: a time without one is
+// not finished at the cap, its reps typed instead.
+function fieldsOf(score: RecordedWodScore, locale: string) {
+  const { rx, time_seconds: time } = score;
+  const text = (value: number | null) => String(value ?? '');
+  switch (score.score_type) {
+    case 'time':
+      return time === null
+        ? { rx, not_finished: true, reps: text(score.reps) }
+        : { rx, minutes: text(Math.floor(time / 60)), seconds: text(time % 60) };
+    case 'rounds_reps':
+      return { rx, rounds: text(score.rounds), reps: text(score.reps) };
+    case 'reps':
+    case 'calories':
+      return { rx, value: text(score.reps ?? score.calories) };
+    case 'load':
+      return { rx, value: decimal(score.load, score.load_unit === 'lbs' ? 2 : 3, locale) };
+    case 'height_distance':
+      return { rx, value: decimal(score.height_distance_meters, 2, locale) };
+  }
 }
 
 /**
  * What the form holds to change a recorded activity: its start read in
  * `timeZone` (day, hour and minutes, as entered), its duration in parts, its distance
- * in km written in the user's language, its elevation gain in meters.
+ * in km written in the user's language, its elevation gain in meters, its
+ * WOD scores by WOD then by part.
  */
 export function activityFormValues(
   activity: RecordedActivity,
@@ -392,13 +430,17 @@ export function activityFormValues(
     hours: part(Math.floor(duration / 3600)),
     minutes: part(Math.floor(duration / 60) % 60),
     seconds: part(duration % 60),
-    distance_km:
-      meters === null
-        ? ''
-        : new Intl.NumberFormat(locale, { maximumFractionDigits: 3, useGrouping: false }).format(
-            meters / 1000,
-          ),
+    distance_km: decimal(meters && meters / 1000, 3, locale),
     elevation_m: elevation === null ? '' : String(elevation),
+    ...(activity.scores && {
+      wod_scores: activity.scores.reduce<NonNullable<ActivityCreateInput['wod_scores']>>(
+        (typed, score) => ({
+          ...typed,
+          [score.wod_id]: { ...typed[score.wod_id], [score.part_id]: fieldsOf(score, locale) },
+        }),
+        {},
+      ),
+    }),
   };
 }
 
