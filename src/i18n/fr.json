@@ -338,6 +338,12 @@
     "submitting": "Publication…",
     "save": "Enregistrer",
     "saving": "Enregistrement…",
+    "preview": "Aperçu dans le programme",
+    "tips": {
+      "visible": "Les participants voient le WOD dès sa publication s'il est de la semaine en cours, sinon au début de sa semaine.",
+      "locked": "Après le premier score, une partie ne se modifie plus, sauf sa description.",
+      "loads": "Écris les charges hommes et femmes dans la description, par exemple 315/205 lb."
+    },
     "leave": {
       "title": "Quitter la saisie du WOD ?",
       "message": "Ta saisie n'est pas enregistrée : elle sera perdue.",
