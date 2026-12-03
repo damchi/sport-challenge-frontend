@@ -234,6 +234,9 @@ describe('WodCreate', () => {
     expect(screen.getAllByRole('group', { name: 'Type de score' })).toHaveLength(10);
     expect(add).not.toBeInTheDocument();
     expect(screen.getByText('Un WOD a de 1 à 10 parties.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer la partie J' }));
+    expect(await screen.findByRole('button', { name: 'Ajouter une partie' })).toBeInTheDocument();
+    expect(screen.queryByText('Un WOD a de 1 à 10 parties.')).not.toBeInTheDocument();
   });
 
   it('checks a new part once its fields are left, every part once sent', async () => {
@@ -247,6 +250,36 @@ describe('WodCreate', () => {
     // The description of the WOD, then that of each part.
     await waitFor(() => expect(screen.getAllByText('Écris une description.')).toHaveLength(3));
     expect(screen.getAllByText('Choisis un type de score.')).toHaveLength(2);
+  });
+
+  it('removes a part, the letters following, the card at its place focused and announced', async () => {
+    open({});
+    const add = await screen.findByRole('button', { name: 'Ajouter une partie' });
+    // A WOD keeps one part at least.
+    expect(screen.queryByRole('button', { name: /^Retirer/ })).not.toBeInTheDocument();
+    fireEvent.click(add);
+    fireEvent.click(add);
+    const description = (letter: string) =>
+      within(screen.getByRole('region', { name: `Partie ${letter}` })).getByRole('textbox', {
+        name: 'Description de la partie',
+      });
+    ['A', 'B', 'C'].forEach((letter) =>
+      fireEvent.change(description(letter), { target: { value: `Part ${letter}` } }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer la partie B' }));
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Partie B' })).toHaveFocus());
+    const announced = screen.getByText('Partie B retirée.');
+    expect(screen.queryByRole('region', { name: 'Partie C' })).not.toBeInTheDocument();
+    expect(description('A')).toHaveValue('Part A');
+    expect(description('B')).toHaveValue('Part C');
+    // The last one: the card before it.
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer la partie B' }));
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Partie A' })).toHaveFocus());
+    // The same words, said again: a new node.
+    expect(announced).not.toBeInTheDocument();
+    expect(screen.getByText('Partie B retirée.')).toBeInTheDocument();
+    expect(description('A')).toHaveValue('Part A');
+    expect(screen.queryByRole('button', { name: /^Retirer/ })).not.toBeInTheDocument();
   });
 
   it('refuses a name over 80 characters, an empty one accepted', async () => {
@@ -317,6 +350,9 @@ describe('WodCreate', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add a part' }));
     expect(await screen.findByRole('region', { name: 'Part B' })).toBeInTheDocument();
     expect(screen.getByText('Part B added.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove part A' }));
+    expect(await screen.findByText('Part A removed.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a part' }));
     expect(screen.getAllByRole('group', { name: 'Score type' })).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Publish the WOD' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Preview in the program' })).toBeInTheDocument();
@@ -419,6 +455,28 @@ describe('WodCreate', () => {
       publish();
       const reps = { description: 'Max reps', score_type: 'reps' };
       const parts = [...published.parts, reps];
+      await waitFor(() => expect(sent.mock.calls).toEqual([[{ ...wod, parts }]]));
+    });
+
+    it('sends the parts left once one is removed, their values kept', async () => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
+      open(detail);
+      await fill(wod.day);
+      fireEvent.click(screen.getByRole('radio', { name: 'Temps' }));
+      const add = screen.getByRole('button', { name: 'Ajouter une partie' });
+      fireEvent.click(add);
+      fireEvent.click(add);
+      ['Partie B', 'Partie C'].forEach((name, index) => {
+        const part = within(screen.getByRole('region', { name }));
+        fireEvent.change(part.getByRole('textbox', { name: 'Description de la partie' }), {
+          target: { value: index === 0 ? 'Max reps' : 'Max cal' },
+        });
+        fireEvent.click(part.getByRole('radio', { name: index === 0 ? 'Reps' : 'Calories' }));
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Retirer la partie B' }));
+      publish();
+      const calories = { description: 'Max cal', score_type: 'calories' };
+      const parts = [...published.parts, calories];
       await waitFor(() => expect(sent.mock.calls).toEqual([[{ ...wod, parts }]]));
     });
 
