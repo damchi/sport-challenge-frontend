@@ -448,25 +448,49 @@ describe('AdminChallengeSettings', () => {
     });
 
     it.each([
-      ['fr', 'Durée', "Voir l'aperçu", /supprime-le ou déplace-le d'abord/],
-      ['en', 'Duration', 'See the preview', /delete or move it first/],
-    ])('says what to do with a WOD left outside (%s)', async (language, weeks, preview, words) => {
+      ['wod_outside_challenge', 'fr', 'Durée', '2', /supprime-le ou déplace-le d'abord/],
+      ['wod_outside_challenge', 'en', 'Duration', '2', /delete or move it first/],
+      [
+        'wod_session_separated',
+        'fr',
+        'Premier jour',
+        '2026-12-07',
+        /choisis un autre premier jour/,
+      ],
+      ['wod_session_separated', 'en', 'First day', '2026-12-07', /choose another first day/],
+    ])('says what to do when refused: %s (%s)', async (code, language, field, value, words) => {
       await i18n.changeLanguage(language);
-      servePatch(() =>
-        HttpResponse.json(
-          { error: { code: 'wod_outside_challenge', message: 'refused' } },
-          { status: 422 },
-        ),
-      );
+      servePatch(() => HttpResponse.json({ error: { code, message: 'refused' } }, { status: 422 }));
       renderSettings(first.id);
 
-      fireEvent.change(await screen.findByRole('spinbutton', { name: weeks }), {
-        target: { value: '2' },
-      });
-      fireEvent.click(screen.getByRole('button', { name: preview }));
+      fireEvent.change(await screen.findByLabelText(field), { target: { value } });
+      fireEvent.click(screen.getByRole('button', { name: /Voir l'aperçu|See the preview/ }));
       expect(await screen.findByRole('alert')).toHaveTextContent(words);
     });
   });
+
+  it.each([
+    ['fr', 'Durée', /nomme d'abord un créateur depuis la fiche du défi/],
+    ['en', 'Duration', /make someone a creator from the challenge sheet first/],
+  ])(
+    'asks for a creator before a finished challenge goes on (%s)',
+    async (language, weeks, words) => {
+      await i18n.changeLanguage(language);
+      server.use(
+        http.get('*/api/v1/admin/challenges/:challengeId', () =>
+          HttpResponse.json({ ...mockAdminChallengeDetail(first), status: 'finished' }),
+        ),
+      );
+      servePatch(() =>
+        HttpResponse.json({ error: { code: 'no_creator', message: 'refused' } }, { status: 422 }),
+      );
+      renderSettings(first.id);
+
+      fireEvent.change(await screen.findByLabelText(weeks), { target: { value: '8' } });
+      fireEvent.click(screen.getByRole('button', { name: /Voir l'aperçu|See the preview/ }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(words);
+    },
+  );
 
   it('offers to retry when the challenge cannot be read', async () => {
     let calls = 0;

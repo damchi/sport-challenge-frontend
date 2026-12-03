@@ -367,7 +367,9 @@
     "fixedTimeZone": "The time zone of a CrossFit challenge cannot be changed.",
     "fixedCategories": "The reference sport and the categories of a CrossFit challenge cannot be changed.",
     "errors": {
-      "wod_outside_challenge": "A WOD would be outside the challenge with this duration or first day: delete or move it first, then see the preview again."
+      "wod_outside_challenge": "A WOD would be outside the challenge with this duration or first day: delete or move it first, then see the preview again.",
+      "wod_session_separated": "With this first day, a session would no longer be in the same week as the WOD it has a score for: choose another first day, then see the preview again.",
+      "no_creator": "With these settings, this challenge would be upcoming or ongoing without any creator: make someone a creator from the challenge sheet first, then make these changes again."
     }
   },
   "participants": {
