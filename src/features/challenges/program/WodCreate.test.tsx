@@ -225,6 +225,8 @@ describe('WodCreate', () => {
     const second = within(await screen.findByRole('region', { name: 'Partie B' }));
     expect(second.getByRole('textbox', { name: 'Description de la partie' })).toHaveFocus();
     expect(screen.getByText('Partie B ajoutée.')).toBeInTheDocument();
+    // No part checked before its fields are left.
+    await expect(screen.findAllByText('Écris une description.')).rejects.toThrow();
     for (let count = 3; count <= 10; count += 1) fireEvent.click(add);
     const last = within(await screen.findByRole('region', { name: 'Partie J' }));
     // On the tenth, though the button it came from is gone.
@@ -232,6 +234,19 @@ describe('WodCreate', () => {
     expect(screen.getAllByRole('group', { name: 'Type de score' })).toHaveLength(10);
     expect(add).not.toBeInTheDocument();
     expect(screen.getByText('Un WOD a de 1 à 10 parties.')).toBeInTheDocument();
+  });
+
+  it('checks a new part once its fields are left, every part once sent', async () => {
+    open({});
+    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter une partie' }));
+    const second = within(await screen.findByRole('region', { name: 'Partie B' }));
+    fireEvent.blur(second.getByRole('textbox', { name: 'Description de la partie' }));
+    expect(await second.findByText('Écris une description.')).toBeInTheDocument();
+    expect(screen.getAllByText('Écris une description.')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
+    // The description of the WOD, then that of each part.
+    await waitFor(() => expect(screen.getAllByText('Écris une description.')).toHaveLength(3));
+    expect(screen.getAllByText('Choisis un type de score.')).toHaveLength(2);
   });
 
   it('refuses a name over 80 characters, an empty one accepted', async () => {
