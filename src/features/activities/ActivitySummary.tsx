@@ -57,7 +57,7 @@ export function ActivitySummary({
         : undefined;
   // A WOD choice, even « Aucun WOD », is a CrossFit challenge it counts in.
   const counts = draft.start !== undefined && Object.keys(input.wod_choices ?? {}).length > 0;
-  const choosesWod = Object.values(input.wod_choices ?? {}).some(Boolean);
+  const choosesWod = counts && Object.values(input.wod_choices ?? {}).some(Boolean);
   const rows = [
     ...(sport ? [{ key: 'sport', value: sport }] : []),
     ...(draft.start ? [{ key: 'start', value: activityStart(draft.start, timeZone, locale) }] : []),
