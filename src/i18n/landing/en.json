@@ -76,6 +76,22 @@
     "reference": "The reference sport is running by default. The creator can pick cycling, swimming, rowing… or CrossFit. Settings are locked at creation: creators don't change the rules midway.",
     "fairness": "Everyone is ranked in every category of the challenge, with no handicap or level category. The only exception is the WOD of a CrossFit challenge: men and women each have their ranking next to the scratch one, and each score is Rx or Scaled. In case of a tie: tied ranks."
   },
+  "crossfit": {
+    "eyebrow": "CrossFit as reference sport",
+    "title": "The CrossFit challenge",
+    "text": "Pick CrossFit as the reference sport: the challenge then has two categories of its own, instead of the others. No total time, no distance.",
+    "attendance": {
+      "text": "Every CrossFit session counts, with or without a WOD: two sessions on the same day count as two.",
+      "win": "Most sessions wins."
+    },
+    "wod": {
+      "text": "Creators publish the WODs as the challenge goes, one a day at most. You log one a day, any of that week's. Each part has its ranking: the top 10 scores from 25 down to 1 point, and Rx ranks ahead of Scaled.",
+      "win": "Most points wins, in three rankings:",
+      "division": "your division",
+      "scratch": "Scratch",
+      "everyone": "everyone"
+    }
+  },
   "sports": {
     "eyebrow": "Every sport",
     "title": "From yoga to rowing, it all counts",
