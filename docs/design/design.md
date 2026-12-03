@@ -468,9 +468,12 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      (SC-WEB-163).
      Classement du WOD (SC-WEB-209) : sélecteur à onglets « Hommes », « Femmes »,
      « Scratch » sous la phrase de la catégorie, sans « Par WOD » (SC-WEB-213) ;
-     au-dessus, « Général » / « Semaine N » (celle en cours, la dernière une
-     fois le défi terminé), avec la mise en page du général et une phrase
-     « provisoires » ou « acquis » (SC-WEB-164) ; points et points provisoires
+     au-dessus en mobile, à sa gauche en web, « Général » / « Semaine N » (ouvre
+     celle en cours, la dernière une fois le défi terminé, puis nomme la
+     choisie), avec la mise en page du général et une phrase « provisoires » ou « acquis »
+     (SC-WEB-164) ; dessous, dans la même colonne, les puces S1…Sn du Programme
+     pour les semaines commencées, sans puces au général ni pour une seule
+     semaine (SC-WEB-214, décision du 2026-12-02) ; points et points provisoires
      comme le Grand prix, avec la phrase qui dit quand ils sont acquis. Ouvert
      sur la division de la personne, sinon sur le scratch (SC-WEB-212).
      « Où tu en es » : une carte par classement du WOD, « WOD · Hommes » puis

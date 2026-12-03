@@ -26,6 +26,7 @@ import { usePageSize } from '../../lib/pageSize';
 import { useSportName } from '../challenges/create/useSportName';
 import { CATEGORY_EXPLANATIONS, useCategoryName } from '../challenges/detail/categoryNames';
 import { isOut } from '../../domain/rankingChanges';
+import { WeekPicker } from '../challenges/program/WeekPicker';
 import { EliminationContext } from './EliminationProgress';
 import { LeaderboardRow, OutRow, PodiumCard } from './LeaderboardEntries';
 import { PointsBreakdownSheet, type PointsParticipant } from './PointsBreakdown';
@@ -59,7 +60,7 @@ const OFFSCREEN_ROW = '-m-1 p-1 [content-visibility:auto] [contain-intrinsic-siz
  * device), and, apart, the participants who abandoned or, in the
  * elimination, were eliminated. The WOD has three rankings, men, women and
  * scratch (?division=, else the user's), overall or of a started week
- * (?week=). Ranks, order and statuses are the server's.
+ * (?week=, set by the week chips). Ranks, order and statuses are the server's.
  * The user's row stands out and stays on screen, even before the page that
  * holds it is loaded. No live update in V1: the page's banner says when the
  * server computed it, or that the results are final.
@@ -151,24 +152,35 @@ export function ChallengeLeaderboard() {
         })}
       </p>
 
-      {lastWeek !== undefined && !waiting && (
-        <div className="mt-4">
-          <Segmented
-            legend={t('leaderboard.period')}
-            hideLegend
-            options={['general', 'week']}
-            selected={week === undefined ? 'general' : 'week'}
-            onSelect={(value) => choose('week', value === 'week' ? String(lastWeek) : undefined)}
-            label={(value) =>
-              value === 'week'
-                ? t('pointsBreakdown.week', { week: week ?? lastWeek })
-                : t('leaderboard.general')
-            }
-          />
-        </div>
-      )}
       {division && !waiting && (
-        <div className="mt-4">
+        // Side by side on the web, the weeks under the period they belong to.
+        <div className="mt-4 grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+          {lastWeek !== undefined && (
+            <div className="grid grid-cols-1 gap-3">
+              <Segmented
+                legend={t('leaderboard.period')}
+                hideLegend
+                options={['general', 'week']}
+                selected={week === undefined ? 'general' : 'week'}
+                onSelect={(value) =>
+                  choose('week', value === 'week' ? String(lastWeek) : undefined)
+                }
+                label={(value) =>
+                  value === 'week'
+                    ? t('pointsBreakdown.week', { week: week ?? lastWeek })
+                    : t('leaderboard.general')
+                }
+              />
+              {week !== undefined && weeks.length > 1 && (
+                <WeekPicker
+                  weeks={weeks}
+                  currentWeek={challenge.data.current_week}
+                  selected={week}
+                  onSelect={(number) => choose('week', String(number))}
+                />
+              )}
+            </div>
+          )}
           <Segmented
             legend={t('leaderboard.divisions')}
             hideLegend

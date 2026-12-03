@@ -423,6 +423,59 @@ describe('ChallengeLeaderboard', () => {
       expect(router.state.location.search).not.toContain('week');
     });
 
+    it('chooses a past week by its chip, kept for another division and the next page', async () => {
+      const asked: Record<string, string>[] = [];
+      server.use(
+        http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) => {
+          const query = new URL(request.url).searchParams;
+          if (query.has('limit')) {
+            query.delete('limit');
+            asked.push(Object.fromEntries(query));
+          }
+          return undefined;
+        }),
+      );
+      const router = renderAt(`/challenges/${id}?category=wod&division=men`);
+      const weekRadio = await screen.findByRole('radio', { name: 'Semaine 3' });
+      const weekChips = () => screen.queryByRole('group', { name: 'Semaines du défi' });
+      expect(weekChips()).not.toBeInTheDocument();
+
+      fireEvent.click(weekRadio);
+      const chips = within(await screen.findByRole('group', { name: 'Semaines du défi' }));
+      // Week 4 has not started.
+      expect(chips.getAllByRole('button').map((chip) => chip.textContent)).toEqual([
+        'S1',
+        'S2',
+        'S3',
+      ]);
+      expect(chips.getByRole('button', { name: 'S3' })).toHaveAttribute('aria-pressed', 'true');
+
+      fireEvent.click(chips.getByRole('button', { name: 'S1' }));
+      expect(await screen.findByRole('radio', { name: 'Semaine 1' })).toBeChecked();
+      expect(chips.getByRole('button', { name: 'S1' })).toHaveAttribute('aria-pressed', 'true');
+      await waitFor(() =>
+        expect(asked.at(-1)).toEqual({ category: 'wod', division: 'men', week: '1' }),
+      );
+
+      const scratch = { category: 'wod', division: 'scratch', week: '1' };
+      fireEvent.click(screen.getByRole('radio', { name: 'Scratch' }));
+      await waitFor(() => expect(asked.at(-1)).toEqual(scratch));
+      fireEvent.click(await screen.findByRole('button', { name: 'Charger plus' }));
+      await waitFor(() => expect(asked.at(-1)).toEqual({ ...scratch, cursor: '10' }));
+
+      // The week is the WOD's alone.
+      await act(() => router.navigate(`/challenges/${id}?category=attendance&week=1`));
+      await waitFor(() => expect(asked.at(-1)).toEqual({ category: 'attendance' }));
+      expect(weekChips()).not.toBeInTheDocument();
+    });
+
+    it('offers no chips when a single week has started', async () => {
+      answer({ ...crossfit, current_week: 1 });
+      renderAt(`/challenges/${id}?category=wod&division=men&week=1`);
+      expect(await screen.findByRole('radio', { name: 'Semaine 1' })).toBeChecked();
+      expect(screen.queryByRole('group', { name: 'Semaines du défi' })).not.toBeInTheDocument();
+    });
+
     it('opens the last week of a finished challenge', async () => {
       answer({ ...crossfit, status: 'finished', current_week: null });
       renderAt(`/challenges/${id}?category=wod&division=scratch`);
@@ -430,6 +483,8 @@ describe('ChallengeLeaderboard', () => {
       expect(
         await screen.findByText(/^Ici, le rang porte sur les points de la semaine 4/),
       ).toBeVisible();
+      const chips = within(screen.getByRole('group', { name: 'Semaines du défi' }));
+      expect(chips.getAllByRole('button')).toHaveLength(4);
     });
 
     it('pages the scratch, with the line of the user before its page', async () => {
