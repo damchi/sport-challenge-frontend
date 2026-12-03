@@ -343,6 +343,7 @@
     "empty": "Pas de WOD cette semaine : la séance compte pour ta présence.",
     "none": "Aucun WOD",
     "noneHint": "présence seulement",
+    "noScore": "Saisis au moins un score de ce WOD, ou choisis « Aucun WOD ».",
     "carried": "déjà saisi dans ta séance du {{start}}",
     "value": "Score de la partie {{letter}}",
     "level": "Partie {{letter}} : Rx ou Scaled",

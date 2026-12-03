@@ -8,6 +8,7 @@ import {
   takesElevation,
   type ActivityCreateInput,
   type ActivitySport,
+  type ChosenWod,
 } from './activity';
 
 const sports: ActivitySport[] = [
@@ -256,6 +257,41 @@ describe('elevation gain', () => {
       elevation_m: '12',
     };
     expect(schema.parse({ ...valid, ...kayak }).elevation_gain_meters).toBe(12);
+  });
+});
+
+describe('WOD scores', () => {
+  const fran: ChosenWod = {
+    id: 'fran',
+    parts: [
+      { id: 'a', score_type: 'reps', load_unit: null },
+      { id: 'b', score_type: 'calories', load_unit: null },
+      { id: 'c', score_type: 'load', load_unit: 'lbs' },
+      { id: 'd', score_type: 'time', load_unit: null },
+    ],
+  };
+  const typed = (scores: Record<string, { value: string; rx: boolean }>) => ({
+    ...valid,
+    wod_choices: { box: fran, other: null },
+    wod_scores: { fran: scores },
+  });
+
+  it('sends those typed, each by its rules, an empty part left out', () => {
+    const scores = { a: { value: '100', rx: false }, b: { value: ' ', rx: false } };
+    expect(schema.parse(typed({ ...scores, c: { value: '61,25', rx: true } })).scores).toEqual([
+      { part_id: 'a', rx: false, reps: 100 },
+      { part_id: 'c', rx: true, load: 61.25 },
+    ]);
+    expect(schema.parse({ ...valid, wod_choices: { box: null } })).not.toHaveProperty('scores');
+  });
+
+  it('says a refused score on its field, and asks for one once a WOD is chosen', () => {
+    const issues = (value: string) =>
+      schema
+        .safeParse(typed({ b: { value, rx: false } }))
+        .error?.issues.map(({ path, message }) => [path.join('.'), message]);
+    expect(issues('0')).toEqual([['wod_scores.fran.b.value', 'wodScore.calories']]);
+    expect(issues('')).toEqual([['wod_choices.box', 'sessionWods.noScore']]);
   });
 });
 

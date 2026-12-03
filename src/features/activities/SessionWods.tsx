@@ -1,6 +1,6 @@
 import { Lock } from 'lucide-react';
 import { useId, useState } from 'react';
-import { useController, useFormContext } from 'react-hook-form';
+import { useController, useFormContext, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import {
   useChallenge,
@@ -23,6 +23,7 @@ import {
   otherTimeZoneName,
 } from '../../domain/format/challengeDates';
 import type { ActivityCreateInput } from '../../domain/schemas/activity';
+import { FieldError } from '../challenges/create/FieldError';
 import { choiceFrameClass, inputClass, unitClass } from '../challenges/create/fields';
 import { useAllMyChallenges } from './useActivityTimeZone';
 
@@ -132,6 +133,7 @@ function SessionChallenge({
         // Another week: another choice, none at first.
         <WodChoice
           key={week.number}
+          challengeId={challenge.id}
           labelledBy={titleId}
           wods={wods.data.filter((wod) => days.includes(wod.day))}
           carried={carried}
@@ -144,14 +146,17 @@ function SessionChallenge({
 
 /**
  * One of these WODs, or none, chosen at first, those `carried` closed with the
- * start of their session in `timeZone`; the chosen one shows its parts.
+ * start of their session in `timeZone`; the chosen one, a field of the form,
+ * shows its parts.
  */
 function WodChoice({
+  challengeId,
   labelledBy,
   wods,
   carried,
   timeZone,
 }: {
+  challengeId: string;
   labelledBy: string;
   wods: WOD[];
   carried: ReadonlyMap<string, string>;
@@ -160,7 +165,14 @@ function WodChoice({
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const name = useId();
-  const [chosen, setChosen] = useState('');
+  const path = `wod_choices.${challengeId}` as const;
+  const choice = useController<ActivityCreateInput, typeof path>({
+    name: path,
+    defaultValue: null,
+    shouldUnregister: true,
+  });
+  const error = useFormState<ActivityCreateInput>({ name: path }).errors.wod_choices?.[challengeId];
+  const chosen = choice.field.value?.id ?? '';
   if (wods.length === 0) return <p className="mt-2 text-sm text-muted">{t('sessionWods.empty')}</p>;
   // A WOD deleted meanwhile is no longer chosen.
   const chosenWod = wods.find((wod) => wod.id === chosen && !carried.has(wod.id));
@@ -180,7 +192,11 @@ function WodChoice({
     { id: '', label: t('sessionWods.none'), text: t('sessionWods.noneHint') },
   ];
   return (
-    <fieldset aria-labelledby={labelledBy} className="mt-3 flex min-w-0 flex-col gap-3">
+    <fieldset
+      aria-labelledby={labelledBy}
+      aria-describedby={error ? `${name}-error` : undefined}
+      className="mt-3 flex min-w-0 flex-col gap-3"
+    >
       {options.map(({ id, label, text }) => (
         <div key={id} className={carried.has(id) ? 'rounded-row bg-segment' : choiceFrameClass}>
           <label className="flex min-h-11 items-start gap-3 p-4 has-[input]:cursor-pointer">
@@ -190,8 +206,11 @@ function WodChoice({
               <input
                 type="radio"
                 name={name}
-                checked={id === (chosenWod?.id ?? '')}
-                onChange={() => setChosen(id)}
+                // None checked once the chosen one is gone: « Aucun WOD » can be chosen.
+                checked={id === chosen}
+                onChange={() => choice.field.onChange(wods.find((wod) => wod.id === id) ?? null)}
+                // A WOD chosen without a score takes the focus.
+                ref={chosenWod && id === chosenWod.id ? choice.field.ref : undefined}
                 className="mt-0.5 size-5 flex-none accent-accent"
               />
             )}
@@ -213,6 +232,7 @@ function WodChoice({
           )}
         </div>
       ))}
+      <FieldError id={`${name}-error`} message={error?.message} />
     </fieldset>
   );
 }
@@ -225,6 +245,8 @@ function WodPartScore({ wodId, part }: { wodId: string; part: WODPart }) {
   const id = useId();
   const letter = partLetter(part.position);
   const { score_type: type } = part;
+  const error = useFormState<ActivityCreateInput>({ name: `wod_scores.${wodId}.${part.id}` }).errors
+    .wod_scores?.[wodId]?.[part.id]?.value?.message;
   return (
     <li className="mt-4 border-t border-border pt-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -236,14 +258,25 @@ function WodPartScore({ wodId, part }: { wodId: string; part: WODPart }) {
         </span>
       </div>
       {type !== 'time' && type !== 'rounds_reps' && (
-        <OneValueScore wodId={wodId} part={part} id={id} />
+        <OneValueScore wodId={wodId} part={part} id={id} invalid={error !== undefined} />
       )}
+      <FieldError id={`${id}-error`} message={error} />
     </li>
   );
 }
 
 /** A part scored by one value: its field, in its unit, and Rx or Scaled (Scaled at first). */
-function OneValueScore({ wodId, part, id }: { wodId: string; part: WODPart; id: string }) {
+function OneValueScore({
+  wodId,
+  part,
+  id,
+  invalid,
+}: {
+  wodId: string;
+  part: WODPart;
+  id: string;
+  invalid: boolean;
+}) {
   const { t } = useTranslation();
   const letter = partLetter(part.position);
   const { score_type: type, load_unit: unit } = part;
@@ -260,7 +293,8 @@ function OneValueScore({ wodId, part, id }: { wodId: string; part: WODPart; id: 
           id={id}
           inputMode={type === 'reps' || type === 'calories' ? 'numeric' : 'decimal'}
           autoComplete="off"
-          aria-describedby={`${id}-type ${id}-unit`}
+          aria-invalid={invalid ? true : undefined}
+          aria-describedby={`${id}-type ${id}-unit${invalid ? ` ${id}-error` : ''}`}
           className={`${inputClass} mt-0! h-13 w-full pr-16`}
           {...register(`${path}.value`, { shouldUnregister: true })}
         />
