@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { AdminCorrection } from '../../api/hooks/admin/useAdminCorrection';
@@ -60,6 +61,10 @@ async function stepField() {
 }
 
 describe('AdminChallengeSettings', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
   it('fills every section with the settings of the challenge', async () => {
     renderSettings(first.id);
 
@@ -299,25 +304,6 @@ describe('AdminChallengeSettings', () => {
     expect(bodies).toEqual([]);
   });
 
-  it('shows the CrossFit reference a challenge already has', async () => {
-    const detail = mockAdminChallengeDetail(first);
-    server.use(
-      http.get('*/api/v1/admin/challenges/:challengeId', () =>
-        HttpResponse.json({
-          ...detail,
-          reference_sport: 'crossfit',
-          categories: [{ type: 'cumulative_time', position: 1, params: {} }],
-        }),
-      ),
-    );
-    renderSettings(first.id);
-
-    // Not offered for a new reference, but shown as the one the challenge has.
-    expect(await screen.findByRole('combobox', { name: 'Sport de référence' })).toHaveValue(
-      'crossfit',
-    );
-  });
-
   it('shows the field the server refuses', async () => {
     servePatch(() =>
       HttpResponse.json(
@@ -418,6 +404,68 @@ describe('AdminChallengeSettings', () => {
     renderSettings('00000000-0000-4000-8000-999999999999');
 
     expect(await screen.findByText(/introuvable|n'existe/)).toBeInTheDocument();
+  });
+
+  describe('CrossFit challenge', () => {
+    beforeEach(() => {
+      server.use(
+        http.get('*/api/v1/admin/challenges/:challengeId', () =>
+          HttpResponse.json({
+            ...mockAdminChallengeDetail(first),
+            reference_sport: 'crossfit',
+            categories: [
+              { type: 'attendance', position: 6, params: {} },
+              { type: 'wod', position: 7, params: {} },
+            ],
+          }),
+        ),
+      );
+    });
+
+    it('keeps the reference sport, the categories and the time zone, and says so', async () => {
+      const bodies = servePatch();
+      renderSettings(first.id);
+
+      const sport = await screen.findByRole('combobox', { name: 'Sport de référence' });
+      expect(sport).toHaveValue('crossfit');
+      expect(sport).toBeDisabled();
+      expect(screen.queryByRole('switch', { name: 'Grand prix' })).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: 'WOD' })).toBeInTheDocument();
+      const zone = screen.getByRole('combobox', { name: /Fuseau/ });
+      expect(zone).toBeDisabled();
+      expect(zone).toHaveDisplayValue(/^Montreal — /);
+      expect(
+        screen.getByText("Le fuseau d'un défi CrossFit ne se change pas."),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/^Le sport de référence et les catégories/)).toBeInTheDocument();
+
+      // The fixed fields keep their values: only the title is sent.
+      fireEvent.change(screen.getByRole('textbox', { name: 'Titre' }), {
+        target: { value: 'Hiver à la box' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      await waitFor(() => expect(bodies).toEqual([{ title: 'Hiver à la box', dry_run: true }]));
+    });
+
+    it.each([
+      ['fr', 'Durée', "Voir l'aperçu", /supprime-le ou déplace-le d'abord/],
+      ['en', 'Duration', 'See the preview', /delete or move it first/],
+    ])('says what to do with a WOD left outside (%s)', async (language, weeks, preview, words) => {
+      await i18n.changeLanguage(language);
+      servePatch(() =>
+        HttpResponse.json(
+          { error: { code: 'wod_outside_challenge', message: 'refused' } },
+          { status: 422 },
+        ),
+      );
+      renderSettings(first.id);
+
+      fireEvent.change(await screen.findByRole('spinbutton', { name: weeks }), {
+        target: { value: '2' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: preview }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(words);
+    });
   });
 
   it('offers to retry when the challenge cannot be read', async () => {

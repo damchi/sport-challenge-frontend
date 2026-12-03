@@ -357,7 +357,12 @@
     "factor": "Factor: {{sport}}",
     "serverInvalid": "Value refused. Check it, then see the preview again.",
     "bounds": "The bounds stay the same: {{minWeeks}} to {{maxWeeks}} weeks, factors from {{minFactor}} to {{maxFactor}}.",
-    "invalid": "A field is refused: fix it, then see the preview again."
+    "invalid": "A field is refused: fix it, then see the preview again.",
+    "fixedTimeZone": "The time zone of a CrossFit challenge cannot be changed.",
+    "fixedCategories": "The reference sport and the categories of a CrossFit challenge cannot be changed.",
+    "errors": {
+      "wod_outside_challenge": "A WOD would be outside the challenge with this duration or first day: delete or move it first, then see the preview again."
+    }
   },
   "participants": {
     "title": "Participants",
