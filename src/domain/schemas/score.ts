@@ -1,7 +1,9 @@
 import { z } from 'zod';
+import { durationPart } from './activity';
+import { timeSeconds } from './wod';
 
-// Entry rules of a WOD score of one value (ScoreCreate in the contract), README
-// backend §2.5. The form holds text, as typed; the schema gives the request.
+// Entry rules of a WOD score (ScoreCreate in the contract), README backend §2.3
+// and §2.5. The form holds text, as typed; the schema gives the request.
 // Error messages are translation keys, so the schema stays free of any language.
 
 /** A part of a WOD scored by one value, as far as its score goes. */
@@ -78,4 +80,60 @@ export function wodScoreSchema(part: OneValuePart) {
     .transform(({ value, rx }) =>
       value === '' ? undefined : { part_id: part.id, rx, ...request(read(value)) },
     );
+}
+
+/**
+ * Score of a part in time: its minutes and seconds, at most its time cap
+ * (equal to it, the part is finished). With a cap only, `not_finished` gives
+ * the reps done at the cap instead, then required. Otherwise, without a time,
+ * the part has no score: undefined.
+ */
+export function timeScoreSchema(part: { id: string; time_cap_seconds: number | null }) {
+  const cap = part.time_cap_seconds;
+  return z
+    .object({
+      minutes: z.string(),
+      seconds: z.string(),
+      not_finished: z.boolean().default(false),
+      reps: z.string().default(''),
+      rx: z.boolean().default(false),
+    })
+    .transform(({ minutes, seconds, not_finished, reps, rx }, context) => {
+      if (not_finished && cap !== null) {
+        const count = durationPart(reps, MAX_COUNT);
+        if (count) return { part_id: part.id, rx, reps: count };
+        context.addIssue({ code: 'custom', path: ['reps'], message: 'wodScore.reps' });
+        return z.NEVER;
+      }
+      const time = timeSeconds(minutes, seconds);
+      if (time === null) return undefined;
+      if (time !== undefined && (cap === null || time <= cap)) {
+        return { part_id: part.id, rx, time_seconds: time };
+      }
+      // The time's one error goes on its first field.
+      const message = cap === null ? 'wodScore.time.range' : 'wodScore.time.cap';
+      context.addIssue({ code: 'custom', path: ['minutes'], message });
+      return z.NEVER;
+    });
+}
+
+/**
+ * Score of a part in rounds + reps, an empty field counting as 0. Both left
+ * empty, the part has no score: undefined.
+ */
+export function roundsScoreSchema(part: { id: string }) {
+  return z
+    .object({ rounds: z.string(), reps: z.string(), rx: z.boolean().default(false) })
+    .transform(({ rounds, reps, rx }, context) => {
+      if (rounds.trim() === '' && reps.trim() === '') return undefined;
+      const fullRounds = durationPart(rounds, MAX_COUNT);
+      const lastReps = durationPart(reps, MAX_COUNT);
+      if (fullRounds !== undefined && lastReps !== undefined && fullRounds + lastReps > 0) {
+        return { part_id: part.id, rx, rounds: fullRounds, reps: lastReps };
+      }
+      // On the field to correct: the rounds, unless only the reps are wrong.
+      const path = fullRounds !== undefined && lastReps === undefined ? ['reps'] : ['rounds'];
+      context.addIssue({ code: 'custom', path, message: 'wodScore.roundsReps' });
+      return z.NEVER;
+    });
 }

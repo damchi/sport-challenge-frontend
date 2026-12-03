@@ -24,7 +24,7 @@ export const LOAD_UNITS = ['kg', 'lbs'] as const;
 const TITLE_MAX_LENGTH = 80;
 const DESCRIPTION_MAX_LENGTH = 2000;
 const MAX_PARTS = 10;
-const MAX_CAP_MINUTES = 240;
+const MAX_TIME_MINUTES = 240;
 
 // Optional: empty, the WOD has no title.
 const title = z
@@ -50,15 +50,17 @@ const description = z
     'challengeCreate.fields.description.characters',
   );
 
-// Seconds of a time cap typed in minutes and seconds, 4 h at most: null
-// without one (both empty), undefined when it is not one.
-function capSeconds(minutes: string, seconds: string): number | null | undefined {
+/**
+ * Seconds of a time, a score or a cap, typed in minutes and seconds, 4 h at
+ * most: null without one (both empty), undefined when it is not one.
+ */
+export function timeSeconds(minutes: string, seconds: string): number | null | undefined {
   if (minutes.trim() === '' && seconds.trim() === '') return null;
-  const wholeMinutes = durationPart(minutes, MAX_CAP_MINUTES);
+  const wholeMinutes = durationPart(minutes, MAX_TIME_MINUTES);
   const wholeSeconds = durationPart(seconds, 59);
   if (wholeMinutes === undefined || wholeSeconds === undefined) return undefined;
   const total = wholeMinutes * 60 + wholeSeconds;
-  return total >= 1 && total <= MAX_CAP_MINUTES * 60 ? total : undefined;
+  return total >= 1 && total <= MAX_TIME_MINUTES * 60 ? total : undefined;
 }
 
 function loadUnit(value: string | null | undefined) {
@@ -84,7 +86,7 @@ const part = z
         message: 'wodForm.loadUnit.required',
       });
     }
-    if (score_type === 'time' && capSeconds(cap_minutes, cap_seconds) === undefined) {
+    if (score_type === 'time' && timeSeconds(cap_minutes, cap_seconds) === undefined) {
       // The cap's one error goes on its first field.
       context.addIssue({ code: 'custom', path: ['cap_minutes'], message: 'wodForm.timeCap.range' });
     }
@@ -92,7 +94,7 @@ const part = z
   .transform(({ cap_minutes, cap_seconds, load_unit, ...request }) => {
     const unit = request.score_type === 'load' && loadUnit(load_unit);
     if (unit) return { ...request, load_unit: unit };
-    const cap = request.score_type === 'time' && capSeconds(cap_minutes, cap_seconds);
+    const cap = request.score_type === 'time' && timeSeconds(cap_minutes, cap_seconds);
     return cap ? { ...request, time_cap_seconds: cap } : request;
   });
 
