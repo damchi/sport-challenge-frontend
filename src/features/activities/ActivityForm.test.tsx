@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import i18n from 'i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -929,8 +929,88 @@ describe('ActivityForm', () => {
     fireEvent.click(save());
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]?.body).not.toHaveProperty('repetitions');
-    // Only the ongoing challenges are read, for the time zone.
+    // Never the finished ones alone: the ongoing ones, then all of them.
     expect(statuses).not.toContain('finished');
+  });
+
+  describe('the CrossFit challenges of a session', () => {
+    const crossfit = {
+      ...challenge,
+      title: 'Hiver à la box',
+      reference_sport: 'crossfit',
+      my_status: 'active' as const,
+    };
+    // Over since Friday midnight in Montréal, its last week still open.
+    const finished = {
+      ...crossfit,
+      id: 'finished',
+      title: 'Open entre amis',
+      status: 'finished' as const,
+      ends_at: '2026-11-20T05:00:00Z',
+    };
+    const name = /^(Scores de WOD|WOD scores)$/;
+    const titles = () =>
+      within(screen.getByRole('region', { name }))
+        .queryAllByRole('listitem')
+        .map((item) => item.textContent);
+
+    /** Answers the whole list of my challenges with `respond`; none is ongoing. */
+    function mine(respond: () => Response | Promise<Response>) {
+      server.use(
+        http.get('*/api/v1/challenges', ({ request }) =>
+          new URL(request.url).searchParams.has('status') ? page([]) : respond(),
+        ),
+      );
+    }
+    const page = (items: ChallengePage['items']) =>
+      HttpResponse.json<ChallengePage>({
+        items,
+        next_cursor: null,
+        counts: { upcoming: 0, ongoing: 0, finished: 0 },
+      });
+
+    it('shows those whose window holds the start, for CrossFit only', async () => {
+      mine(() =>
+        page([
+          crossfit,
+          finished,
+          { ...crossfit, id: 'run', reference_sport: 'run' },
+          { ...crossfit, id: 'left', my_status: 'abandoned' },
+          { ...crossfit, id: 'created', my_status: null },
+          { ...crossfit, id: 'later', starts_at: '2026-11-23T05:00:00Z' },
+        ]),
+      );
+      renderForm();
+      await pick('CrossFit');
+      expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
+      typeStart('2026-11-19', '23:59');
+      await waitFor(() => expect(titles()).toEqual(['Hiver à la box', 'Open entre amis']));
+      typeStart('2026-11-20', '00:00');
+      expect(titles()).toEqual(['Hiver à la box']);
+      // Before every window, then another sport: no section.
+      typeStart('2026-10-01', '07:30');
+      expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
+      typeStart('2026-11-19', '07:30');
+      await pick('Yoga');
+      expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
+    });
+
+    it('loads, then offers a retry after an error', async () => {
+      let answer = () => failure(500);
+      mine(() => answer());
+      renderForm();
+      await pick('CrossFit');
+      typeStart('2026-11-19', '07:30');
+      const section = within(screen.getByRole('region', { name }));
+      expect(section.getByRole('status')).toBeInTheDocument();
+      const retry = await section.findByRole('button', { name: 'Réessayer' });
+      answer = () => page([crossfit]);
+      fireEvent.click(retry);
+      await waitFor(() => expect(titles()).toEqual(['Hiver à la box']));
+      await act(() => i18n.changeLanguage('en'));
+      expect(screen.getByRole('region', { name: 'WOD scores' })).toBeInTheDocument();
+      await act(() => i18n.changeLanguage('fr'));
+    });
   });
 
   it('offers a retry when the catalogue cannot load', async () => {

@@ -328,6 +328,7 @@
       "cancel": "Continuer la saisie"
     }
   },
+  "sessionWods": { "title": "Scores de WOD" },
   "wodScore": {
     "reps": "Indique un nombre entier de reps, de 1 à 10 000.",
     "calories": "Indique un nombre entier de calories, de 1 à 10 000.",

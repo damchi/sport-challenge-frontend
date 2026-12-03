@@ -8,6 +8,7 @@ import { useCreateActivity, useUpdateActivity, type Activity } from '../../api/h
 import type { Sport } from '../../api/hooks/useSports';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { holdsEntry, sortSportsForEntry } from '../../domain/activity';
+import { CROSSFIT } from '../../domain/challengeCreate';
 import { toZonedDateTime } from '../../domain/challengeWindow';
 import { activityStart, timeZoneName } from '../../domain/format/challengeDates';
 import {
@@ -25,6 +26,7 @@ import { useLeaveWarning } from '../challenges/create/useLeaveWarning';
 import { useSportName } from '../challenges/create/useSportName';
 import { ActivitySaved } from './ActivitySaved';
 import { ActivitySummary } from './ActivitySummary';
+import { SessionWods } from './SessionWods';
 import { useActivityFormData } from './useActivityFormData';
 
 const DURATION_PARTS = ['hours', 'minutes', 'seconds'] as const;
@@ -149,6 +151,7 @@ export function ActivityForm({
       submitKey="activityForm.submit"
       busy={createActivity.isPending || updateActivity.isPending}
       save={record}
+      choosesWod
     />
   );
 }
@@ -166,7 +169,8 @@ export function ActivityForm({
  * shown here: on the refused fields, or above the button (`weekLockedKey`
  * words a week that has ended; `errorScope` holds the caller's own words for
  * the API's codes). `submitKey` holds the button's label and busy label;
- * "Annuler" goes to `cancelTo`. Leaving with a changed entry asks first.
+ * "Annuler" goes to `cancelTo`. `choosesWod` shows the CrossFit challenges a
+ * CrossFit session counts in (SessionWods). Leaving with a changed entry asks first.
  */
 export function ActivityFormFields({
   sports,
@@ -180,6 +184,7 @@ export function ActivityFormFields({
   weekLockedKey,
   errorScope,
   cancelTo = '/activities',
+  choosesWod = false,
 }: {
   sports: readonly Sport[];
   timeZone: string;
@@ -192,6 +197,7 @@ export function ActivityFormFields({
   weekLockedKey?: 'activityEdit.weekLocked';
   errorScope?: string;
   cancelTo?: string;
+  choosesWod?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const sportName = useSportName();
@@ -454,6 +460,8 @@ export function ActivityFormFields({
             </p>
             <FieldError id="duration-error" message={durationError} />
           </fieldset>
+
+          {choosesWod && sportCode === CROSSFIT && entryStart && <SessionWods start={entryStart} />}
 
           {hasDistance && (
             <div>
