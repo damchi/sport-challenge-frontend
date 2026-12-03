@@ -1325,6 +1325,9 @@ describe('ActivityForm', () => {
         expect(rows()).toEqual([['Présence', '+1 séance']]);
         expect(within(summary).queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
         expect(summary).not.toHaveTextContent(/Un seul WOD/);
+        // Another sport: its choices go, the attendance with them.
+        await pick('Yoga');
+        expect(within(summary).queryByText('Présence')).not.toBeInTheDocument();
       });
 
       it('says a refused score under its field, which takes the focus', async () => {
