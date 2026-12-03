@@ -284,6 +284,22 @@ describe('WodCreate', () => {
       expect(shown.join()).not.toContain('Aucun jour libre');
     });
 
+    it('opens the program at the week of the WOD, not the current one', async () => {
+      const next = {
+        number: 2,
+        starts_at: '2026-12-07T05:00:00Z',
+        ends_at: '2026-12-14T05:00:00Z',
+      };
+      open({ ...detail, weeks: [...challenge.weeks, next] });
+      onPublish(() => HttpResponse.json({}, { status: 201 }));
+      // Monday, the first day of the week 2 in Montréal.
+      await fill('2026-12-07');
+      fireEvent.click(screen.getByRole('radio', { name: 'Temps' }));
+      publish();
+      const name = 'Programme · Semaine 2';
+      expect(await screen.findByRole('region', { name })).toBeInTheDocument();
+    });
+
     it('sends the name once written, trimmed', async () => {
       const sent = onPublish(() => HttpResponse.json({}, { status: 201 }));
       open(detail);

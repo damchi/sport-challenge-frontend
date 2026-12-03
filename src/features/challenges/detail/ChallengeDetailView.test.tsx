@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, RouterProvider, type InitialEntry } from 'react-router';
 import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
 import { mockChallengeDetail, mockChallenges, mockMe } from '../../../mocks/handlers';
 import { server } from '../../../mocks/server';
@@ -39,7 +39,7 @@ function answer(detail: Partial<ChallengeDetail>) {
 }
 
 /** Renders the app at `path`, on a device in the given time zone. */
-function renderAt(path: string, deviceTimeZone = 'America/Montreal') {
+function renderAt(path: InitialEntry, deviceTimeZone = 'America/Montreal') {
   const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
   vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
     this: Intl.DateTimeFormat,
@@ -854,6 +854,26 @@ describe('ChallengeDetailView', () => {
       fireEvent.click(next);
       expect(screen.getByRole('region', { name: 'Programme · Semaine 3' })).toBeInTheDocument();
     });
+
+    it.each([
+      ['creator', { week: 3 }, 3],
+      ['creator', { week: 1 }, 1],
+      ['participant', { week: 3 }, 2],
+      ['creator', { week: 99 }, 2],
+      ['creator', { week: '3' }, 2],
+      ['creator', undefined, 2],
+    ] as const)(
+      'opens to a %s with the history state %o the week %i',
+      async (my_role, state, week) => {
+        server.use(
+          http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods: [] })),
+        );
+        answer({ reference_sport: 'crossfit', ...threeWeeks, my_role });
+        renderAt({ pathname: `/challenges/${id}/program`, state });
+        const name = `Programme · Semaine ${week}`;
+        expect(await screen.findByRole('region', { name })).toBeInTheDocument();
+      },
+    );
 
     it('shows no choice when a single week is open', async () => {
       open({ ...threeWeeks, current_week: 1 });

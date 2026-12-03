@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router';
 import { ApiError, errorMessage } from '../../../api/errors';
 import { useCreateWod, type ChallengeDetail, type WOD } from '../../../api/hooks/useChallenges';
 import { EmptyState } from '../../../components/states/EmptyState';
-import { wodDays } from '../../../domain/challenge';
+import { weekOfDay, wodDays } from '../../../domain/challenge';
 import { challengeStartDay, otherTimeZoneName } from '../../../domain/format/challengeDates';
 import { SCORE_TYPES, wodCreateSchema } from '../../../domain/schemas/wod';
 import { deviceTimeZone } from '../../../domain/timeZones';
@@ -37,7 +37,7 @@ const CHIP =
 /**
  * The entry of a WOD of one part, each field checked once left. `wods` are
  * those of the challenge: their days are taken. Once published, the program
- * (its path) opens.
+ * (its path) opens at the week of the WOD.
  */
 export function WodForm({
   challenge,
@@ -103,7 +103,7 @@ export function WodForm({
       setRefusal(t(key, values));
       return;
     }
-    await navigate(program, { replace: true });
+    await navigate(program, { replace: true, state: { week: weekOfDay(challenge, wod.day) } });
   });
 
   // Not once sent, until the program opens: the WOD may take the last free day.

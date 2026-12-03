@@ -90,6 +90,21 @@ export function programWeeks<Week extends { number: number }>(challenge: {
   return challenge.my_role === 'creator' ? challenge.weeks : startedWeeks(challenge);
 }
 
+/** The week of the program to open first, kept in the history entry (`{ week }`). */
+export function readProgramWeek(state: unknown): number | undefined {
+  if (typeof state !== 'object' || state === null || !('week' in state)) return undefined;
+  return typeof state.week === 'number' ? state.week : undefined;
+}
+
+/** The number of the week a calendar day of the challenge is in, in its time zone. */
+export function weekOfDay(
+  challenge: { weeks: { number: number; starts_at: string; ends_at: string }[]; timezone: string },
+  day: string,
+): number | undefined {
+  const { weeks, timezone } = challenge;
+  return weeks.find((week) => weekDays(week, timezone).includes(day))?.number;
+}
+
 /**
  * The days a creator may add a WOD to at `now`: those of the challenge not
  * past in its time zone, today included (decision of 2026-12-02), without a
