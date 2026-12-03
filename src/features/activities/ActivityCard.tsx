@@ -10,11 +10,12 @@ import { formatKm, formatSpeed } from '../../domain/format/distance';
 import { formatActivityDuration, formatPace } from '../../domain/format/duration';
 import { useSportName } from '../challenges/create/useSportName';
 import { ElevationGain } from './ElevationGain';
+import { WodScores } from './WodScores';
 
 /**
  * An activity, read only: sport (marked "manual" when entered by hand),
  * start in `timeZone`, duration, distance, the pace and speed the API computes and its elevation
- * gain. With `author`, their initials and name head it, as text: no link.
+ * gain, then its WOD scores. With `author`, their initials and name head it, as text: no link.
  */
 export function ActivityCard({
   activity,
@@ -107,6 +108,7 @@ export function ActivityCard({
           </div>
         )}
       </dl>
+      <WodScores scores={activity.scores ?? []} />
     </article>
   );
 }
