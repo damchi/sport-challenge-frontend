@@ -6,6 +6,7 @@ import type {
   AdminChallengePreview,
   AdminCorrection,
   AdminEliminationChange,
+  AdminPointsChange,
 } from '../../api/hooks/admin/useAdminCorrection';
 import type { Leaderboard, LeaderboardEntry } from '../../api/hooks/useChallenges';
 import { EmptyState } from '../../components/states/EmptyState';
@@ -23,6 +24,7 @@ import { useCategoryName } from '../challenges/detail/categoryNames';
 import { useDivisionName } from '../leaderboard/useDivisionName';
 import { useEliminationAmount, useEntryValue } from '../leaderboard/useEntryValue';
 import { CELL } from './adminCells';
+import { PointsChanges } from './PointsChanges';
 
 type CategoryRanking = Leaderboard['categories'][number];
 type CategoryType = CategoryRanking['type'];
@@ -32,6 +34,15 @@ function tiesOf(category: CategoryRanking | null): Set<number> {
   return sharedRanks(
     (category?.entries ?? []).filter((entry) => !isOut(entry)).map((entry) => entry.rank),
   );
+}
+
+/** The points changes of a ranking: the WOD's by division, the Grand prix's without one. */
+function pointsOf(
+  { type, division }: Pick<CategoryRanking, 'type' | 'division'>,
+  changes: AdminPointsChange[],
+): AdminPointsChange[] {
+  if (type !== 'points' && type !== 'wod') return [];
+  return changes.filter((change) => change.division === division);
 }
 
 /** A name, or the words for an account that has none. */
@@ -145,15 +156,15 @@ function isShown(change: LineChange<LeaderboardEntry>): boolean {
 
 /**
  * One category (one ranking of the WOD), before and after the change: the participants whose rank
- * or value changes, those whose value changes highlighted. Without one of
- * the two rankings (a deleted challenge has none), every participant of the
- * other.
+ * or value changes, those whose value changes highlighted, then the points of a week that change.
+ * Without one of the two rankings (a deleted challenge has none), every participant of the other.
  */
 function CategoryPreview({
   type,
   division,
   before,
   after,
+  points,
   showBefore,
   showAfter,
   referenceSport,
@@ -162,6 +173,7 @@ function CategoryPreview({
   division: CategoryRanking['division'];
   before: CategoryRanking | null;
   after: CategoryRanking | null;
+  points: AdminPointsChange[];
   showBefore: boolean;
   showAfter: boolean;
   referenceSport: string;
@@ -185,9 +197,10 @@ function CategoryPreview({
         {categoryName}
         {division && ` · ${divisionName(division)}`}
       </h4>
-      {shown.length === 0 ? (
+      {shown.length === 0 && points.length === 0 && (
         <p className="px-4 text-sm text-muted md:px-6">{t('admin.recompute.nothing')}</p>
-      ) : (
+      )}
+      {shown.length > 0 && (
         <div
           role="region"
           aria-labelledby={headingId}
@@ -257,6 +270,7 @@ function CategoryPreview({
       {shown.length > 0 && shown.length < all.length && (
         <p className="px-4 text-sm text-muted md:px-6">{t('admin.recompute.others')}</p>
       )}
+      {points.length > 0 && <PointsChanges changes={points} rankingId={headingId} />}
     </div>
   );
 }
@@ -359,6 +373,7 @@ function ChallengePreview({ preview }: { preview: AdminChallengePreview }) {
             division={category.division}
             before={category.before}
             after={category.after}
+            points={pointsOf(category, preview.points)}
             showBefore={showBefore}
             showAfter={showAfter}
             referenceSport={referenceSport}
