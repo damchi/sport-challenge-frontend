@@ -300,10 +300,13 @@
     "description": { "label": "WOD description", "required": "Write a description." },
     "part": { "title": "Part {{letter}}", "description": "Part description" },
     "scoreType": { "label": "Score type", "required": "Choose a score type." },
-    "timeCap": { "range": "Enter a time cap from 1 s to 240 min, or leave it empty." },
+    "timeCap": {
+      "label": "Time cap",
+      "range": "Enter a time cap from 1 s to 240 min, or leave it empty."
+    },
     "loadUnit": { "label": "Unit", "kg": "kg", "lbs": "lb", "required": "Choose kg or lb." },
     "wins": {
-      "time": "The fastest wins.",
+      "time": "The fastest wins. Anyone who hasn't finished by the cap enters their reps and ranks behind those who did. Rx always ranks ahead of Scaled.",
       "rounds_reps": "The most rounds wins, then the most reps.",
       "reps": "The most reps wins.",
       "calories": "The most calories wins.",

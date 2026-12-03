@@ -522,7 +522,9 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      en `--color-muted` la phrase qui dit qui gagne ; pour une charge, à sa
      gauche en web et au-dessus en mobile, « Unité » et son sélecteur à onglets
      « kg », « lb » sur une ligne, sans choix au départ, malgré les maquettes
-     (SC-WEB-184).
+     (SC-WEB-184) ; pour un temps, au-dessus d'elle, « Time cap (facultatif) »,
+     champs « min » et « s » côte à côte, 360 px au plus en web, et la phrase
+     dit aussi que Rx passe toujours devant Scaled (SC-WEB-221).
      « Publier le WOD » sur toute la largeur en mobile ; en web, sous un filet,
      avec « Annuler » ; le refus du serveur au-dessus (SC-WEB-193). Un champ
      refusé porte aussi son erreur, le premier prend le focus ; jour pris ou

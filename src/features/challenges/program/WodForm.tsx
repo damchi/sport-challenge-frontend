@@ -16,14 +16,16 @@ import { describedBy, inputClass } from '../create/fields';
 import { useLeaveWarning } from '../create/useLeaveWarning';
 import { WodPartSettings } from './WodPartSettings';
 
-// The fields, named as the server names them in validation_failed, in the
-// order of the screen: the first one refused takes the focus.
+// The fields, named as the server names them in validation_failed (but the
+// time cap, typed in two), in the order of the screen: the first one refused
+// takes the focus.
 const FIELDS = [
   'day',
   'title',
   'description',
   'parts.0.description',
   'parts.0.score_type',
+  'parts.0.cap_minutes',
   'parts.0.load_unit',
 ] as const;
 // The refusals of the day itself, shown under it.
@@ -93,7 +95,9 @@ export function WodForm({
       }
       const refused =
         error instanceof ApiError && error.code === 'validation_failed'
-          ? (error.params.fields ?? '').split(',').map((field) => field.trim())
+          ? (error.params.fields ?? '')
+              .split(',')
+              .map((field) => field.trim().replace(/time_cap_seconds$/, 'cap_minutes'))
           : [];
       FIELDS.filter((field) => refused.includes(field)).forEach((field, index) =>
         setError(field, { message: 'wodForm.serverInvalid' }, { shouldFocus: index === 0 }),
@@ -213,7 +217,12 @@ export function WodForm({
           </div>
           <FieldError id="score-type-error" message={part?.score_type?.message} />
         </fieldset>
-        <WodPartSettings control={control} unitError={part?.load_unit?.message} />
+        <WodPartSettings
+          control={control}
+          register={register}
+          capError={part?.cap_minutes?.message}
+          unitError={part?.load_unit?.message}
+        />
       </section>
       <div className="flex flex-col gap-3 lg:border-t lg:border-border lg:pt-6">
         {refusal && (
