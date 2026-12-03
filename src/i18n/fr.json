@@ -336,7 +336,12 @@
     "hint": "Choisis le WOD fait pendant cette séance : un seul par jour dans chaque défi CrossFit.",
     "empty": "Pas de WOD cette semaine : la séance compte pour ta présence.",
     "none": "Aucun WOD",
-    "noneHint": "présence seulement"
+    "noneHint": "présence seulement",
+    "value": "Score de la partie {{letter}}",
+    "level": "Partie {{letter}} : Rx ou Scaled",
+    "rx": "Rx",
+    "scaled": "Scaled",
+    "unit": { "reps": "reps", "calories": "cal", "kg": "kg", "lbs": "lb", "height_distance": "m" }
   },
   "wodScore": {
     "reps": "Indique un nombre entier de reps, de 1 à 10 000.",

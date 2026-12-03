@@ -152,6 +152,11 @@ export function activityCreateSchema(
       seconds: z.string(),
       distance_km: z.string(),
       elevation_m: z.string(),
+      // Typed in « Scores de WOD », by WOD then by part, for the parts shown
+      // only: not sent yet (SC-WEB-230).
+      wod_scores: z
+        .record(z.string(), z.record(z.string(), z.object({ value: z.string(), rx: z.boolean() })))
+        .optional(),
     })
     .superRefine((input, context) => {
       const issue = (path: string, message: string) =>

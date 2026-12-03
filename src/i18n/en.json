@@ -329,7 +329,12 @@
     "hint": "Choose the WOD done during this session: only one per day in each CrossFit challenge.",
     "empty": "No WOD this week: the session counts for your attendance.",
     "none": "No WOD",
-    "noneHint": "attendance only"
+    "noneHint": "attendance only",
+    "value": "Score of part {{letter}}",
+    "level": "Part {{letter}}: Rx or Scaled",
+    "rx": "Rx",
+    "scaled": "Scaled",
+    "unit": { "reps": "reps", "calories": "cal", "kg": "kg", "lbs": "lb", "height_distance": "m" }
   },
   "wodScore": {
     "reps": "Enter a whole number of reps, from 1 to 10,000.",
