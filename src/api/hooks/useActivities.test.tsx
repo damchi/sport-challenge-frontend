@@ -59,6 +59,28 @@ describe('useCreateActivity', () => {
     expect(invalidated(keys.leaderboard)).toBe(true);
     expect(invalidated(keys.sports)).toBe(false);
   });
+
+  it('says the activity recorded first with this key is given back (200)', async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useCreateActivity(), { wrapper });
+    server.use(
+      http.post('*/api/v1/activities', () =>
+        HttpResponse.json({ id: ACTIVITY_ID }, { status: 200 }),
+      ),
+    );
+
+    const created = await result.current.mutateAsync({
+      activity: {
+        sport_code: 'run',
+        started_at: '2026-11-20T12:30:00.000Z',
+        duration_seconds: 2700,
+      },
+      idempotencyKey: 'key-1',
+    });
+
+    expect(created.replayed).toBe(true);
+    expect(created.activity.id).toBe(ACTIVITY_ID);
+  });
 });
 
 const ACTIVITY_ID = '00000000-0000-4000-8000-0000000001a1';
