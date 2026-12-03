@@ -313,7 +313,13 @@
     "parts": { "count": "A WOD has 1 to 10 parts." },
     "serverInvalid": "Value refused. Check it, then try again.",
     "submit": "Publish the WOD",
-    "submitting": "Publishing…"
+    "submitting": "Publishing…",
+    "leave": {
+      "title": "Leave this WOD?",
+      "message": "Your entry isn't saved: it will be lost.",
+      "confirm": "Leave",
+      "cancel": "Keep editing"
+    }
   },
   "wodScore": {
     "reps": "Enter a whole number of reps, from 1 to 10,000.",

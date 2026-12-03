@@ -320,7 +320,13 @@
     "parts": { "count": "Un WOD a de 1 à 10 parties." },
     "serverInvalid": "Valeur refusée. Vérifie-la, puis réessaie.",
     "submit": "Publier le WOD",
-    "submitting": "Publication…"
+    "submitting": "Publication…",
+    "leave": {
+      "title": "Quitter la saisie du WOD ?",
+      "message": "Ta saisie n'est pas enregistrée : elle sera perdue.",
+      "confirm": "Quitter",
+      "cancel": "Continuer la saisie"
+    }
   },
   "wodScore": {
     "reps": "Indique un nombre entier de reps, de 1 à 10 000.",
