@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { ApiError } from '../../../api/errors';
 import { useChallenge, useWods, type ChallengeDetail } from '../../../api/hooks/useChallenges';
 import { EmptyState } from '../../../components/states/EmptyState';
 import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
-import { hasProgram, programWeeks } from '../../../domain/challenge';
+import { hasProgram, programWeeks, readProgramWeek } from '../../../domain/challenge';
 import { localDate, weekDays } from '../../../domain/challengeWindow';
 import {
   challengePeriod,
@@ -23,9 +23,10 @@ const WRITTEN = 'whitespace-pre-line [overflow-wrap:anywhere]';
 
 /**
  * The Program section of a CrossFit challenge: the days of the chosen week
- * (at first the current one, the last once finished), each with its WOD or
- * none, today marked in the challenge's time zone. Without a program
- * (hasProgram), nothing is sent. The page above has loaded the challenge.
+ * (at first that of the WOD just published, else the current one, the last
+ * once finished), each with its WOD or none, today marked in the challenge's
+ * time zone. Without a program (hasProgram), nothing is sent. The page above
+ * has loaded the challenge.
  */
 export function ChallengeProgram() {
   const { t } = useTranslation();
@@ -43,11 +44,14 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
   const locale = i18n.resolvedLanguage ?? 'fr';
   const { timezone, current_week } = challenge;
   const today = localDate(useNow(), timezone);
-  const [chosen, setChosen] = useState<number>();
+  const location = useLocation();
+  const [chosen, setChosen] = useState(readProgramWeek(location.state));
   const wods = useWods(challenge.id);
   const weeks = programWeeks(challenge);
-  const shown = chosen ?? current_week;
-  const week = weeks.find(({ number }) => number === shown) ?? weeks.at(-1);
+  const week =
+    weeks.find(({ number }) => number === chosen) ??
+    weeks.find(({ number }) => number === current_week) ??
+    weeks.at(-1);
 
   if (wods.isPending) return <LoadingState />;
   // No longer a member: the same words, even after a first load.

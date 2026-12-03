@@ -4,6 +4,8 @@ import {
   isChallengeId,
   isUserId,
   programWeeks,
+  readProgramWeek,
+  weekOfDay,
   wodDays,
   challengeActions,
   shownFactors,
@@ -77,6 +79,31 @@ describe('programWeeks', () => {
       expect(given.map(({ number }) => number)).toEqual(expected);
     },
   );
+});
+
+describe('readProgramWeek', () => {
+  it('reads a week of the history entry, nothing else', () => {
+    expect(readProgramWeek({ week: 2 })).toBe(2);
+    for (const state of [null, undefined, 'week', {}, { week: '2' }, { week: undefined }]) {
+      expect(readProgramWeek(state)).toBeUndefined();
+    }
+  });
+});
+
+describe('weekOfDay', () => {
+  it('finds the week by the calendar days of the challenge, clock change included', () => {
+    const challenge = {
+      timezone: 'America/Montreal',
+      weeks: [
+        { number: 1, starts_at: '2026-10-26T04:00:00Z', ends_at: '2026-11-02T05:00:00Z' },
+        { number: 2, starts_at: '2026-11-02T05:00:00Z', ends_at: '2026-11-09T05:00:00Z' },
+      ],
+    };
+    expect(weekOfDay(challenge, '2026-10-26')).toBe(1);
+    expect(weekOfDay(challenge, '2026-11-01')).toBe(1);
+    expect(weekOfDay(challenge, '2026-11-02')).toBe(2);
+    expect(weekOfDay(challenge, '2026-11-09')).toBeUndefined();
+  });
 });
 
 describe('wodDays', () => {
