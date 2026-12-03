@@ -22,6 +22,7 @@ import { deviceTimeZone } from '../../../domain/timeZones';
 import { FieldError } from '../create/FieldError';
 import { describedBy, inputClass } from '../create/fields';
 import { useLeaveWarning } from '../create/useLeaveWarning';
+import { WodAside } from './WodAside';
 import { WodPartSettings } from './WodPartSettings';
 
 // The fields, named as the server names them in validation_failed (but the
@@ -149,11 +150,11 @@ export function WodForm({
 
   if (noDay) return <EmptyState message={t('wodForm.noDay')} />;
 
-  return (
+  const entry = (
     <form
       noValidate
       onSubmit={(event) => void submit(event)}
-      className="flex flex-col gap-6 md:max-w-page lg:rounded-card lg:border lg:border-border lg:bg-surface lg:p-8"
+      className="flex min-w-0 flex-[999_1_560px] flex-col gap-6 md:max-w-page lg:max-w-none lg:rounded-card lg:border lg:border-border lg:bg-surface lg:p-8"
     >
       <div>
         <label htmlFor="day" className="block font-semibold">
@@ -263,6 +264,10 @@ export function WodForm({
             {t('wodForm.cancel')}
           </Link>
         </div>
+        {/* From lg, in the "Bon à savoir" beside the form (WodAside). */}
+        <p className="text-center text-sm text-muted md:text-left lg:hidden">
+          {t('wodForm.tips.visible')} {t('wodForm.tips.locked')}
+        </p>
       </div>
       <ConfirmDialog
         open={blocker.state === 'blocked'}
@@ -274,6 +279,12 @@ export function WodForm({
         onCancel={() => blocker.reset?.()}
       />
     </form>
+  );
+  return (
+    <div className="flex flex-wrap items-start gap-6">
+      {entry}
+      <WodAside control={control} />
+    </div>
   );
 }
 

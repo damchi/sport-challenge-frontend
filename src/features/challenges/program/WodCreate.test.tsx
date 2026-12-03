@@ -260,6 +260,52 @@ describe('WodCreate', () => {
     await waitFor(() => expect(name).not.toHaveAttribute('aria-invalid'));
   });
 
+  it('previews the WOD in the program while it is written', async () => {
+    open({});
+    const preview = within(await screen.findByRole('region', { name: 'Aperçu dans le programme' }));
+    expect(preview.getByRole('heading', { name: 'mercredi 2 déc.' })).toBeInTheDocument();
+    expect(preview.queryByRole('listitem')).not.toBeInTheDocument();
+    const enterText = (name: string, value: string, scope = within(document.body)) =>
+      fireEvent.change(scope.getByRole('textbox', { name }), { target: { value } });
+    enterText('Nom du WOD (facultatif)', ' Hero ');
+    enterText('Description du WOD', 'Pour le temps');
+    const first = within(screen.getByRole('region', { name: 'Partie A' }));
+    enterText('Description de la partie', '400 m run', first);
+    fireEvent.click(first.getByRole('radio', { name: 'Temps' }));
+    enterText('Minutes', '20', first);
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie' }));
+    const second = within(await screen.findByRole('region', { name: 'Partie B' }));
+    fireEvent.click(second.getByRole('radio', { name: 'Charge' }));
+    fireEvent.click(second.getByRole('radio', { name: 'kg' }));
+    expect(await preview.findByText('Charge · kg')).toBeInTheDocument();
+    expect(preview.getByText('Hero')).toBeInTheDocument();
+    expect(preview.getByText('Pour le temps')).toBeInTheDocument();
+    const [partA, partB] = preview.getAllByRole('listitem');
+    expect(partA).toHaveTextContent('A400 m runTemps · cap 20 min');
+    expect(partB).toHaveTextContent('BCharge · kg');
+    // The cap goes with a time only.
+    fireEvent.click(first.getByRole('radio', { name: 'Reps' }));
+    expect(await preview.findByText('Reps')).toBeInTheDocument();
+    expect(preview.queryByText(/cap/)).not.toBeInTheDocument();
+    // A part shows once it has a description or a score type.
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie' }));
+    expect(await screen.findByRole('region', { name: 'Partie C' })).toBeInTheDocument();
+    expect(preview.getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('says what to know before publishing', async () => {
+    const visible =
+      "Les participants voient le WOD dès sa publication s'il est de la semaine en cours, sinon au début de sa semaine.";
+    const locked = 'Après le premier score, une partie ne se modifie plus, sauf sa description.';
+    open({});
+    const tips = await screen.findByRole('region', { name: 'Bon à savoir' });
+    expect(tips).toHaveTextContent(
+      `${visible} ${locked} Écris les charges hommes et femmes dans la description, par exemple 315/205 lb.`,
+    );
+    // A phone has no side column: under the button.
+    expect(screen.getByText(`${visible} ${locked}`)).toBeInTheDocument();
+  });
+
   it('names its fields in English too', async () => {
     server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
     open({});
@@ -273,6 +319,8 @@ describe('WodCreate', () => {
     expect(screen.getByText('Part B added.')).toBeInTheDocument();
     expect(screen.getAllByRole('group', { name: 'Score type' })).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Publish the WOD' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Preview in the program' })).toBeInTheDocument();
+    expect(screen.getAllByText(/^Participants see the WOD as soon as it/)).toHaveLength(2);
   });
 
   describe('publishing', () => {

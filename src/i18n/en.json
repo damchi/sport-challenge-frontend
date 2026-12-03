@@ -331,6 +331,12 @@
     "submitting": "Publishing…",
     "save": "Save",
     "saving": "Saving…",
+    "preview": "Preview in the program",
+    "tips": {
+      "visible": "Participants see the WOD as soon as it is published if it is in the current week, otherwise when its week starts.",
+      "locked": "After the first score, a part can no longer be changed, except its description.",
+      "loads": "Write the men's and women's loads in the description, for example 315/205 lb."
+    },
     "leave": {
       "title": "Leave this WOD?",
       "message": "Your entry isn't saved: it will be lost.",

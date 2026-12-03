@@ -536,6 +536,11 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      refusé porte aussi son erreur, le premier prend le focus ; jour pris ou
      semaine terminée : sous le jour seulement (SC-WEB-190). Quitter une saisie
      commencée demande confirmation, pas après la publication (SC-WEB-195).
+     À partir de `lg`, colonne de droite « Aperçu dans le programme » (le WOD
+     comme le programme le montre, mis à jour pendant la saisie) et « Bon à
+     savoir » ; avant `lg`, ses deux premières phrases sous le bouton. Malgré les
+     maquettes, un WOD d'une semaine suivante se voit au début de sa semaine
+     (SC-WEB-187).
 2 bis. **Page d'un défi à venir** (maquettes `Web · Défi à venir@2x.png` et
    `mobile defis a venir.png`, décisions du 2026-11-22)
    - En-tête : pastilles « À venir · Public/Privé · Tu participes » au-dessus
