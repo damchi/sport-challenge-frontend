@@ -27,8 +27,8 @@ interface EntryProps {
 interface RankedProps extends EntryProps {
   /** Another participant holds the same rank. */
   tied: boolean;
-  /** The sport the cumulative distance is brought back to. */
-  referenceSport: string;
+  /** The sport the cumulative distance is brought back to; none for a WOD. */
+  referenceSport?: string;
 }
 
 const BOX = 'rounded-row border';

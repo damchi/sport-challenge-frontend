@@ -97,7 +97,6 @@ export function WodPartRanking({
                   me={entry.user.id === me.data?.id}
                   href={undefined}
                   tied={ties.has(entry.rank ?? 0)}
-                  referenceSport="crossfit"
                   score={
                     entry.score && (
                       <span className="flex shrink-0 flex-col items-end gap-1">
