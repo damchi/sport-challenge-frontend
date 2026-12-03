@@ -495,7 +495,10 @@
       "activity_overlap": "This activity overlaps another activity of this account. Check the start and the duration.",
       "profile_incomplete": "This account has not entered its first and last name yet: no activity can be added to it.",
       "user_not_found": "This account no longer exists.",
-      "activity_not_found": "This activity no longer exists: it may have been deleted in the meantime."
+      "activity_not_found": "This activity no longer exists: it may have been deleted in the meantime.",
+      "wod_day_already_entered": "This account already has a WOD that day in this challenge: only one per day. Check the start date.",
+      "wod_already_entered": "This account already entered this WOD in another activity: it is entered only once.",
+      "score_already_entered": "This account already entered this WOD in another activity: it is entered only once."
     },
     "zoned": "{{start}} ({{zone}})"
   },

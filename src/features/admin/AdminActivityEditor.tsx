@@ -18,7 +18,7 @@ import { ApiError } from '../../api/errors';
 import { useSports, type Sport } from '../../api/hooks/useSports';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { isActivityId } from '../../domain/activity';
+import { isActivityId, scoresToKeep } from '../../domain/activity';
 import { isUserId } from '../../domain/challenge';
 import { displayName } from '../../domain/displayName';
 import {
@@ -195,10 +195,16 @@ function Flow({
   const send = (client: ApiClient, body: CorrectionBody) => {
     const fields = asked.current;
     if (!fields) return Promise.resolve(undefined);
+    // The form does not hold them, and a change that leaves them out removes them.
+    const kept = scoresToKeep(activity?.scores ?? []);
     return sendAdminActivityChange(
       client,
       activity
-        ? { kind: 'edit', activityId: activity.id, activity: fields }
+        ? {
+            kind: 'edit',
+            activityId: activity.id,
+            activity: kept.length > 0 ? { ...fields, scores: kept } : fields,
+          }
         : { kind: 'add', userId: user.id, activity: fields },
       body,
     );

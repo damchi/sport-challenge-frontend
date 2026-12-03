@@ -214,6 +214,78 @@ describe('AdminActivityEditor', () => {
       duration_seconds: 3000,
       reason: 'Oubli de saisie',
     });
+    expect(sent[1]?.body).not.toHaveProperty('scores');
+  });
+
+  describe('with the scores of a WOD', () => {
+    // The locked activity, a CrossFit session that carries a WOD's score.
+    const crossfit = {
+      ...locked,
+      sport_code: 'crossfit',
+      distance_meters: null,
+      elevation_gain_meters: null,
+      created_at: locked.started_at,
+      admin_change: null,
+      scores: [
+        {
+          challenge_id: first.id,
+          wod_id: '00000000-0000-4000-8000-0000000002a1',
+          wod_title: null,
+          day: '2026-11-09',
+          part_id: '00000000-0000-4000-8000-0000000003a1',
+          part_position: 1,
+          score_type: 'rounds_reps' as const,
+          load_unit: null,
+          rx: true,
+          time_seconds: null,
+          rounds: 6,
+          reps: 0,
+          calories: null,
+          load: null,
+          height_distance_meters: null,
+        },
+      ],
+    };
+    beforeEach(() => {
+      server.use(
+        http.get('*/api/v1/admin/users/:userId/activities', () =>
+          HttpResponse.json({ items: [crossfit], next_cursor: null }),
+        ),
+      );
+    });
+
+    it('sends them back as recorded with the preview and the change, in a locked week', async () => {
+      const sent = serve();
+      renderEditor(`/admin/users/${marie.id}/activities/${crossfit.id}`);
+      type(await screen.findByRole('textbox', { name: 'Minutes' }), '50');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+
+      await confirm("Confirmer la modification de l'activité", 'Enregistrer la modification');
+      expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+      const kept = [
+        { part_id: '00000000-0000-4000-8000-0000000003a1', rx: true, rounds: 6, reps: 0 },
+      ];
+      expect(sent.map(({ body }) => [body.dry_run, body.scores])).toEqual([
+        [true, kept],
+        [false, kept],
+      ]);
+    });
+
+    it.each([
+      ['wod_day_already_entered', 422, 'Ce compte a déjà un WOD ce jour-là dans ce défi'],
+      ['wod_already_entered', 422, 'Ce compte a déjà saisi ce WOD'],
+      ['score_already_entered', 409, 'Ce compte a déjà saisi ce WOD'],
+      // Texts that address no one: the app's own suit the admin.
+      ['wod_other_week', 422, 'dans une autre semaine que sa date de début'],
+      ['scores_not_allowed', 422, 'son sport doit rester CrossFit'],
+      ['wod_part_unavailable', 422, "Le WOD de cette activité n'est plus disponible"],
+    ])('says why the server refuses them (%s)', async (code, status, message) => {
+      serve(() => HttpResponse.json({ error: { code, message: 'Refused' } }, { status }));
+      renderEditor(`/admin/users/${marie.id}/activities/${crossfit.id}`);
+      fireEvent.click(await screen.findByRole('button', { name: "Voir l'aperçu" }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    });
   });
 
   describe('without repetitions', () => {
