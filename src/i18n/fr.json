@@ -314,7 +314,9 @@
     "part": {
       "title": "Partie {{letter}}",
       "description": "Description de la partie",
-      "remove": "Retirer la partie {{letter}}"
+      "remove": "Retirer la partie {{letter}}",
+      "up": "Monter la partie {{letter}}",
+      "down": "Descendre la partie {{letter}}"
     },
     "scoreType": { "label": "Type de score", "required": "Choisis un type de score." },
     "timeCap": {
@@ -336,6 +338,7 @@
       "add": "Ajouter une partie",
       "added": "Partie {{letter}} ajoutée.",
       "removed": "Partie {{letter}} retirée.",
+      "moved": "Partie {{from}} devient la partie {{to}}.",
       "count": "Un WOD a de 1 à 10 parties."
     },
     "serverInvalid": "Valeur refusée. Vérifie-la, puis réessaie.",

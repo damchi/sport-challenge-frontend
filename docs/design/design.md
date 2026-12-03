@@ -534,7 +534,11 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      deux parties, corbeille « Retirer la partie A » en haut à droite de chaque
      carte (icône seule de 44 px, survol `hover-fill`) ; les lettres suivent,
      la carte qui prend la place (ou la précédente) prend le focus et le
-     retrait est annoncé (SC-WEB-226).
+     retrait est annoncé (SC-WEB-226). Devant la corbeille, flèches « Monter la
+     partie B » et « Descendre la partie B » (mêmes icônes et survol) ; en
+     bout de liste, la flèche reste, grisée (`aria-disabled`) ; la flèche
+     utilisée garde le focus et le changement est annoncé (« Partie B devient
+     la partie A. », SC-WEB-227).
      « Publier le WOD » sur toute la largeur en mobile ; en web, sous un filet,
      avec « Annuler » ; le refus du serveur au-dessus (SC-WEB-193). Un champ
      refusé porte aussi son erreur, le premier prend le focus ; jour pris ou

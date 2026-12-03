@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { useFieldArray, useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
 import type {
@@ -65,17 +65,23 @@ export function WodForm({
   const navigate = useNavigate();
   const saveWod = useSaveWod(challenge.id, wod?.id);
   const [refusal, setRefusal] = useState<string>();
-  // The last part added or removed, said to a screen reader: counted, so the
+  // The last part added, removed or moved, said to a screen reader: counted, so the
   // same words said twice (part B removed twice) are a new node, read again.
   const [announced, setAnnounced] = useState<{ message: string; count: number }>();
   const announce = (message: string) =>
     setAnnounced((last) => ({ message, count: (last?.count ?? 0) + 1 }));
   // Once a part is removed, the card at its place (or the one before) takes the
-  // focus: a new object each time, so removing at the same index focuses again.
-  const [focusedPart, setFocusedPart] = useState<{ index: number }>();
+  // focus; once moved, the button used, on its card (moving a node loses the
+  // focus). A new object each time, so the same index focuses again.
+  const [focusedPart, setFocusedPart] = useState<{ index: number; button?: Move }>();
   const partCards = useRef<(HTMLElement | null)[]>([]);
   useEffect(() => {
-    if (focusedPart) partCards.current[focusedPart.index]?.focus();
+    if (!focusedPart) return;
+    const { index, button } = focusedPart;
+    (button
+      ? document.getElementById(`part-${index}-${button}`)
+      : partCards.current[index]
+    )?.focus();
   }, [focusedPart]);
   const otherWods = wod ? wods.filter(({ id }) => id !== wod.id) : wods;
   const freeDays = () => {
@@ -97,7 +103,7 @@ export function WodForm({
       : { day: days[0], title: '', description: '', parts: [NEW_PART] },
   });
   // `append` focuses the first field of the new part, its description.
-  const { fields: partFields, append, remove } = useFieldArray({ control, name: 'parts' });
+  const { fields: partFields, append, remove, move } = useFieldArray({ control, name: 'parts' });
   const zone = otherTimeZoneName(challenge.timezone, deviceTimeZone(), locale);
   // Read here, not in each part: a change renders the form, the free days checked again.
   const parts = useWatch({ control, name: 'parts' });
@@ -233,6 +239,18 @@ export function WodForm({
                   }
                 : undefined
             }
+            last={index === partFields.length - 1}
+            onMove={
+              partFields.length > 1
+                ? (button) => {
+                    const target = button === 'up' ? index - 1 : index + 1;
+                    move(index, target);
+                    setFocusedPart({ index: target, button });
+                    const letters = { from: partLetter(index + 1), to: partLetter(target + 1) };
+                    announce(t('wodForm.parts.moved', letters));
+                  }
+                : undefined
+            }
             control={control}
             register={register}
             scoreType={parts[index]?.score_type}
@@ -311,11 +329,18 @@ export function WodForm({
   );
 }
 
-/** The part at `index`: its letter, description and score type, and its removal. */
+type Move = 'up' | 'down';
+// At its bound, a move button stays, aria-disabled: the focus stays on it.
+const CARD_BUTTON =
+  'inline-flex size-11 flex-none items-center justify-center rounded-full hover-fill aria-disabled:text-muted aria-disabled:opacity-60';
+
+/** The part at `index`: its letter, description and score type, its moves and removal. */
 function PartFields({
   index,
   cardRef,
   onRemove,
+  last,
+  onMove,
   control,
   register,
   scoreType,
@@ -324,6 +349,8 @@ function PartFields({
   index: number;
   cardRef: Ref<HTMLElement>;
   onRemove: (() => void) | undefined;
+  last: boolean;
+  onMove: ((button: Move) => void) | undefined;
   control: Control<WodInput, unknown, WodValues>;
   register: UseFormRegister<WodInput>;
   scoreType: WodInput['parts'][number]['score_type'] | undefined;
@@ -343,16 +370,38 @@ function PartFields({
         <h3 id={`${id}-title`} className="font-display text-lg font-bold">
           {t('wodForm.part.title', { letter })}
         </h3>
-        {onRemove && (
-          <button
-            type="button"
-            onClick={onRemove}
-            aria-label={t('wodForm.part.remove', { letter })}
-            className="-mr-3 -my-2 inline-flex size-11 flex-none items-center justify-center rounded-full hover-fill"
-          >
-            <Trash2 aria-hidden="true" size={20} />
-          </button>
-        )}
+        <div className="-mr-3 -my-2 flex">
+          {onMove &&
+            (['up', 'down'] as const).map((button) => {
+              const bound = button === 'up' ? index === 0 : last;
+              const Icon = button === 'up' ? ArrowUp : ArrowDown;
+              return (
+                <button
+                  key={button}
+                  id={`${id}-${button}`}
+                  type="button"
+                  aria-disabled={bound}
+                  onClick={() => {
+                    if (!bound) onMove(button);
+                  }}
+                  aria-label={t(`wodForm.part.${button}`, { letter })}
+                  className={CARD_BUTTON}
+                >
+                  <Icon aria-hidden="true" size={20} />
+                </button>
+              );
+            })}
+          {onRemove && (
+            <button
+              type="button"
+              onClick={onRemove}
+              aria-label={t('wodForm.part.remove', { letter })}
+              className={CARD_BUTTON}
+            >
+              <Trash2 aria-hidden="true" size={20} />
+            </button>
+          )}
+        </div>
       </div>
       <DescriptionField
         id={`${id}-description`}
@@ -369,7 +418,9 @@ function PartFields({
         }
       >
         <legend className="font-semibold">{t('wodForm.scoreType.label')}</legend>
-        <div className="mt-2 flex flex-wrap gap-2">
+        {/* Remounted at a new index: renamed in place, a moved radio would join
+            the group of the part it takes the place of, and uncheck its choice. */}
+        <div key={index} className="mt-2 flex flex-wrap gap-2">
           {SCORE_TYPES.map((type) => (
             <label key={type} className={CHIP}>
               <input
