@@ -617,6 +617,12 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      unité dans le champ. Distance : mention « obligatoire pour ce sport » ou
      « facultative » à côté du titre, « km » dans le champ ; absente pour un
      sport sans distance.
+   - « Scores de WOD » (maquettes `Web · Séance CrossFit et scores@2x.png` et
+     `Mobile · 2e séance du jour (deux défis CrossFit)@2x.png`, SC-WEB-223) :
+     sous la durée d'une séance CrossFit, par défi, titre en petites
+     capitales, semaine, puis une carte radio par WOD (jour en gras, titre ou
+     description, deux lignes au plus) et « Aucun WOD », choisi au départ.
+     Sans la phrase « restent à faire un autre jour » : fausse en fin de semaine.
    - Carte « Résumé » (sport, début avec le jour, durée, distance), remplie
      au fil de la saisie, sans allure ni vitesse : sous les champs en
      mobile, en colonne de droite à partir de `lg`, avec la phrase sur

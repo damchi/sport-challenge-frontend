@@ -328,7 +328,13 @@
       "cancel": "Continuer la saisie"
     }
   },
-  "sessionWods": { "title": "Scores de WOD" },
+  "sessionWods": {
+    "title": "Scores de WOD",
+    "hint": "Choisis le WOD fait pendant cette séance : un seul par jour dans chaque défi CrossFit.",
+    "empty": "Pas de WOD cette semaine : la séance compte pour ta présence.",
+    "none": "Aucun WOD",
+    "noneHint": "présence seulement"
+  },
   "wodScore": {
     "reps": "Indique un nombre entier de reps, de 1 à 10 000.",
     "calories": "Indique un nombre entier de calories, de 1 à 10 000.",

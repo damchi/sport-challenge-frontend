@@ -967,6 +967,26 @@ describe('ActivityForm', () => {
       ends_at: '2026-11-29T15:00:00Z',
     };
 
+    const wod = { id: 'fran', day: '2026-11-16', title: 'Fran', description: '21-15-9', parts: [] };
+    const wods = [
+      { ...wod, id: 'run', day: '2026-11-15', title: null, description: '5 km run' },
+      wod,
+      { ...wod, id: 'last', day: '2026-11-22', title: 'Murph' },
+    ];
+    const listWods = vi.fn(() => HttpResponse.json({ wods }));
+    beforeEach(() => {
+      listWods.mockClear();
+      server.use(http.get('*/api/v1/challenges/:challengeId/wods', listWods));
+    });
+    const radio = (challengeTitle: string, label: RegExp) =>
+      within(screen.getByRole('group', { name: challengeTitle })).getByRole('radio', {
+        name: label,
+      });
+    const choices = (challengeTitle: string) =>
+      within(screen.getByRole('group', { name: challengeTitle }))
+        .getAllByRole('radio')
+        .map((choice) => choice.closest('label')?.textContent);
+
     /** Answers the detail of these challenges, those in `failing` with an error. */
     function details(items: ChallengePage['items'], failing = new Set<string>()) {
       server.use(
@@ -1054,6 +1074,66 @@ describe('ActivityForm', () => {
       await pick('CrossFit');
       typeStart('2026-11-19', '07:30');
       await waitFor(() => expect(weeks()[0]).toMatch(/^Semaine du 13 nov\./));
+      await waitFor(() => expect(choices(over.title)).toHaveLength(3));
+    });
+
+    it('offers the WODs of the week of each challenge, one choice in each', async () => {
+      mine(() => page([crossfit, tokyo]));
+      details([crossfit, tokyo]);
+      renderForm();
+      await pick('CrossFit');
+      // Sunday in Montréal, already Monday in Tokyo.
+      typeStart('2026-11-15', '11:00');
+      await waitFor(() => expect(choices(tokyo.title)).toHaveLength(3));
+      expect(choices(crossfit.title)).toEqual([
+        'dimanche 15 nov. · 5 km run',
+        'Aucun WOD · présence seulement',
+      ]);
+      expect(radio(tokyo.title, /^Aucun WOD/)).toBeChecked();
+      fireEvent.click(radio(crossfit.title, /5 km run/));
+      fireEvent.click(radio(tokyo.title, /Fran/));
+      expect(radio(crossfit.title, /5 km run/)).toBeChecked();
+      expect(radio(tokyo.title, /Fran/)).toBeChecked();
+      await act(() => i18n.changeLanguage('en'));
+      expect(choices(crossfit.title)).toEqual([
+        'Sunday, Nov 15 · 5 km run',
+        'No WOD · attendance only',
+      ]);
+      await act(() => i18n.changeLanguage('fr'));
+    });
+
+    it('drops the choice in another week, and for another sport', async () => {
+      mine(() => page([crossfit]));
+      details([crossfit]);
+      renderForm();
+      await pick('CrossFit');
+      typeStart('2026-11-19', '07:30');
+      await screen.findByRole('group', { name: crossfit.title });
+      fireEvent.click(radio(crossfit.title, /Fran/));
+      type(startHour(), '18');
+      expect(radio(crossfit.title, /Fran/)).toBeChecked();
+      // Only one in a challenge, later than the session too.
+      fireEvent.click(radio(crossfit.title, /Murph/));
+      expect(radio(crossfit.title, /Fran/)).not.toBeChecked();
+      typeStart('2026-11-12', '18:30');
+      typeStart('2026-11-19', '18:30');
+      expect(radio(crossfit.title, /^Aucun WOD/)).toBeChecked();
+      fireEvent.click(radio(crossfit.title, /Fran/));
+      await pick('Yoga');
+      await pick('CrossFit');
+      expect(radio(crossfit.title, /^Aucun WOD/)).toBeChecked();
+    });
+
+    it('retries the WODs that failed, and says a week without one', async () => {
+      listWods.mockImplementationOnce(() => failure(500));
+      mine(() => page([crossfit]));
+      details([crossfit]);
+      renderForm();
+      await pick('CrossFit');
+      typeStart('2026-11-05', '07:30');
+      fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+      expect(await screen.findByText(/^Pas de WOD cette semaine/)).toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: crossfit.title })).not.toBeInTheDocument();
     });
 
     it('loads the week of each challenge, and retries only the failed one', async () => {

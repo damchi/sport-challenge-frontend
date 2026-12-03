@@ -1,15 +1,27 @@
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useChallenge, type ChallengeSummary } from '../../api/hooks/useChallenges';
+import {
+  useChallenge,
+  useWods,
+  type ChallengeSummary,
+  type WOD,
+} from '../../api/hooks/useChallenges';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { crossfitChallengesAt, weekAt } from '../../domain/activity';
-import { challengeDay, otherTimeZoneName } from '../../domain/format/challengeDates';
+import { weekDays } from '../../domain/challengeWindow';
+import {
+  challengeDay,
+  challengeStartDay,
+  otherTimeZoneName,
+} from '../../domain/format/challengeDates';
+import { choiceCardClass } from '../challenges/create/fields';
 import { useAllMyChallenges } from './useActivityTimeZone';
 
 /**
  * The CrossFit challenges a session started at `start` counts in, each with
- * its week that holds the start. Nothing without such a challenge. `timeZone`
- * is the one the start is entered in.
+ * its week that holds the start and the choice of the WOD done. Nothing
+ * without such a challenge. `timeZone` is the one the start is entered in.
  */
 export function SessionWods({ start, timeZone }: { start: Date; timeZone: string }) {
   const { t } = useTranslation();
@@ -19,9 +31,10 @@ export function SessionWods({ start, timeZone }: { start: Date; timeZone: string
   if (loaded && challenges.length === 0) return null;
   return (
     <section aria-labelledby="session-wods-title">
-      <h2 id="session-wods-title" className="mb-3 font-display text-lg font-bold">
+      <h2 id="session-wods-title" className="font-display text-lg font-bold">
         {t('sessionWods.title')}
       </h2>
+      <p className="mt-1 mb-4 text-sm text-muted">{t('sessionWods.hint')}</p>
       {mine.isPending && <LoadingState />}
       {mine.isError && <ErrorState error={mine.error} onRetry={mine.refetch} />}
       {loaded && (
@@ -40,7 +53,10 @@ export function SessionWods({ start, timeZone }: { start: Date; timeZone: string
   );
 }
 
-/** One challenge: its week, from the server, in its own time zone, named when it is not `timeZone`. */
+/**
+ * One challenge: its week, from the server, in its own time zone, named when
+ * it is not `timeZone`, and the WODs of that week.
+ */
 function SessionChallenge({
   challenge,
   start,
@@ -52,18 +68,21 @@ function SessionChallenge({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
+  const titleId = useId();
   const detail = useChallenge(challenge.id);
+  const wods = useWods(challenge.id);
   const week = detail.data && weekAt(detail.data.weeks, start);
+  const days = week ? weekDays(week, challenge.timezone) : [];
   const zone = otherTimeZoneName(challenge.timezone, timeZone, locale);
+  const failed = [detail, wods].filter((query) => !query.data && query.isError);
   return (
     <li>
-      <h3 className="text-xs font-bold tracking-[0.6px] [overflow-wrap:anywhere] text-muted uppercase">
+      <h3
+        id={titleId}
+        className="text-xs font-bold tracking-[0.6px] [overflow-wrap:anywhere] text-muted uppercase"
+      >
         {challenge.title}
       </h3>
-      {detail.isPending && <LoadingState />}
-      {!detail.data && detail.isError && (
-        <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
-      )}
       {week && (
         <p className="mt-1 text-sm text-muted">
           {t('activities.weekOf', {
@@ -72,6 +91,60 @@ function SessionChallenge({
           {zone && <span className="block">{zone}</span>}
         </p>
       )}
+      {(detail.isPending || wods.isPending) && <LoadingState />}
+      {failed[0] && (
+        <ErrorState
+          error={failed[0].error}
+          onRetry={() => failed.forEach((query) => void query.refetch())}
+        />
+      )}
+      {week && wods.data && (
+        // Another week: another choice, none at first.
+        <WodChoice
+          key={week.number}
+          labelledBy={titleId}
+          wods={wods.data.filter((wod) => days.includes(wod.day))}
+        />
+      )}
     </li>
+  );
+}
+
+/** One of these WODs, or none, chosen at first. Not sent yet (SC-WEB-200). */
+function WodChoice({ labelledBy, wods }: { labelledBy: string; wods: WOD[] }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? 'fr';
+  const name = useId();
+  const [chosen, setChosen] = useState('');
+  if (wods.length === 0) return <p className="mt-2 text-sm text-muted">{t('sessionWods.empty')}</p>;
+  // A WOD deleted meanwhile is no longer chosen.
+  const selected = wods.some((wod) => wod.id === chosen) ? chosen : '';
+  const options = [
+    ...wods.map((wod) => ({
+      id: wod.id,
+      // A calendar day, read as it is written.
+      label: challengeStartDay(wod.day, 'UTC', locale),
+      text: wod.title ?? wod.description,
+    })),
+    { id: '', label: t('sessionWods.none'), text: t('sessionWods.noneHint') },
+  ];
+  return (
+    <fieldset aria-labelledby={labelledBy} className="mt-3 flex min-w-0 flex-col gap-3">
+      {options.map(({ id, label, text }) => (
+        <label key={id} className={choiceCardClass}>
+          <input
+            type="radio"
+            name={name}
+            checked={id === selected}
+            onChange={() => setChosen(id)}
+            className="mt-0.5 size-5 flex-none accent-accent"
+          />
+          <span className="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">
+            <span className="inline-block font-bold first-letter:uppercase">{label}</span>
+            <span className="text-muted"> · {text}</span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
   );
 }
