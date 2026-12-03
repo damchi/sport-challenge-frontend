@@ -451,7 +451,9 @@
         "future": "L'activité doit être terminée : son début plus sa durée dépasse l'heure actuelle.",
         "unitHours": "h",
         "unitMinutes": "min",
-        "unitSeconds": "s"
+        "unitSeconds": "s",
+        "session": "Durée de la séance",
+        "sessionHint": "Tout le temps passé à la box, échauffement compris. La séance compte pour le temps cumulé de tes autres défis, et pour une présence dans chacun de tes défis CrossFit."
       },
       "distance": {
         "label": "Distance",
@@ -484,7 +486,10 @@
       "duration": "Durée",
       "distance": "Distance",
       "empty": "Il se remplit au fil de ta saisie.",
-      "note": "L'allure et la vitesse sont calculées à partir de la durée et de la distance. Après l'enregistrement, tu verras ce que l'activité apporte à chacun de tes défis."
+      "note": "L'allure et la vitesse sont calculées à partir de la durée et de la distance. Après l'enregistrement, tu verras ce que l'activité apporte à chacun de tes défis.",
+      "presence": "Présence",
+      "presenceValue": "+1 séance",
+      "wodNote": "Un seul WOD par jour dans chaque défi CrossFit : tes autres séances de ce jour y compteront pour ta présence, sans score."
     },
     "leave": {
       "title": "Quitter la saisie ?",

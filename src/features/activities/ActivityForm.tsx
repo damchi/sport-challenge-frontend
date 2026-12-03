@@ -454,7 +454,9 @@ export function ActivityFormFields({
           </fieldset>
 
           <fieldset className="min-w-0" aria-describedby={describedBy('duration', durationError)}>
-            <legend className={legendClass}>{t('activityForm.fields.duration.label')}</legend>
+            <legend className={legendClass}>
+              {t(`activityForm.fields.duration.${sportCode === CROSSFIT ? 'session' : 'label'}`)}
+            </legend>
             {/* Side by side, one under the other when the text is enlarged. */}
             <div className="mt-3 flex flex-wrap gap-3">
               {DURATION_PARTS.map((part) => (
@@ -481,7 +483,10 @@ export function ActivityFormFields({
               ))}
             </div>
             <p id="duration-hint" className="mt-2 text-sm text-muted">
-              {t('activityForm.fields.duration.hint')}
+              {/* Said to the one whose session it is, not to an admin. */}
+              {t(
+                `activityForm.fields.duration.${sportCode === CROSSFIT && submitKey !== 'admin.activityForm.preview' ? 'sessionHint' : 'hint'}`,
+              )}
             </p>
             <FieldError id="duration-error" message={durationError} />
           </fieldset>

@@ -6,6 +6,7 @@ import {
   cleanSportLabel,
   clockTime,
   takesElevation,
+  typedWodScores,
   type ActivityCreateInput,
   type ActivitySport,
   type ChosenWod,
@@ -263,14 +264,18 @@ describe('elevation gain', () => {
 describe('WOD scores', () => {
   const fran: ChosenWod = {
     id: 'fran',
-    parts: [
-      { id: 'a', score_type: 'reps', load_unit: null, time_cap_seconds: null },
-      { id: 'b', score_type: 'calories', load_unit: null, time_cap_seconds: null },
-      { id: 'c', score_type: 'load', load_unit: 'lbs', time_cap_seconds: null },
-      { id: 'd', score_type: 'time', load_unit: null, time_cap_seconds: null },
-      { id: 'e', score_type: 'time', load_unit: null, time_cap_seconds: 480 },
-      { id: 'f', score_type: 'rounds_reps', load_unit: null, time_cap_seconds: null },
-    ],
+    day: '2026-11-16',
+    title: 'Fran',
+    parts: (
+      [
+        { id: 'a', score_type: 'reps', load_unit: null, time_cap_seconds: null },
+        { id: 'b', score_type: 'calories', load_unit: null, time_cap_seconds: null },
+        { id: 'c', score_type: 'load', load_unit: 'lbs', time_cap_seconds: null },
+        { id: 'd', score_type: 'time', load_unit: null, time_cap_seconds: null },
+        { id: 'e', score_type: 'time', load_unit: null, time_cap_seconds: 480 },
+        { id: 'f', score_type: 'rounds_reps', load_unit: null, time_cap_seconds: null },
+      ] as const
+    ).map((part, index) => ({ ...part, position: index + 1, description: part.id })),
   };
   const typed = (scores: NonNullable<ActivityCreateInput['wod_scores']>[string]) => ({
     ...valid,
@@ -340,8 +345,21 @@ describe('WOD scores', () => {
     expect(overCap.error?.issues[0]?.path.join('.')).toBe('wod_scores.fran.e.minutes');
     const noReps = schema.safeParse(typed({ e: { not_finished: true, reps: '', rx: false } }));
     expect(noReps.error?.issues[0]?.path.join('.')).toBe('wod_scores.fran.e.reps');
-    const timeOnly = { id: 'run', parts: fran.parts.slice(3, 4) };
+    const timeOnly = { ...fran, id: 'run', parts: fran.parts.slice(3, 4) };
     expect(schema.safeParse({ ...valid, wod_choices: { box: timeOnly } }).success).toBe(true);
+  });
+  it('typedWodScores keeps the valid parts, in order, and leaves out empty, wrong or untyped ones', () => {
+    const result = typedWodScores(fran, {
+      a: { value: ' ', rx: false },
+      b: { value: '0', rx: false },
+      e: { not_finished: true, reps: '92', rx: true },
+      f: { rounds: '6', reps: '14', rx: false },
+    });
+    expect(result.map(({ part, score }) => [part.id, score.rx])).toEqual([
+      ['e', true],
+      ['f', false],
+    ]);
+    expect(typedWodScores(fran, undefined)).toEqual([]);
   });
 });
 

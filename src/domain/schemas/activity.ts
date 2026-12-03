@@ -55,12 +55,16 @@ function distanceMeters(value: string): number | undefined {
   return Math.round(Number(text.replace(',', '.')) * 1000);
 }
 
-/** A WOD chosen for a session, as far as its scores go. */
+/** A WOD chosen for a session, as far as its scores and its summary go. */
 export interface ChosenWod {
   id: string;
+  day: string;
+  title: string | null;
   parts: readonly (Omit<OneValuePart, 'score_type'> & {
     score_type: OneValuePart['score_type'] | 'time' | 'rounds_reps';
     time_cap_seconds: number | null;
+    position: number;
+    description: string;
   })[];
 }
 
@@ -93,6 +97,13 @@ function partScores(wod: ChosenWod, typed: TypedScores) {
     const input = typed?.[part.id];
     return input ? [{ part, result: scoreSchema(part).safeParse(input) }] : [];
   });
+}
+
+/** The valid scores typed for `wod`, each with its part; an empty or wrong one is left out. */
+export function typedWodScores(wod: ChosenWod, typed: TypedScores) {
+  return partScores(wod, typed).flatMap(({ part, result }) =>
+    result.data ? [{ part, score: result.data }] : [],
+  );
 }
 
 /**

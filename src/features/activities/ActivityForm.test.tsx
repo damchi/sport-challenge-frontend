@@ -222,6 +222,12 @@ describe('ActivityForm', () => {
     await pick('Autre');
     type(screen.getByRole('textbox', { name: 'Quel sport ?' }), '  Padel ');
     expect(within(summary).getByText('Padel')).toBeInTheDocument();
+    // CrossFit without a CrossFit challenge: its duration, no attendance.
+    await pick('CrossFit');
+    expect(screen.getByRole('group', { name: 'Durée de la séance' })).toHaveAccessibleDescription(
+      /^Tout le temps passé à la box, .* une présence dans chacun de tes défis CrossFit\.$/,
+    );
+    expect(within(summary).queryByText('Présence')).not.toBeInTheDocument();
   });
 
   it('asks before leaving a changed entry', async () => {
@@ -1284,6 +1290,41 @@ describe('ActivityForm', () => {
           { part_id: 'part-5', rx: false, time_seconds: 425 },
           { part_id: 'part-6', rx: false, rounds: 6, reps: 14 },
         ]);
+      });
+
+      it('sums up the attendance, then the WOD chosen with its scores', async () => {
+        await chooseFran();
+        const summary = screen.getByRole('region', { name: 'Résumé' });
+        const rows = () =>
+          within(summary)
+            .getAllByRole('term')
+            .slice(2)
+            .map((term) => [term.textContent, term.nextElementSibling?.textContent]);
+        type(value('A'), '100');
+        fireEvent.click(level('A', 'Rx'));
+        type(value('B'), '0');
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Pas fini avant le cap' }));
+        type(field('Reps de la partie F'), '92');
+        type(field('Rounds de la partie G'), '6');
+        type(field('Reps de la partie G'), '14');
+        expect(within(summary).getByRole('heading', { level: 3 })).toHaveTextContent('Fran');
+        // A wrong score is left out.
+        expect(rows()).toEqual([
+          ['Présence', '+1 séance'],
+          ['A. Part 1', '100\u00a0reps · Rx'],
+          ['F. Part 6', 'Cap · 92\u00a0reps · Scaled'],
+          ['G. Part 7', '6\u00a0rounds + 14\u00a0reps · Scaled'],
+        ]);
+        expect(summary).toHaveTextContent(/Un seul WOD par jour dans chaque défi CrossFit/);
+        await act(() => i18n.changeLanguage('en'));
+        expect(rows()[0]).toEqual(['Attendance', '+1 session']);
+        expect(summary).toHaveTextContent(/Only one WOD per day in each CrossFit challenge/);
+        await act(() => i18n.changeLanguage('fr'));
+        // « Aucun WOD »: the attendance alone.
+        fireEvent.click(radio(crossfit.title, /^Aucun WOD/));
+        expect(rows()).toEqual([['Présence', '+1 séance']]);
+        expect(within(summary).queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+        expect(summary).not.toHaveTextContent(/Un seul WOD/);
       });
 
       it('says a refused score under its field, which takes the focus', async () => {
