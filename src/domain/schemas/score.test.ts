@@ -1,4 +1,4 @@
-import { wodScoreSchema } from './score';
+import { roundsScoreSchema, timeScoreSchema, wodScoreSchema } from './score';
 
 const reps = { id: 'part-1', score_type: 'reps', load_unit: null } as const;
 const calories = { ...reps, score_type: 'calories' } as const;
@@ -55,5 +55,110 @@ describe('wodScoreSchema', () => {
 
   it('gives no score for a part left empty, Rx or not', () => {
     expect(wodScoreSchema(reps).parse({ value: ' ', rx: true })).toBeUndefined();
+  });
+});
+
+// The path and the message of each error.
+const issuesOf = (result: { error?: { issues: { path: PropertyKey[]; message: string }[] } }) =>
+  result.error?.issues.map((issue) => [issue.path.join('.'), issue.message]);
+
+describe('timeScoreSchema', () => {
+  const uncapped = timeScoreSchema({ id: 'part-1', time_cap_seconds: null });
+  const capped = timeScoreSchema({ id: 'part-1', time_cap_seconds: 750 });
+
+  it.each([
+    [uncapped, '', '1', 1],
+    [uncapped, '240', '', 14_400],
+    [uncapped, ' 3 ', '07', 187],
+    [capped, '12', '29', 749],
+    // Equal to the cap: finished.
+    [capped, '12', '30', 750],
+  ])('reads a time (%#)', (schema, minutes, seconds, time_seconds) => {
+    expect(schema.parse({ minutes, seconds, reps: '40', rx: true })).toEqual({
+      part_id: 'part-1',
+      rx: true,
+      time_seconds,
+    });
+  });
+
+  it.each([
+    [
+      uncapped,
+      [
+        ['0', '0'],
+        ['240', '1'],
+        ['3', '60'],
+        ['1,5', ''],
+        ['-1', ''],
+      ],
+      'wodScore.time.range',
+    ],
+    [
+      capped,
+      [
+        ['0', '0'],
+        ['12', '31'],
+        ['3', '60'],
+      ],
+      'wodScore.time.cap',
+    ],
+  ] as const)('refuses a time out of bounds (%#)', (schema, times, message) => {
+    for (const [minutes, seconds] of times) {
+      expect(issuesOf(schema.safeParse({ minutes, seconds }))).toEqual([['minutes', message]]);
+    }
+  });
+
+  it.each(['1', '10000'])('sends the %s reps done at the cap instead of the time', (reps) => {
+    const entry = { minutes: '99', seconds: '', not_finished: true, reps, rx: true };
+    expect(capped.parse(entry)).toEqual({ part_id: 'part-1', rx: true, reps: Number(reps) });
+  });
+
+  it.each(['', '0', '10001', '1,5'])('refuses %j reps at the cap', (reps) => {
+    const entry = { minutes: '', seconds: '', not_finished: true, reps };
+    expect(issuesOf(capped.safeParse(entry))).toEqual([['reps', 'wodScore.reps']]);
+  });
+
+  it('keeps the time without a cap, whatever the box and the reps', () => {
+    const entry = { minutes: '5', seconds: '', not_finished: true, reps: '40' };
+    expect(uncapped.parse(entry)).toEqual({ part_id: 'part-1', rx: false, time_seconds: 300 });
+  });
+
+  it('gives no score for a part left empty', () => {
+    expect(capped.parse({ minutes: ' ', seconds: '', rx: true })).toBeUndefined();
+  });
+});
+
+describe('roundsScoreSchema', () => {
+  const schema = roundsScoreSchema({ id: 'part-1' });
+
+  it.each([
+    ['5', '12', 5, 12],
+    ['5', '', 5, 0],
+    ['1', '0', 1, 0],
+    ['', '1', 0, 1],
+    ['10000', '10000', 10_000, 10_000],
+  ])('reads %j rounds and %j reps', (typedRounds, typedReps, rounds, reps) => {
+    expect(schema.parse({ rounds: typedRounds, reps: typedReps })).toEqual({
+      part_id: 'part-1',
+      rx: false,
+      rounds,
+      reps,
+    });
+  });
+
+  it.each([
+    ['0', '0', 'rounds'],
+    ['0', '', 'rounds'],
+    ['10001', '1', 'rounds'],
+    ['1,5', 'dix', 'rounds'],
+    ['1', '10001', 'reps'],
+    ['', '10001', 'reps'],
+    ['5', '2,5', 'reps'],
+  ])('refuses %j rounds and %j reps on the %s', (rounds, reps, field) => {
+    expect(issuesOf(schema.safeParse({ rounds, reps }))).toEqual([[field, 'wodScore.roundsReps']]);
+  });
+
+  it('gives no score for a part left empty, Rx or not', () => {
+    expect(schema.parse({ rounds: '', reps: ' ', rx: true })).toBeUndefined();
   });
 });

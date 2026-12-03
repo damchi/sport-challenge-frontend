@@ -329,6 +329,11 @@
       "lbs": "Enter a load in lb, from 0.01 to 1,102.31, with 2 decimals at most."
     },
     "heightDistance": "Enter a height or a distance in meters, from 0.01 to 10,000, with 2 decimals at most.",
+    "time": {
+      "range": "Enter a time from 1 s to 240 min, in minutes and seconds (59 s at most).",
+      "cap": "Enter a time from 1 s up to the time cap, in minutes and seconds (59 s at most)."
+    },
+    "roundsReps": "Enter whole numbers of rounds and reps, from 0 to 10,000, with at least one round or one rep.",
     "value": {
       "cap": "Cap · {{reps}}",
       "roundsReps": "{{rounds}} + {{reps}}",
