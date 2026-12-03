@@ -8,9 +8,9 @@ type CategoryType = Leaderboard['categories'][number]['type'];
 
 /**
  * The value of a category: h:mm, km equivalent to the reference sport, km
- * done in the reference sport (elimination), points acquired, real meters
- * climbed ("1 250 m D+"), or CrossFit sessions (attendance). Without the
- * reference sport (not known yet), the cumulative distance is the km alone.
+ * done in the reference sport (elimination), points acquired (grand prix,
+ * WOD), real meters climbed ("1 250 m D+"), or CrossFit sessions (attendance).
+ * Without the reference sport (not known yet), the distance is the km alone.
  */
 export function useEntryValue(
   type: CategoryType,
@@ -21,7 +21,7 @@ export function useEntryValue(
   const sportName = useSportName();
   if (value === null) return '';
   if (type === 'cumulative_time') return formatDuration(value);
-  if (type === 'points') return t('leaderboard.points', { count: value });
+  if (type === 'points' || type === 'wod') return t('leaderboard.points', { count: value });
   if (type === 'attendance') return t('activities.sessions', { count: value });
   const locale = i18n.resolvedLanguage ?? 'fr';
   if (type === 'cumulative_elevation') {

@@ -344,22 +344,61 @@ describe('ChallengeLeaderboard', () => {
     expect(screen.getByText(left).closest('li')).not.toHaveTextContent(unit);
   });
 
-  it('says the wod ranking is coming soon', async () => {
-    const asked: (string | null)[] = [];
-    answer(crossfit);
-    server.use(
-      http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) => {
-        asked.push(new URL(request.url).searchParams.get('category'));
-        return HttpResponse.json<Leaderboard>(
-          served(request, [{ type: 'attendance', ranked_count: 0, entries: [] }]),
-        );
-      }),
+  describe('WOD', () => {
+    // The user, third of the men and last of the scratch, on its second page.
+    const mine = { ...entry('marie_92', 3, 97, mockMe.id), provisional_points: 33 };
+    const ranking = (division: 'men' | 'women' | 'scratch', entries: LeaderboardEntry[]) =>
+      ({ type: 'wod', division, ranked_count: entries.length, entries }) as const;
+    const others = Array.from({ length: 14 }, (_, index) =>
+      entry(`athlete${index}`, index + 1, 200 - index),
     );
-    renderAt(`/challenges/${id}?category=wod`);
 
-    expect(await screen.findByText('Ce classement arrive bientôt.')).toBeInTheDocument();
-    // The whole leaderboard, for « Où tu en es », and no category alone.
-    await waitFor(() => expect(asked).toEqual([null]));
+    beforeEach(() => {
+      answer(crossfit);
+      leaderboard([
+        ranking('men', [
+          entry('marc', 1, 134),
+          entry('hugo', 1, 134),
+          mine,
+          entry('leo', null, null),
+        ]),
+        ranking('women', []),
+        ranking('scratch', [...others, { ...mine, rank: 15, value: 60 }]),
+      ]);
+    });
+
+    it.each([
+      ['fr', 'Hommes', 'Femmes', 'pts provisoires', "Personne n'est encore dans ce classement."],
+      ['en', 'Men', 'Women', 'pts provisional', 'No one is in this ranking yet.'],
+    ])('ranks each division (%s)', async (language, men, women, provisional, empty) => {
+      const rule = /^(Les points d'une semaine sont acquis|A week's points are secured)/;
+      server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language })));
+      renderAt(`/challenges/${id}?category=wod`);
+
+      fireEvent.click(await screen.findByRole('radio', { name: men }));
+      await screen.findByText('hugo');
+      const podium = within(await section('Podium')).getAllByRole('listitem');
+      expect(podium).toHaveLength(3);
+      expect(podium[1]).toHaveTextContent(/^1(er|st)(ex æquo|tied)/);
+      expect(podium[2]).toHaveTextContent(`97 pts + 33 ${provisional}`);
+      expect(screen.getByText(rule)).toBeInTheDocument();
+      expect(screen.getByText('leo').closest('li')).toHaveTextContent(/(A abandonné|Abandoned)$/);
+
+      fireEvent.click(screen.getByRole('radio', { name: women }));
+      expect(await screen.findByText(empty)).toBeInTheDocument();
+      expect(screen.queryByText(rule)).not.toBeInTheDocument();
+    });
+
+    it('pages the scratch, with the line of the user before its page', async () => {
+      renderAt(`/challenges/${id}?category=wod&division=unknown`);
+      expect(await screen.findByRole('radio', { name: 'Scratch' })).toBeChecked();
+
+      const rest = within(await section('Suite du classement'));
+      expect(rest.getAllByRole('listitem')).toHaveLength(11);
+      expect(rest.getByText('Toi').closest('li')).toHaveTextContent('60 pts');
+      fireEvent.click(screen.getByRole('button', { name: 'Charger plus' }));
+      await waitFor(() => expect(rest.getAllByRole('listitem')).toHaveLength(12));
+    });
   });
 
   it('shows two categories only, as the challenge has them', async () => {

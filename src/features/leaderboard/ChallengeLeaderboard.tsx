@@ -8,11 +8,13 @@ import {
   type CategoryType,
   type ChallengeDetail,
   type LeaderboardEntry,
+  type WodDivision,
 } from '../../api/hooks/useChallenges';
 import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
 import { useMe } from '../../api/hooks/useMe';
 import { LoadMore } from '../../components/LoadMore';
 import { PageSizeChoice } from '../../components/PageSizeChoice';
+import { Segmented } from '../../components/Segmented';
 import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
@@ -28,6 +30,9 @@ import { EliminationContext } from './EliminationProgress';
 import { LeaderboardRow, OutRow, PodiumCard } from './LeaderboardEntries';
 import { PointsBreakdownSheet, type PointsParticipant } from './PointsBreakdown';
 import { hasStandings, myLines, shownCategory } from './shownCategory';
+
+// The rankings of the WOD, in the server's order.
+const WOD_DIVISIONS: readonly WodDivision[] = ['men', 'women', 'scratch'];
 
 const SEGMENT =
   'min-h-11 min-w-fit flex-1 rounded-tab px-2 py-1 text-sm leading-tight font-semibold';
@@ -47,7 +52,8 @@ const OFFSCREEN_ROW = '-m-1 p-1 [content-visibility:auto] [contain-intrinsic-siz
  * to 3, ties included, always whole), then the rest of its ranking, 10, 50 or
  * every line after the podium (one choice for every category, kept on the
  * device), and, apart, the participants who abandoned or, in the
- * elimination, were eliminated. Ranks, order and statuses are the server's.
+ * elimination, were eliminated. The WOD has three rankings, men, women and
+ * scratch (?division=, the default). Ranks, order and statuses are the server's.
  * The user's row stands out and stays on screen, even before the page that
  * holds it is loaded. No live update in V1: the page's banner says when the
  * server computed it, or that the results are final.
@@ -81,9 +87,14 @@ export function ChallengeLeaderboard() {
       me.isPending ||
       myLines(leaderboard.data?.categories ?? [], me.data?.id).length > 0);
 
-  const choose = (type: string) => {
+  const division =
+    category.type === 'wod'
+      ? (WOD_DIVISIONS.find((value) => value === params.get('division')) ?? 'scratch')
+      : undefined;
+
+  const choose = (param: 'category' | 'division', value: string) => {
     const next = new URLSearchParams(params);
-    next.set('category', type);
+    next.set(param, value);
     setParams(next, { replace: true });
   };
 
@@ -104,7 +115,7 @@ export function ChallengeLeaderboard() {
               key={type}
               type="button"
               aria-pressed={type === category.type}
-              onClick={() => choose(type)}
+              onClick={() => choose('category', type)}
               className={`${SEGMENT} ${type === category.type ? SEGMENT_ON : SEGMENT_OFF}`}
             >
               {categoryName(type)}
@@ -121,44 +132,56 @@ export function ChallengeLeaderboard() {
         })}
       </p>
 
-      {/* Not the three rankings of the WOD yet (SC-WEB-209). */}
-      {category.type === 'wod' ? (
-        <EmptyState message={t('leaderboard.soon')} />
-      ) : (
-        <CategoryLeaderboard
-          // Its own state (the participant detailed) belongs to one category.
-          key={category.type}
-          challenge={challenge.data}
-          type={category.type}
-          myId={me.data?.id}
-          size={size}
-          onSize={setSize}
-        />
+      {division && (
+        <div className="mt-4">
+          <Segmented
+            legend={t('leaderboard.divisions')}
+            hideLegend
+            options={WOD_DIVISIONS}
+            selected={division}
+            onSelect={(value) => choose('division', value)}
+            label={(value) =>
+              t(value === 'scratch' ? 'leaderboard.scratch' : `profile.division.${value}`)
+            }
+          />
+        </div>
       )}
+      <CategoryLeaderboard
+        // Its own state (the participant detailed) belongs to one ranking.
+        key={division ?? category.type}
+        challenge={challenge.data}
+        type={category.type}
+        division={division}
+        myId={me.data?.id}
+        size={size}
+        onSize={setSize}
+      />
     </section>
   );
 }
 
 /**
- * The ranking of one category: its podium, whole on every page, the lines
- * after it page by page, and the user's line, from `me`, while the page that
+ * The ranking of one category, or of one division of the WOD: its podium,
+ * whole on every page, the rest by page, and the user's line (`me`), while the page that
  * holds it is not loaded yet (never twice).
  */
 function CategoryLeaderboard({
   challenge,
   type,
+  division,
   myId,
   size,
   onSize,
 }: {
   challenge: ChallengeDetail;
   type: CategoryType;
+  division: WodDivision | undefined;
   myId: string | undefined;
   size: PageSize;
   onSize: (size: PageSize) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const ranking = useCategoryLeaderboard(challenge.id, type, size);
+  const ranking = useCategoryLeaderboard(challenge.id, type, size, division);
   useFetchAllPages(ranking, size === 'all');
 
   const pages = ranking.data?.pages;
@@ -210,7 +233,7 @@ function CategoryLeaderboard({
     <>
       {/* While the server still gives provisional points: until the last
           week locks, after the challenge's end too. */}
-      {type === 'points' &&
+      {(type === 'points' || type === 'wod') &&
         [...loaded, ...(mine ? [mine] : [])].some((entry) => entry.provisional_points !== null) && (
           <p className="mt-4 text-sm text-muted">
             {t('leaderboard.pointsRule', { zone: timeZoneName(challenge.timezone, locale) })}
@@ -239,7 +262,7 @@ function CategoryLeaderboard({
         </div>
       ) : empty ? (
         <div className="mt-4">
-          <EmptyState message={t('leaderboard.empty')} />
+          <EmptyState message={t(division ? 'leaderboard.emptyDivision' : 'leaderboard.empty')} />
         </div>
       ) : (
         <>

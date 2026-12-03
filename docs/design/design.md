@@ -466,6 +466,10 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      Présence : « 14 séances » au podium, dans la suite du classement et sur la
      carte de « Où tu en es », sans « dont 3 cette semaine », absent du contrat
      (SC-WEB-163).
+     Classement du WOD (SC-WEB-209) : sélecteur à onglets « Hommes », « Femmes »,
+     « Scratch » sous la phrase de la catégorie, sans « Général », « Semaine »
+     ni « Par WOD » (SC-WEB-164) ; points et points provisoires comme le Grand
+     prix, avec la phrase qui dit quand ils sont acquis.
      Création, étape 3 (`Mobile · Créer un défi · étape 3@2x.png`) : ces deux
      cartes, toujours incluses ; « Bon à savoir » aussi en mobile (SC-WEB-178).
      Onglet « Programme » (`Web · Programme de la semaine@2x.png`, `Mobile ·
