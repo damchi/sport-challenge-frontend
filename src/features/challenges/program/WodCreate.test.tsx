@@ -161,10 +161,17 @@ describe('WodCreate', () => {
     expect(offered()).toEqual(['2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
   });
 
-  it('offers the score types but a load, one to choose', async () => {
+  it('offers the score types, one to choose', async () => {
     open({});
     const types = within(await screen.findByRole('group', { name: 'Type de score' }));
-    const names = ['Temps', 'Rounds + reps', 'Reps', 'Calories', 'Hauteur ou distance · m'];
+    const names = [
+      'Temps',
+      'Rounds + reps',
+      'Reps',
+      'Calories',
+      'Charge',
+      'Hauteur ou distance · m',
+    ];
     const radios = types.getAllByRole('radio');
     expect(radios).toHaveLength(names.length);
     radios.forEach((radio, index) => expect(radio).toHaveAccessibleName(names[index]));
@@ -174,6 +181,30 @@ describe('WodCreate', () => {
     fireEvent.click(time);
     expect(time).toBeChecked();
     await waitFor(() => expect(types.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  it('says who wins with the chosen score type, the unit asked for a load only', async () => {
+    open({});
+    const part = within(await screen.findByRole('region', { name: 'Partie A' }));
+    expect(part.queryByText(/gagne/)).not.toBeInTheDocument();
+    for (const [type, wins] of [
+      ['Temps', 'Le plus rapide gagne.'],
+      ['Rounds + reps', 'Le plus de rounds gagne, puis le plus de reps.'],
+      ['Reps', 'Le plus de reps gagne.'],
+      ['Calories', 'Le plus de calories gagne.'],
+      ['Hauteur ou distance · m', 'La plus grande hauteur ou distance gagne.'],
+      ['Charge', 'La plus lourde gagne.'],
+    ] as const) {
+      fireEvent.click(part.getByRole('radio', { name: type }));
+      expect(await part.findByText(wins)).toBeInTheDocument();
+      expect(part.getAllByText(/gagne/)).toHaveLength(1);
+      expect(part.queryAllByRole('group', { name: 'Unité' })).toHaveLength(
+        type === 'Charge' ? 1 : 0,
+      );
+    }
+    for (const unit of ['kg', 'lb']) {
+      expect(part.getByRole('radio', { name: unit })).not.toBeChecked();
+    }
   });
 
   it('refuses a name over 80 characters, an empty one accepted', async () => {
@@ -264,6 +295,31 @@ describe('WodCreate', () => {
       await waitFor(() => expect(sent.mock.calls).toEqual([[{ ...published, title: 'Fran' }]]));
     });
 
+    it('asks for the unit of a load, sent with it only', async () => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
+      open(detail);
+      await fill(wod.day);
+      fireEvent.click(screen.getByRole('radio', { name: 'Charge' }));
+      publish();
+      const unit = await screen.findByRole('group', { name: 'Unité' });
+      const asked = 'La plus lourde gagne. Choisis kg ou lb.';
+      await waitFor(() => expect(unit).toHaveAccessibleDescription(asked));
+      expect(within(unit).getByRole('radio', { name: 'kg' })).toHaveFocus();
+      expect(sent).not.toHaveBeenCalled();
+      fireEvent.click(within(unit).getByRole('radio', { name: 'lb' }));
+      await waitFor(() => expect(unit).toHaveAccessibleDescription('La plus lourde gagne.'));
+      publish();
+      const load = { ...wod.parts[0], score_type: 'load', load_unit: 'lbs' };
+      await waitFor(() => expect(sent).toHaveBeenLastCalledWith({ ...wod, parts: [load] }));
+      // The type changed: the unit stays out of the request.
+      fireEvent.click(await screen.findByRole('radio', { name: 'Temps' }));
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Publier le WOD' })).toBeEnabled(),
+      );
+      publish();
+      await waitFor(() => expect(sent).toHaveBeenLastCalledWith(published));
+    });
+
     it('sends nothing without a score type, nor for a day now past', async () => {
       const sent = onPublish(() => HttpResponse.json({}, { status: 201 }));
       open(detail);
@@ -292,7 +348,13 @@ describe('WodCreate', () => {
 
   describe('refused', () => {
     // Fills and sends a WOD for `day`, refused with `code`.
-    async function refuse(day: string, status: number, code: string, fields?: string) {
+    async function refuse(
+      day: string,
+      status: number,
+      code: string,
+      fields?: string,
+      type = /^(Temps|Time)$/,
+    ) {
       const error = { code, message: '', params: { fields } };
       server.use(
         http.post('*/api/v1/challenges/:challengeId/wods', () =>
@@ -303,7 +365,7 @@ describe('WodCreate', () => {
       for (const field of screen.getAllByRole('textbox')) {
         fireEvent.change(field, { target: { value: 'Fran' } });
       }
-      fireEvent.click(screen.getByRole('radio', { name: /^(Temps|Time)$/ }));
+      fireEvent.click(screen.getByRole('radio', { name: type }));
       fireEvent.click(screen.getByRole('button', { name: /^(Publier le|Publish the) WOD$/ }));
     }
 
@@ -320,7 +382,7 @@ describe('WodCreate', () => {
       await waitFor(() => expect(part).toHaveAccessibleDescription(invalid));
       expect(part).toHaveFocus();
       const types = screen.getByRole('group', { name: 'Type de score' });
-      expect(types).toHaveAccessibleDescription(invalid);
+      expect(types).toHaveAccessibleDescription(`Le plus rapide gagne. ${invalid}`);
       const whole = screen.getByRole('textbox', { name: 'Description du WOD' });
       expect(whole).not.toHaveAttribute('aria-invalid');
       expect(screen.getByText(/^Certaines informations sont invalides/)).toBeInTheDocument();
@@ -335,9 +397,21 @@ describe('WodCreate', () => {
       expect(name).toHaveFocus();
     });
 
+    it('shows a unit refused by the server on it, in English too', async () => {
+      server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+      open({});
+      fireEvent.click(await screen.findByRole('radio', { name: 'Load' }));
+      fireEvent.click(await screen.findByRole('radio', { name: 'lb' }));
+      await refuse('2026-12-04', 400, 'validation_failed', 'parts.0.load_unit', /^Load$/);
+      const unit = screen.getByRole('group', { name: 'Unit' });
+      const refused = 'The heaviest wins. Value refused. Check it, then try again.';
+      await waitFor(() => expect(unit).toHaveAccessibleDescription(refused));
+      expect(within(unit).getByRole('radio', { name: 'kg' })).toHaveFocus();
+    });
+
     it('says above the button that a field it does not show is refused', async () => {
       open({});
-      await refuse('2026-12-04', 400, 'validation_failed', 'parts.0.load_unit');
+      await refuse('2026-12-04', 400, 'validation_failed', 'parts.0.time_cap_seconds');
       const alert = await screen.findByRole('alert');
       expect(alert).toHaveTextContent(/^Certaines informations sont invalides/);
     });

@@ -12,6 +12,7 @@ import { SCORE_TYPES, wodCreateSchema } from '../../../domain/schemas/wod';
 import { deviceTimeZone } from '../../../domain/timeZones';
 import { FieldError } from '../create/FieldError';
 import { describedBy, inputClass } from '../create/fields';
+import { WodPartSettings } from './WodPartSettings';
 
 // The fields, named as the server names them in validation_failed, in the
 // order of the screen: the first one refused takes the focus.
@@ -21,15 +22,13 @@ const FIELDS = [
   'description',
   'parts.0.description',
   'parts.0.score_type',
+  'parts.0.load_unit',
 ] as const;
 // The refusals of the day itself, shown under it.
 const DAY_REFUSALS = new Map([
   ['wod_day_taken', 'wodForm.day.taken'],
   ['week_locked', 'wodForm.day.locked'],
 ]);
-
-// Without `load`, whose unit has no field yet (SC-WEB-184).
-const OFFERED_TYPES = SCORE_TYPES.filter((type) => type !== 'load');
 
 // A score type to pick: accent once chosen, the ring adding the second pixel.
 const CHIP =
@@ -74,6 +73,7 @@ export function WodForm({
   });
   const zone = otherTimeZoneName(challenge.timezone, deviceTimeZone(), locale);
   const part = errors.parts?.[0];
+  const scoreType = useWatch({ control, name: 'parts.0.score_type' });
   // The chosen day stays listed once it is no longer free (midnight passed, or
   // taken by another creator), at its place: the list shows the value checked.
   const chosenDay = useWatch({ control, name: 'day' });
@@ -174,10 +174,17 @@ export function WodForm({
           error={part?.description?.message}
           field={register('parts.0.description')}
         />
-        <fieldset aria-describedby={part?.score_type && 'score-type-error'}>
+        {/* part-hint: who wins, once a type is chosen (WodPartSettings). */}
+        <fieldset
+          aria-describedby={
+            [scoreType && 'part-hint', part?.score_type && 'score-type-error']
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
+        >
           <legend className="font-semibold">{t('wodForm.scoreType.label')}</legend>
           <div className="mt-2 flex flex-wrap gap-2">
-            {OFFERED_TYPES.map((type) => (
+            {SCORE_TYPES.map((type) => (
               <label key={type} className={CHIP}>
                 <input
                   type="radio"
@@ -191,6 +198,7 @@ export function WodForm({
           </div>
           <FieldError id="score-type-error" message={part?.score_type?.message} />
         </fieldset>
+        <WodPartSettings control={control} unitError={part?.load_unit?.message} />
       </section>
       <div className="flex flex-col gap-3 lg:border-t lg:border-border lg:pt-6">
         {refusal && (

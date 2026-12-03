@@ -19,7 +19,7 @@ export const SCORE_TYPES = [
   'load',
   'height_distance',
 ] as const;
-const LOAD_UNITS = ['kg', 'lbs'] as const;
+export const LOAD_UNITS = ['kg', 'lbs'] as const;
 
 const TITLE_MAX_LENGTH = 80;
 const DESCRIPTION_MAX_LENGTH = 2000;
@@ -95,6 +95,12 @@ const part = z
     const cap = request.score_type === 'time' && capSeconds(cap_minutes, cap_seconds);
     return cap ? { ...request, time_cap_seconds: cap } : request;
   });
+
+type WodSchema = ReturnType<typeof wodCreateSchema>;
+/** The entry of a WOD as the form holds it. */
+export type WodInput = z.input<WodSchema>;
+/** The request it gives. */
+export type WodValues = z.output<WodSchema>;
 
 /**
  * WOD entry input. `days` gives the days a WOD may be added to (wodDays) at

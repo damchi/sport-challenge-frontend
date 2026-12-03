@@ -308,7 +308,15 @@
     "part": { "title": "Partie {{letter}}", "description": "Description de la partie" },
     "scoreType": { "label": "Type de score", "required": "Choisis un type de score." },
     "timeCap": { "range": "Indique un time cap de 1 s à 240 min, ou laisse-le vide." },
-    "loadUnit": { "required": "Choisis kg ou lb." },
+    "loadUnit": { "label": "Unité", "kg": "kg", "lbs": "lb", "required": "Choisis kg ou lb." },
+    "wins": {
+      "time": "Le plus rapide gagne.",
+      "rounds_reps": "Le plus de rounds gagne, puis le plus de reps.",
+      "reps": "Le plus de reps gagne.",
+      "calories": "Le plus de calories gagne.",
+      "load": "La plus lourde gagne.",
+      "height_distance": "La plus grande hauteur ou distance gagne."
+    },
     "parts": { "count": "Un WOD a de 1 à 10 parties." },
     "serverInvalid": "Valeur refusée. Vérifie-la, puis réessaie.",
     "submit": "Publier le WOD",
