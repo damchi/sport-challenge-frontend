@@ -11,15 +11,18 @@ import { formatKm, formatSpeed } from '../../domain/format/distance';
 import { formatActivityDuration, formatPace } from '../../domain/format/duration';
 import { useSportName } from '../challenges/create/useSportName';
 import { ActivityMenu } from './ActivityMenu';
+import { activityWods } from './activityWods';
 import { ElevationGain } from './ElevationGain';
 import { SportIcon } from './SportIcon';
+import { WodScores } from './WodScores';
 
 /**
  * An activity of the user, one row of its week: sport (marked "manual"), its
  * start in `timeZone` ("today", "yesterday" seen at `now`), the challenges
  * where it counts, its duration, distance, the pace and speed the API computes and its elevation
- * gain. While the server says it is not `locked`, a "…" menu changes or
- * deletes it (deleting asks first, then `onDeleted` is told); a locked one
+ * gain, then the scores of each WOD it carries, with its challenge's title
+ * (none for a challenge left). While the server says it is not `locked`, a
+ * "…" menu changes or deletes it (deleting asks first, then `onDeleted` is told); a locked one
  * says its week is judged.
  */
 export function ActivityItem({
@@ -60,6 +63,7 @@ export function ActivityItem({
       ? t('activities.startAt', { day: activityDay(activity.started_at, timeZone, locale), time })
       : t(`activities.${day}`, { time });
   const challenges = activity.contributions.map(({ challenge_title }) => challenge_title);
+  const wods = activityWods(activity);
 
   const remove = async () => {
     setConfirming(false);
@@ -118,7 +122,8 @@ export function ActivityItem({
     // The action drops below when enlarged text leaves the details too narrow.
     <article
       aria-labelledby={titleId}
-      className="flex flex-wrap gap-3 p-4 lg:flex-nowrap lg:items-center lg:gap-5 lg:px-6"
+      // Its WOD boxes make it tall: the icon and the action stay at the top.
+      className={`flex flex-wrap gap-3 p-4 lg:flex-nowrap lg:gap-5 lg:px-6 ${wods.length > 0 ? 'lg:items-start' : 'lg:items-center'}`}
     >
       <SportIcon code={activity.sport_code} />
       <div className="min-w-0 flex-1 basis-[140px] lg:flex lg:flex-wrap lg:items-center lg:gap-x-6 lg:gap-y-3">
@@ -152,6 +157,14 @@ export function ActivityItem({
             </div>
           ))}
         </dl>
+        {/* Under the details and their stats; two WODs side by side from `lg`. */}
+        {wods.length > 0 && (
+          <div className="grid gap-x-3 lg:basis-full lg:grid-cols-[repeat(2,minmax(0,20rem))]">
+            {wods.map(({ wodId, scores, challengeTitle }) => (
+              <WodScores key={wodId} scores={scores} challengeTitle={challengeTitle} level={4} />
+            ))}
+          </div>
+        )}
         {deleteActivity.isPending && (
           <p className="mt-2 text-sm text-muted lg:mt-0">{t('activities.deleting')}</p>
         )}

@@ -8,21 +8,33 @@ import { wodScoreValue } from './wodScoreValue';
  * The WOD scores of an activity in a challenge: the WOD's title, else its day
  * ("WOD du mardi 1 déc."), then each part's letter, value and Rx or Scaled.
  * Nothing without a score. The lists of a challenge give its WOD's scores
- * only, and an activity does one WOD at most a day in a challenge.
+ * only, and an activity does one WOD at most a day in a challenge. With
+ * `challengeTitle`, the title of the WOD's challenge follows its own; its
+ * heading is of `level`: 3 by default, 4 under the sport's heading of a row.
  */
-export function WodScores({ scores }: { scores: NonNullable<Activity['scores']> }) {
+export function WodScores({
+  scores,
+  challengeTitle,
+  level = 3,
+}: {
+  scores: NonNullable<Activity['scores']>;
+  challengeTitle?: string;
+  level?: 3 | 4;
+}) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const [first] = scores;
   if (!first) return null;
   const parts = [...scores].sort((left, right) => left.part_position - right.part_position);
+  const Heading = level === 4 ? 'h4' : 'h3';
   return (
     <div className="mt-3 rounded-card bg-bg px-4 py-3 text-sm md:max-w-lg">
-      <h3 className="font-bold [overflow-wrap:anywhere]">
+      <Heading className="font-bold [overflow-wrap:anywhere]">
         {first.wod_title ??
           // A calendar day, read as it is written.
           t('wodScores.untitled', { day: challengeStartDay(first.day, 'UTC', locale) })}
-      </h3>
+        {challengeTitle && <span className="font-normal text-muted"> · {challengeTitle}</span>}
+      </Heading>
       <dl className="mt-1">
         {parts.map((score) => (
           <div key={score.part_id} className="flex min-h-8 items-center gap-3">
