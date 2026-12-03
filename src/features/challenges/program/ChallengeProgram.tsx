@@ -1,12 +1,13 @@
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { ApiError } from '../../../api/errors';
 import { useChallenge, useWods, type ChallengeDetail } from '../../../api/hooks/useChallenges';
 import { EmptyState } from '../../../components/states/EmptyState';
 import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
-import { hasProgram, programWeeks, readProgramWeek } from '../../../domain/challenge';
+import { hasProgram, programWeeks, readProgramWeek, wodDays } from '../../../domain/challenge';
 import { localDate, weekDays } from '../../../domain/challengeWindow';
 import {
   challengePeriod,
@@ -25,7 +26,8 @@ const WRITTEN = 'whitespace-pre-line [overflow-wrap:anywhere]';
  * The Program section of a CrossFit challenge: the days of the chosen week
  * (at first that of the WOD just published, else the current one, the last
  * once finished), each with its WOD or none, today marked in the challenge's
- * time zone. Without a program (hasProgram), nothing is sent. The page above
+ * time zone. Its creators get the link to add a WOD while a day is left for
+ * one (wodDays). Without a program (hasProgram), nothing is sent. The page above
  * has loaded the challenge.
  */
 export function ChallengeProgram() {
@@ -43,7 +45,8 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const { timezone, current_week } = challenge;
-  const today = localDate(useNow(), timezone);
+  const now = useNow();
+  const today = localDate(now, timezone);
   const location = useLocation();
   const [chosen, setChosen] = useState(readProgramWeek(location.state));
   const wods = useWods(challenge.id);
@@ -62,6 +65,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
 
   const dates = challengePeriod(week.starts_at, week.ends_at, timezone, locale);
   const zone = otherTimeZoneName(timezone, deviceTimeZone(), locale);
+  const canAdd = challenge.my_role === 'creator' && wodDays(challenge, wods.data, now).length > 0;
   return (
     <section
       aria-labelledby="program-title"
@@ -74,6 +78,17 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
         {t('challengeProgram.dates', dates)}
         {zone && <span className="block">{zone}</span>}
       </p>
+      {/* Phone: floats at the bottom right while the program is on screen, and
+          rests at its end, so it covers nothing below (design.md). */}
+      {canAdd && (
+        <Link
+          to={`/challenges/${challenge.id}/program/new`}
+          className="inline-flex min-h-14 items-center gap-2 rounded-full bg-accent hover-accent px-6 py-2 text-button font-bold text-on-accent max-md:sticky max-md:bottom-[calc(5.5rem+env(safe-area-inset-bottom))] max-md:z-[1] max-md:order-last max-md:mt-4 max-md:self-end max-md:shadow-[0_6px_16px_rgba(22,24,29,.18)] md:mt-3 md:min-h-12 md:self-start"
+        >
+          <Plus aria-hidden="true" size={20} strokeWidth={2.5} className="flex-none" />
+          {t('wodForm.heading')}
+        </Link>
+      )}
       {weeks.length > 1 && (
         <div className="max-md:order-first max-md:mb-3 md:mt-3">
           <WeekPicker

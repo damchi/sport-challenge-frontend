@@ -901,6 +901,38 @@ describe('ChallengeDetailView', () => {
       expect(screen.queryByText("Aujourd'hui")).not.toBeInTheDocument();
     });
 
+    it.each([
+      // The last day of the challenge in Montréal, already over in Paris.
+      ['creator', '2026-11-09T04:59:00Z', true],
+      ['creator', '2026-11-09T05:00:00Z', false],
+      ['participant', '2026-10-27T12:00:00Z', false],
+      ['abandoned', '2026-10-27T12:00:00Z', false],
+    ] as const)('links a %s at %s to the page to add a WOD: %s', async (my_role, now, linked) => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(now));
+      open({ ...threeWeeks, my_role });
+      await screen.findByRole('region', { name: 'Programme · Semaine 2' });
+      const link = screen.queryByRole('link', { name: 'Ajouter un WOD' });
+      if (linked) expect(link).toHaveAttribute('href', `/challenges/${id}/program/new`);
+      else expect(link).not.toBeInTheDocument();
+    });
+
+    it('links a creator who abandoned to the page to add a WOD', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-10-27T12:00:00Z'));
+      open({ ...threeWeeks, my_role: 'creator', my_status: 'abandoned' });
+      expect(await screen.findByRole('link', { name: 'Ajouter un WOD' })).toBeInTheDocument();
+    });
+
+    it('does not link to the page to add a WOD once every day left has one', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-11-08T12:00:00Z'));
+      const last = { ...wod, day: '2026-11-08' };
+      open({ ...threeWeeks, my_role: 'creator' }, HttpResponse.json({ wods: [last] }));
+      await screen.findByRole('region', { name: 'Programme · Semaine 2' });
+      expect(screen.queryByRole('link', { name: 'Ajouter un WOD' })).not.toBeInTheDocument();
+    });
+
     it('is in English too', async () => {
       server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
       vi.useFakeTimers({ toFake: ['Date'] });
@@ -908,6 +940,7 @@ describe('ChallengeDetailView', () => {
       open({ ...threeWeeks, my_role: 'creator' });
       expect(await screen.findByRole('button', { name: 'W3 (upcoming)' })).toBeInTheDocument();
       expect(screen.getByText('Today')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Add a WOD' })).toBeInTheDocument();
     });
 
     it.each([{ my_role: 'outsider' }, { reference_sport: 'run' }] as const)(

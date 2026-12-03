@@ -503,6 +503,11 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      (SC-WEB-182) : pastille « Aujourd'hui » (`--color-accent` sur
      `--color-accent-soft`) après la date et bordure de 2 px en
      `--color-accent`, en tirets sans WOD.
+     « + Ajouter un WOD » (SC-WEB-220), bouton principal pour les créateurs tant
+     qu'un jour libre reste, aujourd'hui compris : sous les dates en web ; en
+     mobile, flottant en bas à droite tant que le programme est à l'écran, posé
+     à sa fin. ❓ Lien « Ajouter » par jour de la maquette
+     web : pas encore fait, à décider.
      Page « Ajouter un WOD » (créateurs, SC-WEB-183) : en mobile, croix à
      gauche du titre et nom du défi dessous ; en web, « ‹ nom du défi » au-dessus
      du titre. Le titre reste pendant le chargement, l'erreur et le refus d'accès,
