@@ -307,10 +307,13 @@
     "description": { "label": "Description du WOD", "required": "Écris une description." },
     "part": { "title": "Partie {{letter}}", "description": "Description de la partie" },
     "scoreType": { "label": "Type de score", "required": "Choisis un type de score." },
-    "timeCap": { "range": "Indique un time cap de 1 s à 240 min, ou laisse-le vide." },
+    "timeCap": {
+      "label": "Time cap",
+      "range": "Indique un time cap de 1 s à 240 min, ou laisse-le vide."
+    },
     "loadUnit": { "label": "Unité", "kg": "kg", "lbs": "lb", "required": "Choisis kg ou lb." },
     "wins": {
-      "time": "Le plus rapide gagne.",
+      "time": "Le plus rapide gagne. Qui n'a pas fini au cap saisit ses reps et passe derrière ceux qui ont fini. Rx passe toujours devant Scaled.",
       "rounds_reps": "Le plus de rounds gagne, puis le plus de reps.",
       "reps": "Le plus de reps gagne.",
       "calories": "Le plus de calories gagne.",

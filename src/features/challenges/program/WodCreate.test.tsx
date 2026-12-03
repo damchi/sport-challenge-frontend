@@ -21,6 +21,8 @@ const challenge: ChallengeDetail = {
   timezone: 'America/Montreal',
   weeks: [{ number: 1, starts_at: '2026-11-30T05:00:00Z', ends_at: '2026-12-07T05:00:00Z' }],
 };
+const FASTEST =
+  "Le plus rapide gagne. Qui n'a pas fini au cap saisit ses reps et passe derrière ceux qui ont fini. Rx passe toujours devant Scaled.";
 const title = () => screen.getByRole('heading', { level: 1 });
 const refusal = (status: number) =>
   HttpResponse.json({ error: { code: 'not_found', message: '' } }, { status });
@@ -190,7 +192,7 @@ describe('WodCreate', () => {
     const part = within(await screen.findByRole('region', { name: 'Partie A' }));
     expect(part.queryByText(/gagne/)).not.toBeInTheDocument();
     for (const [type, wins] of [
-      ['Temps', 'Le plus rapide gagne.'],
+      ['Temps', FASTEST],
       ['Rounds + reps', 'Le plus de rounds gagne, puis le plus de reps.'],
       ['Reps', 'Le plus de reps gagne.'],
       ['Calories', 'Le plus de calories gagne.'],
@@ -202,6 +204,9 @@ describe('WodCreate', () => {
       expect(part.getAllByText(/gagne/)).toHaveLength(1);
       expect(part.queryAllByRole('group', { name: 'Unité' })).toHaveLength(
         type === 'Charge' ? 1 : 0,
+      );
+      expect(part.queryAllByRole('group', { name: 'Time cap (facultatif)' })).toHaveLength(
+        type === 'Temps' ? 1 : 0,
       );
     }
     for (const unit of ['kg', 'lb']) {
@@ -338,6 +343,39 @@ describe('WodCreate', () => {
       await waitFor(() => expect(sent).toHaveBeenLastCalledWith(published));
     });
 
+    it('sends the time cap of a time only, once valid', async () => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
+      open(detail);
+      await fill(wod.day);
+      fireEvent.click(screen.getByRole('radio', { name: 'Temps' }));
+      const cap = await screen.findByRole('group', { name: 'Time cap (facultatif)' });
+      const minutes = within(cap).getByRole('textbox', { name: 'Minutes' });
+      const seconds = within(cap).getByRole('textbox', { name: 'Secondes' });
+      // Wrong in its seconds: the error, on the minutes, follows each change.
+      fireEvent.change(seconds, { target: { value: '75' } });
+      fireEvent.blur(seconds);
+      const range = /devant Scaled\. Indique un time cap de 1.s à 240.min, ou laisse-le vide\.$/;
+      await waitFor(() => expect(cap).toHaveAccessibleDescription(range));
+      publish();
+      await waitFor(() => expect(minutes).toHaveFocus());
+      expect(sent).not.toHaveBeenCalled();
+      fireEvent.change(seconds, { target: { value: '30' } });
+      await waitFor(() => expect(cap).toHaveAccessibleDescription(FASTEST));
+      fireEvent.change(minutes, { target: { value: '12' } });
+      publish();
+      const capped = { ...published.parts[0], time_cap_seconds: 750 };
+      await waitFor(() => expect(sent).toHaveBeenLastCalledWith({ ...wod, parts: [capped] }));
+      // The type changed: the cap, even wrong, stays out of the request.
+      fireEvent.change(seconds, { target: { value: '75' } });
+      fireEvent.click(screen.getByRole('radio', { name: 'Reps' }));
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Publier le WOD' })).toBeEnabled(),
+      );
+      publish();
+      const reps = { ...wod.parts[0], score_type: 'reps' };
+      await waitFor(() => expect(sent).toHaveBeenLastCalledWith({ ...wod, parts: [reps] }));
+    });
+
     it('sends nothing without a score type, nor for a day now past', async () => {
       const sent = onPublish(() => HttpResponse.json({}, { status: 201 }));
       open(detail);
@@ -400,7 +438,7 @@ describe('WodCreate', () => {
       await waitFor(() => expect(part).toHaveAccessibleDescription(invalid));
       expect(part).toHaveFocus();
       const types = screen.getByRole('group', { name: 'Type de score' });
-      expect(types).toHaveAccessibleDescription(`Le plus rapide gagne. ${invalid}`);
+      expect(types).toHaveAccessibleDescription(`${FASTEST} ${invalid}`);
       const whole = screen.getByRole('textbox', { name: 'Description du WOD' });
       expect(whole).not.toHaveAttribute('aria-invalid');
       expect(screen.getByText(/^Certaines informations sont invalides/)).toBeInTheDocument();
@@ -427,9 +465,25 @@ describe('WodCreate', () => {
       expect(within(unit).getByRole('radio', { name: 'kg' })).toHaveFocus();
     });
 
-    it('says above the button that a field it does not show is refused', async () => {
+    it('shows a time cap refused by the server on its minutes, in English too', async () => {
+      server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
       open({});
       await refuse('2026-12-04', 400, 'validation_failed', 'parts.0.time_cap_seconds');
+      const cap = await screen.findByRole('group', { name: 'Time cap (optional)' });
+      const refused =
+        /^The fastest wins\. .+ Rx always ranks ahead of Scaled\. Value refused\. Check it, then try again\.$/;
+      await waitFor(() => expect(cap).toHaveAccessibleDescription(refused));
+      const minutes = within(cap).getByRole('textbox', { name: 'Minutes' });
+      expect(minutes).toHaveFocus();
+      expect(minutes).toHaveAccessibleDescription('Value refused. Check it, then try again.');
+      expect(
+        within(cap).getByRole('textbox', { name: 'Seconds' }),
+      ).not.toHaveAccessibleDescription();
+    });
+
+    it('says above the button that a field it does not show is refused', async () => {
+      open({});
+      await refuse('2026-12-04', 400, 'validation_failed', 'parts');
       const alert = await screen.findByRole('alert');
       expect(alert).toHaveTextContent(/^Certaines informations sont invalides/);
     });

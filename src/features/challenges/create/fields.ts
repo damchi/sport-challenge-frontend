@@ -4,6 +4,10 @@
 export const inputClass =
   'mt-2 rounded-row border border-border bg-surface px-4 text-ink aria-[invalid=true]:border-2 aria-[invalid=true]:border-risk-fg disabled:cursor-not-allowed disabled:bg-segment disabled:opacity-100';
 
+// The unit written inside a field, at its end.
+export const unitClass =
+  'pointer-events-none absolute inset-y-0 right-4 flex items-center font-semibold text-muted';
+
 // A choice drawn as a card (a radio and its text): accent once chosen, the
 // ring adding the second pixel without moving the content.
 export const choiceCardClass =

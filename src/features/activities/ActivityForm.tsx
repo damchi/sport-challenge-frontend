@@ -21,7 +21,7 @@ import {
   type ActivityCreateValues,
 } from '../../domain/schemas/activity';
 import { FieldError } from '../challenges/create/FieldError';
-import { describedBy, inputClass } from '../challenges/create/fields';
+import { describedBy, inputClass, unitClass } from '../challenges/create/fields';
 import { useLeaveWarning } from '../challenges/create/useLeaveWarning';
 import { useSportName } from '../challenges/create/useSportName';
 import { ActivitySaved } from './ActivitySaved';
@@ -54,9 +54,6 @@ const legendClass = 'font-display text-lg font-bold';
 // without moving the text (the state is not given by the colour alone).
 const sportChipClass =
   'flex min-h-13 cursor-pointer items-center justify-center rounded-row border border-border bg-surface px-2 py-2 hover-choice text-center text-sm font-bold break-words hyphens-auto md:text-base has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent';
-// The unit written inside a field, at its end.
-const unitClass =
-  'pointer-events-none absolute inset-y-0 right-4 flex items-center font-semibold text-muted';
 
 /**
  * Entry of an activity, once the catalogue of sports and the user's ongoing
