@@ -673,6 +673,12 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
 9. **Page de présentation : le CrossFit** (maquettes `Web · Landing · défi
    CrossFit@2x.png`, `Mobile · Landing · défi CrossFit@2x.png` et `Mobile
    sombre · Landing · défi CrossFit@2x.png`)
+   - Sous les cinq cartes de « Comment on gagne », un bloc `--color-surface`
+     à bordure accent de 2 px : icône `dumbbell`, titre et texte à gauche en
+     web, au-dessus en mobile, puis les cartes « Présence » et « WOD » sur
+     `--color-bg`, toujours incluses. Carte « WOD » : icône `dumbbell`, comme
+     partout dans l'application, malgré le trophée des maquettes ; ses trois
+     classements en encadrés (SC-WEB-211).
    - « Tous les sports » : pastille CrossFit à bordure accent de 2 px,
      « temps · Présence · WOD », et sa phrase sous les coefficients
      (SC-WEB-169).

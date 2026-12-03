@@ -76,6 +76,22 @@
     "reference": "Le sport de référence est la course par défaut. Le créateur peut choisir le vélo, la natation, l'aviron… ou le CrossFit. Les réglages sont figés à la création : les créateurs ne changent pas les règles en route.",
     "fairness": "Tout le monde est classé dans toutes les catégories du défi, sans handicap ni catégorie de niveau. Seule exception, le WOD d'un défi CrossFit : hommes et femmes y ont chacun leur classement à côté du scratch, et chaque score est Rx ou Scaled. En cas d'égalité : ex æquo."
   },
+  "crossfit": {
+    "eyebrow": "Sport de référence CrossFit",
+    "title": "Le défi CrossFit",
+    "text": "Choisis le CrossFit comme sport de référence : le défi a alors ses deux catégories à lui, à la place des autres. Pas de temps cumulé ni de distance.",
+    "attendance": {
+      "text": "Chaque séance de CrossFit compte, avec ou sans WOD : deux séances le même jour comptent pour deux.",
+      "win": "Le plus de séances gagne."
+    },
+    "wod": {
+      "text": "Les créateurs publient les WODs au fil du défi, un par jour au plus. Tu en enregistres un par jour, n'importe lequel de la semaine. Chaque partie a son classement : le top 10 marque de 25 à 1 point, et Rx passe devant Scaled.",
+      "win": "Le plus de points gagne, dans trois classements :",
+      "division": "ta division",
+      "scratch": "Scratch",
+      "everyone": "tout le monde"
+    }
+  },
   "sports": {
     "eyebrow": "Tous les sports",
     "title": "Du yoga à l'aviron, tout compte",

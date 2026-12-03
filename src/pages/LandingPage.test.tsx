@@ -79,9 +79,46 @@ describe('LandingPage', () => {
         'D+ cumulé',
       ]),
     );
-    expect(screen.getAllByText('Toujours inclus')).toHaveLength(1);
+    // The total time, and the WOD of a CrossFit challenge.
+    expect(screen.getAllByText('Toujours inclus')).toHaveLength(2);
     expect(screen.getAllByText('Au choix')).toHaveLength(4);
   });
+
+  it.each([
+    {
+      language: 'fr',
+      title: 'Le défi CrossFit',
+      categories: ['Présence', 'WOD'],
+      rankings: ['Hommes ta division', 'Femmes ta division', 'Scratch tout le monde'],
+      rules: [/comptent pour deux\.$/, /un par jour au plus\..*Rx passe devant Scaled\.$/],
+      always: 'Toujours incluse',
+    },
+    {
+      language: 'en',
+      title: 'The CrossFit challenge',
+      categories: ['Attendance', 'WOD'],
+      rankings: ['Men your division', 'Women your division', 'Scratch everyone'],
+      rules: [/count as two\.$/, /one a day at most\..*Rx ranks ahead of Scaled\.$/],
+      always: 'Always included',
+    },
+  ])(
+    'presents the CrossFit challenge ($language)',
+    async ({ language, title, categories, rankings, rules, always }) => {
+      await act(() => i18n.changeLanguage(language));
+      renderLanding();
+
+      expect(screen.getByRole('heading', { level: 3, name: title })).toBeInTheDocument();
+      const cards = screen.getAllByRole('heading', { level: 4 });
+      expect(cards.map((card) => card.textContent)).toEqual(categories);
+      const wod = screen.getByRole('heading', { level: 4, name: 'WOD' }).closest('li');
+      if (!wod) throw new Error('The WOD card is missing');
+      const items = within(wod).getAllByRole('listitem');
+      expect(items.map((ranking) => ranking.textContent)).toEqual(rankings);
+      for (const rule of rules) expect(screen.getByText(rule)).toBeInTheDocument();
+      const attendance = cards[0]?.closest('li');
+      expect(attendance).toHaveTextContent(always);
+    },
+  );
 
   it('gives Hyrox, paragliding and CrossFit their catalogue factor', () => {
     renderLanding();

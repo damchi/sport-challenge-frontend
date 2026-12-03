@@ -1,9 +1,11 @@
 import { Lock, Scale } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LandingCategoryCard } from './LandingCategoryCard';
+import { LandingCrossfit } from './LandingCrossfit';
 import { EYEBROW, LANDING_CONTAINER, SECTION, SECTION_TITLE } from './styles';
 
-// In the order of the categories (API README §2.3); the time is always there.
+// In the order of the categories (API README §2.3); the time is always there,
+// except in a CrossFit challenge, whose two categories are in their own block.
 const CATEGORIES = [
   { type: 'cumulative_time', key: 'time', name: 'challengeCreate.categories.time.name' },
   {
@@ -55,6 +57,7 @@ export function LandingCategories() {
             );
           })}
         </ul>
+        <LandingCrossfit />
         <ul className="mt-6 flex flex-col gap-2 text-sm text-muted">
           <li className="flex items-start gap-2">
             <Lock aria-hidden="true" size={16} strokeWidth={2} className="mt-0.5 shrink-0" />
