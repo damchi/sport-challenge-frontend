@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import i18n from 'i18next';
 import { http, HttpResponse, type HttpResponseResolver } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { AdminCorrection } from '../../api/hooks/admin/useAdminCorrection';
@@ -25,6 +26,7 @@ if (!challenge || !deleted || !creator || !active || !abandoned || !account) {
 
 interface Body {
   user_id?: string;
+  division?: string;
   reason?: string;
   dry_run?: boolean;
 }
@@ -56,11 +58,25 @@ function serveChanges(answer?: (sent: Sent) => Response | undefined) {
     http.post(`${base}/participants`, handle),
     http.delete(`${base}/participants/:userId`, handle),
     http.post(`${base}/participants/:userId/reinstate`, handle),
+    http.put(`${base}/participants/:userId/division`, handle),
     http.put(`${base}/creators/:userId`, handle),
     http.delete(`${base}/creators/:userId`, handle),
   );
   return sent;
 }
+
+/** Makes the challenge a CrossFit one. */
+const serveCrossfit = () => {
+  server.use(
+    http.get('*/api/v1/admin/challenges/:challengeId', () =>
+      HttpResponse.json({
+        ...mockAdminChallengeDetail(challenge),
+        reference_sport: 'crossfit',
+        categories: [],
+      }),
+    ),
+  );
+};
 
 function renderSheet(challengeId: string) {
   const auth = createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } });
@@ -210,6 +226,62 @@ describe('AdminChallengeParticipants', () => {
         body: { dry_run: true },
       },
     ]);
+  });
+
+  it('changes the division of one who abandoned a CrossFit challenge, after the preview', async () => {
+    serveCrossfit();
+    const sent = serveChanges();
+    renderSheet(challenge.id);
+
+    const changes = await openChanges('velo_max3');
+    expect(changes.getByRole('button', { name: 'Mettre en division Hommes' })).toBeInTheDocument();
+    expect(screen.getByText(/^La division sert aux classements du WOD/)).toBeInTheDocument();
+    fireEvent.click(changes.getByRole('button', { name: 'Mettre en division Femmes' }));
+    await confirm('Confirmer la division', 'Mettre en division Femmes');
+
+    await screen.findByText('velo_max3 est maintenant en division Femmes dans ce défi.');
+    const path = `/api/v1/admin/challenges/${challenge.id}/participants/${abandoned.user_id}/division`;
+    expect(sent).toEqual([
+      { method: 'PUT', path, body: { division: 'women', dry_run: true } },
+      {
+        method: 'PUT',
+        path,
+        body: { division: 'women', reason: 'Demande du créateur', dry_run: false },
+      },
+    ]);
+  });
+
+  it('says, in English too, that the challenge is not a CrossFit one', async () => {
+    await i18n.changeLanguage('en');
+    try {
+      serveCrossfit();
+      const sent = serveChanges(() =>
+        HttpResponse.json(
+          { error: { code: 'not_crossfit_challenge', message: 'not crossfit', params: {} } },
+          { status: 422 },
+        ),
+      );
+      renderSheet(challenge.id);
+
+      const table = await participantsTable();
+      fireEvent.click(await table.findByRole('button', { name: 'Changes for jean.luc1' }));
+      fireEvent.click(table.getByRole('button', { name: 'Put in the Men division' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'This challenge is not a CrossFit challenge: it has no divisions.',
+      );
+      expect(sent[0]?.body).toEqual({ division: 'men', dry_run: true });
+    } finally {
+      await i18n.changeLanguage('fr');
+    }
+  });
+
+  it('offers no division outside a CrossFit challenge', async () => {
+    renderSheet(challenge.id);
+
+    const changes = await openChanges('jean.luc1');
+    expect(changes.queryByRole('button', { name: /division/ })).toBeNull();
+    expect(screen.queryByText(/^La division sert/)).toBeNull();
   });
 
   it('adds an account found by the search', async () => {

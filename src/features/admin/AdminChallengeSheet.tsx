@@ -98,7 +98,11 @@ function LoadedSheet({ challenge }: { challenge: AdminChallengeDetail }) {
         challenge.deleted_at !== null ? (
           <Sheet challenge={challenge} at={at} participants={null} lifecycle={lifecycle} />
         ) : (
-          <AdminParticipantChanges challengeId={id} timeZone={timezone}>
+          <AdminParticipantChanges
+            challengeId={id}
+            timeZone={timezone}
+            referenceSport={challenge.reference_sport}
+          >
             {(participants) => (
               <Sheet
                 challenge={challenge}
