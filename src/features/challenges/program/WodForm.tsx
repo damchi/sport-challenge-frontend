@@ -16,7 +16,7 @@ import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { EmptyState } from '../../../components/states/EmptyState';
 import { partLetter, weekOfDay, wodDays } from '../../../domain/challenge';
 import { challengeStartDay, otherTimeZoneName } from '../../../domain/format/challengeDates';
-import { MAX_PARTS, SCORE_TYPES, wodCreateSchema } from '../../../domain/schemas/wod';
+import { MAX_PARTS, SCORE_TYPES, wodCreateSchema, wodInput } from '../../../domain/schemas/wod';
 import type { WodInput, WodValues } from '../../../domain/schemas/wod';
 import { deviceTimeZone } from '../../../domain/timeZones';
 import { FieldError } from '../create/FieldError';
@@ -43,27 +43,34 @@ const CHIP =
   'relative flex min-h-11 cursor-pointer items-center rounded-full border border-border bg-surface px-4 text-sm font-bold hover-choice has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent';
 
 /**
- * The entry of a WOD of 1 to 10 parts, each field checked once left. `wods` are
- * those of the challenge: their days are taken. Once published, the program
- * (its path) opens at the week of the WOD. Leaving an entry started asks first.
+ * The entry of a WOD of 1 to 10 parts, each field checked once left: a new one,
+ * or the change of `wod`, which keeps its day even past. `wods` are those of
+ * the challenge: their days are taken. Once saved, the program (its path)
+ * opens at the week of the WOD. Leaving an entry started asks first.
  */
 export function WodForm({
   challenge,
   wods,
+  wod,
   program,
 }: {
   challenge: ChallengeDetail;
   wods: WOD[];
+  wod?: WOD;
   program: string;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const navigate = useNavigate();
-  const saveWod = useSaveWod(challenge.id);
+  const saveWod = useSaveWod(challenge.id, wod?.id);
   const [refusal, setRefusal] = useState<string>();
   // The last part added, said to a screen reader.
   const [added, setAdded] = useState<string>();
-  const freeDays = () => wodDays(challenge, wods, new Date());
+  const otherWods = wod ? wods.filter(({ id }) => id !== wod.id) : wods;
+  const freeDays = () => {
+    const free = wodDays(challenge, otherWods, new Date());
+    return wod && !free.includes(wod.day) ? [wod.day, ...free].sort() : free;
+  };
   const days = freeDays();
   const {
     register,
@@ -74,12 +81,9 @@ export function WodForm({
   } = useForm<WodInput, unknown, WodValues>({
     resolver: zodResolver(wodCreateSchema(freeDays)),
     mode: 'onTouched',
-    defaultValues: {
-      day: days[0],
-      title: '',
-      description: '',
-      parts: [NEW_PART],
-    },
+    defaultValues: wod
+      ? wodInput(wod)
+      : { day: days[0], title: '', description: '', parts: [NEW_PART] },
   });
   // `append` focuses the first field of the new part, its description.
   const { fields: partFields, append } = useFieldArray({ control, name: 'parts' });
@@ -91,10 +95,10 @@ export function WodForm({
   const chosenDay = useWatch({ control, name: 'day' });
   const listedDays = days.includes(chosenDay) ? days : [chosenDay, ...days].sort();
 
-  const submit = handleSubmit(async (wod) => {
+  const submit = handleSubmit(async (entry) => {
     setRefusal(undefined);
     try {
-      await saveWod.mutateAsync(wod);
+      await saveWod.mutateAsync(entry);
     } catch (error) {
       const dayRefusal = error instanceof ApiError && DAY_REFUSALS.get(error.code);
       if (dayRefusal) {
@@ -247,7 +251,9 @@ export function WodForm({
             aria-busy={busy}
             className="h-13 flex-1 rounded-full bg-accent px-8 text-button font-bold text-on-accent hover-accent disabled:opacity-60 md:flex-none"
           >
-            {busy ? t('wodForm.submitting') : t('wodForm.submit')}
+            {wod
+              ? t(busy ? 'wodForm.saving' : 'wodForm.save')
+              : t(busy ? 'wodForm.submitting' : 'wodForm.submit')}
           </button>
           {/* A phone leaves by the cross of the header. */}
           <Link
