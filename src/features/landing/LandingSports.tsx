@@ -48,7 +48,6 @@ export function LandingSports() {
           <ul aria-label={t('landing.sports.listLabel')} className="flex flex-wrap gap-2">
             {SPORTS.map(({ code, factor }) => {
               const isCrossfit = code === 'crossfit';
-              const withoutFactor = isCrossfit ? 'crossfitCounts' : 'timeOnly';
               return (
                 <li
                   key={code}
@@ -57,7 +56,7 @@ export function LandingSports() {
                   {t(`sports.${code}`)}
                   <span className={factor === 1 ? 'text-accent' : 'font-normal text-muted'}>
                     {factor === null
-                      ? t(`landing.sports.${withoutFactor}`)
+                      ? t(isCrossfit ? 'landing.sports.crossfitCounts' : 'landing.sports.timeOnly')
                       : formatFactor(factor, i18n.language)}
                   </span>
                 </li>
