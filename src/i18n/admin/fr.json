@@ -370,7 +370,9 @@
     "fixedTimeZone": "Le fuseau d'un défi CrossFit ne se change pas.",
     "fixedCategories": "Le sport de référence et les catégories d'un défi CrossFit ne se changent pas.",
     "errors": {
-      "wod_outside_challenge": "Un WOD se retrouverait hors du défi avec cette durée ou ce premier jour : supprime-le ou déplace-le d'abord, puis relance l'aperçu."
+      "wod_outside_challenge": "Un WOD se retrouverait hors du défi avec cette durée ou ce premier jour : supprime-le ou déplace-le d'abord, puis relance l'aperçu.",
+      "wod_session_separated": "Avec ce premier jour, une séance ne serait plus dans la même semaine que le WOD dont elle porte un score : choisis un autre premier jour, puis relance l'aperçu.",
+      "no_creator": "Avec ces réglages, ce défi serait à venir ou en cours sans aucun créateur : nomme d'abord un créateur depuis la fiche du défi, puis refais ces changements."
     }
   },
   "participants": {
