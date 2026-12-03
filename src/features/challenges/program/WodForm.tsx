@@ -11,7 +11,7 @@ import type {
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { ApiError, errorMessage } from '../../../api/errors';
-import { useCreateWod, type ChallengeDetail, type WOD } from '../../../api/hooks/useChallenges';
+import { useSaveWod, type ChallengeDetail, type WOD } from '../../../api/hooks/useChallenges';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { EmptyState } from '../../../components/states/EmptyState';
 import { partLetter, weekOfDay, wodDays } from '../../../domain/challenge';
@@ -59,7 +59,7 @@ export function WodForm({
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const navigate = useNavigate();
-  const createWod = useCreateWod(challenge.id);
+  const saveWod = useSaveWod(challenge.id);
   const [refusal, setRefusal] = useState<string>();
   // The last part added, said to a screen reader.
   const [added, setAdded] = useState<string>();
@@ -94,7 +94,7 @@ export function WodForm({
   const submit = handleSubmit(async (wod) => {
     setRefusal(undefined);
     try {
-      await createWod.mutateAsync(wod);
+      await saveWod.mutateAsync(wod);
     } catch (error) {
       const dayRefusal = error instanceof ApiError && DAY_REFUSALS.get(error.code);
       if (dayRefusal) {
@@ -127,17 +127,17 @@ export function WodForm({
   });
 
   // Not once sent, until the program opens: the WOD may take the last free day.
-  const leaving = createWod.isPending || createWod.isSuccess;
+  const leaving = saveWod.isPending || saveWod.isSuccess;
   const busy = isSubmitting || leaving;
   const noDay = days.length === 0 && !leaving;
   // Nothing is left to lose once published, or without the form. Not
   // `isDirty`: see ChallengeCreateWizard.
   const blocker = useLeaveWarning(
-    !createWod.isSuccess && !noDay && Object.keys(dirtyFields).length > 0,
+    !saveWod.isSuccess && !noDay && Object.keys(dirtyFields).length > 0,
   );
 
   // After the render that lifted the leave warning, so it does not block.
-  const publishedDay = createWod.isSuccess ? createWod.variables.day : undefined;
+  const publishedDay = saveWod.isSuccess ? saveWod.variables.day : undefined;
   const publishedWeek = publishedDay && weekOfDay(challenge, publishedDay);
   useEffect(() => {
     if (publishedDay) void navigate(program, { replace: true, state: { week: publishedWeek } });

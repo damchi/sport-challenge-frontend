@@ -1,4 +1,4 @@
-import { wodCreateSchema } from './wod';
+import { wodCreateSchema, wodInput } from './wod';
 
 const schema = wodCreateSchema(() => ['2026-12-02', '2026-12-03']);
 const request = { description: 'Pull-ups', score_type: 'reps' };
@@ -128,6 +128,58 @@ describe('wodCreateSchema', () => {
   it('reads a time cap of seconds only', () => {
     expect(partRequest({ score_type: 'time', cap_seconds: '59' })).toMatchObject({
       time_cap_seconds: 59,
+    });
+  });
+});
+
+describe('wodInput', () => {
+  it('gives back the request of a published WOD', () => {
+    const request = {
+      day: '2026-12-03',
+      description: 'Pour le temps',
+      parts: [
+        { description: 'Fran', score_type: 'time', time_cap_seconds: 600 },
+        { description: 'Cap 30 s', score_type: 'time', time_cap_seconds: 30 },
+        { description: 'Max', score_type: 'load', load_unit: 'kg' },
+        { description: 'AMRAP', score_type: 'reps' },
+      ],
+    } as const;
+    const published = {
+      ...request,
+      title: null,
+      parts: request.parts.map((part) => ({ time_cap_seconds: null, load_unit: null, ...part })),
+    };
+    const input = wodInput(published);
+    expect(input.parts.map((part) => [part.cap_minutes, part.cap_seconds])).toEqual([
+      ['10', ''],
+      ['', '30'],
+      ['', ''],
+      ['', ''],
+    ]);
+    expect(wodCreateSchema(() => ['2026-12-03']).parse(input)).toEqual(request);
+    expect(wodInput({ ...published, title: 'Fran' }).title).toBe('Fran');
+  });
+
+  it('splits the cap into minutes and seconds, up to 240 minutes', () => {
+    const capped = (seconds: number) => ({
+      day: '2026-12-03',
+      title: null,
+      description: 'Pour le temps',
+      parts: [
+        {
+          description: 'Fran',
+          score_type: 'time' as const,
+          time_cap_seconds: seconds,
+          load_unit: null,
+        },
+      ],
+    });
+    const { parts } = wodInput(capped(14400));
+    expect([parts[0]?.cap_minutes, parts[0]?.cap_seconds]).toEqual(['240', '']);
+    const mixed = wodInput(capped(605));
+    expect([mixed.parts[0]?.cap_minutes, mixed.parts[0]?.cap_seconds]).toEqual(['10', '5']);
+    expect(wodCreateSchema(() => ['2026-12-03']).parse(mixed).parts[0]).toMatchObject({
+      time_cap_seconds: 605,
     });
   });
 });
