@@ -226,7 +226,9 @@ describe('WodCreate', () => {
     expect(second.getByRole('textbox', { name: 'Description de la partie' })).toHaveFocus();
     expect(screen.getByText('Partie B ajoutée.')).toBeInTheDocument();
     for (let count = 3; count <= 10; count += 1) fireEvent.click(add);
-    expect(await screen.findByRole('region', { name: 'Partie J' })).toBeInTheDocument();
+    const last = within(await screen.findByRole('region', { name: 'Partie J' }));
+    // On the tenth, though the button it came from is gone.
+    expect(last.getByRole('textbox', { name: 'Description de la partie' })).toHaveFocus();
     expect(screen.getAllByRole('group', { name: 'Type de score' })).toHaveLength(10);
     expect(add).not.toBeInTheDocument();
     expect(screen.getByText('Un WOD a de 1 à 10 parties.')).toBeInTheDocument();
