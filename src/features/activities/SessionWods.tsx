@@ -34,9 +34,19 @@ import { useAllMyChallenges } from './useActivityTimeZone';
  * without such a challenge, nor while they first load: those already found
  * show while the next pages load. Hidden while the start is incomplete: it
  * keeps the last complete one, so the choices stay while the week does.
- * `timeZone` is the one the start is entered in.
+ * `timeZone` is the one the start is entered in. `refusal`, the translation
+ * key and values of the server's refusal of the WODs sent, is said under the hint and
+ * takes the focus.
  */
-export function SessionWods({ start, timeZone }: { start: Date | undefined; timeZone: string }) {
+export function SessionWods({
+  start,
+  timeZone,
+  refusal,
+}: {
+  start: Date | undefined;
+  timeZone: string;
+  refusal?: { key: string; values: Record<string, string> };
+}) {
   const { t } = useTranslation();
   const [lastStart, setLastStart] = useState(start);
   const [retried, setRetried] = useState(false);
@@ -56,6 +66,16 @@ export function SessionWods({ start, timeZone }: { start: Date | undefined; time
         {t('sessionWods.title')}
       </h2>
       <p className="mt-1 mb-4 text-sm text-muted">{t('sessionWods.hint')}</p>
+      {refusal && (
+        <p
+          ref={focusOnMount}
+          tabIndex={-1}
+          role="alert"
+          className="mb-4 font-semibold text-risk-fg"
+        >
+          {t(refusal.key, refusal.values)}
+        </p>
+      )}
       {challenges.length > 0 && (
         <ul className="flex flex-col gap-6">
           {challenges.map((challenge) => (
@@ -81,6 +101,9 @@ export function SessionWods({ start, timeZone }: { start: Date | undefined; time
     </section>
   );
 }
+
+// Stable: the message takes the focus once shown, not at each render.
+const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
 /**
  * One challenge: its week, from the server, in its own time zone, named when

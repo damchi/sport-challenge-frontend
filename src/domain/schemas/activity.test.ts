@@ -287,6 +287,35 @@ describe('WOD scores', () => {
     expect(schema.parse({ ...valid, wod_choices: { box: null } })).not.toHaveProperty('scores');
   });
 
+  it('finds the form field of a refused score, by the part sent at its index', () => {
+    const sent = {
+      scores: ['a', 'c', 'e', 'f'].map((part_id) => ({ part_id })),
+      wods: [null, fran],
+    };
+    const fieldOf = (serverField: string) => activityFormFieldOf(serverField, sent);
+    expect(fieldOf('scores.0.reps')).toBe('wod_scores.fran.a.value');
+    expect(fieldOf('scores.1.load')).toBe('wod_scores.fran.c.value');
+    // A time is typed in minutes and seconds, or as the reps done at its cap.
+    expect(fieldOf('scores.2.time_seconds')).toBe('wod_scores.fran.e.minutes');
+    expect(fieldOf('scores.2.reps')).toBe('wod_scores.fran.e.reps');
+    expect(fieldOf('scores.3.rounds')).toBe('wod_scores.fran.f.rounds');
+    expect(fieldOf('scores.3.reps')).toBe('wod_scores.fran.f.reps');
+    // The score itself: its first field.
+    expect(fieldOf('scores.3')).toBe('wod_scores.fran.f.rounds');
+    expect(fieldOf('scores.4.reps')).toBeUndefined();
+    expect(fieldOf('scores')).toBeUndefined();
+    expect(activityFormFieldOf('scores.0.reps')).toBeUndefined();
+  });
+
+  it('ignores a refused score that no chosen WOD owns, or a malformed field', () => {
+    const sent = { scores: [{ part_id: 'zzz' }, { part_id: 'a' }], wods: [fran] };
+    expect(activityFormFieldOf('scores.0.reps', sent)).toBeUndefined();
+    expect(activityFormFieldOf('scores.x.reps', sent)).toBeUndefined();
+    expect(activityFormFieldOf('scores.1.reps.extra', sent)).toBeUndefined();
+    expect(activityFormFieldOf('scores.1.', sent)).toBeUndefined();
+    expect(activityFormFieldOf('scores.1.reps', { wods: [fran] })).toBeUndefined();
+  });
+
   it('reads a time, the reps done at the cap and rounds + reps', () => {
     const scores = {
       d: { minutes: '11', seconds: '42', rx: true },

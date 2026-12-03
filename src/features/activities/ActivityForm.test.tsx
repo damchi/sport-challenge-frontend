@@ -1318,6 +1318,57 @@ describe('ActivityForm', () => {
         expect(sent[0]?.body.scores).toEqual([{ part_id: 'part-5', rx: false, reps: 92 }]);
       });
 
+      it('marks the score the server refuses, in a later part, which takes the focus', async () => {
+        await chooseFran();
+        refuse('validation_failed', 400, { fields: 'scores.1.load' });
+        type(minutes(), '45');
+        type(value('A'), '100');
+        type(value('C'), '61,25');
+        fireEvent.click(save());
+        await waitFor(() => expect(value('C')).toHaveFocus());
+        expect(value('C')).toBeInvalid();
+        expect(value('C')).toHaveAccessibleDescription('Charge lb Valeur refusée. Vérifie-la.');
+        expect(value('A')).toBeValid();
+        expect(screen.getByText(/Certaines informations sont invalides/)).toBeInTheDocument();
+      });
+
+      it.each([
+        ['wod_already_entered', 422, 'Tu as déjà saisi ce WOD dans une autre activité'],
+        ['score_already_entered', 409, 'Tu as déjà saisi ce WOD dans une autre activité'],
+        ['wod_day_already_entered', 422, 'Tu as déjà un WOD ce jour-là dans ce défi'],
+        ['wod_other_week', 422, 'Le WOD de cette activité est dans une autre semaine'],
+        ['wod_part_unavailable', 422, "Le WOD de cette activité n'est plus disponible"],
+      ])('says %s in « Scores de WOD », where the focus goes', async (code, status, text) => {
+        await chooseFran();
+        refuse(code, status);
+        type(minutes(), '45');
+        type(value('A'), '100');
+        fireEvent.click(save());
+        const section = within(screen.getByRole('region', { name }));
+        const alert = await section.findByRole('alert');
+        expect(alert).toHaveTextContent(text);
+        await waitFor(() => expect(alert).toHaveFocus());
+        // Said once, not above the button too.
+        expect(screen.getAllByRole('alert')).toHaveLength(1);
+        // Gone once the entry changes.
+        type(startMinute(), '45');
+        expect(section.queryByRole('alert')).not.toBeInTheDocument();
+      });
+
+      it('says a refusal of the WOD in English', async () => {
+        await chooseFran();
+        refuse('wod_other_week');
+        type(minutes(), '45');
+        type(value('A'), '100');
+        fireEvent.click(save());
+        await screen.findByRole('alert');
+        await act(() => i18n.changeLanguage('en'));
+        expect(within(screen.getByRole('region', { name })).getByRole('alert')).toHaveTextContent(
+          "This activity's WOD is in a different week from its start date. Check the date.",
+        );
+        await act(() => i18n.changeLanguage('fr'));
+      });
+
       it('asks for a score, or « Aucun WOD », once a WOD is chosen', async () => {
         await chooseFran();
         const sent = recordWith(() => recorded());
