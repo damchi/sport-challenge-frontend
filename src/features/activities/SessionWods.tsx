@@ -26,28 +26,32 @@ import { useAllMyChallenges } from './useActivityTimeZone';
 /**
  * The CrossFit challenges a session started at `start` counts in, each with
  * its week that holds the start and the choice of the WOD done. Nothing
- * without such a challenge. Hidden while the start is incomplete: it keeps
- * the last complete one, so the choices stay while the week does.
+ * without such a challenge, nor while they first load: those already found
+ * show while the next pages load. Hidden while the start is incomplete: it
+ * keeps the last complete one, so the choices stay while the week does.
  * `timeZone` is the one the start is entered in.
  */
 export function SessionWods({ start, timeZone }: { start: Date | undefined; timeZone: string }) {
   const { t } = useTranslation();
   const [lastStart, setLastStart] = useState(start);
+  const [retried, setRetried] = useState(false);
   const mine = useAllMyChallenges(undefined);
   if (start && start.getTime() !== lastStart?.getTime()) setLastStart(start);
+  // Retried until a first page comes, or the attempt ends: the next pages,
+  // and any later load, show as the first time.
+  if (retried && (mine.challenges.length > 0 || !mine.isPending)) setRetried(false);
   if (!lastStart) return null;
   const challenges = crossfitChallengesAt(mine.challenges, lastStart);
-  const loaded = !mine.isPending && !mine.isError;
-  if (loaded && challenges.length === 0) return null;
+  // After an error, the section stays with its loading while it is retried.
+  const loadsAgain = mine.isPending && retried;
+  if (challenges.length === 0 && !mine.isError && !loadsAgain) return null;
   return (
     <section aria-labelledby="session-wods-title" hidden={!start}>
       <h2 id="session-wods-title" className="font-display text-lg font-bold">
         {t('sessionWods.title')}
       </h2>
       <p className="mt-1 mb-4 text-sm text-muted">{t('sessionWods.hint')}</p>
-      {mine.isPending && <LoadingState />}
-      {mine.isError && <ErrorState error={mine.error} onRetry={mine.refetch} />}
-      {loaded && (
+      {challenges.length > 0 && (
         <ul className="flex flex-col gap-6">
           {challenges.map((challenge) => (
             <SessionChallenge
@@ -58,6 +62,16 @@ export function SessionWods({ start, timeZone }: { start: Date | undefined; time
             />
           ))}
         </ul>
+      )}
+      {mine.isPending && <LoadingState />}
+      {mine.isError && (
+        <ErrorState
+          error={mine.error}
+          onRetry={() => {
+            setRetried(true);
+            mine.refetch();
+          }}
+        />
       )}
     </section>
   );
