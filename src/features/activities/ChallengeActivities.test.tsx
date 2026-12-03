@@ -63,6 +63,63 @@ const padel: ChallengeActivity = {
   },
 };
 
+type WodScore = ChallengeActivity['scores'][number];
+
+// A part of a WOD of Tuesday, December 1, without a title, its values null.
+const part: WodScore = {
+  challenge_id: '00000000-0000-4000-8000-000000000002',
+  wod_id: '00000000-0000-4000-8000-0000000005a1',
+  wod_title: null,
+  day: '2026-12-01',
+  part_id: '00000000-0000-4000-8000-0000000005b1',
+  part_position: 1,
+  score_type: 'time',
+  load_unit: null,
+  rx: true,
+  time_seconds: null,
+  rounds: null,
+  reps: null,
+  calories: null,
+  load: null,
+  height_distance_meters: null,
+};
+
+// A CrossFit session: part B given before part A, a time not finished at the
+// cap, then rounds + reps done Scaled.
+const crossfit: ChallengeActivity = {
+  ...run,
+  id: '00000000-0000-4000-8000-0000000005c1',
+  sport_code: 'crossfit',
+  distance_meters: null,
+  speed_mps: null,
+  pace_seconds_per_km: null,
+  scores: [
+    {
+      ...part,
+      part_id: '00000000-0000-4000-8000-0000000005b2',
+      part_position: 2,
+      score_type: 'rounds_reps',
+      rx: false,
+      rounds: 6,
+      reps: 14,
+    },
+    { ...part, reps: 92 },
+  ],
+};
+
+/** The WOD box of an activity: its title, then each part's line, spaces made plain. */
+const wodsOf = (activity: HTMLElement) =>
+  within(activity)
+    .queryAllByRole('heading', { level: 3 })
+    .map((heading) => ({
+      title: heading.textContent,
+      parts: within(heading.parentElement as HTMLElement)
+        .getAllByRole('definition')
+        .map((value) =>
+          `${value.previousElementSibling?.textContent} ${value.textContent}`.replace(/\s+/g, ' '),
+        ),
+    }));
+
 // A challenge of Montréal joined by the user.
 function answer(detail: Partial<ChallengeDetail> = {}) {
   server.use(
@@ -190,6 +247,49 @@ describe('ChallengeActivities', () => {
     const region = await screen.findByRole('region', { name: 'Challenge activities' });
     const activity = await within(region).findByRole('article');
     expect(statOf(activity, 'Elevation')).toBe('↗ 1,250 m');
+  });
+
+  it('shows the scores of each WOD under the duration, its day when it has no title', async () => {
+    answer();
+    listing([
+      crossfit,
+      {
+        ...crossfit,
+        id: '00000000-0000-4000-8000-0000000005c2',
+        scores: [{ ...part, wod_title: 'Fran', time_seconds: 702, load_unit: null }],
+      },
+      run,
+    ]);
+    renderAt(path);
+
+    const activities = within(await list()).getAllByRole('article');
+    expect(activities.map(wodsOf)).toEqual([
+      [
+        {
+          title: 'WOD du mardi 1 déc.',
+          parts: ['A Cap · 92 repsRx', 'B 6 rounds + 14 repsScaled'],
+        },
+      ],
+      [{ title: 'Fran', parts: ['A 11:42Rx'] }],
+      // Nothing for an activity without a score.
+      [],
+    ]);
+  });
+
+  it('writes the scores of a WOD in English', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+    answer();
+    listing([crossfit]);
+    renderAt(path);
+
+    const region = await screen.findByRole('region', { name: 'Challenge activities' });
+    const activity = await within(region).findByRole('article');
+    expect(wodsOf(activity)).toEqual([
+      {
+        title: 'WOD of Tuesday, Dec 1',
+        parts: ['A Cap · 92 repsRx', 'B 6 rounds + 14 repsScaled'],
+      },
+    ]);
   });
 
   it('links nothing in the feed: neither an activity nor its author', async () => {
