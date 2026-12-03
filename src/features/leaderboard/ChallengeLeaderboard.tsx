@@ -29,10 +29,13 @@ import { isOut } from '../../domain/rankingChanges';
 import { EliminationContext } from './EliminationProgress';
 import { LeaderboardRow, OutRow, PodiumCard } from './LeaderboardEntries';
 import { PointsBreakdownSheet, type PointsParticipant } from './PointsBreakdown';
-import { hasStandings, myLines, shownCategory } from './shownCategory';
-
-// The rankings of the WOD, in the server's order.
-const WOD_DIVISIONS: readonly WodDivision[] = ['men', 'women', 'scratch'];
+import {
+  hasStandings,
+  myLines,
+  shownCategory,
+  shownDivision,
+  WOD_DIVISIONS,
+} from './shownCategory';
 
 const SEGMENT =
   'min-h-11 min-w-fit flex-1 rounded-tab px-2 py-1 text-sm leading-tight font-semibold';
@@ -53,7 +56,7 @@ const OFFSCREEN_ROW = '-m-1 p-1 [content-visibility:auto] [contain-intrinsic-siz
  * every line after the podium (one choice for every category, kept on the
  * device), and, apart, the participants who abandoned or, in the
  * elimination, were eliminated. The WOD has three rankings, men, women and
- * scratch (?division=, the default). Ranks, order and statuses are the server's.
+ * scratch (?division=, else the user's). Ranks, order and statuses are the server's.
  * The user's row stands out and stays on screen, even before the page that
  * holds it is loaded. No live update in V1: the page's banner says when the
  * server computed it, or that the results are final.
@@ -89,8 +92,14 @@ export function ChallengeLeaderboard() {
 
   const division =
     category.type === 'wod'
-      ? (WOD_DIVISIONS.find((value) => value === params.get('division')) ?? 'scratch')
+      ? shownDivision(leaderboard.data?.categories ?? [], params.get('division'))
       : undefined;
+
+  // Without a choice in the address, the whole leaderboard says which ranking
+  // of the WOD is the user's: until then none is shown, so that it does not
+  // change on screen.
+  const waiting =
+    division !== undefined && division !== params.get('division') && leaderboard.isPending;
 
   const choose = (param: 'category' | 'division', value: string) => {
     const next = new URLSearchParams(params);
@@ -132,7 +141,7 @@ export function ChallengeLeaderboard() {
         })}
       </p>
 
-      {division && (
+      {division && !waiting && (
         <div className="mt-4">
           <Segmented
             legend={t('leaderboard.divisions')}
@@ -146,16 +155,20 @@ export function ChallengeLeaderboard() {
           />
         </div>
       )}
-      <CategoryLeaderboard
-        // Its own state (the participant detailed) belongs to one ranking.
-        key={division ?? category.type}
-        challenge={challenge.data}
-        type={category.type}
-        division={division}
-        myId={me.data?.id}
-        size={size}
-        onSize={setSize}
-      />
+      {waiting ? (
+        <LoadingState />
+      ) : (
+        <CategoryLeaderboard
+          // Its own state (the participant detailed) belongs to one ranking.
+          key={division ?? category.type}
+          challenge={challenge.data}
+          type={category.type}
+          division={division}
+          myId={me.data?.id}
+          size={size}
+          onSize={setSize}
+        />
+      )}
     </section>
   );
 }
