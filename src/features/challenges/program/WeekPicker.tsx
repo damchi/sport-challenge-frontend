@@ -6,7 +6,7 @@ const CHIP_ON = 'border-2 border-accent bg-accent-soft text-accent';
 const CHIP_OPEN = 'border border-border bg-surface hover-border';
 const CHIP_COMING = 'border border-dashed border-border-dashed bg-surface text-muted hover-border';
 
-/** The weeks of the program, one of them chosen; those after the current one are dashed. */
+/** The weeks of a challenge, one of them chosen; those after the current one are dashed. */
 export function WeekPicker({
   weeks,
   currentWeek,
@@ -25,7 +25,7 @@ export function WeekPicker({
     <div
       role="group"
       aria-label={t('challengeDetail.upcoming.weeks')}
-      className="relative -mx-3 flex gap-2 overflow-x-auto px-3 py-1 max-md:order-first max-md:mb-3 md:mx-0 md:mt-3 md:flex-wrap md:overflow-visible md:px-0"
+      className="relative -mx-3 flex gap-2 overflow-x-auto px-3 py-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
     >
       {weeks.map(({ number }) => {
         const on = number === selected;

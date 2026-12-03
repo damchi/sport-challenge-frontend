@@ -75,12 +75,14 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
         {zone && <span className="block">{zone}</span>}
       </p>
       {weeks.length > 1 && (
-        <WeekPicker
-          weeks={weeks}
-          currentWeek={current_week}
-          selected={week.number}
-          onSelect={setChosen}
-        />
+        <div className="max-md:order-first max-md:mb-3 md:mt-3">
+          <WeekPicker
+            weeks={weeks}
+            currentWeek={current_week}
+            selected={week.number}
+            onSelect={setChosen}
+          />
+        </div>
       )}
       <ol className="mt-4 flex flex-col gap-3">
         {weekDays(week, timezone).map((day) => {
