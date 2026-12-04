@@ -20,8 +20,18 @@ const challenge: ChallengeDetail = {
   current_week: 1,
   timezone: 'America/Montreal',
   weeks: [
-    { number: 1, starts_at: '2026-11-30T05:00:00Z', ends_at: '2026-12-07T05:00:00Z' },
-    { number: 2, starts_at: '2026-12-07T05:00:00Z', ends_at: '2026-12-14T05:00:00Z' },
+    {
+      number: 1,
+      starts_at: '2026-11-30T05:00:00Z',
+      ends_at: '2026-12-07T05:00:00Z',
+      locks_at: '2026-12-07T12:00:00Z',
+    },
+    {
+      number: 2,
+      starts_at: '2026-12-07T05:00:00Z',
+      ends_at: '2026-12-14T05:00:00Z',
+      locks_at: '2026-12-14T12:00:00Z',
+    },
   ],
 };
 const part = (position: number): WOD['parts'][number] => ({

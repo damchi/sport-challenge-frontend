@@ -1,7 +1,7 @@
 // Challenge types of the domain, shared with the mobile app in V2.
 
 import { CROSSFIT } from './challengeCreate';
-import { localDate, weekDays } from './challengeWindow';
+import { isCalendarDate, localDate, weekDays } from './challengeWindow';
 import { isUuid } from './uuid';
 
 /** Which challenges a list shows: those I created or joined (the default), or the public ones. */
@@ -94,6 +94,13 @@ export function programWeeks<Week extends { number: number }>(challenge: {
 export function readProgramWeek(state: unknown): number | undefined {
   if (typeof state !== 'object' || state === null || !('week' in state)) return undefined;
   return typeof state.week === 'number' ? state.week : undefined;
+}
+
+/** The day ("YYYY-MM-DD") of the WOD an admin just changed, kept in the history entry (`{ changedWod }`). */
+export function readChangedWod(state: unknown): string | undefined {
+  if (typeof state !== 'object' || state === null || !('changedWod' in state)) return undefined;
+  const { changedWod } = state;
+  return typeof changedWod === 'string' && isCalendarDate(changedWod) ? changedWod : undefined;
 }
 
 /** The number of the week a calendar day of the challenge is in, in its time zone. */

@@ -115,7 +115,10 @@ function Flow({
       confirmLabel={t('admin.wods.edit.confirm')}
       errorScope="admin.wods.errors"
       send={send}
-      onDone={() => void navigate(sheetPath(challenge.id))}
+      // The sheet says the WOD is changed, on its day as sent.
+      onDone={() =>
+        void navigate(sheetPath(challenge.id), { state: { changedWod: asked.current?.day } })
+      }
     >
       {({ showPreview }) => (
         <div className="flex flex-col gap-6">
