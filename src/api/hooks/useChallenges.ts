@@ -244,7 +244,8 @@ export function useParticipantPoints(challengeId: string, userId: string | null)
 /**
  * The three rankings (men, women, scratch) of a part of a WOD, every line at
  * once: rank, points and, for the members and the admins, the score (Q15). A
- * participant without a score is not listed.
+ * participant without a score is not listed. Returned with `computed_at`,
+ * the instant they were computed at.
  */
 export function useWodPartLeaderboard(challengeId: string, wodId: string, partId: string) {
   const client = useApiClient();
@@ -257,7 +258,7 @@ export function useWodPartLeaderboard(challengeId: string, wodId: string, partId
         { params: { path: { challengeId, wodId, partId } }, signal },
       );
       if (!data) throw new Error('Empty part leaderboard');
-      return data.categories;
+      return data;
     },
   });
 }

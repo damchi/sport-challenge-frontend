@@ -7,6 +7,7 @@ import {
   useWods,
   type ChallengeDetail,
   type WOD,
+  type WODPart,
   type WodDivision,
 } from '../../api/hooks/useChallenges';
 import { PageTitle } from '../../components/Page';
@@ -19,12 +20,13 @@ import { challengeStartDay } from '../../domain/format/challengeDates';
 import { partLetter } from '../../domain/format/wodScore';
 import { ChallengeNotFound } from '../challenges/detail/ChallengeNotFound';
 import { BackLink } from '../challenges/program/WodCreate';
+import { WodParts } from '../challenges/program/WodParts';
 import { WodPartRanking } from './WodPartRanking';
 
 /**
  * Page of the ranking of a WOD (`wodId` of the path): its title, the way back
- * to its week of the program, the choice of its part when it has several, and
- * the rankings of that part. The ranking chosen (men, women, scratch) is kept
+ * to its week of the program, the choice of its part when it has several, its
+ * card and its rankings. The ranking chosen (men, women, scratch) is kept
  * from a part to the next.
  */
 export function WodRanking() {
@@ -90,22 +92,36 @@ function WodRankingContent({ challenge }: { challenge: ChallengeDetail }) {
   }
   // A calendar day, read as it is written.
   const day = challengeStartDay(wod.day, 'UTC', i18n.resolvedLanguage ?? 'fr');
+  const week = weekOfDay(challenge, wod.day);
+  const locksAt = challenge.weeks.find(({ number }) => number === week)?.locks_at;
   return (
     <>
       <BackLink
         to={program}
-        state={{ week: weekOfDay(challenge, wod.day) }}
+        state={{ week }}
         title={challenge.title}
         className="mb-2 inline-flex"
       />
       <PageTitle>{wod.title ?? t('wodScores.untitled', { day })}</PageTitle>
-      <Parts challengeId={challenge.id} wod={wod} />
+      <Parts
+        challengeId={challenge.id}
+        wod={wod}
+        lock={locksAt === undefined ? undefined : { at: locksAt, timeZone: challenge.timezone }}
+      />
     </>
   );
 }
 
-/** The choice of the part, when the WOD has several, then its rankings. */
-function Parts({ challengeId, wod }: { challengeId: string; wod: WOD }) {
+/** The choice of the part, when the WOD has several, then its card and rankings. */
+function Parts({
+  challengeId,
+  wod,
+  lock,
+}: {
+  challengeId: string;
+  wod: WOD;
+  lock: { at: string; timeZone: string } | undefined;
+}) {
   const { t } = useTranslation();
   const [partId, setPartId] = useState(wod.parts[0]?.id);
   const [division, setDivision] = useState<WodDivision | null>(null);
@@ -126,6 +142,7 @@ function Parts({ challengeId, wod }: { challengeId: string; wod: WOD }) {
           />
         </div>
       )}
+      <PartCard part={part} />
       <WodPartRanking
         key={part.id}
         challengeId={challengeId}
@@ -133,7 +150,22 @@ function Parts({ challengeId, wod }: { challengeId: string; wod: WOD }) {
         part={part}
         division={division}
         onDivision={setDivision}
+        lock={lock}
       />
     </>
+  );
+}
+
+/** A part as the program shows it, then how its ranking is won. */
+function PartCard({ part }: { part: WODPart }) {
+  const { t } = useTranslation();
+  const rule = part.score_type === 'time' && part.time_cap_seconds ? 'cappedTime' : part.score_type;
+  return (
+    <div className="mt-4 rounded-card border border-border bg-surface p-4 *:first:mt-0">
+      <WodParts parts={[part]} />
+      <p className="mt-3 font-semibold">
+        {t(`wodRanking.rule.${rule}`)} {t('wodRanking.rule.rx')}
+      </p>
+    </div>
   );
 }
