@@ -142,6 +142,21 @@ export function freeWodDays(challenge: ChallengeDays, wods: readonly { day: stri
 }
 
 /**
+ * The days of the week of `day` without another WOD: those an admin may move a
+ * WOD to once a part is not editable, scored or in a locked week (README
+ * backend §2.12, decision of 2026-12-04). None for a day out of the challenge.
+ */
+export function freeWodDaysOfWeek(
+  challenge: ChallengeDays,
+  wods: readonly { day: string }[],
+  day: string,
+): string[] {
+  const { weeks, timezone } = challenge;
+  const week = weeks.find((candidate) => weekDays(candidate, timezone).includes(day));
+  return week ? freeWodDays({ weeks: [week], timezone }, wods) : [];
+}
+
+/**
  * The days a creator may add a WOD to at `now`: the free ones not past in the
  * time zone of the challenge, today included (decision of 2026-12-02).
  */
