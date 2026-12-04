@@ -46,7 +46,7 @@ const DURATION_UNITS = {
   seconds: 'activityForm.fields.duration.unitSeconds',
 } as const;
 // Statuses of POST /activities that record nothing.
-const REFUSED_FOR_GOOD = new Set([400, 404, 422]);
+const REFUSED_FOR_GOOD = new Set([400, 404, 409, 422]);
 // Refusals of the WODs a session carries: said in « Scores de WOD ».
 const WOD_REFUSALS = new Set([
   'wod_already_entered',
@@ -88,6 +88,8 @@ export function ActivityForm({
   const [idempotencyKey, setIdempotencyKey] = useState(makeKey);
   // An attempt with this key got no clear answer: it may have been recorded.
   const uncertain = useRef(false);
+  // One of those attempts carried WOD scores, which no answer shows.
+  const uncertainScores = useRef(false);
   const [saved, setSaved] = useState<Activity>();
   // Why the entry corrected after an uncertain attempt was not applied.
   const [correctionRefused, setCorrectionRefused] = useState<string>();
@@ -108,10 +110,14 @@ export function ActivityForm({
 
   const record = async (activity: ActivityCreateValues) => {
     let created: Activity;
+    let replayed: boolean;
     try {
-      created = await createActivity.mutateAsync({ activity, idempotencyKey });
+      ({ activity: created, replayed } = await createActivity.mutateAsync({
+        activity,
+        idempotencyKey,
+      }));
     } catch (error) {
-      // Refused for good by the contract (400, 404, 422): this attempt
+      // Refused for good by the contract (400, 404, 409, 422): this attempt
       // recorded nothing, the corrected entry goes with a new key, unless an
       // uncertain attempt came first: it may have been recorded, and only
       // its key gives it back, so the key stays until the server says it is
@@ -119,13 +125,18 @@ export function ActivityForm({
       // been: the same key comes again, so nothing is recorded twice.
       if (!(error instanceof ApiError && REFUSED_FOR_GOOD.has(error.status))) {
         uncertain.current = true;
+        uncertainScores.current ||= activity.scores !== undefined;
       } else if (!uncertain.current || error.code === 'activity_not_found') {
         setIdempotencyKey(makeKey());
         uncertain.current = false;
+        uncertainScores.current = false;
       }
       throw error;
     }
-    if (!uncertain.current || holdsEntry(created, activity)) {
+    // Given back, an attempt recorded before: its scores, never shown, may
+    // not be this entry's once some were sent.
+    const scoresSent = activity.scores !== undefined || uncertainScores.current;
+    if (!uncertain.current || !replayed || (!scoresSent && holdsEntry(created, activity))) {
       setSaved(created);
       return;
     }

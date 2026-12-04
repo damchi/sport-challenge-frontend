@@ -40,8 +40,8 @@ describe('useCreateActivity', () => {
     );
     const { result } = renderHook(() => useCreateActivity(), { wrapper });
 
-    // The development mock records it.
-    await result.current.mutateAsync({
+    // The development mock records it, with 201: not given back.
+    const created = await result.current.mutateAsync({
       activity: {
         sport_code: 'run',
         started_at: '2026-11-20T12:30:00.000Z',
@@ -51,12 +51,35 @@ describe('useCreateActivity', () => {
       idempotencyKey: 'key-1',
     });
 
+    expect(created.replayed).toBe(false);
     const invalidated = (key: readonly unknown[]) => queryClient.getQueryState(key)?.isInvalidated;
     expect(invalidated(keys.activities)).toBe(true);
     expect(invalidated(keys.list)).toBe(true);
     expect(invalidated(keys.detail)).toBe(true);
     expect(invalidated(keys.leaderboard)).toBe(true);
     expect(invalidated(keys.sports)).toBe(false);
+  });
+
+  it('says the activity recorded first with this key is given back (200)', async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useCreateActivity(), { wrapper });
+    server.use(
+      http.post('*/api/v1/activities', () =>
+        HttpResponse.json({ id: ACTIVITY_ID }, { status: 200 }),
+      ),
+    );
+
+    const created = await result.current.mutateAsync({
+      activity: {
+        sport_code: 'run',
+        started_at: '2026-11-20T12:30:00.000Z',
+        duration_seconds: 2700,
+      },
+      idempotencyKey: 'key-1',
+    });
+
+    expect(created.replayed).toBe(true);
+    expect(created.activity.id).toBe(ACTIVITY_ID);
   });
 });
 

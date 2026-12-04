@@ -82,8 +82,8 @@ function recordWith(respond: () => Response | Promise<Response>) {
   return sent;
 }
 
-/** The recorded activity, counting in these challenges. */
-function recorded(contributions: ActivityContribution[] = []) {
+/** The recorded activity, counting in these challenges; 200 gives it back. */
+function recorded(contributions: ActivityContribution[] = [], status = 201) {
   return HttpResponse.json<Activity>(
     {
       id: '00000000-0000-4000-8000-0000000000a1',
@@ -99,7 +99,7 @@ function recorded(contributions: ActivityContribution[] = []) {
       contributions,
       locked: false,
     },
-    { status: 201 },
+    { status },
   );
 }
 
@@ -775,8 +775,11 @@ describe('ActivityForm', () => {
     expect(sent.map(({ key }) => key)).toEqual([KEY, KEY]);
   });
 
-  it('sends a corrected entry with a new key once the server refused the first', async () => {
-    const sent = refuse('activity_overlap');
+  it.each([
+    ['activity_overlap', 422],
+    ['score_already_entered', 409],
+  ])('sends a corrected entry with a new key once refused (%s)', async (code, status) => {
+    const sent = refuse(code, status);
     renderForm();
     await fill();
     fireEvent.click(save());
@@ -795,7 +798,7 @@ describe('ActivityForm', () => {
       let attempts = 0;
       return recordWith(() => {
         attempts += 1;
-        return attempts === 1 ? HttpResponse.error() : recorded();
+        return attempts === 1 ? HttpResponse.error() : recorded([], 200);
       });
     }
 
@@ -830,6 +833,16 @@ describe('ActivityForm', () => {
       expect(patched).toHaveLength(1);
       expect(patched[0]?.duration_seconds).toBe(1800);
       expect(screen.queryByText(/ta correction n'a pas été appliquée/)).not.toBeInTheDocument();
+    });
+
+    it('sends no change when the same entry, without scores, comes again', async () => {
+      const sent = recordedAtFirst();
+      const patched = correctWith(() => recorded());
+      await sendThenCorrect('45');
+
+      expect(await screen.findByText('Activité enregistrée.')).toBeInTheDocument();
+      expect(sent.map(({ key }) => key)).toEqual([KEY, KEY]);
+      expect(patched).toHaveLength(0);
     });
 
     it('keeps the key when the next attempt is refused, the first maybe recorded', async () => {
@@ -1290,6 +1303,88 @@ describe('ActivityForm', () => {
           { part_id: 'part-5', rx: false, time_seconds: 425 },
           { part_id: 'part-6', rx: false, rounds: 6, reps: 14 },
         ]);
+      });
+
+      describe('sent again after an attempt that got no clear answer', () => {
+        /**
+         * The first attempt fails as if unanswered; the next ones get back
+         * the entry as sent, the scores never shown: with 200, the one
+         * recorded at the first attempt, with 201, recorded only now.
+         */
+        function echoedAfterNoAnswer(status = 200) {
+          const sent = recordWith(() => {
+            const last = sent.at(-1)?.body;
+            if (sent.length === 1 || !last) return HttpResponse.error();
+            return HttpResponse.json<Activity>(
+              {
+                sport_code: last.sport_code,
+                started_at: last.started_at,
+                duration_seconds: last.duration_seconds,
+                id: '00000000-0000-4000-8000-0000000000a1',
+                sport_label: null,
+                distance_meters: null,
+                elevation_gain_meters: null,
+                source: 'manual',
+                speed_mps: null,
+                pace_seconds_per_km: null,
+                contributions: [],
+                locked: false,
+              },
+              { status },
+            );
+          });
+          const patched: ActivityCreate[] = [];
+          server.use(
+            http.patch('*/api/v1/activities/:activityId', async ({ request }) => {
+              patched.push((await request.json()) as ActivityCreate);
+              return recorded();
+            }),
+          );
+          return { sent, patched };
+        }
+
+        it('sends the scores by a change, the entry otherwise the same', async () => {
+          await chooseFran();
+          const { sent, patched } = echoedAfterNoAnswer();
+          type(minutes(), '45');
+          type(value('A'), '100');
+          fireEvent.click(save());
+          await screen.findByRole('alert');
+          fireEvent.click(save());
+
+          expect(await screen.findByText('Activité enregistrée.')).toBeInTheDocument();
+          expect(sent.map(({ key }) => key)).toEqual([KEY, KEY]);
+          expect(patched).toHaveLength(1);
+          expect(patched[0]?.scores).toEqual([{ part_id: 'part-0', rx: false, reps: 100 }]);
+        });
+
+        it('sends no change when only this attempt recorded them', async () => {
+          await chooseFran();
+          const { patched } = echoedAfterNoAnswer(201);
+          type(minutes(), '45');
+          type(value('A'), '100');
+          fireEvent.click(save());
+          await screen.findByRole('alert');
+          fireEvent.click(save());
+
+          expect(await screen.findByText('Activité enregistrée.')).toBeInTheDocument();
+          expect(patched).toHaveLength(0);
+        });
+
+        it('removes by a change the scores sent before, none sent again', async () => {
+          await chooseFran();
+          const { patched } = echoedAfterNoAnswer();
+          type(minutes(), '45');
+          type(value('A'), '100');
+          fireEvent.click(save());
+          await screen.findByRole('alert');
+          fireEvent.click(radio(crossfit.title, /Aucun WOD/));
+          fireEvent.click(save());
+
+          expect(await screen.findByText('Activité enregistrée.')).toBeInTheDocument();
+          expect(patched).toHaveLength(1);
+          expect(patched[0]).not.toHaveProperty('scores');
+        });
       });
 
       it('sums up the attendance, then the WOD chosen with its scores', async () => {
