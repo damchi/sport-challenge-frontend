@@ -258,7 +258,10 @@
       "hours_other": "{{count}} heures",
       "minutes_one": "{{count}} minute",
       "minutes_many": "{{count}} minutes",
-      "minutes_other": "{{count}} minutes"
+      "minutes_other": "{{count}} minutes",
+      "seconds_one": "{{count}} seconde",
+      "seconds_many": "{{count}} secondes",
+      "seconds_other": "{{count}} secondes"
     }
   },
   "participantActivities": {
@@ -418,7 +421,8 @@
   "wodScores": {
     "untitled": "WOD du {{day}}",
     "rx": "Rx",
-    "scaled": "Scaled"
+    "scaled": "Scaled",
+    "spokenCap": "Cap atteint, {{reps}}"
   },
   "challengeActivities": {
     "label": "Activités du défi",
