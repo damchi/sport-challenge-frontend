@@ -265,6 +265,8 @@
     "mine": "Your activities"
   },
   "challengeProgram": {
+    "edit": "Edit",
+    "editLabel": "Edit the WOD for {{day}}",
     "title": "Program · Week {{week}}",
     "dates": "{{start}} to {{end}} · Each WOD is done on any day of the week, only one per day.",
     "noWod": "No WOD",

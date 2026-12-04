@@ -273,6 +273,8 @@
     "mine": "Tes activités"
   },
   "challengeProgram": {
+    "edit": "Modifier",
+    "editLabel": "Modifier le WOD du {{day}}",
     "title": "Programme · Semaine {{week}}",
     "dates": "Du {{start}} au {{end}} · Chaque WOD se fait n'importe quel jour de la semaine, un seul par jour.",
     "noWod": "Pas de WOD",
