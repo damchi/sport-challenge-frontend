@@ -13,7 +13,7 @@ import { ApiError } from '../../api/errors';
 import { useWods, type WOD } from '../../api/hooks/useChallenges';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { freeWodDays, isChallengeId } from '../../domain/challenge';
+import { freeWodDays, freeWodDaysOfWeek, isChallengeId } from '../../domain/challenge';
 import { challengeStartDay } from '../../domain/format/challengeDates';
 import { wodInput, type WodValues } from '../../domain/schemas/wod';
 import { WodForm } from '../challenges/program/WodForm';
@@ -25,8 +25,10 @@ const sheetPath = (challengeId: string) => `/admin/challenges/${encodeURICompone
 /**
  * An admin changes a WOD of a CrossFit challenge, at any time (README backend
  * §2.12): the form of the WOD, filled, with no field locked, on any free day
- * of the challenge, past ones included. Then the preview of who loses points,
- * and the reason; once made, back to the challenge's sheet.
+ * of the challenge, past ones included; once a part is not editable (scored,
+ * or its week locked: `editable` does not tell them apart, decision of
+ * 2026-12-04), on a free day of its week only. Then the preview of who loses
+ * points, and the reason; once made, back to the challenge's sheet.
  */
 export function AdminWodEdit() {
   const { t } = useTranslation();
@@ -97,6 +99,7 @@ function Flow({
   // content when it comes back to the fields.
   const asked = useRef<WodValues | null>(null);
   const [entry, setEntry] = useState(() => wodInput(wod));
+  const onlyInItsWeek = wod.parts.some((part) => !part.editable);
 
   const send = (client: ApiClient, body: CorrectionBody) => {
     const values = asked.current;
@@ -126,7 +129,12 @@ function Flow({
           <WodForm
             timeZone={challenge.timezone}
             wods={others}
-            freeDays={(taken) => freeWodDays(challenge, taken)}
+            freeDays={(taken) =>
+              onlyInItsWeek
+                ? freeWodDaysOfWeek(challenge, taken, wod.day)
+                : freeWodDays(challenge, taken)
+            }
+            dayHint={onlyInItsWeek ? t('admin.wods.edit.dayInWeek') : undefined}
             initial={entry}
             submit={{
               label: t('admin.wods.edit.preview'),

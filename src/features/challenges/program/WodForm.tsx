@@ -55,7 +55,8 @@ const CHIP =
  * the way out. Leaving an entry started asks first. An admin's change gives,
  * instead of `wod` (whose locks it does not have, and with `wods` the others),
  * the entry to open with (`initial`, without the creators' tips), its
- * button's words (`submit`) and where its refusals' words are (`errorScope`).
+ * button's words (`submit`), where its refusals' words are (`errorScope`) and
+ * the words under the day when they differ (`dayHint`).
  */
 export function WodForm({
   timeZone,
@@ -69,6 +70,7 @@ export function WodForm({
   initial,
   submit: submitLabels,
   errorScope,
+  dayHint,
 }: {
   /** The challenge's, named under the day when it is not the device's. */
   timeZone: string;
@@ -82,6 +84,7 @@ export function WodForm({
   initial?: WodInput;
   submit?: { label: string; busy: string };
   errorScope?: string;
+  dayHint?: string;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -221,7 +224,7 @@ export function WodForm({
           ))}
         </select>
         <p id="day-hint" className="mt-2 text-sm text-muted">
-          {t(scored ? 'wodForm.day.scored' : 'wodForm.day.hint')}
+          {dayHint ?? t(scored ? 'wodForm.day.scored' : 'wodForm.day.hint')}
           {zone && <span className="block">{zone}</span>}
         </p>
         <FieldError id="day-error" message={errors.day?.message} />

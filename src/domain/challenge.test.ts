@@ -10,6 +10,7 @@ import {
   partLetter,
   wodDays,
   freeWodDays,
+  freeWodDaysOfWeek,
   challengeActions,
   shownFactors,
 } from './challenge';
@@ -207,6 +208,46 @@ describe('freeWodDays', () => {
     const everyDay = freeWodDays(challenge, []).map((day) => ({ day }));
     expect(freeWodDays(challenge, everyDay)).toEqual([]);
     expect(freeWodDays({ ...challenge, weeks: [] }, [])).toEqual([]);
+  });
+
+  describe('freeWodDaysOfWeek', () => {
+    it('gives the free days of the week of the day, past ones included', () => {
+      // November 1, the day of the clock change, ends the first week.
+      expect(freeWodDaysOfWeek(challenge, [{ day: '2026-10-28' }], '2026-11-01')).toEqual([
+        '2026-10-26',
+        '2026-10-27',
+        '2026-10-29',
+        '2026-10-30',
+        '2026-10-31',
+        '2026-11-01',
+      ]);
+      expect(freeWodDaysOfWeek(challenge, [], '2026-11-02')).toHaveLength(7);
+      expect(freeWodDaysOfWeek(challenge, [], '2026-11-02')[6]).toBe('2026-11-08');
+    });
+
+    it('ignores the WODs of the other weeks, and the first day of a week belongs to that week', () => {
+      const otherWeek = [{ day: '2026-10-27' }, { day: '2026-11-03' }];
+      // Monday November 2 is the first day of week 2, not the last of week 1.
+      const days = freeWodDaysOfWeek(challenge, [{ day: '2026-10-27' }], '2026-11-02');
+      expect(days).toEqual(
+        ['02', '03', '04', '05', '06', '07', '08'].map((date) => `2026-11-${date}`),
+      );
+      expect(freeWodDaysOfWeek(challenge, otherWeek, '2026-10-26')).toHaveLength(6);
+    });
+
+    it('gives the 7 days of a week with the spring clock change, in the zone of the challenge', () => {
+      // Montréal: the clocks change on Sunday March 8, 2026.
+      const spring = {
+        timezone: 'America/Montreal',
+        weeks: [{ starts_at: '2026-03-02T05:00:00Z', ends_at: '2026-03-09T04:00:00Z' }],
+      };
+      const days = freeWodDaysOfWeek(spring, [], '2026-03-08');
+      expect([days.length, days[0], days[6]]).toEqual([7, '2026-03-02', '2026-03-08']);
+    });
+
+    it('gives none for a day out of the challenge', () => {
+      expect(freeWodDaysOfWeek(challenge, [], '2026-11-09')).toEqual([]);
+    });
   });
 });
 
