@@ -23,6 +23,7 @@ import { FieldError } from '../create/FieldError';
 import { describedBy, inputClass } from '../create/fields';
 import { useLeaveWarning } from '../create/useLeaveWarning';
 import { WodAside } from './WodAside';
+import { WodDelete } from './WodDelete';
 import { WodPartSettings } from './WodPartSettings';
 
 // The fields, named as the server names them in validation_failed (but the
@@ -61,6 +62,7 @@ export function WodForm({
   save,
   onSaved,
   program,
+  deleteWod,
 }: {
   /** The challenge's, named under the day when it is not the device's. */
   timeZone: string;
@@ -70,6 +72,7 @@ export function WodForm({
   save: (entry: WodValues) => Promise<unknown>;
   onSaved: (entry: WodValues) => void;
   program: string;
+  deleteWod?: () => Promise<unknown>;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -326,6 +329,7 @@ export function WodForm({
           {t('wodForm.tips.visible')} {t('wodForm.tips.locked')}
         </p>
       </div>
+      {wod && deleteWod && <WodDelete wod={wod} remove={deleteWod} />}
       <ConfirmDialog
         open={blocker.state === 'blocked'}
         title={t('wodForm.leave.title')}

@@ -524,6 +524,10 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      « Une partie a déjà un score : le jour ne change plus. » ; ni ajout, ni
      corbeille, ni flèches (le serveur retrouve les parties par leur place),
      la tuile remplacée par sa phrase en `--color-muted`.
+     « Supprimer le WOD » (SC-WEB-235, pas de maquette) : sous une bordure en bas
+     du formulaire, bouton de 44 px bordé en `--color-danger` (`trash-2`) tant que
+     chaque partie est `editable`, confirmé par `ConfirmDialog` danger ; une
+     partie saisie, sa phrase en `--color-muted` ; un refus dessous, focalisé.
      Page « Ajouter un WOD » (créateurs, SC-WEB-183) : en mobile, croix à
      gauche du titre et nom du défi dessous ; en web, « ‹ nom du défi » au-dessus
      du titre. Le titre reste pendant le chargement, l'erreur et le refus d'accès,

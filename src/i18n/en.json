@@ -356,6 +356,14 @@
       "locked": "After the first score, a part can no longer be changed, except its description.",
       "loads": "Write the men's and women's loads in the description, for example 315/205 lb."
     },
+    "delete": {
+      "button": "Delete the WOD",
+      "title": "Delete this WOD?",
+      "message": "It disappears from every participant's program. This can't be undone.",
+      "scored": "A part already has a score: the WOD can't be deleted anymore.",
+      "wod_scored": "A part of this WOD already has a score: it can't be deleted anymore.",
+      "week_locked": "The week of this WOD is over: it can't be deleted anymore."
+    },
     "leave": {
       "title": "Leave this WOD?",
       "message": "Your entry isn't saved: it will be lost.",
