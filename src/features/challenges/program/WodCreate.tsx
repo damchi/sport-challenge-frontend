@@ -110,8 +110,8 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
   if (wodId !== undefined && wods.data && !wod) {
     return <Refused challenge={challenge} message={t('wodForm.notFound')} />;
   }
-  // The server decides; a score sent meanwhile (the program reloaded) ends the entry.
-  if (wod && !isWodChangeable(wod)) {
+  // A week locked meanwhile (the program reloaded) ends the entry.
+  if (wod && !isWodChangeable(wod, challenge)) {
     return <Refused challenge={challenge} message={t('wodForm.locked')} />;
   }
   return (

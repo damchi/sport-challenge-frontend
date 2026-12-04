@@ -45,9 +45,10 @@ const CHIP =
 
 /**
  * The entry of a WOD of 1 to 10 parts, each field checked once left: a new one,
- * or the change of `wod`, which keeps its day even past. `wods` are those of
- * the challenge: their days are taken. Once saved, the program (its path)
- * opens at the week of the WOD. Leaving an entry started asks first.
+ * or the change of `wod`, which keeps its day even past, and its day and its
+ * parts once one is scored (README backend §2.5, Q9). `wods` are those of the
+ * challenge: their days are taken. Once saved, the program (its path) opens
+ * at the week of the WOD. Leaving an entry started asks first.
  */
 export function WodForm({
   challenge,
@@ -83,6 +84,10 @@ export function WodForm({
       : partCards.current[index]
     )?.focus();
   }, [focusedPart]);
+  // As opened: a score sent meanwhile is refused by the server (wod_scored),
+  // the fields left free to undo the change. Once scored, the parts stay at
+  // their places: the server finds them by position.
+  const [scored] = useState(() => wod?.parts.some((part) => !part.editable) ?? false);
   const otherWods = wod ? wods.filter(({ id }) => id !== wod.id) : wods;
   const freeDays = () => {
     const free = wodDays(challenge, otherWods, new Date());
@@ -178,6 +183,8 @@ export function WodForm({
         </label>
         <select
           id="day"
+          // The attribute, not register's option: the day is still sent.
+          disabled={scored}
           aria-invalid={errors.day ? true : undefined}
           aria-describedby={describedBy('day', errors.day?.message)}
           className={`${inputClass} h-13 w-full md:max-w-96`}
@@ -191,7 +198,7 @@ export function WodForm({
           ))}
         </select>
         <p id="day-hint" className="mt-2 text-sm text-muted">
-          {t('wodForm.day.hint')}
+          {t(scored ? 'wodForm.day.scored' : 'wodForm.day.hint')}
           {zone && <span className="block">{zone}</span>}
         </p>
         <FieldError id="day-error" message={errors.day?.message} />
@@ -231,7 +238,7 @@ export function WodForm({
             }}
             // A WOD keeps one part at least.
             onRemove={
-              partFields.length > 1
+              partFields.length > 1 && !scored
                 ? () => {
                     remove(index);
                     setFocusedPart({ index: Math.min(index, partFields.length - 2) });
@@ -241,7 +248,7 @@ export function WodForm({
             }
             last={index === partFields.length - 1}
             onMove={
-              partFields.length > 1
+              partFields.length > 1 && !scored
                 ? (button) => {
                     const target = button === 'up' ? index - 1 : index + 1;
                     move(index, target);
@@ -261,7 +268,9 @@ export function WodForm({
             }
           />
         ))}
-        {partFields.length < MAX_PARTS ? (
+        {scored ? (
+          <p className="text-sm text-muted">{t('wodForm.parts.scored')}</p>
+        ) : partFields.length < MAX_PARTS ? (
           <button
             type="button"
             onClick={() => {

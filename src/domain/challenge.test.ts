@@ -109,16 +109,36 @@ describe('weekOfDay', () => {
 });
 
 describe('isWodChangeable', () => {
-  const wod = (...editable: boolean[]) => ({
+  // Week 1 from Monday October 26, week 2 from November 2, in Montréal.
+  const challenge = (currentWeek: number | null) => ({
+    timezone: 'America/Montreal',
+    current_week: currentWeek,
+    weeks: [
+      { number: 1, starts_at: '2026-10-26T04:00:00Z', ends_at: '2026-11-02T05:00:00Z' },
+      { number: 2, starts_at: '2026-11-02T05:00:00Z', ends_at: '2026-11-09T05:00:00Z' },
+    ],
+  });
+  const wod = (day: string, ...editable: boolean[]) => ({
+    day,
     parts: editable.map((value) => ({ editable: value })),
   });
 
-  it('follows the server: changeable while every part is editable', () => {
-    expect(isWodChangeable(wod(true))).toBe(true);
-    expect(isWodChangeable(wod(true, true))).toBe(true);
-    // A part scored, or the week locked.
-    expect(isWodChangeable(wod(true, false))).toBe(false);
-    expect(isWodChangeable(wod(false))).toBe(false);
+  it('follows the server while every part is editable', () => {
+    expect(isWodChangeable(wod('2026-10-26', true), challenge(2))).toBe(true);
+    expect(isWodChangeable(wod('2026-10-26', true, true), challenge(null))).toBe(true);
+  });
+
+  it('keeps a scored WOD changeable while its week is not before the current one', () => {
+    expect(isWodChangeable(wod('2026-11-01', true, false), challenge(1))).toBe(true);
+    expect(isWodChangeable(wod('2026-11-02', false), challenge(1))).toBe(true);
+    expect(isWodChangeable(wod('2026-11-01', false), challenge(2))).toBe(false);
+    // Over: every week locked, or about to be.
+    expect(isWodChangeable(wod('2026-11-08', false), challenge(null))).toBe(false);
+    expect(isWodChangeable(wod('2026-11-09', false), challenge(2))).toBe(false);
+    // Day outside every week: nothing to compare, so not changeable.
+    expect(isWodChangeable(wod('2026-10-25', false), challenge(1))).toBe(false);
+    // Week equal to the current one.
+    expect(isWodChangeable(wod('2026-11-08', false), challenge(2))).toBe(true);
   });
 });
 
