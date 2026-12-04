@@ -98,21 +98,36 @@ function LoadedSheet({ challenge }: { challenge: AdminChallengeDetail }) {
     <AdminChallengeLifecycle challenge={challenge} at={at}>
       {(lifecycle) =>
         challenge.deleted_at !== null ? (
-          <Sheet challenge={challenge} at={at} participants={null} lifecycle={lifecycle} />
+          <Sheet
+            challenge={challenge}
+            at={at}
+            participants={null}
+            program={null}
+            lifecycle={lifecycle}
+          />
         ) : (
           <AdminParticipantChanges
             challengeId={id}
             timeZone={timezone}
             referenceSport={challenge.reference_sport}
           >
-            {(participants) => (
-              <Sheet
-                challenge={challenge}
-                at={at}
-                participants={participants}
-                lifecycle={lifecycle}
-              />
-            )}
+            {(participants) => {
+              const sheet = (program: ReactNode) => (
+                <Sheet
+                  challenge={challenge}
+                  at={at}
+                  participants={participants}
+                  program={program}
+                  lifecycle={lifecycle}
+                />
+              );
+              // The server reads no program of a deleted challenge (404).
+              return challenge.reference_sport === CROSSFIT ? (
+                <AdminChallengeProgram challengeId={id}>{sheet}</AdminChallengeProgram>
+              ) : (
+                sheet(null)
+              );
+            }}
           </AdminParticipantChanges>
         )
       }
@@ -124,12 +139,15 @@ function Sheet({
   challenge,
   at,
   participants,
+  program,
   lifecycle,
 }: {
   challenge: AdminChallengeDetail;
   at: (instant: string) => string;
   /** The participants and their changes; none for a deleted challenge. */
   participants: ReactNode;
+  /** The program of a CrossFit challenge and its deletions; none otherwise. */
+  program: ReactNode;
   /** The notice of its deletion and its restore, or the card to delete it. */
   lifecycle: ReactNode;
 }) {
@@ -225,10 +243,7 @@ function Sheet({
         </ul>
       </SheetPart>
 
-      {/* The server reads no program of a deleted challenge (404). */}
-      {challenge.reference_sport === CROSSFIT && challenge.deleted_at === null && (
-        <AdminChallengeProgram challengeId={challenge.id} />
-      )}
+      {program}
       <AdminChallengeWeeks weeks={challenge.weeks} at={at} zone={zone} locale={locale} />
       {challenge.categories.some((category) => category.type === 'elimination') && (
         <AdminChallengeEliminations eliminations={challenge.eliminations} locale={locale} />
