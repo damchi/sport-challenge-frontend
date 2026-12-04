@@ -18,3 +18,6 @@ __pycache__/
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Mockup captures: local only, not versioned
+/docs/design/maquettes/

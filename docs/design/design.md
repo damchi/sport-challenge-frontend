@@ -7,7 +7,8 @@ applique alors ces règles avec l'outil choisi, sans en ajouter un autre.
 
 Les maquettes d'origine (accueil, page d'un défi, classement, en mobile clair,
 mobile sombre et web) sont sur un canevas Claude privé du propriétaire du
-projet ; leurs captures sont dans `docs/design/maquettes/`. Ce fichier en est
+projet ; leurs captures sont dans `docs/design/maquettes/`, en local
+seulement (hors git). Ce fichier en est
 la traduction et fait foi pour le code ; les noms et chiffres des maquettes
 sont des exemples.
 
@@ -382,7 +383,7 @@ Les réglages (langue, thème, déconnexion) sont dans l'onglet Profil ; le thè
 
 ## Écrans de référence
 
-Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
+Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `classement.png`
 (mobile clair), `*-sombre.png` (mobile sombre), `*-web.png` (web à
 1280 px) ; accueil : `Web · Défis (mes défis)@2x.png` et
 `Mobile mes defis.png` ; page d'un défi : `Web · Page d'un défi · catégories@2x.png` et
