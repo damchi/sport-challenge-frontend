@@ -540,8 +540,20 @@
       "confirm": "Delete the WOD",
       "made": "The WOD of {{day}} is deleted and the rankings are recalculated."
     },
+    "edit": {
+      "title": "Change the WOD of {{day}}",
+      "note": "<b>Admin mode.</b> The WOD can be changed even once scored or in a locked week, and moved to any free day of the challenge, past ones included; once scored, it only moves within its week. Changing the score type of a part, or removing the part, deletes its scores. Switching between kg and lb converts them.",
+      "deleted": "This challenge is deleted: restore it before changing its WODs.",
+      "preview": "See the preview",
+      "previewing": "Computing the preview…",
+      "reasonTitle": "Change the WOD?",
+      "confirm": "Save the change"
+    },
     "errors": {
-      "not_crossfit_challenge": "This challenge is not a CrossFit challenge: it has no WOD."
+      "not_crossfit_challenge": "This challenge is not a CrossFit challenge: it has no WOD.",
+      "wod_session_separated": "This WOD already has scores: it only moves to another day of the week of these scores. Choose a day of that week.",
+      "wod_part_scored": "A score is over the time cap of a part: lengthen the time cap, or correct that score first.",
+      "challenge_not_found": "This challenge no longer exists or was deleted."
     }
   },
   "account": {
