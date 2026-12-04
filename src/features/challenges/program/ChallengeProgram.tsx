@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { ChevronRight, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router';
@@ -12,6 +12,7 @@ import {
   isWodChangeable,
   programWeeks,
   readProgramWeek,
+  startedWeeks,
   wodDays,
 } from '../../../domain/challenge';
 import { localDate, weekDays } from '../../../domain/challengeWindow';
@@ -72,6 +73,8 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
   const zone = otherTimeZoneName(timezone, deviceTimeZone(), locale);
   const creator = challenge.my_role === 'creator';
   const canAdd = creator && wodDays(challenge, wods.data, now).length > 0;
+  // Ranked once its week has started (the server's current week).
+  const ranked = startedWeeks(challenge).some(({ number }) => number === week.number);
   return (
     <section
       aria-labelledby="program-title"
@@ -136,6 +139,21 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
               </h3>
               {pill}
               <WodDetails wod={wod} />
+              {ranked && (
+                <Link
+                  to={`/challenges/${challenge.id}/program/${wod.id}/ranking`}
+                  aria-label={t('challengeProgram.rankingLabel', { day: name })}
+                  className="-ml-2 mt-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 font-semibold text-accent hover-fill"
+                >
+                  {t('challengeProgram.ranking')}
+                  <ChevronRight
+                    aria-hidden="true"
+                    size={20}
+                    strokeWidth={2}
+                    className="flex-none"
+                  />
+                </Link>
+              )}
             </li>
           ) : (
             <li

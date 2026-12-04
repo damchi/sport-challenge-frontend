@@ -267,6 +267,8 @@
   "challengeProgram": {
     "edit": "Edit",
     "editLabel": "Edit the WOD for {{day}}",
+    "ranking": "Ranking",
+    "rankingLabel": "Ranking of the WOD for {{day}}",
     "title": "Program · Week {{week}}",
     "dates": "{{start}} to {{end}} · Each WOD is done on any day of the week, only one per day.",
     "noWod": "No WOD",
@@ -288,6 +290,9 @@
     }
   },
   "wodRanking": {
+    "title": "WOD ranking",
+    "parts": "Part of the WOD",
+    "part": "Part {{letter}}",
     "heading": "Ranking",
     "score": "Score:",
     "empty": "No one has a score in this ranking yet."

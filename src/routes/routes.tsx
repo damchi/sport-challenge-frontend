@@ -88,6 +88,11 @@ export const routes: RouteObject[] = [
                         handle: title('wodForm.editHeading'),
                       },
                       {
+                        path: '/challenges/:challengeId/program/:wodId/ranking',
+                        lazy: pages.wodRanking,
+                        handle: title('wodRanking.title'),
+                      },
+                      {
                         path: '/activities',
                         lazy: pages.activities,
                         handle: title('activities.title'),
