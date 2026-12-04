@@ -1,10 +1,11 @@
 import { ChevronLeft, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useEffectEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../../api/errors';
 import {
   useChallenge,
+  useDeleteWod,
   useSaveWod,
   useWods,
   type ChallengeDetail,
@@ -114,13 +115,23 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
   const wods = useWods(challenge.id);
   const wod = wodId === undefined ? undefined : wods.data?.find(({ id }) => id === wodId);
   const saveWod = useSaveWod(challenge.id, wod?.id);
+  const deleteWod = useDeleteWod(challenge.id);
   const navigate = useNavigate();
   const program = `/challenges/${challenge.id}/program`;
+  const leave = (day: string) =>
+    void navigate(program, { replace: true, state: { week: weekOfDay(challenge, day) } });
+  // Deleted: once the form and its leave warning are gone (below).
+  const deleted = deleteWod.isSuccess ? deleteWod.variables.day : undefined;
+  const leaveDeleted = useEffectEvent(leave);
+  useEffect(() => {
+    if (deleted) leaveDeleted(deleted);
+  }, [deleted]);
   // No longer a member: the same words as the program, even after a first load.
   if (wods.error instanceof ApiError && wods.error.status === 404) {
     return <Refused challenge={challenge} message={t('challengeProgram.notFound')} />;
   }
   if (wodId !== undefined && wods.data && !wod) {
+    if (deleteWod.isPending || deleteWod.isSuccess) return null; // Deleted here.
     return <Refused challenge={challenge} message={t('wodForm.notFound')} />;
   }
   // A week locked meanwhile (the program reloaded) ends the entry.
@@ -157,11 +168,9 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
             // From today on, in the time zone of the challenge.
             freeDays={(taken) => wodDays(challenge, taken, new Date())}
             save={saveWod.mutateAsync}
-            // The program opens at the week of the WOD.
-            onSaved={({ day }) =>
-              void navigate(program, { replace: true, state: { week: weekOfDay(challenge, day) } })
-            }
+            onSaved={({ day }) => leave(day)}
             program={program}
+            deleteWod={wod && (() => deleteWod.mutateAsync(wod))}
           />
         )}
       </div>

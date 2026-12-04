@@ -364,6 +364,14 @@
       "locked": "Après le premier score, une partie ne se modifie plus, sauf sa description.",
       "loads": "Écris les charges hommes et femmes dans la description, par exemple 315/205 lb."
     },
+    "delete": {
+      "button": "Supprimer le WOD",
+      "title": "Supprimer ce WOD ?",
+      "message": "Il disparaît du programme de tous les participants. C'est définitif.",
+      "scored": "Une partie a déjà un score : le WOD ne se supprime plus.",
+      "wod_scored": "Une partie de ce WOD a déjà un score : il ne se supprime plus.",
+      "week_locked": "La semaine de ce WOD est terminée : il ne se supprime plus."
+    },
     "leave": {
       "title": "Quitter la saisie du WOD ?",
       "message": "Ta saisie n'est pas enregistrée : elle sera perdue.",

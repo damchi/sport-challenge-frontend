@@ -105,6 +105,8 @@ describe('WodEdit', () => {
     expect(
       screen.queryByRole('button', { name: /Ajouter une partie|Retirer|Monter|Descendre/ }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Supprimer/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Une partie a déjà un score : le WOD ne se/)).toBeInTheDocument();
     const [first, second] = screen.getAllByRole('region', { name: /^Partie/ });
     if (!first || !second) throw new Error('No part');
     fireEvent.click(within(second).getByRole('radio', { name: 'Calories' }));
@@ -125,6 +127,60 @@ describe('WodEdit', () => {
         ],
       },
     });
+  });
+
+  it('deletes a WOD once confirmed, then opens its week without it nor a leave warning', async () => {
+    open(`${programPath}/${later.id}/edit`);
+    const removed = vi.fn();
+    server.use(
+      http.delete('*/api/v1/challenges/:challengeId/wods/:wodId', ({ params }) => {
+        removed(params.wodId);
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.get('*/api/v1/challenges/:challengeId/wods', () =>
+        HttpResponse.json({
+          wods: wods.filter((entry) => !removed.mock.calls.length || entry !== later),
+        }),
+      ),
+    );
+    const title = await screen.findByRole('textbox', { name: 'Nom du WOD (facultatif)' });
+    fireEvent.change(title, { target: { value: 'Grace' } });
+    const button = screen.getByRole('button', { name: 'Supprimer le WOD' });
+    fireEvent.click(button);
+    let dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(removed).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer le WOD' }));
+    await waitFor(() => expect(opened.state.location.pathname).toBe(programPath));
+    expect(opened.state.location.state).toEqual({ week: 2 });
+    expect(removed).toHaveBeenCalledWith(later.id);
+    expect(await screen.findByText('Fran 1')).toBeInTheDocument();
+    expect(screen.queryByText('Fran 2')).not.toBeInTheDocument();
+  });
+
+  it('refuses to delete the WOD scored meanwhile, and says why', async () => {
+    open(`${programPath}/${later.id}/edit`);
+    const button = await screen.findByRole('button', { name: 'Supprimer le WOD' });
+    const reloaded = wods.map((entry) => (entry === later ? wod('2', later.day, false) : entry));
+    server.use(
+      http.delete('*/api/v1/challenges/:challengeId/wods/:wodId', () =>
+        HttpResponse.json({ error: { code: 'wod_scored', message: '' } }, { status: 422 }),
+      ),
+      http.get('*/api/v1/challenges/:challengeId/wods', () =>
+        HttpResponse.json({ wods: reloaded }),
+      ),
+    );
+    fireEvent.click(button);
+    const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer le WOD' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Une partie de ce WOD a déjà un score : il ne se supprime plus.',
+    );
+    expect(await screen.findByText(/Une partie a déjà un score : le WOD ne se/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Supprimer/ })).not.toBeInTheDocument();
   });
 
   it('never links a participant to the change of a WOD', async () => {
@@ -227,6 +283,7 @@ describe('WodEdit', () => {
     expect(await screen.findByRole('heading', { name: 'Edit the WOD' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument();
     expect(screen.getByText(/the day can't change anymore/)).toBeInTheDocument();
+    expect(screen.getByText(/the WOD can't be deleted anymore/)).toBeInTheDocument();
   });
 
   it('names the link in English', async () => {

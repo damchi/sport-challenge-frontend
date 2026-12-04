@@ -125,6 +125,29 @@ export function useSaveWod(challengeId: string, wodId?: string) {
 }
 
 /**
+ * Deletes a WOD (creators only): it leaves the program at once, which then
+ * reloads, after a refusal too. Its errors are shown by the form.
+ */
+export function useDeleteWod(challengeId: string) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const key = queryKeys.challenges.wods(challengeId);
+  return useMutation({
+    meta: { handlesError: true },
+    mutationFn: async (wod: WOD) => {
+      await client.DELETE('/api/v1/challenges/{challengeId}/wods/{wodId}', {
+        params: { path: { challengeId, wodId: wod.id } },
+      });
+    },
+    onSuccess: async (_data, deleted) => {
+      await queryClient.cancelQueries({ queryKey: key }); // A load sent before would bring it back.
+      queryClient.setQueryData<WOD[]>(key, (wods) => wods?.filter(({ id }) => id !== deleted.id));
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/**
  * Participants of a challenge, in order of registration, page by page
  * (cursor) of `size` (each size cached on its own). Those who abandoned or
  * were excluded are listed as abandoned; a deleted account is not listed. Joining or abandoning reloads it (its key
