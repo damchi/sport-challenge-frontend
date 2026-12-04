@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { useState } from 'react';
@@ -19,6 +19,8 @@ const score = (rx: boolean, value: Partial<Score>): Score => ({
   ...value,
 });
 
+const partUrl = '*/api/v1/challenges/:challengeId/wods/:wodId/parts/:partId/leaderboard';
+
 const line = (
   pseudo: string,
   rank: number,
@@ -27,7 +29,7 @@ const line = (
 ) => ({
   rank,
   user: { id, pseudo, first_name: null, last_name: null, avatar: null },
-  value: rank === 1 ? 25 : 15,
+  value: rank === 1 ? 25 : rank <= 3 ? 15 : 10,
   abandoned: false,
   elimination: null,
   provisional_points: null,
@@ -49,15 +51,6 @@ function answer(
     next_cursor: null,
     me: user,
   }));
-  const categories = Object.entries(lines).map(([division, entries]) => ({
-    type: 'wod' as const,
-    division: division as WodDivision,
-    ranked_count: entries.length,
-    podium: null,
-    entries,
-    next_cursor: null,
-    me: entries.find(({ user }) => user.id === mockMe.id) ?? null,
-  }));
   server.use(
     http.get('*/api/v1/challenges/:challengeId/leaderboard', () =>
       HttpResponse.json<Leaderboard>({
@@ -66,12 +59,29 @@ function answer(
         categories: overall,
       }),
     ),
-    http.get('*/api/v1/challenges/:challengeId/wods/:wodId/parts/:partId/leaderboard', () =>
-      HttpResponse.json<Leaderboard>(
-        { computed_at: '2026-12-02T12:00:00Z', week: null, categories },
+    http.get(partUrl, ({ request }) => {
+      const query = new URL(request.url).searchParams;
+      const division = query.get('division') as WodDivision;
+      const all = lines[division] ?? [];
+      // The podium, then `limit` lines from the cursor (the offset here).
+      const podium = all.filter(({ rank }) => (rank ?? 0) <= 3);
+      const after = all.slice(podium.length);
+      const offset = Number(query.get('cursor') ?? 0);
+      const end = offset + Number(query.get('limit'));
+      const ranking = {
+        type: 'wod' as const,
+        division,
+        ranked_count: all.length,
+        podium,
+        entries: after.slice(offset, end),
+        next_cursor: end < after.length ? String(end) : null,
+        me: all.find(({ user }) => user.id === mockMe.id) ?? null,
+      };
+      return HttpResponse.json<Leaderboard>(
+        { computed_at: '2026-12-02T12:00:00Z', week: null, categories: [ranking] },
         { status },
-      ),
-    ),
+      );
+    }),
   );
 }
 
@@ -96,8 +106,21 @@ function open(part: Part = { id: 'p1', score_type: 'time', load_unit: null }) {
   );
 }
 
-const rows = async () =>
-  (await screen.findAllByRole('listitem')).map(({ textContent }) => textContent);
+/** The lines under a heading: the podium, or the rest of the ranking. */
+const rows = async (heading = 'Podium') =>
+  (
+    await within(await screen.findByRole('region', { name: heading })).findAllByRole('listitem')
+  ).map(({ textContent }) => textContent);
+
+/** `count` lines after a podium of three, ranked 4 and on; the user's at `mine`. */
+const longRanking = (count: number, mine?: number) => [
+  ...['ana', 'ben', 'cleo'].map((pseudo, index) => line(pseudo, index + 1, null)),
+  ...Array.from({ length: count }, (_, index) =>
+    line(`p${index + 4}`, index + 4, null, index + 4 === mine ? mockMe.id : undefined),
+  ),
+];
+const ranks = async () =>
+  (await rows('Suite du classement')).map((text) => Number(/^\d+/.exec(text ?? '')?.[0]));
 
 describe('WodPartRanking', () => {
   beforeEach(() => i18n.changeLanguage('fr'));
@@ -118,15 +141,16 @@ describe('WodPartRanking', () => {
     );
     open();
 
+    // The podium, ties included, with the score and Rx or Scaled.
     expect(await rows()).toEqual([
-      '1 ex æquoJUjulieScore : 11:42Rx25 pts',
-      '1 ex æquoMAToiScore : 11:42Rx25 pts',
-      '3SOsofiaScore : 9:51Scaled15 pts',
+      '1erex æquoJUjulieScore : 11:42Rx25 pts',
+      '1erex æquoMAToiScore : 11:42Rx25 pts',
+      '3eSOsofiaScore : 9:51Scaled15 pts',
     ]);
     expect(screen.getByRole('radio', { name: 'Femmes' })).toBeChecked();
     // Not a member: the server gives the rank and the points alone.
     fireEvent.click(screen.getByRole('radio', { name: 'Hommes' }));
-    expect(await rows()).toEqual(['1MAmarc25 pts']);
+    expect(await rows()).toEqual(['1erMAmarc25 pts']);
   });
 
   it("opens on the user's division even without a score on the part", async () => {
@@ -141,7 +165,7 @@ describe('WodPartRanking', () => {
     answer({ men: [], women: [], scratch: [line('marc', 1, score(true, { load: 52.5 }))] });
     open({ id: 'p2', score_type: 'load', load_unit: 'kg' });
 
-    expect(await rows()).toEqual(['1MAmarcScore : 52,5\u202fkgRx25 pts']);
+    expect(await rows()).toEqual(['1erMAmarcScore : 52,5\u202fkgRx25 pts']);
     expect(screen.getByRole('radio', { name: 'Scratch' })).toBeChecked();
     await i18n.changeLanguage('en');
     expect(await screen.findByText('52.5 kg')).toBeInTheDocument();
@@ -168,5 +192,109 @@ describe('WodPartRanking', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
     expect(await screen.findByText(/Personne n'a encore de score/)).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Femmes' })).toBeChecked();
+  });
+
+  it('shows 10 lines after the podium, then the next page, and keeps the size chosen', async () => {
+    answer({ scratch: longRanking(25) });
+    open();
+
+    expect(await ranks()).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    fireEvent.click(screen.getByRole('button', { name: 'Charger plus' }));
+    await waitFor(async () => expect(await ranks()).toHaveLength(20));
+    expect(await rows()).toHaveLength(3);
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Tout' }));
+    await waitFor(async () => expect(await ranks()).toHaveLength(25));
+    expect(screen.queryByRole('button', { name: 'Charger plus' })).not.toBeInTheDocument();
+    expect(await rows()).toHaveLength(3);
+    expect(localStorage.getItem('sport-challenge:page-size:wodPartRanking')).toBe('all');
+  });
+
+  it('keeps every tie at the third rank in the podium', async () => {
+    answer({
+      scratch: [
+        line('ana', 1, null),
+        line('ben', 2, null),
+        line('cleo', 3, null),
+        line('dan', 3, null),
+        line('eve', 5, null),
+      ],
+    });
+    open();
+
+    expect((await rows()).map((text) => text?.slice(0, 2))).toEqual(['1e', '2e', '3e', '3e']);
+    expect(await rows('Suite du classement')).toEqual(['5EVeve10 pts']);
+  });
+
+  it('keeps the lines loaded with a retry when the next page fails', async () => {
+    answer({ scratch: longRanking(25) });
+    server.use(
+      http.get(partUrl, ({ request }) =>
+        new URL(request.url).searchParams.has('cursor')
+          ? HttpResponse.json(
+              { error: { code: 'validation_failed', message: 'Invalid' } },
+              { status: 400 },
+            )
+          : undefined,
+      ),
+    );
+    open();
+
+    expect(await ranks()).toHaveLength(10);
+    fireEvent.click(screen.getByRole('button', { name: 'Charger plus' }));
+    expect(await screen.findByText("La suite n'a pas pu être chargée.")).toBeInTheDocument();
+    expect(await ranks()).toHaveLength(10);
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+  });
+
+  it("shows the user's line before its page is loaded, never twice", async () => {
+    answer({ scratch: longRanking(25, 20) });
+    open();
+
+    expect((await ranks()).at(-1)).toBe(20);
+    expect(await rows('Suite du classement')).toContain('20P2Toi10 pts');
+    // It stays on screen, the other rows left to the browser off screen.
+    const mine = screen.getByText('Toi').closest('li');
+    expect(mine).toHaveClass('sticky');
+    expect(screen.getByText('p4').closest('li')).not.toHaveClass('sticky');
+    fireEvent.click(screen.getByRole('button', { name: 'Charger plus' }));
+    await waitFor(async () =>
+      expect(await ranks()).toEqual(Array.from({ length: 20 }, (_, index) => index + 4)),
+    );
+  });
+
+  it('starts again from the first page when the cursor is stale', async () => {
+    answer({ scratch: longRanking(25) });
+    const cursors: (string | null)[] = [];
+    let stale = true;
+    server.use(
+      http.get(partUrl, ({ request }) => {
+        const cursor = new URL(request.url).searchParams.get('cursor');
+        cursors.push(cursor);
+        if (!stale || cursor === null) return undefined;
+        stale = false;
+        return HttpResponse.json(
+          { error: { code: 'cursor_invalid', message: 'Cursor invalid' } },
+          { status: 400 },
+        );
+      }),
+    );
+    open();
+
+    expect(await ranks()).toHaveLength(10);
+    fireEvent.click(screen.getByRole('button', { name: 'Charger plus' }));
+    await waitFor(() => expect(cursors).toEqual([null, '10', null]));
+    expect(await ranks()).toHaveLength(10);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('reads in English', async () => {
+    answer({ scratch: longRanking(1) });
+    await i18n.changeLanguage('en');
+    open();
+
+    expect(await rows('Rest of the ranking')).toEqual(['4P4p410 pts']);
+    expect(screen.getByRole('radio', { name: 'All' })).toBeInTheDocument();
+    expect((await rows('Podium'))[0]).toBe('1stANana25 pts');
   });
 });
