@@ -28,6 +28,7 @@ import { ActivitySaved } from './ActivitySaved';
 import { ActivitySummary } from './ActivitySummary';
 import { SessionWods, type EditedSession } from './SessionWods';
 import { useActivityFormData } from './useActivityFormData';
+import { myWodSource, type WodSource } from './wodSource';
 
 const DURATION_PARTS = ['hours', 'minutes', 'seconds'] as const;
 // The start's time of day: an hour and minutes, on 24 hours.
@@ -167,7 +168,7 @@ export function ActivityForm({
       submitKey="activityForm.submit"
       busy={createActivity.isPending || updateActivity.isPending}
       save={record}
-      choosesWod
+      wodSource={myWodSource}
     />
   );
 }
@@ -186,8 +187,8 @@ export function ActivityForm({
  * words a week that has ended; `errorScope` holds the caller's own words for
  * the API's codes). `submitKey` holds the button's label and busy label;
  * "Annuler" goes to `cancelTo`. `forAdmin` words the hints for an admin entering
- * someone else's session. `choosesWod` shows the CrossFit challenges a
- * CrossFit session counts in (SessionWods), the `edited` one's WODs chosen at
+ * someone else's session. `wodSource` shows the CrossFit challenges
+ * it holds a CrossFit session counts in (SessionWods), the `edited` one's WODs chosen at
  * first; `save` gets those shown too. Leaving with a changed entry asks first.
  */
 export function ActivityFormFields({
@@ -202,7 +203,7 @@ export function ActivityFormFields({
   weekLockedKey,
   errorScope,
   cancelTo = '/activities',
-  choosesWod = false,
+  wodSource,
   forAdmin = false,
   edited,
 }: {
@@ -217,7 +218,7 @@ export function ActivityFormFields({
   weekLockedKey?: 'activityEdit.weekLocked';
   errorScope?: string;
   cancelTo?: string;
-  choosesWod?: boolean;
+  wodSource?: WodSource;
   forAdmin?: boolean;
   edited?: EditedSession;
 }) {
@@ -507,10 +508,11 @@ export function ActivityFormFields({
             <FieldError id="duration-error" message={durationError} />
           </fieldset>
 
-          {choosesWod && sportCode === CROSSFIT && (
+          {wodSource && sportCode === CROSSFIT && (
             // Its score fields are fields of this form.
             <FormProvider {...form}>
               <SessionWods
+                source={wodSource}
                 start={entryStart}
                 timeZone={timeZone}
                 refusal={wodRefusal}
