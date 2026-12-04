@@ -45,10 +45,10 @@ const [past, later, scored] = wods;
 if (!past || !later || !scored) throw new Error('No mock WOD');
 
 let opened: ReturnType<typeof createMemoryRouter>;
-function open(path: string) {
+function open(path: string, shown = challenge) {
   const sent = vi.fn((body: unknown) => body);
   server.use(
-    http.get('*/api/v1/challenges/:challengeId', () => HttpResponse.json(challenge)),
+    http.get('*/api/v1/challenges/:challengeId', () => HttpResponse.json(shown)),
     http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods })),
     http.patch('*/api/v1/challenges/:challengeId/wods/:wodId', async ({ request, params }) => {
       sent({ wodId: params.wodId, body: await request.json() });
@@ -70,6 +70,27 @@ describe('WodEdit', () => {
     vi.setSystemTime(new Date('2026-12-02T15:00:00Z'));
   });
   afterEach(() => vi.useRealTimers());
+
+  it('links its creators to the change of each WOD still editable', async () => {
+    open(programPath);
+    const links = await screen.findAllByRole('link', { name: /^Modifier le WOD du/ });
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Modifier', `${programPath}/${past.id}/edit`],
+      ['Modifier', `${programPath}/${later.id}/edit`],
+    ]);
+    expect(links[0]).toHaveAccessibleName('Modifier le WOD du mardi 1 déc.');
+    // Its part already scored: shown, never changed.
+    expect(screen.getByText('Fran 3')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Modifier le WOD du samedi 5 déc.' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('never links a participant to the change of a WOD', async () => {
+    open(programPath, { ...challenge, my_role: 'participant' });
+    expect(await screen.findByText('Fran 1')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Modifier/ })).not.toBeInTheDocument();
+  });
 
   it('opens the WOD filled in, its past day kept, never another past day', async () => {
     const sent = open(`${programPath}/${past.id}/edit`);
@@ -160,5 +181,13 @@ describe('WodEdit', () => {
     open(`${programPath}/${later.id}/edit`);
     expect(await screen.findByRole('heading', { name: 'Edit the WOD' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument();
+  });
+
+  it('names the link in English', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+    open(programPath);
+    expect(
+      await screen.findByRole('link', { name: 'Edit the WOD for Tuesday, Dec 1' }),
+    ).toHaveTextContent('Edit');
   });
 });

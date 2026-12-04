@@ -7,7 +7,13 @@ import { useChallenge, useWods, type ChallengeDetail } from '../../../api/hooks/
 import { EmptyState } from '../../../components/states/EmptyState';
 import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
-import { hasProgram, programWeeks, readProgramWeek, wodDays } from '../../../domain/challenge';
+import {
+  hasProgram,
+  isWodChangeable,
+  programWeeks,
+  readProgramWeek,
+  wodDays,
+} from '../../../domain/challenge';
 import { localDate, weekDays } from '../../../domain/challengeWindow';
 import {
   challengePeriod,
@@ -24,8 +30,9 @@ import { WodDetails } from './WodDetails';
  * (at first that of the WOD just published, else the current one, the first
  * before the start, the last once finished), each with its WOD or none, today
  * marked in the challenge's time zone. Its creators get the link to add a WOD
- * while a day is left for one (wodDays). Without a program (hasProgram),
- * nothing is sent. The page above has loaded the challenge.
+ * while a day is left for one (wodDays), and to change a WOD while it can
+ * be (isWodChangeable). Without a program (hasProgram), nothing is sent.
+ * The page above has loaded the challenge.
  */
 export function ChallengeProgram() {
   const { t } = useTranslation();
@@ -63,7 +70,8 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
 
   const dates = challengePeriod(week.starts_at, week.ends_at, timezone, locale);
   const zone = otherTimeZoneName(timezone, deviceTimeZone(), locale);
-  const canAdd = challenge.my_role === 'creator' && wodDays(challenge, wods.data, now).length > 0;
+  const creator = challenge.my_role === 'creator';
+  const canAdd = creator && wodDays(challenge, wods.data, now).length > 0;
   return (
     <section
       aria-labelledby="program-title"
@@ -114,6 +122,15 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
               key={day}
               className={`rounded-card p-4 ${isToday ? 'border-2 border-accent' : 'border border-border'}`}
             >
+              {creator && isWodChangeable(wod) && (
+                <Link
+                  to={`/challenges/${challenge.id}/program/${wod.id}/edit`}
+                  aria-label={t('challengeProgram.editLabel', { day: name })}
+                  className="float-right -mt-3 ml-2 inline-flex h-11 items-center font-semibold text-accent underline underline-offset-4 hover-link"
+                >
+                  {t('challengeProgram.edit')}
+                </Link>
+              )}
               <h3 className="inline-block text-xs font-bold tracking-[0.6px] text-muted uppercase">
                 {name}
               </h3>

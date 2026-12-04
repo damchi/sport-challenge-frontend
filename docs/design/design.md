@@ -508,6 +508,15 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      mobile, flottant en bas à droite tant que le programme est à l'écran, posé
      à sa fin. ❓ Lien « Ajouter » par jour de la maquette
      web : pas encore fait, à décider.
+     « Modifier » (SC-WEB-240, pas de maquette, décision du 2026-12-03) : lien
+     texte en `--color-accent`, souligné, comme ceux du récapitulatif de
+     création, en haut à droite de chaque WOD, zone de 44 px, nommé « Modifier
+     le WOD du … » ; pour les créateurs, tant que chaque partie du WOD est
+     modifiable (`editable` : ni score ni semaine figée). Les descriptions
+     d'un WOD déjà saisi viendront avec SC-WEB-234.
+     Page « Modifier le WOD » (SC-WEB-239) : celle d'« Ajouter un WOD », remplie,
+     avec « Enregistrer » ; le jour du WOD reste dans la liste même passé. Un
+     WOD disparu ou devenu non modifiable laisse le titre et une phrase.
      Page « Ajouter un WOD » (créateurs, SC-WEB-183) : en mobile, croix à
      gauche du titre et nom du défi dessous ; en web, « ‹ nom du défi » au-dessus
      du titre. Le titre reste pendant le chargement, l'erreur et le refus d'accès,
