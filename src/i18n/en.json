@@ -510,7 +510,8 @@
       "note": "Pace and speed are computed from the duration and the distance. Once saved, you'll see what the activity brings to each of your challenges.",
       "presence": "Attendance",
       "presenceValue": "+1 session",
-      "wodNote": "Only one WOD per day in each CrossFit challenge: your other sessions that day will count there for your attendance, without a score."
+      "wodNote": "Only one WOD per day in each CrossFit challenge: your other sessions that day will count there for your attendance, without a score.",
+      "scoresUntil": "Scores can be changed until {{deadline}}."
     },
     "leave": {
       "title": "Leave this entry?",

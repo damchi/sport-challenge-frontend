@@ -520,7 +520,8 @@
       "note": "L'allure et la vitesse sont calculées à partir de la durée et de la distance. Après l'enregistrement, tu verras ce que l'activité apporte à chacun de tes défis.",
       "presence": "Présence",
       "presenceValue": "+1 séance",
-      "wodNote": "Un seul WOD par jour dans chaque défi CrossFit : tes autres séances de ce jour y compteront pour ta présence, sans score."
+      "wodNote": "Un seul WOD par jour dans chaque défi CrossFit : tes autres séances de ce jour y compteront pour ta présence, sans score.",
+      "scoresUntil": "Scores modifiables jusqu'à {{deadline}}."
     },
     "leave": {
       "title": "Quitter la saisie ?",

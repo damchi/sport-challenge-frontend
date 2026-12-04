@@ -807,7 +807,11 @@ describe('ChallengeDetailView', () => {
     it.each([3, null])('shows the current week, else the last (%s)', async (current_week) => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date('2026-11-20T12:00:00Z'));
-      const week = { starts_at: '2026-10-26T04:00:00Z', ends_at: '2026-11-02T05:00:00Z' };
+      const week = {
+        starts_at: '2026-10-26T04:00:00Z',
+        ends_at: '2026-11-02T05:00:00Z',
+        locks_at: '2026-11-02T12:00:00Z',
+      };
       const weeks = [3, 4].map((number) => ({ number, ...week }));
       open({ weeks, current_week, status: current_week ? 'ongoing' : 'finished' }, refusal(500));
       fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
@@ -825,9 +829,24 @@ describe('ChallengeDetailView', () => {
     const threeWeeks = {
       current_week: 2,
       weeks: [
-        { number: 1, starts_at: '2026-10-19T04:00:00Z', ends_at: '2026-10-26T04:00:00Z' },
-        { number: 2, starts_at: '2026-10-26T04:00:00Z', ends_at: '2026-11-02T05:00:00Z' },
-        { number: 3, starts_at: '2026-11-02T05:00:00Z', ends_at: '2026-11-09T05:00:00Z' },
+        {
+          number: 1,
+          starts_at: '2026-10-19T04:00:00Z',
+          ends_at: '2026-10-26T04:00:00Z',
+          locks_at: '2026-10-26T11:00:00Z',
+        },
+        {
+          number: 2,
+          starts_at: '2026-10-26T04:00:00Z',
+          ends_at: '2026-11-02T05:00:00Z',
+          locks_at: '2026-11-02T12:00:00Z',
+        },
+        {
+          number: 3,
+          starts_at: '2026-11-02T05:00:00Z',
+          ends_at: '2026-11-09T05:00:00Z',
+          locks_at: '2026-11-09T12:00:00Z',
+        },
       ],
     };
     const weekChoices = async () => {

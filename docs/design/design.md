@@ -689,7 +689,9 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      l'allure et la vitesse calculées après l'enregistrement. Séance CrossFit
      dans un défi CrossFit : « Présence · +1 séance », puis chaque WOD choisi
      et le score de ses parties avec Rx ou Scaled, et le rappel d'un seul WOD
-     par jour à la place de cette phrase (SC-WEB-206).
+     par jour à la place de cette phrase (SC-WEB-206). Sous chaque WOD,
+     « Scores modifiables jusqu'à … » : le `locks_at` de la semaine du défi
+     qui contient le début, dans son fuseau, nommé s'il diffère (SC-WEB-244).
    - « Enregistrer l'activité » tenu en bas de l'écran en mobile ; à partir
      de `md`, dans le pied de la carte avec « Annuler ». Quitter une saisie
      modifiée demande confirmation.

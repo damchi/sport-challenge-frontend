@@ -1,13 +1,19 @@
 import { useWatch, type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { weekAt } from '../../domain/activity';
 import { partLetter } from '../../domain/format/wodScore';
-import { challengeStartDay } from '../../domain/format/challengeDates';
+import {
+  challengeInstant,
+  challengeStartDay,
+  otherTimeZoneName,
+} from '../../domain/format/challengeDates';
 import {
   typedWodScores,
   type ActivityCreateInput,
   type ActivityCreateValues,
 } from '../../domain/schemas/activity';
 import { wodScoreValue } from './wodScoreValue';
+import type { WodSource } from './wodSource';
 
 // A score as the API gives it: the values its type does not take are null.
 const NO_VALUES = {
@@ -21,19 +27,28 @@ const NO_VALUES = {
 
 /**
  * The WODs chosen in the summary: the title, else the day ("WOD du mardi
- * 1 déc."), then each part with a valid score, its value and Rx or Scaled.
- * Nothing without a WOD chosen.
+ * 1 déc."), then each part with a valid score, its value and Rx or Scaled,
+ * and until when the scores can change, read from `source`. Nothing without
+ * a WOD chosen. `timeZone` is the one the `start` is entered in.
  */
 export function WodsSummary({
   control,
+  source,
+  start,
+  timeZone,
 }: {
   control: Control<ActivityCreateInput, unknown, ActivityCreateValues>;
+  source: WodSource;
+  start: Date;
+  timeZone: string;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const [choices, scores] = useWatch({ control, name: ['wod_choices', 'wod_scores'] });
-  const chosen = Object.values(choices ?? {}).flatMap((wod) => (wod ? [wod] : []));
-  return chosen.map((wod) => (
+  const chosen = Object.entries(choices ?? {}).flatMap(([challengeId, wod]) =>
+    wod ? [{ challengeId, wod }] : [],
+  );
+  return chosen.map(({ challengeId, wod }) => (
     <div key={wod.id} className="border-b border-border py-3">
       <h3 className="text-muted [overflow-wrap:anywhere]">
         {wod.title ??
@@ -53,6 +68,39 @@ export function WodsSummary({
           </div>
         ))}
       </dl>
+      <ScoresDeadline source={source} challengeId={challengeId} start={start} timeZone={timeZone} />
     </div>
   ));
+}
+
+/**
+ * Until when the scores can change: the lock of the challenge's week that
+ * holds `start`, from the server, in the challenge's time zone, named when
+ * it is not `timeZone`. Nothing while the challenge loads.
+ */
+function ScoresDeadline({
+  source,
+  challengeId,
+  start,
+  timeZone,
+}: {
+  source: WodSource;
+  challengeId: string;
+  start: Date;
+  timeZone: string;
+}) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? 'fr';
+  const challenge = source.useChallenge(challengeId).data;
+  const week = challenge && weekAt(challenge.weeks, start);
+  if (!challenge || !week) return null;
+  const zone = otherTimeZoneName(challenge.timezone, timeZone, locale);
+  return (
+    <p className="mt-2 text-sm text-muted">
+      {t('activityForm.summary.scoresUntil', {
+        deadline: challengeInstant(week.locks_at, challenge.timezone, locale),
+      })}
+      {zone && <span className="block">{zone}</span>}
+    </p>
+  );
 }

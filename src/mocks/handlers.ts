@@ -311,6 +311,10 @@ export function mockChallengeDetail(summary: ChallengeSummary): ChallengeDetail 
       number: index + 1,
       starts_at: new Date(Date.parse(summary.starts_at) + index * WEEK_MS).toISOString(),
       ends_at: new Date(Date.parse(summary.starts_at) + (index + 1) * WEEK_MS).toISOString(),
+      // 7 am the first day of the next week (no time change in them).
+      locks_at: new Date(
+        Date.parse(summary.starts_at) + (index + 1) * WEEK_MS + 7 * 60 * 60 * 1000,
+      ).toISOString(),
     })),
   };
 }

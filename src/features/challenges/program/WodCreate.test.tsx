@@ -19,7 +19,14 @@ const challenge: ChallengeDetail = {
   reference_sport: 'crossfit',
   my_role: 'creator',
   timezone: 'America/Montreal',
-  weeks: [{ number: 1, starts_at: '2026-11-30T05:00:00Z', ends_at: '2026-12-07T05:00:00Z' }],
+  weeks: [
+    {
+      number: 1,
+      starts_at: '2026-11-30T05:00:00Z',
+      ends_at: '2026-12-07T05:00:00Z',
+      locks_at: '2026-12-07T12:00:00Z',
+    },
+  ],
 };
 const FASTEST =
   "Le plus rapide gagne. Qui n'a pas fini au cap saisit ses reps et passe derrière ceux qui ont fini. Rx passe toujours devant Scaled.";
@@ -459,6 +466,7 @@ describe('WodCreate', () => {
         number: 2,
         starts_at: '2026-12-07T05:00:00Z',
         ends_at: '2026-12-14T05:00:00Z',
+        locks_at: '2026-12-14T12:00:00Z',
       };
       open({ ...detail, weeks: [...challenge.weeks, next] });
       onPublish(() => HttpResponse.json({}, { status: 201 }));

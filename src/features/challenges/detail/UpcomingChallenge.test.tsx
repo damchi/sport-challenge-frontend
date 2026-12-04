@@ -219,8 +219,18 @@ describe('UpcomingChallenge', () => {
     const crossfit: Partial<ChallengeDetail> = {
       reference_sport: 'crossfit',
       weeks: [
-        { number: 1, starts_at: '2026-11-29T05:00:00Z', ends_at: '2026-12-06T05:00:00Z' },
-        { number: 2, starts_at: '2026-12-06T05:00:00Z', ends_at: '2026-12-13T05:00:00Z' },
+        {
+          number: 1,
+          starts_at: '2026-11-29T05:00:00Z',
+          ends_at: '2026-12-06T05:00:00Z',
+          locks_at: '2026-12-06T12:00:00Z',
+        },
+        {
+          number: 2,
+          starts_at: '2026-12-06T05:00:00Z',
+          ends_at: '2026-12-13T05:00:00Z',
+          locks_at: '2026-12-13T12:00:00Z',
+        },
       ],
     };
     const open = (section: string, detail: Partial<ChallengeDetail>, state?: unknown) => {
