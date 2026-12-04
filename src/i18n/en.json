@@ -314,7 +314,9 @@
     "part": {
       "title": "Part {{letter}}",
       "description": "Part description",
-      "remove": "Remove part {{letter}}"
+      "remove": "Remove part {{letter}}",
+      "up": "Move part {{letter}} up",
+      "down": "Move part {{letter}} down"
     },
     "scoreType": { "label": "Score type", "required": "Choose a score type." },
     "timeCap": {
@@ -336,6 +338,7 @@
       "add": "Add a part",
       "added": "Part {{letter}} added.",
       "removed": "Part {{letter}} removed.",
+      "moved": "Part {{from}} becomes part {{to}}.",
       "count": "A WOD has 1 to 10 parts."
     },
     "serverInvalid": "Value refused. Check it, then try again.",
