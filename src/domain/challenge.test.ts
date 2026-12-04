@@ -6,6 +6,7 @@ import {
   isUserId,
   programWeeks,
   readProgramWeek,
+  readChangedWod,
   weekOfDay,
   partLetter,
   wodDays,
@@ -82,6 +83,26 @@ describe('programWeeks', () => {
       expect(given.map(({ number }) => number)).toEqual(expected);
     },
   );
+});
+
+describe('readChangedWod', () => {
+  it('reads the day of the WOD changed, a real calendar day only', () => {
+    expect(readChangedWod({ changedWod: '2026-11-02' })).toBe('2026-11-02');
+    expect(readChangedWod({ changedWod: '2028-02-29', week: 2 })).toBe('2028-02-29');
+    const states = [null, undefined, '2026-11-02', [], {}, { week: 2 }, { changedWod: 2 }];
+    const days = [
+      null,
+      '',
+      '2026-1-2',
+      '2026-11-02T00:00',
+      ' 2026-11-02',
+      '2026-02-30',
+      '2027-02-29',
+    ];
+    for (const state of [...states, ...days.map((changedWod) => ({ changedWod }))]) {
+      expect(readChangedWod(state)).toBeUndefined();
+    }
+  });
 });
 
 describe('readProgramWeek', () => {
