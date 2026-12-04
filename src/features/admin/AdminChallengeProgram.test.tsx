@@ -47,17 +47,19 @@ function serveProgram(sport: string, wods: WOD[], deletedAt: string | null = nul
   return list;
 }
 
-function renderSheet() {
+/** The sheet, `state` in its history entry (as `AdminWodEdit` leaves it). */
+function renderSheet(state: unknown = null) {
   const auth = createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } });
   const router = createMemoryRouter(
     [{ path: '/admin/challenges/:challengeId', element: <AdminChallengeSheet /> }],
-    { initialEntries: [`/admin/challenges/${challenge.id}`] },
+    { initialEntries: [{ pathname: `/admin/challenges/${challenge.id}`, state }] },
   );
   render(
     <AppProviders auth={auth}>
       <RouterProvider router={router} />
     </AppProviders>,
   );
+  return router;
 }
 
 /** The program part of the sheet, once its heading is shown. */
@@ -81,6 +83,39 @@ describe('AdminChallengeProgram', () => {
     ).toBeInTheDocument();
     expect(part.getByText('Fran')).toBeInTheDocument();
     expect(part.getByText('21-15-9 thrusters et tractions')).toBeInTheDocument();
+  });
+
+  it('links each WOD, scored in a locked week included, to its change', async () => {
+    const fields = { description: 'For time', time_cap_seconds: null, load_unit: null };
+    const locked = { id: 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e', position: 1, ...fields };
+    serveProgram('crossfit', [
+      { ...fran, parts: [{ ...locked, score_type: 'time', editable: false }] },
+    ]);
+    renderSheet();
+
+    const part = await program();
+    const link = await part.findByRole('link', { name: 'Modifier le WOD du lundi 2 nov.' });
+    expect(link).toHaveAttribute('href', `/admin/challenges/${challenge.id}/wods/${fran.id}/edit`);
+    expect(link).toHaveTextContent('Modifier');
+  });
+
+  it.each([
+    ['fr', 'Programme', 'Le WOD du lundi 2 nov. est modifié et les classements sont recalculés.'],
+    ['en', 'Program', 'The WOD of Monday, Nov 2 is changed and the rankings are recalculated.'],
+  ])('says the WOD changed, back on the sheet (%s)', async (language, title, message) => {
+    await i18n.changeLanguage(language);
+    try {
+      serveProgram('crossfit', [fran]);
+      const router = renderSheet({ changedWod: fran.day });
+
+      const part = await program(title);
+      const status = await part.findByText(message);
+      await waitFor(() => expect(status).toHaveFocus());
+      // Said once: the history entry no longer holds it.
+      expect(router.state.location.state).toBeNull();
+    } finally {
+      await i18n.changeLanguage('fr');
+    }
   });
 
   it('says, in English too, that no WOD is published', async () => {

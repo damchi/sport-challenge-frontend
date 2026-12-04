@@ -548,8 +548,12 @@
       "confirm": "Add the WOD"
     },
     "edit": {
+      "button": "Edit",
+      "label": "Edit the WOD of {{day}}",
+      "made": "The WOD of {{day}} is changed and the rankings are recalculated.",
       "title": "Change the WOD of {{day}}",
-      "note": "<b>Admin mode.</b> The WOD can be changed even once scored or in a locked week, and moved to any free day of the challenge, past ones included; once scored, it only moves within its week. Changing the score type of a part, or removing the part, deletes its scores. Switching between kg and lb converts them.",
+      "note": "<b>Admin mode.</b> The WOD can be changed even once scored or in a locked week, and moved to any free day of the challenge, past ones included; once scored or in a locked week, it only moves within its week. Changing the score type of a part, or removing the part, deletes its scores. Switching between kg and lb converts them.",
+      "dayInWeek": "This WOD already has a score or its week is locked: it only moves to another day of its week.",
       "deleted": "This challenge is deleted: restore it before changing its WODs.",
       "preview": "See the preview",
       "previewing": "Computing the preview…",

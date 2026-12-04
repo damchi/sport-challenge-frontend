@@ -1,7 +1,7 @@
 // Challenge types of the domain, shared with the mobile app in V2.
 
 import { CROSSFIT } from './challengeCreate';
-import { localDate, weekDays } from './challengeWindow';
+import { isCalendarDate, localDate, weekDays } from './challengeWindow';
 import { isUuid } from './uuid';
 
 /** Which challenges a list shows: those I created or joined (the default), or the public ones. */
@@ -96,6 +96,13 @@ export function readProgramWeek(state: unknown): number | undefined {
   return typeof state.week === 'number' ? state.week : undefined;
 }
 
+/** The day ("YYYY-MM-DD") of the WOD an admin just changed, kept in the history entry (`{ changedWod }`). */
+export function readChangedWod(state: unknown): string | undefined {
+  if (typeof state !== 'object' || state === null || !('changedWod' in state)) return undefined;
+  const { changedWod } = state;
+  return typeof changedWod === 'string' && isCalendarDate(changedWod) ? changedWod : undefined;
+}
+
 /** The number of the week a calendar day of the challenge is in, in its time zone. */
 export function weekOfDay(
   challenge: { weeks: { number: number; starts_at: string; ends_at: string }[]; timezone: string },
@@ -132,6 +139,21 @@ export function freeWodDays(challenge: ChallengeDays, wods: readonly { day: stri
   return weeks
     .flatMap((week) => weekDays(week, timezone))
     .filter((day) => !wods.some((wod) => wod.day === day));
+}
+
+/**
+ * The days of the week of `day` without another WOD: those an admin may move a
+ * WOD to once a part is not editable, scored or in a locked week (README
+ * backend §2.12, decision of 2026-12-04). None for a day out of the challenge.
+ */
+export function freeWodDaysOfWeek(
+  challenge: ChallengeDays,
+  wods: readonly { day: string }[],
+  day: string,
+): string[] {
+  const { weeks, timezone } = challenge;
+  const week = weeks.find((candidate) => weekDays(candidate, timezone).includes(day));
+  return week ? freeWodDays({ weeks: [week], timezone }, wods) : [];
 }
 
 /**
