@@ -257,13 +257,13 @@ describe('freeWodDaysOfWeek', () => {
   });
 
   it('ignores the WODs of the other weeks, and the first day of a week belongs to that week', () => {
-    const otherWeek = [{ day: '2026-10-27' }, { day: '2026-11-03' }];
+    const oneWodPerWeek = [{ day: '2026-10-27' }, { day: '2026-11-03' }];
     // Monday November 2 is the first day of week 2, not the last of week 1.
     const days = freeWodDaysOfWeek(challenge, [{ day: '2026-10-27' }], '2026-11-02');
     expect(days).toEqual(
       ['02', '03', '04', '05', '06', '07', '08'].map((date) => `2026-11-${date}`),
     );
-    expect(freeWodDaysOfWeek(challenge, otherWeek, '2026-10-26')).toHaveLength(6);
+    expect(freeWodDaysOfWeek(challenge, oneWodPerWeek, '2026-10-26')).toHaveLength(6);
   });
 
   it('gives the 7 days of a week with the spring clock change, in the zone of the challenge', () => {
