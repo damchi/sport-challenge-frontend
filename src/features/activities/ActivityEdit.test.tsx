@@ -354,9 +354,9 @@ describe('ActivityEdit', () => {
       ];
       const field = (name: string) => screen.getByRole('textbox', { name });
 
-      /** The session opened: its week holds it, the only one carrying Fran, not closed. */
-      async function openWithScores() {
-        listing([{ ...crossfit, scores }]);
+      /** The session opened among `others`: its week holds it, Fran not closed. */
+      async function openWithScores(others: Activity[] = []) {
+        listing([{ ...crossfit, scores }, ...others]);
         const sent = replaceWith((body) => HttpResponse.json<Activity>({ ...crossfit, ...body }));
         server.use(
           http.get('*/api/v1/challenges', () =>
@@ -387,6 +387,21 @@ describe('ActivityEdit', () => {
 
         await waitFor(() => expect(sent).toHaveLength(1));
         expect(sent[0]?.body.scores).toEqual(scoresToKeep(scores));
+      });
+
+      it('removes them when moved to a day whose WOD another session carries', async () => {
+        // Wednesday 9:00 in Montréal, Murph's day.
+        const other = { ...crossfit, id: 'other', started_at: '2026-11-18T14:00:00Z' };
+        const sent = await openWithScores([
+          { ...other, scores: scores.map((score) => ({ ...score, wod_id: 'murph' })) },
+        ]);
+        // Wednesday 13:30 in Paris, 7:30 in Montréal.
+        fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-18' } });
+        expect(await screen.findByText(/^Tu as déjà enregistré un WOD/)).toBeInTheDocument();
+        fireEvent.click(save());
+
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body).not.toHaveProperty('scores');
       });
 
       it('sends the scores of another WOD chosen instead', async () => {

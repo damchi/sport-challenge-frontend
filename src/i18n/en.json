@@ -369,6 +369,8 @@
     "noneHint": "attendance only",
     "noScore": "Enter at least one score for this WOD, or choose “No WOD”.",
     "carried": "already entered in your session on {{start}}",
+    "dayTaken": "You already recorded a WOD that day in this challenge: the one for <b>{{day}}</b>, in your session at {{time}}.",
+    "attendanceOnly": "This session counts for your attendance.",
     "value": "Score of part {{letter}}",
     "level": "Part {{letter}}: Rx or Scaled",
     "notFinished": "Not finished before the cap",

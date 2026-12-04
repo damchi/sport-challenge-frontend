@@ -1,7 +1,7 @@
 import { Lock } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useController, useFormContext, useFormState, useWatch } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   useChallenge,
   useWods,
@@ -13,9 +13,10 @@ import { useMyActivitiesBetween, type Activity } from '../../api/hooks/useActivi
 import { Segmented } from '../../components/Segmented';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { carriedWods, crossfitChallengesAt, weekAt } from '../../domain/activity';
+import { carriedWods, crossfitChallengesAt, weekAt, wodOfTheDay } from '../../domain/activity';
 import { partLetter } from '../../domain/challenge';
 import { weekDays } from '../../domain/challengeWindow';
+import { activityClock } from '../../domain/format/activityDates';
 import {
   activityStart,
   challengeDay,
@@ -114,7 +115,8 @@ export type EditedSession = Pick<Activity, 'id' | 'scores'>;
 /**
  * One challenge: its week, from the server, in its own time zone, named when
  * it is not `timeZone`, and the WODs of that week, those another session
- * than the `edited` one already carries closed (README backend §2.5, Q3).
+ * than the `edited` one already carries closed, none when one of the same
+ * day already carries one (README backend §2.5, Q3).
  */
 function SessionChallenge({
   challenge,
@@ -138,6 +140,7 @@ function SessionChallenge({
   const zone = otherTimeZoneName(challenge.timezone, timeZone, locale);
   const others = sessions.data?.filter((session) => session.id !== edited?.id);
   const carried = others && carriedWods(others, challenge.id);
+  const dayWod = others && wodOfTheDay(others, challenge.id, start, challenge.timezone);
   const failed = [detail, wods, sessions].filter((query) => !query.data && query.isError);
   return (
     <li>
@@ -162,7 +165,10 @@ function SessionChallenge({
           onRetry={() => failed.forEach((query) => void query.refetch())}
         />
       )}
-      {week && wods.data && carried && (
+      {week && wods.data && carried && dayWod && (
+        <DayTaken challengeId={challenge.id} dayWod={dayWod} timeZone={challenge.timezone} />
+      )}
+      {week && wods.data && carried && !dayWod && (
         // Another week: another choice, none at first.
         <WodChoice
           key={week.number}
@@ -175,6 +181,47 @@ function SessionChallenge({
         />
       )}
     </li>
+  );
+}
+
+/**
+ * In place of the WODs: another session that day carries one of the
+ * challenge, `dayWod`, in `timeZone`. This one goes with « Aucun WOD », as
+ * the box says: a changed session's scores of the challenge are removed.
+ */
+function DayTaken({
+  challengeId,
+  dayWod,
+  timeZone,
+}: {
+  challengeId: string;
+  dayWod: { day: string; startedAt: string };
+  timeZone: string;
+}) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? 'fr';
+  const path = `wod_choices.${challengeId}` as const;
+  useController<ActivityCreateInput, typeof path>({
+    name: path,
+    defaultValue: null,
+    shouldUnregister: true,
+  });
+  return (
+    <div className="mt-3 flex gap-3 rounded-row bg-segment p-4">
+      <Lock aria-hidden="true" className="mt-0.5 size-5 flex-none text-muted" />
+      <p className="min-w-0 [overflow-wrap:anywhere]">
+        <Trans
+          i18nKey="sessionWods.dayTaken"
+          values={{
+            // A calendar day, read as it is written.
+            day: challengeStartDay(dayWod.day, 'UTC', locale),
+            time: activityClock(dayWod.startedAt, timeZone, locale),
+          }}
+          components={{ b: <strong /> }}
+        />{' '}
+        <span className="text-muted">{t('sessionWods.attendanceOnly')}</span>
+      </p>
+    </div>
   );
 }
 

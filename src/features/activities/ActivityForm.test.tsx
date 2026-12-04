@@ -1202,6 +1202,54 @@ describe('ActivityForm', () => {
         expect(asked[0]?.get('from')).toBe(week?.starts_at);
         expect(asked[0]?.get('to')).toBe(week?.ends_at);
       });
+
+      /** The box that replaces the WODs of a challenge whose day already carries one. */
+      const dayTaken = () => screen.queryByText(/^Tu as déjà enregistré/)?.textContent;
+
+      it('offers no WOD to a second session of the day, the other challenge still', async () => {
+        // Thursday 7:00 in Montréal, already 21:00 in Tokyo.
+        carrying(['2026-11-19T12:00:00Z', crossfit.id, 'fran']);
+        mine(() => page([crossfit, tokyo]));
+        details([crossfit, tokyo]);
+        renderForm();
+        await pick('CrossFit');
+        // Thursday 18:30 in Montréal, Friday in Tokyo.
+        typeStart('2026-11-19', '18:30');
+        await waitFor(() => expect(dayTaken()).toBeDefined());
+        expect(dayTaken()).toBe(
+          'Tu as déjà enregistré un WOD ce jour-là dans ce défi : celui du lundi 16 nov., ' +
+            'dans ta séance de 7:00. Cette séance compte pour ta présence.',
+        );
+        expect(screen.queryByRole('group', { name: crossfit.title })).not.toBeInTheDocument();
+        expect(radio(tokyo.title, /Fran/)).toBeInTheDocument();
+        const sent = recordWith(() => recorded());
+        type(minutes(), '45');
+        fireEvent.click(save());
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body).not.toHaveProperty('scores');
+      });
+
+      it('reads the day in the time zone of the challenge, not the device one', async () => {
+        // Tuesday 18:00 in Montréal, Wednesday 8:00 in Tokyo.
+        carrying(['2026-11-17T23:00:00Z', tokyo.id, 'fran']);
+        mine(() => page([tokyo]));
+        details([tokyo]);
+        renderForm();
+        await pick('CrossFit');
+        // Wednesday in Montréal, still Wednesday in Tokyo: taken.
+        typeStart('2026-11-18', '08:00');
+        await waitFor(() => expect(dayTaken()).toMatch(/dans ta séance de 8:00\./));
+        expect(screen.queryByRole('group', { name: tokyo.title })).not.toBeInTheDocument();
+        // Tuesday in Montréal, as the session, but Tuesday 23:00 in Tokyo: free.
+        typeStart('2026-11-17', '09:00');
+        await waitFor(() =>
+          expect(choices(tokyo.title)).toEqual([
+            'dimanche 22 nov. · Murph',
+            'Aucun WOD · présence seulement',
+          ]),
+        );
+        expect(dayTaken()).toBeUndefined();
+      });
     });
 
     describe('the parts of the chosen WOD', () => {
