@@ -71,6 +71,9 @@ function loadUnit(value: string | null | undefined) {
 // another score type, they are neither checked nor sent.
 const part = z
   .object({
+    // The published part it is (AdminWODPart.id), kept through the form so an
+    // admin's change keeps its scores; a part added has none.
+    id: z.string().optional(),
     description,
     score_type: z.enum(SCORE_TYPES, 'wodForm.scoreType.required'),
     cap_minutes: z.string(),
@@ -125,6 +128,7 @@ type PublishedWod = {
   title: string | null;
   description: string;
   parts: readonly {
+    id: string;
     description: string;
     score_type: (typeof SCORE_TYPES)[number];
     time_cap_seconds: number | null;
@@ -142,11 +146,24 @@ export function wodInput({ day, title, description, parts }: PublishedWod): WodI
     title: title ?? '',
     description,
     parts: parts.map(({ time_cap_seconds: cap, ...part }) => ({
+      id: part.id,
       description: part.description,
       score_type: part.score_type,
       cap_minutes: cap === null ? '' : capText(Math.floor(cap / 60)),
       cap_seconds: cap === null ? '' : capText(cap % 60),
       load_unit: part.load_unit,
     })),
+  };
+}
+
+/** The request of the creators (WODCreate), which knows no part by its id. */
+export function creatorWod({ parts, ...wod }: WodValues) {
+  return {
+    ...wod,
+    parts: parts.map((part) => {
+      const partWithoutId = { ...part };
+      delete partWithoutId.id;
+      return partWithoutId;
+    }),
   };
 }

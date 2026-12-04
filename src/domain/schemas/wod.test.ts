@@ -1,4 +1,4 @@
-import { wodCreateSchema, wodInput } from './wod';
+import { creatorWod, wodCreateSchema, wodInput } from './wod';
 
 const schema = wodCreateSchema(() => ['2026-12-02', '2026-12-03']);
 const request = { description: 'Pull-ups', score_type: 'reps' };
@@ -147,7 +147,12 @@ describe('wodInput', () => {
     const published = {
       ...request,
       title: null,
-      parts: request.parts.map((part) => ({ time_cap_seconds: null, load_unit: null, ...part })),
+      parts: request.parts.map((part, index) => ({
+        id: `part-${index + 1}`,
+        time_cap_seconds: null,
+        load_unit: null,
+        ...part,
+      })),
     };
     const input = wodInput(published);
     expect(input.parts.map((part) => [part.cap_minutes, part.cap_seconds])).toEqual([
@@ -156,7 +161,11 @@ describe('wodInput', () => {
       ['', ''],
       ['', ''],
     ]);
-    expect(wodCreateSchema(() => ['2026-12-03']).parse(input)).toEqual(request);
+    // Each part known by its id, for an admin's change.
+    expect(wodCreateSchema(() => ['2026-12-03']).parse(input)).toEqual({
+      ...request,
+      parts: request.parts.map((part, index) => ({ id: `part-${index + 1}`, ...part })),
+    });
     expect(wodInput({ ...published, title: 'Fran' }).title).toBe('Fran');
   });
 
@@ -167,6 +176,7 @@ describe('wodInput', () => {
       description: 'Pour le temps',
       parts: [
         {
+          id: 'part-1',
           description: 'Fran',
           score_type: 'time' as const,
           time_cap_seconds: seconds,
@@ -181,5 +191,50 @@ describe('wodInput', () => {
     expect(wodCreateSchema(() => ['2026-12-03']).parse(mixed).parts[0]).toMatchObject({
       time_cap_seconds: 605,
     });
+  });
+});
+
+describe('creatorWod', () => {
+  it('keeps the id of a part whose score type changed, the server decides on its scores', () => {
+    const wod = schema.parse({
+      ...valid,
+      parts: [{ ...part, id: 'part-1', score_type: 'load', load_unit: 'kg' }],
+    });
+    expect(wod.parts[0]).toEqual({
+      id: 'part-1',
+      description: 'Pull-ups',
+      score_type: 'load',
+      load_unit: 'kg',
+    });
+    expect(creatorWod(wod).parts[0]).not.toHaveProperty('id');
+  });
+
+  it('keeps the cap and the unit of the parts, and does not change the WOD it is given', () => {
+    const wod = schema.parse({
+      ...valid,
+      parts: [
+        { ...part, id: 'part-1', score_type: 'time', cap_minutes: '10' },
+        { ...part, id: 'part-2', score_type: 'load', load_unit: 'lbs' },
+      ],
+    });
+    expect(creatorWod(wod).parts).toEqual([
+      { description: 'Pull-ups', score_type: 'time', time_cap_seconds: 600 },
+      { description: 'Pull-ups', score_type: 'load', load_unit: 'lbs' },
+    ]);
+    expect(wod.parts.map(({ id }) => id)).toEqual(['part-1', 'part-2']);
+  });
+
+  it('sends the parts by their place, without their ids', () => {
+    const wod = schema.parse({
+      ...valid,
+      // A published part moved after a new one.
+      parts: [part, { id: 'part-1', ...part, description: 'Squats' }],
+    });
+    expect(wod.parts).toEqual([request, { id: 'part-1', ...request, description: 'Squats' }]);
+    expect(creatorWod(wod)).toEqual({
+      ...wod,
+      parts: [request, { ...request, description: 'Squats' }],
+    });
+    expect(creatorWod(wod).parts[1]).not.toHaveProperty('id');
   });
 });

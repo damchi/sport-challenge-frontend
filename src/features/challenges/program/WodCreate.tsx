@@ -20,6 +20,7 @@ import {
   weekOfDay,
   wodDays,
 } from '../../../domain/challenge';
+import { creatorWod } from '../../../domain/schemas/wod';
 import { ChallengeNotFound } from '../detail/ChallengeNotFound';
 import { WodForm } from './WodForm';
 
@@ -156,7 +157,8 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
             wod={wod}
             // From today on, in the time zone of the challenge.
             freeDays={(taken) => wodDays(challenge, taken, new Date())}
-            save={saveWod.mutateAsync}
+            // Known by their place: the creators' request has no part ids.
+            save={(entry) => saveWod.mutateAsync(creatorWod(entry))}
             // The program opens at the week of the WOD.
             onSaved={({ day }) =>
               void navigate(program, { replace: true, state: { week: weekOfDay(challenge, day) } })
