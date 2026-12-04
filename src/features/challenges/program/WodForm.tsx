@@ -16,7 +16,14 @@ import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { EmptyState } from '../../../components/states/EmptyState';
 import { partLetter } from '../../../domain/challenge';
 import { challengeStartDay, otherTimeZoneName } from '../../../domain/format/challengeDates';
-import { MAX_PARTS, SCORE_TYPES, wodCreateSchema, wodInput } from '../../../domain/schemas/wod';
+import {
+  MAX_PARTS,
+  NEW_PART,
+  newWodInput,
+  SCORE_TYPES,
+  wodCreateSchema,
+  wodInput,
+} from '../../../domain/schemas/wod';
 import type { WodInput, WodValues } from '../../../domain/schemas/wod';
 import { deviceTimeZone } from '../../../domain/timeZones';
 import { FieldError } from '../create/FieldError';
@@ -31,9 +38,6 @@ import { WodPartSettings } from './WodPartSettings';
 // takes the focus.
 const WOD_FIELDS = ['day', 'title', 'description'] as const;
 const PART_FIELDS = ['description', 'score_type', 'cap_minutes', 'load_unit'] as const;
-// No score type at first: the creator chooses it, the schema asks for it. Cast,
-// since the form's type holds the type chosen, as `append` asks.
-const NEW_PART = { description: '', cap_minutes: '', cap_seconds: '' } as WodInput['parts'][number];
 // The refusals of the day itself, shown under it.
 const DAY_REFUSALS = new Map([
   ['wod_day_taken', 'wodForm.day.taken'],
@@ -55,7 +59,8 @@ const CHIP =
  * the way out. Leaving an entry started asks first. An admin's change gives,
  * instead of `wod` (whose locks it does not have, and with `wods` the others),
  * the entry to open with (`initial`, without the creators' tips), its
- * button's words (`submit`) and where its refusals' words are (`errorScope`).
+ * button's words (`submit`) and where its refusals' words are (`errorScope`);
+ * `started` once that entry was sent for a preview, so leaving it asks too.
  */
 export function WodForm({
   timeZone,
@@ -69,6 +74,7 @@ export function WodForm({
   initial,
   submit: submitLabels,
   errorScope,
+  started = false,
 }: {
   /** The challenge's, named under the day when it is not the device's. */
   timeZone: string;
@@ -82,6 +88,7 @@ export function WodForm({
   initial?: WodInput;
   submit?: { label: string; busy: string };
   errorScope?: string;
+  started?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -125,9 +132,7 @@ export function WodForm({
   } = useForm<WodInput, unknown, WodValues>({
     resolver: zodResolver(wodCreateSchema(daysToOffer)),
     mode: 'onTouched',
-    defaultValues:
-      initial ??
-      (wod ? wodInput(wod) : { day: days[0], title: '', description: '', parts: [NEW_PART] }),
+    defaultValues: initial ?? (wod ? wodInput(wod) : newWodInput(days[0] ?? '')),
   });
   // `append` focuses the first field of the new part, its description.
   const { fields: partFields, append, remove, move } = useFieldArray({ control, name: 'parts' });
@@ -184,7 +189,9 @@ export function WodForm({
   const noDay = days.length === 0 && !busy;
   // Nothing is left to lose once sent, or without the form. Not
   // `isDirty`: see ChallengeCreateWizard.
-  const blocker = useLeaveWarning(!saved && !noDay && Object.keys(dirtyFields).length > 0);
+  const blocker = useLeaveWarning(
+    !saved && !noDay && (started || Object.keys(dirtyFields).length > 0),
+  );
 
   // After the render that lifted the leave warning, so it does not block.
   const leave = useEffectEvent(onSaved);

@@ -1,4 +1,4 @@
-import { creatorWod, wodCreateSchema, wodInput } from './wod';
+import { creatorWod, newWodInput, wodCreateSchema, wodInput } from './wod';
 
 const schema = wodCreateSchema(() => ['2026-12-02', '2026-12-03']);
 const request = { description: 'Pull-ups', score_type: 'reps' };
@@ -260,5 +260,14 @@ describe('creatorWod', () => {
       parts: [request, { ...request, description: 'Squats' }],
     });
     expect(creatorWod(wod).parts[1]).not.toHaveProperty('id');
+  });
+});
+
+describe('newWodInput', () => {
+  it('starts on the day given with one empty part, refused until it is written', () => {
+    const entry = newWodInput('2026-12-02');
+    expect(entry).toMatchObject({ day: '2026-12-02', title: '', description: '' });
+    expect(entry.parts).toHaveLength(1);
+    expect(wodCreateSchema(() => ['2026-12-02']).safeParse(entry).success).toBe(false);
   });
 });
