@@ -70,11 +70,11 @@ const [past, later, scored, , locked] = wods;
 if (!past || !later || !scored || !locked) throw new Error('No mock WOD');
 
 let opened: ReturnType<typeof createMemoryRouter>;
-function open(path: string, shown = challenge) {
+function open(path: string, shown = challenge, listed = wods) {
   const sent = vi.fn((body: unknown) => body);
   server.use(
     http.get('*/api/v1/challenges/:challengeId', () => HttpResponse.json(shown)),
-    http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods })),
+    http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods: listed })),
     http.patch('*/api/v1/challenges/:challengeId/wods/:wodId', async ({ request, params }) => {
       sent({ wodId: params.wodId, body: await request.json() });
       return HttpResponse.json(past);
@@ -106,7 +106,7 @@ describe('WodEdit', () => {
     expect(links[1]).toHaveTextContent('Modifier');
   });
 
-  it('locks the day and the parts of a scored WOD', async () => {
+  it('locks the day, the parts and the settings of a scored part of a WOD', async () => {
     const sent = open(`${programPath}/${twoParts.id}/edit`);
     const day = await screen.findByLabelText('Jour');
     expect(day).toBeDisabled();
@@ -119,6 +119,18 @@ describe('WodEdit', () => {
     expect(screen.getByText(/Une partie a déjà un score : le WOD ne se/)).toBeInTheDocument();
     const [first, second] = screen.getAllByRole('region', { name: /^Partie/ });
     if (!first || !second) throw new Error('No part');
+    const scoredPart = /^Cette partie a déjà un score : seule sa description se modifie\./;
+    expect(within(first).getByRole('group', { name: 'Type de score' })).toHaveAccessibleDescription(
+      scoredPart,
+    );
+    expect(within(first).getByRole('radio', { name: 'Temps' })).toBeChecked();
+    within(first)
+      .getAllByRole('radio')
+      .forEach((radio) => expect(radio).toBeDisabled());
+    const cap = within(first).getByRole('group', { name: /^Time cap/ });
+    expect(cap).toHaveAccessibleDescription(scoredPart);
+    expect(within(cap).getByRole('textbox', { name: 'Minutes' })).toBeDisabled();
+    expect(within(second).queryByText(scoredPart)).not.toBeInTheDocument();
     fireEvent.click(within(second).getByRole('radio', { name: 'Calories' }));
     const [description] = within(first).getAllByRole('textbox');
     if (!description) throw new Error('No description');
@@ -135,6 +147,31 @@ describe('WodEdit', () => {
           { description: '21-15-9 thrusters', score_type: 'time', time_cap_seconds: 600 },
           { description: '50', score_type: 'calories' },
         ],
+      },
+    });
+  });
+
+  it('locks the unit of a scored load, still sent', async () => {
+    const load: WOD = {
+      ...wod('6', '2026-12-06'),
+      parts: [{ ...part(false), score_type: 'load', time_cap_seconds: null, load_unit: 'kg' }],
+    };
+    const sent = open(`${programPath}/${load.id}/edit`, challenge, [...wods, load]);
+    const unit = await screen.findByRole('group', { name: 'Unité' });
+    expect(unit).toHaveAccessibleDescription(/^Cette partie a déjà un score/);
+    expect(within(unit).getByRole('radio', { name: 'kg' })).toBeChecked();
+    within(unit)
+      .getAllByRole('radio')
+      .forEach((radio) => expect(radio).toBeDisabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent).toHaveBeenCalledWith({
+      wodId: load.id,
+      body: {
+        day: '2026-12-06',
+        title: 'Fran 6',
+        description: 'Pour le temps',
+        parts: [{ description: '21-15-9', score_type: 'load', load_unit: 'kg' }],
       },
     });
   });
@@ -258,6 +295,21 @@ describe('WodEdit', () => {
     expect(screen.getByLabelText('Jour')).toBeEnabled();
   });
 
+  it('refuses the settings of a part scored meanwhile, its fields left free', async () => {
+    open(`${programPath}/${later.id}/edit`);
+    server.use(
+      http.patch('*/api/v1/challenges/:challengeId/wods/:wodId', () =>
+        HttpResponse.json({ error: { code: 'wod_part_scored', message: '' } }, { status: 422 }),
+      ),
+    );
+    fireEvent.click(await screen.findByRole('radio', { name: 'Calories' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Une partie de ce WOD a déjà un score : seule sa description peut encore changer.',
+    );
+    expect(screen.getByRole('radio', { name: 'Calories' })).toBeEnabled();
+  });
+
   it('asks first to leave a changed WOD only', async () => {
     open(`${programPath}/${later.id}/edit`);
     const title = await screen.findByRole('textbox', { name: 'Nom du WOD (facultatif)' });
@@ -294,6 +346,9 @@ describe('WodEdit', () => {
     expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument();
     expect(screen.getByText(/the day can't change anymore/)).toBeInTheDocument();
     expect(screen.getByText(/the WOD can't be deleted anymore/)).toBeInTheDocument();
+    expect(
+      screen.getByText('This part already has a score: only its description can change.'),
+    ).toBeInTheDocument();
   });
 
   it('names the link in English', async () => {

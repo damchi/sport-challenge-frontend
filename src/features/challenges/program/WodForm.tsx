@@ -45,8 +45,11 @@ const DAY_REFUSALS = new Map([
 ]);
 
 // A score type to pick: accent once chosen, the ring adding the second pixel.
-const CHIP =
-  'relative flex min-h-11 cursor-pointer items-center rounded-full border border-border bg-surface px-4 text-sm font-bold hover-choice has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent';
+// Locked, the others greyed, without hover.
+const CHIP_FRAME =
+  'relative flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-bold has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent';
+const CHIP = `${CHIP_FRAME} cursor-pointer bg-surface hover-choice`;
+const CHIP_LOCKED = `${CHIP_FRAME} cursor-not-allowed bg-segment text-muted`;
 
 /**
  * The entry of a WOD of 1 to 10 parts, each field checked once left: a new one,
@@ -116,10 +119,12 @@ export function WodForm({
       : partCards.current[index]
     )?.focus();
   }, [focusedPart]);
-  // As opened: a score sent meanwhile is refused by the server (wod_scored),
-  // the fields left free to undo the change. Once scored, the parts stay at
-  // their places: the server finds them by position.
-  const [scored] = useState(() => wod?.parts.some((part) => !part.editable) ?? false);
+  // As opened: a score sent meanwhile is refused by the server (wod_scored,
+  // wod_part_scored), the fields left free to undo the change. A scored part
+  // changes its description only; once one is, the parts stay at their
+  // places: the server finds them by position.
+  const [lockedParts] = useState(() => wod?.parts.map(({ editable }) => !editable) ?? []);
+  const scored = lockedParts.includes(true);
   const otherWods = wod ? wods.filter(({ id }) => id !== wod.id) : wods;
   const daysToOffer = () => {
     const free = freeDays(otherWods);
@@ -294,6 +299,7 @@ export function WodForm({
             control={control}
             register={register}
             scoreType={parts[index]?.score_type}
+            locked={lockedParts[index] ?? false}
             errors={
               isSubmitted
                 ? errors.parts?.[index]
@@ -377,7 +383,10 @@ type Move = 'up' | 'down';
 const CARD_BUTTON =
   'inline-flex size-11 flex-none items-center justify-center rounded-full hover-fill aria-disabled:text-muted aria-disabled:opacity-60';
 
-/** The part at `index`: its letter, description and score type, its moves and removal. */
+/**
+ * The part at `index`: its letter, description and score type, its moves and
+ * removal. Once `locked` (scored), its description only changes.
+ */
 function PartFields({
   index,
   cardRef,
@@ -387,6 +396,7 @@ function PartFields({
   control,
   register,
   scoreType,
+  locked,
   errors,
 }: {
   index: number;
@@ -397,6 +407,7 @@ function PartFields({
   control: Control<WodInput, unknown, WodValues>;
   register: UseFormRegister<WodInput>;
   scoreType: WodInput['parts'][number]['score_type'] | undefined;
+  locked: boolean;
   errors: FieldErrors<WodInput['parts'][number]> | undefined;
 }) {
   const { t } = useTranslation();
@@ -452,10 +463,19 @@ function PartFields({
         error={errors?.description?.message}
         field={register(`parts.${index}.description`)}
       />
+      {locked && (
+        <p id={`${id}-scored`} className="-mt-2 text-sm text-muted">
+          {t('wodForm.part.scored')}
+        </p>
+      )}
       {/* The hint: who wins, once a type is chosen (WodPartSettings). */}
       <fieldset
         aria-describedby={
-          [scoreType && `${id}-hint`, errors?.score_type && `${id}-score-type-error`]
+          [
+            locked && `${id}-scored`,
+            scoreType && `${id}-hint`,
+            errors?.score_type && `${id}-score-type-error`,
+          ]
             .filter(Boolean)
             .join(' ') || undefined
         }
@@ -465,10 +485,12 @@ function PartFields({
             the group of the part it takes the place of, and uncheck its choice. */}
         <div key={index} className="mt-2 flex flex-wrap gap-2">
           {SCORE_TYPES.map((type) => (
-            <label key={type} className={CHIP}>
+            <label key={type} className={locked ? CHIP_LOCKED : CHIP}>
               <input
                 type="radio"
                 value={type}
+                // The attribute, not register's option: the type is still sent.
+                disabled={locked}
                 className="sr-only"
                 {...register(`parts.${index}.score_type`)}
               />
@@ -482,6 +504,7 @@ function PartFields({
         index={index}
         control={control}
         register={register}
+        locked={locked}
         capError={errors?.cap_minutes?.message}
         unitError={errors?.load_unit?.message}
       />

@@ -328,6 +328,7 @@
     },
     "description": { "label": "Description du WOD", "required": "Écris une description." },
     "part": {
+      "scored": "Cette partie a déjà un score : seule sa description se modifie.",
       "title": "Partie {{letter}}",
       "description": "Description de la partie",
       "remove": "Retirer la partie {{letter}}",
