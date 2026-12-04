@@ -2,7 +2,6 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { useCallback, useEffect, useRef } from 'react';
 import type { ChallengeScope, ChallengeStatus } from '../../domain/challenge';
 import { pageLimit, type PageSize } from '../../domain/pageSize';
-import { creatorWod, type WodValues } from '../../domain/schemas/wod';
 import { useApiClient } from '../ApiClientContext';
 import { ApiError } from '../errors';
 import type { components } from '../generated/schema';
@@ -22,6 +21,7 @@ export type CategoryType = CategoryRanking['type'];
 export type WodDivision = NonNullable<CategoryRanking['division']>;
 export type PointsBreakdown = components['schemas']['PointsBreakdown'];
 export type WOD = components['schemas']['WOD'];
+export type WODCreate = components['schemas']['WODCreate'];
 export type WODPart = components['schemas']['WODPart'];
 export type PointsWeek = components['schemas']['PointsWeek'];
 export type PointsCriterion = components['schemas']['PointsCriterion'];
@@ -104,8 +104,7 @@ export function useSaveWod(challengeId: string, wodId?: string) {
     queryClient.invalidateQueries({ queryKey: queryKeys.challenges.wods(challengeId) });
   return useMutation({
     meta: { handlesError: true },
-    mutationFn: async (entry: WodValues) => {
-      const wod = creatorWod(entry);
+    mutationFn: async (wod: WODCreate) => {
       if (wodId) {
         await client.PATCH('/api/v1/challenges/{challengeId}/wods/{wodId}', {
           params: { path: { challengeId, wodId } },
