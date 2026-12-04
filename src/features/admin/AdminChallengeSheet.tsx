@@ -123,7 +123,7 @@ function LoadedSheet({ challenge }: { challenge: AdminChallengeDetail }) {
               );
               // The server reads no program of a deleted challenge (404).
               return challenge.reference_sport === CROSSFIT ? (
-                <AdminChallengeProgram challengeId={id}>{sheet}</AdminChallengeProgram>
+                <AdminChallengeProgram challenge={challenge}>{sheet}</AdminChallengeProgram>
               ) : (
                 sheet(null)
               );

@@ -6,7 +6,7 @@ import {
   isUserId,
   programWeeks,
   readProgramWeek,
-  readChangedWod,
+  readWodDay,
   weekOfDay,
   partLetter,
   wodDays,
@@ -86,10 +86,14 @@ describe('programWeeks', () => {
   );
 });
 
-describe('readChangedWod', () => {
-  it('reads the day of the WOD changed, a real calendar day only', () => {
-    expect(readChangedWod({ changedWod: '2026-11-02' })).toBe('2026-11-02');
-    expect(readChangedWod({ changedWod: '2028-02-29', week: 2 })).toBe('2028-02-29');
+describe('readWodDay', () => {
+  it('reads the day of the WOD changed or added, a real calendar day only', () => {
+    expect(readWodDay({ changedWod: '2026-11-02' }, 'changedWod')).toBe('2026-11-02');
+    expect(readWodDay({ changedWod: '2028-02-29', week: 2 }, 'changedWod')).toBe('2028-02-29');
+    expect(readWodDay({ addedWod: '2026-11-03' }, 'addedWod')).toBe('2026-11-03');
+    // Each reads its own key only.
+    expect(readWodDay({ addedWod: '2026-11-03' }, 'changedWod')).toBeUndefined();
+    expect(readWodDay({ changedWod: '2026-11-02' }, 'addedWod')).toBeUndefined();
     const states = [null, undefined, '2026-11-02', [], {}, { week: 2 }, { changedWod: 2 }];
     const days = [
       null,
@@ -101,8 +105,9 @@ describe('readChangedWod', () => {
       '2027-02-29',
     ];
     for (const state of [...states, ...days.map((changedWod) => ({ changedWod }))]) {
-      expect(readChangedWod(state)).toBeUndefined();
+      expect(readWodDay(state, 'changedWod')).toBeUndefined();
     }
+    for (const addedWod of days) expect(readWodDay({ addedWod }, 'addedWod')).toBeUndefined();
   });
 });
 

@@ -96,11 +96,14 @@ export function readProgramWeek(state: unknown): number | undefined {
   return typeof state.week === 'number' ? state.week : undefined;
 }
 
-/** The day ("YYYY-MM-DD") of the WOD an admin just changed, kept in the history entry (`{ changedWod }`). */
-export function readChangedWod(state: unknown): string | undefined {
-  if (typeof state !== 'object' || state === null || !('changedWod' in state)) return undefined;
-  const { changedWod } = state;
-  return typeof changedWod === 'string' && isCalendarDate(changedWod) ? changedWod : undefined;
+/**
+ * The day ("YYYY-MM-DD") of the WOD an admin just changed or added, kept in the
+ * history entry (`{ changedWod }` or `{ addedWod }`).
+ */
+export function readWodDay(state: unknown, key: 'changedWod' | 'addedWod'): string | undefined {
+  if (typeof state !== 'object' || state === null) return undefined;
+  const day: unknown = Reflect.get(state, key);
+  return typeof day === 'string' && isCalendarDate(day) ? day : undefined;
 }
 
 /** The number of the week a calendar day of the challenge is in, in its time zone. */

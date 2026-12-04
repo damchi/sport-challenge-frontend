@@ -548,7 +548,8 @@
       "note": "<b>Mode admin.</b> Le WOD s'ajoute sur n'importe quel jour libre du défi, jours passés et semaines verrouillées compris. Les classements des semaines touchées sont recalculés.",
       "change": "Ajouter le WOD du {{day}}",
       "reasonTitle": "Ajouter le WOD ?",
-      "confirm": "Ajouter le WOD"
+      "confirm": "Ajouter le WOD",
+      "made": "Le WOD du {{day}} est ajouté et les classements sont recalculés."
     },
     "edit": {
       "button": "Modifier",

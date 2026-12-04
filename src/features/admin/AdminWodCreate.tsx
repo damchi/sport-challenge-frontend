@@ -103,7 +103,9 @@ function Flow({ challenge, wods }: { challenge: AdminChallengeDetail; wods: WOD[
       confirmLabel={t('admin.wods.create.confirm')}
       errorScope="admin.wods.errors"
       send={send}
-      onDone={() => void navigate(sheetPath(challenge.id))}
+      onDone={() =>
+        void navigate(sheetPath(challenge.id), { state: { addedWod: asked.current?.day } })
+      }
     >
       {({ showPreview }) => (
         <div className="flex flex-col gap-6">

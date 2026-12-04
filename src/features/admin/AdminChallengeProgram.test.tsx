@@ -47,7 +47,7 @@ function serveProgram(sport: string, wods: WOD[], deletedAt: string | null = nul
   return list;
 }
 
-/** The sheet, `state` in its history entry (as `AdminWodEdit` leaves it). */
+/** The sheet, `state` in its history entry (as `AdminWodEdit` or `AdminWodCreate` leaves it). */
 function renderSheet(state: unknown = null) {
   const auth = createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } });
   const router = createMemoryRouter(
@@ -97,6 +97,58 @@ describe('AdminChallengeProgram', () => {
     const link = await part.findByRole('link', { name: 'Modifier le WOD du lundi 2 nov.' });
     expect(link).toHaveAttribute('href', `/admin/challenges/${challenge.id}/wods/${fran.id}/edit`);
     expect(link).toHaveTextContent('Modifier');
+  });
+
+  it('links the addition of a WOD while a day, past ones included, is free', async () => {
+    serveProgram('crossfit', [fran]);
+    renderSheet();
+
+    const part = await program();
+    const link = await part.findByRole('link', { name: 'Ajouter un WOD' });
+    expect(link).toHaveAttribute('href', `/admin/challenges/${challenge.id}/wods/new`);
+  });
+
+  it('links no addition once every day of the challenge has a WOD', async () => {
+    serveProgram('crossfit', []);
+    const detail = mockAdminChallengeDetail(challenge);
+    const [week] = detail.weeks;
+    if (!week) throw new Error('Missing week');
+    // One week, from Monday 2 to Sunday 8 November in Montréal: each day has its WOD.
+    const days = ['02', '03', '04', '05', '06', '07', '08'].map((date, index) => ({
+      ...fran,
+      id: `7d1f0c4e-2b8a-4c55-9d3e-1a2b3c4d5e6${index}`,
+      day: `2026-11-${date}`,
+    }));
+    server.use(
+      http.get('*/api/v1/admin/challenges/:challengeId', () =>
+        HttpResponse.json({ ...detail, reference_sport: 'crossfit', weeks: [week] }),
+      ),
+      http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods: days })),
+    );
+    renderSheet();
+
+    const part = await program();
+    expect(await part.findAllByRole('heading', { level: 4 })).toHaveLength(7);
+    expect(part.queryByRole('link', { name: 'Ajouter un WOD' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['fr', 'Programme', 'Le WOD du lundi 2 nov. est ajouté et les classements sont recalculés.'],
+    ['en', 'Program', 'The WOD of Monday, Nov 2 is added and the rankings are recalculated.'],
+  ])('says the WOD added, back on the sheet (%s)', async (language, title, message) => {
+    await i18n.changeLanguage(language);
+    try {
+      serveProgram('crossfit', [fran]);
+      const router = renderSheet({ addedWod: fran.day });
+
+      const part = await program(title);
+      const status = await part.findByText(message);
+      await waitFor(() => expect(status).toHaveFocus());
+      // Said once: the history entry no longer holds it.
+      expect(router.state.location.state).toBeNull();
+    } finally {
+      await i18n.changeLanguage('fr');
+    }
   });
 
   it.each([
