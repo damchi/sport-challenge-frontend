@@ -101,10 +101,12 @@ describe('AdminWodEdit', () => {
     const partA = within(await screen.findByRole('region', { name: 'Partie A' }));
     fireEvent.click(partA.getByRole('radio', { name: 'Reps' }));
     fireEvent.click(partA.getByRole('button', { name: 'Descendre la partie A' }));
+    // Moved within its week.
+    fireEvent.change(screen.getByLabelText('Jour'), { target: { value: '2026-11-05' } });
     fireEvent.click(previewButton());
 
     await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
-    expect(sent[0]).toMatchObject({ dry_run: true, day: '2026-11-03', title: 'Fran' });
+    expect(sent[0]).toMatchObject({ dry_run: true, day: '2026-11-05', title: 'Fran' });
     expect(sent[0]).not.toHaveProperty('reason');
     // Each part keeps its id at its new place; the server deletes the scores of B's new type.
     expect(sent[0]?.parts).toEqual([
@@ -119,6 +121,8 @@ describe('AdminWodEdit', () => {
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer la modification' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(sheet));
+    // The sheet says which WOD is changed, on its new day.
+    expect(router.state.location.state).toEqual({ changedWod: '2026-11-05' });
     expect(sent[1]).toMatchObject({ dry_run: false, reason: 'Type de score corrigé' });
     expect(sent[1]?.parts).toEqual(sent[0]?.parts);
   });

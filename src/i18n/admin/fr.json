@@ -544,6 +544,9 @@
       "made": "Le WOD du {{day}} est supprimé et les classements sont recalculés."
     },
     "edit": {
+      "button": "Modifier",
+      "label": "Modifier le WOD du {{day}}",
+      "made": "Le WOD du {{day}} est modifié et les classements sont recalculés.",
       "title": "Modifier le WOD du {{day}}",
       "note": "<b>Mode admin.</b> Le WOD se modifie même déjà saisi ou dans une semaine verrouillée, et va sur n'importe quel jour libre du défi, passé compris ; déjà saisi, il ne change de jour que dans sa semaine. Changer le type de score d'une partie, ou la retirer, supprime ses scores. Passer de kg à lb, ou l'inverse, les convertit.",
       "deleted": "Ce défi est supprimé : restaure-le avant de changer ses WOD.",
