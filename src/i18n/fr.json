@@ -375,6 +375,8 @@
     "noneHint": "présence seulement",
     "noScore": "Saisis au moins un score de ce WOD, ou choisis « Aucun WOD ».",
     "carried": "déjà saisi dans ta séance du {{start}}",
+    "dayTaken": "Tu as déjà enregistré un WOD ce jour-là dans ce défi : celui du <b>{{day}}</b>, dans ta séance de {{time}}.",
+    "attendanceOnly": "Cette séance compte pour ta présence.",
     "value": "Score de la partie {{letter}}",
     "level": "Partie {{letter}} : Rx ou Scaled",
     "notFinished": "Pas fini avant le cap",

@@ -654,6 +654,11 @@ Captures dans `docs/design/maquettes/` : `accueil.png`, `classement.png`
      sans bouton radio : cadenas, fond `--color-segment`, jour, puis « déjà
      saisi dans ta séance du » et son début dans le fuseau du défi
      (SC-WEB-202).
+     Une autre séance du même jour (dans le fuseau du défi) porte déjà un WOD
+     de ce défi : plus de choix, un encadré sur le même fond avec le cadenas,
+     « Tu as déjà enregistré un WOD ce jour-là dans ce défi : celui du
+     **mardi 1 déc.**, dans ta séance de 18:05. » puis, en `--color-muted`,
+     « Cette séance compte pour ta présence. » (SC-WEB-232).
      Sous le WOD choisi, chaque partie : lettre et description, type à droite
      (« Temps · cap 8 min »), champs avec l'unité dedans, puis Rx / Scaled.
      Temps : min et s ; avec un cap, case « Pas fini avant le cap », qui les
