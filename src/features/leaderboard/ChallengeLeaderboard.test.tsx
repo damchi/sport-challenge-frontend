@@ -528,6 +528,109 @@ describe('ChallengeLeaderboard', () => {
       },
     );
 
+    describe('by WOD', () => {
+      const wodId = (suffix: string) => `00000000-0000-4000-8000-0000000000${suffix}`;
+      const wod = (suffix: string, day: string, title: string | null) => ({
+        id: wodId(suffix),
+        day,
+        title,
+        description: 'Pour le temps',
+        parts: [],
+      });
+      // Weeks 1 and 3 have WODs, week 2 none.
+      const wods = [
+        wod('f1', '2026-11-03', 'Murph'),
+        wod('f2', '2026-11-17', 'Fran'),
+        wod('f3', '2026-11-19', null),
+      ];
+      const ranking = (suffix: string) => `/challenges/${id}/program/${wodId(suffix)}/ranking`;
+
+      beforeEach(() => {
+        answer({ ...crossfit, my_role: 'participant', my_status: 'active' });
+        server.use(
+          http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods })),
+        );
+      });
+
+      it.each([
+        [
+          'fr',
+          'Par WOD',
+          'Semaine',
+          /^mardi 17 nov\.\s*Fran$/i,
+          /^jeudi 19 nov\.$/i,
+          'Pas de WOD en semaine 2.',
+        ],
+        [
+          'en',
+          'By WOD',
+          'Week',
+          /^Tuesday, Nov 17\s*Fran$/,
+          /^Thursday, Nov 19$/,
+          'No WOD in week 2.',
+        ],
+      ])(
+        'lists the WODs of a started week (%s)',
+        async (language, byWod, name, fran, day, none) => {
+          server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language })));
+          const router = renderAt(`/challenges/${id}?category=wod&division=men`);
+
+          fireEvent.click(await screen.findByRole('radio', { name: byWod }));
+          // The current week, its WODs by day, each opening its ranking.
+          const links = await screen.findAllByRole('link', { name: /nov/i });
+          expect(links.map((link) => link.getAttribute('href'))).toEqual([
+            ranking('f2'),
+            ranking('f3'),
+          ]);
+          expect(links[0]).toHaveTextContent(fran);
+          expect(links[1]).toHaveTextContent(day);
+          // Each WOD's ranking chooses its division.
+          expect(screen.queryByRole('radio', { name: 'Scratch' })).not.toBeInTheDocument();
+
+          fireEvent.click(screen.getByRole('button', { name: /^[SW]2$/ }));
+          expect(await screen.findByText(none)).toBeInTheDocument();
+          fireEvent.click(screen.getByRole('button', { name: /^[SW]1$/ }));
+          expect(await screen.findByRole('link', { name: /Murph/ })).toHaveAttribute(
+            'href',
+            ranking('f1'),
+          );
+          const address = () => new URLSearchParams(router.state.location.search);
+          expect(address().get('week')).toBe('1');
+          expect(address().get('view')).toBe('wods');
+
+          // The week chosen stays for « Semaine ».
+          fireEvent.click(screen.getByRole('radio', { name: `${name} 1` }));
+          expect(await screen.findByRole('radio', { name: 'Scratch' })).toBeInTheDocument();
+          expect(address().get('week')).toBe('1');
+          expect(address().has('view')).toBe(false);
+        },
+      );
+
+      it('retries the WODs that failed to load', async () => {
+        let failed = false;
+        server.use(
+          http.get('*/api/v1/challenges/:challengeId/wods', () => {
+            if (failed) return undefined;
+            failed = true;
+            return HttpResponse.json({ code: 'internal_error' }, { status: 500 });
+          }),
+        );
+        renderAt(`/challenges/${id}?category=wod&division=men&view=wods`);
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+        expect(await screen.findByRole('link', { name: /Fran/ })).toBeInTheDocument();
+      });
+
+      it('is not offered to a visitor, who cannot read the program', async () => {
+        answer(crossfit);
+        renderAt(`/challenges/${id}?category=wod&division=men&view=wods`);
+
+        expect(await screen.findByText('hugo')).toBeInTheDocument();
+        expect(screen.getByRole('radio', { name: 'Général' })).toBeChecked();
+        expect(screen.queryByRole('radio', { name: 'Par WOD' })).not.toBeInTheDocument();
+      });
+    });
+
     it('opens the scratch when the whole leaderboard fails', async () => {
       server.use(
         http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) =>

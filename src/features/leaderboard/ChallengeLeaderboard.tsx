@@ -18,7 +18,7 @@ import { Segmented } from '../../components/Segmented';
 import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { canSeeParticipantActivities, startedWeeks } from '../../domain/challenge';
+import { canSeeParticipantActivities, hasProgram, startedWeeks } from '../../domain/challenge';
 import { timeZoneName } from '../../domain/format/challengeDates';
 import { sharedRanks } from '../../domain/format/rank';
 import type { PageSize } from '../../domain/pageSize';
@@ -39,6 +39,7 @@ import {
   WOD_DIVISIONS,
 } from './shownCategory';
 import { useDivisionName } from './useDivisionName';
+import { WeekWods } from './WeekWods';
 
 const SEGMENT =
   'min-h-11 min-w-fit flex-1 rounded-tab px-2 py-1 text-sm leading-tight font-semibold';
@@ -60,7 +61,9 @@ const OFFSCREEN_ROW = '-m-1 p-1 [content-visibility:auto] [contain-intrinsic-siz
  * device), and, apart, the participants who abandoned or, in the
  * elimination, were eliminated. The WOD has three rankings, men, women and
  * scratch (?division=, else the user's), overall or of a started week
- * (?week=, set by the week chips). Ranks, order and statuses are the server's.
+ * (?week=, set by the week chips); its members may instead list the WODs of a
+ * started week (?view=wods), each opening its ranking. Ranks, order and
+ * statuses are the server's.
  * The user's row stands out and stays on screen, even before the page that
  * holds it is loaded. No live update in V1: the page's banner says when the
  * server computed it, or that the results are final.
@@ -110,11 +113,18 @@ export function ChallengeLeaderboard() {
   const week = shownWeek(weeks, params.get('week'));
   // The one « Semaine » opens: the current week, the last once finished.
   const lastWeek = weeks.at(-1)?.number;
+  // « Par WOD » reads the program: its members only (backend README §2.5, Q8).
+  const byWod = category.type === 'wod' && hasProgram(challenge.data);
+  const wodsWeek = byWod && params.get('view') === 'wods' ? (week ?? lastWeek) : undefined;
+  const chosenWeek = wodsWeek ?? week;
+  const period = wodsWeek !== undefined ? 'wods' : week === undefined ? 'general' : 'week';
 
-  const choose = (param: 'category' | 'division' | 'week', value: string | undefined) => {
+  const choose = (changes: Partial<Record<'category' | 'division' | 'week' | 'view', string>>) => {
     const next = new URLSearchParams(params);
-    if (value === undefined) next.delete(param);
-    else next.set(param, value);
+    for (const [param, value] of Object.entries(changes)) {
+      if (value === undefined) next.delete(param);
+      else next.set(param, value);
+    }
     setParams(next, { replace: true });
   };
 
@@ -135,7 +145,7 @@ export function ChallengeLeaderboard() {
               key={type}
               type="button"
               aria-pressed={type === category.type}
-              onClick={() => choose('category', type)}
+              onClick={() => choose({ category: type })}
               className={`${SEGMENT} ${type === category.type ? SEGMENT_ON : SEGMENT_OFF}`}
             >
               {categoryName(type)}
@@ -160,39 +170,48 @@ export function ChallengeLeaderboard() {
               <Segmented
                 legend={t('leaderboard.period')}
                 hideLegend
-                options={['general', 'week']}
-                selected={week === undefined ? 'general' : 'week'}
+                options={byWod ? ['general', 'week', 'wods'] : ['general', 'week']}
+                selected={period}
+                // A week chosen stays from « Semaine » to « Par WOD » and back.
                 onSelect={(value) =>
-                  choose('week', value === 'week' ? String(lastWeek) : undefined)
+                  choose({
+                    week: value === 'general' ? undefined : String(chosenWeek ?? lastWeek),
+                    view: value === 'wods' ? 'wods' : undefined,
+                  })
                 }
                 label={(value) =>
                   value === 'week'
-                    ? t('pointsBreakdown.week', { week: week ?? lastWeek })
-                    : t('leaderboard.general')
+                    ? t('pointsBreakdown.week', { week: chosenWeek ?? lastWeek })
+                    : t(value === 'wods' ? 'leaderboard.byWod' : 'leaderboard.general')
                 }
               />
-              {week !== undefined && weeks.length > 1 && (
+              {chosenWeek !== undefined && weeks.length > 1 && (
                 <WeekPicker
                   weeks={weeks}
                   currentWeek={challenge.data.current_week}
-                  selected={week}
-                  onSelect={(number) => choose('week', String(number))}
+                  selected={chosenWeek}
+                  onSelect={(number) => choose({ week: String(number) })}
                 />
               )}
             </div>
           )}
-          <Segmented
-            legend={t('leaderboard.divisions')}
-            hideLegend
-            options={WOD_DIVISIONS}
-            selected={division}
-            onSelect={(value) => choose('division', value)}
-            label={divisionName}
-          />
+          {/* Each WOD's ranking has its own choice of division. */}
+          {wodsWeek === undefined && (
+            <Segmented
+              legend={t('leaderboard.divisions')}
+              hideLegend
+              options={WOD_DIVISIONS}
+              selected={division}
+              onSelect={(value) => choose({ division: value })}
+              label={divisionName}
+            />
+          )}
         </div>
       )}
       {waiting ? (
         <LoadingState />
+      ) : wodsWeek !== undefined ? (
+        <WeekWods challenge={challenge.data} week={wodsWeek} />
       ) : (
         <CategoryLeaderboard
           // Its own state (the participant detailed) belongs to one ranking.
