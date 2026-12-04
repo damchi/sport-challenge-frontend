@@ -14,7 +14,7 @@ Avant de commencer : vérifie dans le `README.md` (§4.1 et le tableau « Écran
 1. **Données** : liste les requêtes et mutations nécessaires. Elles doivent exister dans `src/api/hooks`. Sinon, utilise le skill `api-client-sync` ; si la route manque dans le contrat, signale-le à l'utilisateur au lieu de la contourner.
 2. **Feature** : crée ou complète `features/<domaine>/` (composants, hooks locaux, types), dans `src/features`. La logique pure va dans `src/domain`. Ne crée que les fichiers et composants dont l'écran a besoin maintenant.
 3. **Web** : `pages/<Nom>Page.tsx` (fine : elle assemble des composants), route dans `routes/` avec la garde « connecté » si nécessaire.
-4. **Design** : lis `docs/design/design.md` et la maquette de l'écran dans `docs/design/maquettes/` s'il y en a une (`design.md` fait foi sur les noms et chiffres d'exemple). Couleurs, typographie et composants passent par les jetons de design, jamais en dur.
+4. **Design** : lis `docs/design/design.md` et la maquette de l'écran dans `docs/design/maquettes/` (local, hors git) s'il y en a une (`design.md` fait foi sur les noms et chiffres d'exemple). Couleurs, typographie et composants passent par les jetons de design, jamais en dur.
 5. **États obligatoires** : chargement (squelette), erreur traduite avec réessai, vide avec explication, « connexion requise ».
 6. **Textes** : skill `i18n-and-formats`, clés françaises et anglaises, aucune chaîne en dur.
 7. **Accessibilité et thèmes** : libellés, zones tactiles d'au moins 44 pt, jetons de design, thème clair et sombre.
