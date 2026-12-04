@@ -534,7 +534,18 @@
   },
   "wods": {
     "title": "Programme",
-    "empty": "Aucun WOD n'est publié dans ce défi."
+    "empty": "Aucun WOD n'est publié dans ce défi.",
+    "delete": {
+      "button": "Supprimer",
+      "label": "Supprimer le WOD du {{day}}",
+      "title": "Supprimer le WOD du {{day}}",
+      "reasonTitle": "Supprimer le WOD ?",
+      "confirm": "Supprimer le WOD",
+      "made": "Le WOD du {{day}} est supprimé et les classements sont recalculés."
+    },
+    "errors": {
+      "not_crossfit_challenge": "Ce défi n'est pas un défi CrossFit : il n'a pas de WOD."
+    }
   },
   "account": {
     "update": {

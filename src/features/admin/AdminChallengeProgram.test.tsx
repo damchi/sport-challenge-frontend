@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import type { AdminCorrection } from '../../api/hooks/admin/useAdminCorrection';
 import type { WOD } from '../../api/hooks/useChallenges';
 import { mockAdminChallengeDetail, mockAdminChallenges } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
@@ -23,7 +24,16 @@ const fran: WOD = {
 
 /** Serves a challenge of `sport`, deleted or not, and its program: `wods`, counted by `list`. */
 function serveProgram(sport: string, wods: WOD[], deletedAt: string | null = null) {
-  const list = vi.fn(() => HttpResponse.json({ wods }));
+  let published = wods;
+  const list = vi.fn(() => HttpResponse.json({ wods: published }));
+  // A deletion made (not previewed) takes the WOD out of the program.
+  server.use(
+    http.delete('*/api/v1/admin/challenges/:challengeId/wods/:wodId', async ({ request }) => {
+      const body = (await request.json()) as { dry_run: boolean };
+      if (!body.dry_run) published = [];
+      return HttpResponse.json<AdminCorrection>({ dry_run: body.dry_run, challenges: [] });
+    }),
+  );
   server.use(
     http.get('*/api/v1/admin/challenges/:challengeId', () =>
       HttpResponse.json({
@@ -59,6 +69,8 @@ async function program(name = 'Programme') {
 }
 
 describe('AdminChallengeProgram', () => {
+  afterEach(() => server.events.removeAllListeners());
+
   it('lists the WODs of a CrossFit challenge by day', async () => {
     serveProgram('crossfit', [fran]);
     renderSheet();
@@ -94,6 +106,58 @@ describe('AdminChallengeProgram', () => {
     const part = await program();
     fireEvent.click(await part.findByRole('button', { name: 'Réessayer' }));
     expect(await part.findByText('Fran')).toBeInTheDocument();
+  });
+
+  it('deletes a WOD, scored in a locked week: preview, reason, then the sheet again', async () => {
+    // A part no longer editable: scored, or its week locked.
+    const locked = { id: 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e', position: 1 };
+    const fields = { description: 'For time', time_cap_seconds: null, load_unit: null };
+    serveProgram('crossfit', [
+      { ...fran, parts: [{ ...locked, ...fields, score_type: 'time', editable: false }] },
+    ]);
+    const sent = vi.fn();
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'DELETE') sent(new URL(request.url).pathname);
+    });
+    renderSheet();
+
+    const part = await program();
+    fireEvent.click(await part.findByRole('button', { name: 'Supprimer le WOD du lundi 2 nov.' }));
+    await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    const dialog = screen.getByRole('dialog', { name: 'Supprimer le WOD ?' });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Motif' }), {
+      target: { value: 'Doublon' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer le WOD' }));
+
+    const status = await screen.findByText(
+      'Le WOD du lundi 2 nov. est supprimé et les classements sont recalculés.',
+    );
+    await waitFor(() => expect(status).toHaveFocus());
+    expect(await screen.findByText("Aucun WOD n'est publié dans ce défi.")).toBeInTheDocument();
+    expect(sent).toHaveBeenCalledTimes(2);
+    expect(sent).toHaveBeenCalledWith(`/api/v1/admin/challenges/${challenge.id}/wods/${fran.id}`);
+  });
+
+  it('says, in English too, by its button why the deletion was refused', async () => {
+    await i18n.changeLanguage('en');
+    try {
+      serveProgram('crossfit', [fran]);
+      server.use(
+        http.delete('*/api/v1/admin/challenges/:challengeId/wods/:wodId', () =>
+          HttpResponse.json({ error: { code: 'wod_not_found', message: 'gone' } }, { status: 404 }),
+        ),
+      );
+      renderSheet();
+
+      const part = await program('Program');
+      fireEvent.click(await part.findByRole('button', { name: 'Delete the WOD of Monday, Nov 2' }));
+      expect(await part.findByRole('alert')).toHaveTextContent('This WOD no longer exists.');
+      expect(screen.queryByText('gone')).toBeNull();
+    } finally {
+      await i18n.changeLanguage('fr');
+    }
   });
 
   it.each([
