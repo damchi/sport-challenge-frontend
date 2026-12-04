@@ -27,6 +27,8 @@ export const pages = {
       Component: m.ChallengeProgram,
     })),
   wodCreate: () => import('../pages/WodCreatePage').then((m) => ({ Component: m.WodCreatePage })),
+  wodRanking: () =>
+    import('../pages/WodRankingPage').then((m) => ({ Component: m.WodRankingPage })),
   participants: () =>
     import('../features/challenges/detail/ChallengeParticipants').then((m) => ({
       Component: m.ChallengeParticipants,

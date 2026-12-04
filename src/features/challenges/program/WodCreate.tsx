@@ -96,11 +96,22 @@ function Refused({ challenge, message }: { challenge: ChallengeDetail; message: 
   );
 }
 
-/** "‹ challenge". */
-function BackLink({ to, title, className }: { to: string; title: string; className: string }) {
+/** "‹ challenge"; `state`, that of the page opened (the week of the program). */
+export function BackLink({
+  to,
+  state,
+  title,
+  className,
+}: {
+  to: string;
+  state?: { week: number | undefined };
+  title: string;
+  className: string;
+}) {
   return (
     <Link
       to={to}
+      state={state}
       className={`-ml-2 min-h-11 items-center gap-1 rounded-full px-2 font-semibold text-muted hover-fill ${className}`}
     >
       <ChevronLeft aria-hidden="true" size={22} strokeWidth={2} className="flex-none" />

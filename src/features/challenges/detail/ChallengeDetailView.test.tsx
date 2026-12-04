@@ -818,7 +818,7 @@ describe('ChallengeDetailView', () => {
       // The 7 days and the part of the WOD.
       expect(days).toHaveLength(8);
       expect(days[0]).toHaveTextContent(/^lundi 26 oct\. · Pas de WOD$/);
-      expect(days[1]).toHaveTextContent(/^mardi 27 oct\.Fran21-15-9APull-upsReps$/);
+      expect(days[1]).toHaveTextContent(/^mardi 27 oct\.Fran21-15-9APull-upsRepsClassement$/);
       expect(screen.getByRole('link', { name: 'Programme' })).toHaveAttribute('aria-current');
     });
 
