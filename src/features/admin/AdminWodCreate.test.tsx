@@ -104,6 +104,8 @@ describe('AdminWodCreate', () => {
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Ajouter le WOD' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(sheet));
+    // The sheet says the WOD added, and its day.
+    expect(router.state.location.state).toEqual({ addedWod: '2026-11-02' });
     expect(sent[1]).toMatchObject({ dry_run: false, reason: 'WOD oublié', day: '2026-11-02' });
   });
 

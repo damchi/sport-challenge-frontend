@@ -545,7 +545,8 @@
       "note": "<b>Admin mode.</b> The WOD can be added to any free day of the challenge, past days and locked weeks included. The rankings of the weeks it touches are recalculated.",
       "change": "Add the WOD of {{day}}",
       "reasonTitle": "Add the WOD?",
-      "confirm": "Add the WOD"
+      "confirm": "Add the WOD",
+      "made": "The WOD of {{day}} is added and the rankings are recalculated."
     },
     "edit": {
       "button": "Edit",

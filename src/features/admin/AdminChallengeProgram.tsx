@@ -1,15 +1,16 @@
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { sendAdminWodDeletion } from '../../api/hooks/admin/adminWods';
+import type { AdminChallengeDetail } from '../../api/hooks/admin/useAdminChallenges';
 import type { CorrectionBody } from '../../api/hooks/admin/useAdminCorrection';
 import { useWods } from '../../api/hooks/useChallenges';
 import type { ApiClient } from '../../api/client';
 import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { readChangedWod } from '../../domain/challenge';
+import { freeWodDays, readWodDay } from '../../domain/challenge';
 import { challengeStartDay } from '../../domain/format/challengeDates';
 import { WodDetails } from '../challenges/program/WodDetails';
 import { RecomputeFlow } from './RecomputeFlow';
@@ -21,30 +22,40 @@ interface Target {
   day: string;
 }
 
+/** The WOD changed by `AdminWodEdit` or added by `AdminWodCreate`, and what to say of it. */
+function readBack(state: unknown) {
+  const changed = readWodDay(state, 'changedWod');
+  if (changed) return { day: changed, message: 'admin.wods.edit.made' } as const;
+  const added = readWodDay(state, 'addedWod');
+  return added ? ({ day: added, message: 'admin.wods.create.made' } as const) : undefined;
+}
+
 /**
  * The program of a CrossFit challenge on its admin sheet, and the deletion of
  * a WOD, scored or in a locked week included: it goes through
  * `RecomputeFlow` (preview of who loses points, then the reason, "danger"),
  * whose preview takes the place of the whole sheet. `children` gets the part
  * to place in it. Once a WOD is deleted, the sheet comes back, read again,
- * and says so; it says too the WOD changed by `AdminWodEdit`, back from it.
+ * and says so; it says too the WOD changed by `AdminWodEdit`, or added by
+ * `AdminWodCreate`, back from it.
  */
 export function AdminChallengeProgram({
-  challengeId,
+  challenge,
   children,
 }: {
-  challengeId: string;
+  challenge: AdminChallengeDetail;
   children: (program: ReactNode) => ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const location = useLocation();
+  const challengeId = challenge.id;
   const [target, setTarget] = useState<Target | null>(null);
   const [made, setMade] = useState<Target | null>(null);
-  const [changed, setChanged] = useState(() => readChangedWod(location.state));
+  const [back, setBack] = useState(() => readBack(location.state));
   const navigate = useNavigate();
   // Said once: a reload or a step back to the sheet does not say it again.
   useEffect(() => {
-    if (readChangedWod(location.state)) {
+    if (readBack(location.state)) {
       void navigate(location.pathname, { replace: true, state: null });
     }
   }, [location, navigate]);
@@ -56,10 +67,10 @@ export function AdminChallengeProgram({
 
   let said: string | undefined;
   if (made) said = t('admin.wods.delete.made', { day: made.day });
-  else if (changed) {
+  else if (back) {
     // A calendar day, read as it is written, like the days of the program.
-    const day = challengeStartDay(changed, 'UTC', i18n.resolvedLanguage ?? 'fr');
-    said = t('admin.wods.edit.made', { day });
+    const day = challengeStartDay(back.day, 'UTC', i18n.resolvedLanguage ?? 'fr');
+    said = t(back.message, { day });
   }
 
   const send = (client: ApiClient, body: CorrectionBody) => {
@@ -86,7 +97,7 @@ export function AdminChallengeProgram({
       {({ showPreview, pending, error }) =>
         children(
           <Program
-            challengeId={challengeId}
+            challenge={challenge}
             said={said}
             pending={pending}
             // A refusal is shown by the button that asked for it.
@@ -95,7 +106,7 @@ export function AdminChallengeProgram({
               asked.current = next;
               setTarget(next);
               setMade(null);
-              setChanged(undefined);
+              setBack(undefined);
               showPreview();
             }}
           />,
@@ -107,16 +118,17 @@ export function AdminChallengeProgram({
 
 /**
  * Every WOD by day, the next weeks included (the server shows them to the
- * admins), each with the way to change or delete it.
+ * admins), each with the way to change or delete it, and the way to add one
+ * while a day of the challenge, past ones included, has none.
  */
 function Program({
-  challengeId,
+  challenge,
   said,
   pending,
   refused,
   onDelete,
 }: {
-  challengeId: string;
+  challenge: AdminChallengeDetail;
   /** What was just made to a WOD, said once the sheet is back. */
   said: string | undefined;
   pending: boolean;
@@ -125,6 +137,7 @@ function Program({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
+  const challengeId = challenge.id;
   const wods = useWods(challengeId);
   const outcome = useRef<HTMLParagraphElement>(null);
 
@@ -184,8 +197,22 @@ function Program({
   } else {
     content = <LoadingState />;
   }
+  const canAdd = wods.data !== undefined && freeWodDays(challenge, wods.data).length > 0;
   return (
-    <SheetPart title={t('admin.wods.title')}>
+    <SheetPart
+      title={t('admin.wods.title')}
+      action={
+        canAdd && (
+          <Link
+            to={`/admin/challenges/${encodeURIComponent(challengeId)}/wods/new`}
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 font-bold text-on-accent hover-accent"
+          >
+            <Plus aria-hidden="true" size={18} />
+            {t('admin.wods.create.title')}
+          </Link>
+        )
+      }
+    >
       <p
         ref={outcome}
         role="status"
