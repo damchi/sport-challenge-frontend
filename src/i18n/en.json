@@ -320,6 +320,7 @@
     },
     "description": { "label": "WOD description", "required": "Write a description." },
     "part": {
+      "scored": "This part already has a score: only its description can change.",
       "title": "Part {{letter}}",
       "description": "Part description",
       "remove": "Remove part {{letter}}",

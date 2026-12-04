@@ -523,7 +523,16 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      (`disabled`, fond `--color-segment`), sa phrase d'aide remplacée par
      « Une partie a déjà un score : le jour ne change plus. » ; ni ajout, ni
      corbeille, ni flèches (le serveur retrouve les parties par leur place),
-     la tuile remplacée par sa phrase en `--color-muted`.
+     la tuile remplacée par sa phrase en `--color-muted`. Dans une partie
+     saisie (SC-WEB-286), seule la description se modifie : sous elle, « Cette
+     partie a déjà un score : seule sa description se modifie. » en
+     `--color-muted`, qui décrit aussi les champs verrouillés ; type de score,
+     time cap et unité grisés (`disabled`, fond `--color-segment`, texte
+     `--color-muted`, curseur interdit, sans survol), la pastille choisie
+     gardée en `--color-accent`.
+     Une partie sans score se modifie entièrement. Verrou lu à l'ouverture,
+     comme celui du jour : un score arrivé pendant la saisie est refusé par le
+     serveur, les champs restant libres.
      « Supprimer le WOD » (SC-WEB-235, pas de maquette) : sous une bordure en bas
      du formulaire, bouton de 44 px bordé en `--color-danger` (`trash-2`) tant que
      chaque partie est `editable`, confirmé par `ConfirmDialog` danger ; une

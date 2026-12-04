@@ -14,18 +14,21 @@ const CAP_UNITS = {
 /**
  * What the chosen score type of the part at `index` asks for, the time cap of
  * a time or the unit of a load, then who wins. Nothing before the choice.
+ * `locked` (scored), they are greyed, described by the sentence of the part.
  * `capError` and `unitError` are translation keys.
  */
 export function WodPartSettings({
   index,
   control,
   register,
+  locked,
   capError,
   unitError,
 }: {
   index: number;
   control: Control<WodInput, unknown, WodValues>;
   register: UseFormRegister<WodInput>;
+  locked: boolean;
   capError: string | undefined;
   unitError: string | undefined;
 }) {
@@ -34,6 +37,9 @@ export function WodPartSettings({
   // No unit at first: the creator chooses it. Kept when the type changes.
   const { field: unit } = useController({ control, name: `parts.${index}.load_unit` });
   const id = `part-${index}`;
+  // The sentence of a scored part first, then the hint and the error.
+  const described = (error: string | undefined) =>
+    [locked && `${id}-scored`, describedBy(id, error)].filter(Boolean).join(' ');
   if (!type) return null;
   const wins = (
     <p id={`${id}-hint`} className="text-sm text-muted">
@@ -43,7 +49,13 @@ export function WodPartSettings({
   if (type === 'time') {
     return (
       <div>
-        <TimeCap index={index} register={register} error={capError} />
+        <TimeCap
+          index={index}
+          register={register}
+          locked={locked}
+          described={described(capError)}
+          error={capError}
+        />
         <div className="mt-2">{wins}</div>
         <FieldError id={`${id}-error`} message={capError} />
       </div>
@@ -65,7 +77,8 @@ export function WodPartSettings({
             onSelect={unit.onChange}
             label={(value) => t(`wodForm.loadUnit.${value}`)}
             inline
-            describedBy={describedBy(id, unitError)}
+            disabled={locked}
+            describedBy={described(unitError)}
           />
         </div>
         {wins}
@@ -79,15 +92,19 @@ export function WodPartSettings({
 function TimeCap({
   index,
   register,
+  locked,
+  described,
   error,
 }: {
   index: number;
   register: UseFormRegister<WodInput>;
+  locked: boolean;
+  described: string;
   error: string | undefined;
 }) {
   const { t } = useTranslation();
   return (
-    <fieldset className="min-w-0" aria-describedby={describedBy(`part-${index}`, error)}>
+    <fieldset className="min-w-0" aria-describedby={described}>
       <legend className="font-semibold">
         {t('wodForm.timeCap.label')}{' '}
         <span className="font-normal text-muted">{t('wodForm.title.optional')}</span>
@@ -103,6 +120,8 @@ function TimeCap({
               id={`cap-${index}-${part}`}
               inputMode="numeric"
               autoComplete="off"
+              // The attribute, not register's option: the cap is still sent.
+              disabled={locked}
               aria-invalid={error ? true : undefined}
               // The group gives the sentence; its one error is on the minutes.
               aria-describedby={part === 'minutes' && error ? `part-${index}-error` : undefined}
