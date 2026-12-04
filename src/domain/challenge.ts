@@ -106,12 +106,19 @@ export function weekOfDay(
 }
 
 /**
- * Whether its creators may still change a WOD: every part `editable`, which the
- * server sets to false once a part is scored or once the week of the WOD is
- * locked (decision of 2026-12-03: the server decides, not `current_week`).
+ * Whether its creators may still change a WOD: while every part is `editable`,
+ * which the server sets to false once a part is scored or once the week of the
+ * WOD is locked. `editable` does not tell them apart: a scored WOD keeps its
+ * descriptions while its week is not before the current one (decision of
+ * 2026-12-03), so never once the challenge is over (`current_week` null).
  */
-export function isWodChangeable(wod: { parts: readonly { editable: boolean }[] }): boolean {
-  return wod.parts.every((part) => part.editable);
+export function isWodChangeable(
+  wod: { day: string; parts: readonly { editable: boolean }[] },
+  challenge: Parameters<typeof weekOfDay>[0] & { current_week: number | null },
+): boolean {
+  if (wod.parts.every((part) => part.editable)) return true;
+  const week = weekOfDay(challenge, wod.day);
+  return challenge.current_week !== null && week !== undefined && week >= challenge.current_week;
 }
 
 /**

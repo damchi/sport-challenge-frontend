@@ -513,11 +513,17 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      texte en `--color-accent`, souligné, comme ceux du récapitulatif de
      création, en haut à droite de chaque WOD, zone de 44 px, nommé « Modifier
      le WOD du … » ; pour les créateurs, tant que chaque partie du WOD est
-     modifiable (`editable` : ni score ni semaine figée). Les descriptions
-     d'un WOD déjà saisi viendront avec SC-WEB-234.
+     modifiable (`editable` : ni score ni semaine figée), ou, une partie
+     saisie, tant que sa semaine n'est pas avant la semaine en cours
+     (SC-WEB-234).
      Page « Modifier le WOD » (SC-WEB-239) : celle d'« Ajouter un WOD », remplie,
      avec « Enregistrer » ; le jour du WOD reste dans la liste même passé. Un
      WOD disparu ou devenu non modifiable laisse le titre et une phrase.
+     Une partie saisie (SC-WEB-234, pas de maquette) : le jour est grisé
+     (`disabled`, fond `--color-segment`), sa phrase d'aide remplacée par
+     « Une partie a déjà un score : le jour ne change plus. » ; ni ajout, ni
+     corbeille, ni flèches (le serveur retrouve les parties par leur place),
+     la tuile remplacée par sa phrase en `--color-muted`.
      Page « Ajouter un WOD » (créateurs, SC-WEB-183) : en mobile, croix à
      gauche du titre et nom du défi dessous ; en web, « ‹ nom du défi » au-dessus
      du titre. Le titre reste pendant le chargement, l'erreur et le refus d'accès,

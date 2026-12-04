@@ -297,14 +297,15 @@
     "editHeading": "Edit the WOD",
     "noDay": "No free day for a new WOD.",
     "notFound": "This WOD no longer exists.",
-    "locked": "This WOD can't be edited anymore: a part already has a score, or its week is over.",
+    "locked": "This WOD can't be edited anymore: its week is over.",
     "cancel": "Cancel",
     "day": {
       "label": "Day",
       "hint": "Each WOD is done on any day of its week. Only one WOD per day.",
       "required": "Choose a free day, today or later.",
       "taken": "This day already has a WOD. Choose another day.",
-      "locked": "The week of this day is over. Choose another day."
+      "locked": "The week of this day is over. Choose another day.",
+      "scored": "A part already has a score: the day can't change anymore."
     },
     "title": {
       "label": "WOD name",
@@ -341,7 +342,8 @@
       "added": "Part {{letter}} added.",
       "removed": "Part {{letter}} removed.",
       "moved": "Part {{from}} becomes part {{to}}.",
-      "count": "A WOD has 1 to 10 parts."
+      "count": "A WOD has 1 to 10 parts.",
+      "scored": "A part already has a score: parts can't be added, removed or moved anymore."
     },
     "serverInvalid": "Value refused. Check it, then try again.",
     "submit": "Publish the WOD",
