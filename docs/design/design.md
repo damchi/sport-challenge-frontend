@@ -528,8 +528,8 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      partie a déjà un score : seule sa description se modifie. » en
      `--color-muted`, qui décrit aussi les champs verrouillés ; type de score,
      time cap et unité grisés (`disabled`, fond `--color-segment`, texte
-     `--color-muted`, curseur interdit, sans survol), la pastille choisie
-     gardée en `--color-accent`.
+     `--color-muted`, curseur interdit, sans survol), le type choisi gardé en
+     `--color-accent`, l'unité choisie sur `--color-segment-active`.
      Une partie sans score se modifie entièrement. Verrou lu à l'ouverture,
      comme celui du jour : un score arrivé pendant la saisie est refusé par le
      serveur, les champs restant libres.
