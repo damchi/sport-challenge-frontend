@@ -17,6 +17,7 @@ import { activityFormValues, type ActivityCreateValues } from '../../domain/sche
 import { ActivityFormFields } from './ActivityForm';
 import { ActivitySaved } from './ActivitySaved';
 import { useActivityFormData } from './useActivityFormData';
+import { myWodSource } from './wodSource';
 
 // Refusals of a recorded WOD the change no longer allows: removing it lifts
 // them (README backend §2.5, Q13).
@@ -134,7 +135,7 @@ function ActivityEditContent({
         busy={updateActivity.isPending}
         save={replace}
         weekLockedKey="activityEdit.weekLocked"
-        choosesWod
+        wodSource={myWodSource}
         edited={activity}
       />
       <ConfirmDialog

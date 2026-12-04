@@ -2,14 +2,8 @@ import { Lock } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useController, useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
-import {
-  useChallenge,
-  useWods,
-  type ChallengeSummary,
-  type WOD,
-  type WODPart,
-} from '../../api/hooks/useChallenges';
-import { useMyActivitiesBetween, type Activity } from '../../api/hooks/useActivities';
+import type { ChallengeSummary, WOD, WODPart } from '../../api/hooks/useChallenges';
+import type { Activity } from '../../api/hooks/useActivities';
 import { Segmented } from '../../components/Segmented';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
@@ -27,11 +21,11 @@ import { formatTimeCap } from '../../domain/format/duration';
 import type { ActivityCreateInput } from '../../domain/schemas/activity';
 import { FieldError } from '../challenges/create/FieldError';
 import { choiceFrameClass, inputClass, unitClass } from '../challenges/create/fields';
-import { useAllMyChallenges } from './useActivityTimeZone';
+import type { WodSource } from './wodSource';
 
 /**
- * The CrossFit challenges a session started at `start` counts in, each with
- * its week that holds the start and the choice of the WOD done. Nothing
+ * The CrossFit challenges of `source` a session started at `start` counts
+ * in, each with its week that holds the start and the choice of the WOD done. Nothing
  * without such a challenge, nor while they first load: those already found
  * show while the next pages load. Hidden while the start is incomplete: it
  * keeps the last complete one, so the choices stay while the week does.
@@ -40,11 +34,13 @@ import { useAllMyChallenges } from './useActivityTimeZone';
  * takes the focus. The `edited` session's WODs are not already entered.
  */
 export function SessionWods({
+  source,
   start,
   timeZone,
   refusal,
   edited,
 }: {
+  source: WodSource;
   start: Date | undefined;
   timeZone: string;
   refusal?: { key: string; values: Record<string, string> };
@@ -53,7 +49,7 @@ export function SessionWods({
   const { t } = useTranslation();
   const [lastStart, setLastStart] = useState(start);
   const [retried, setRetried] = useState(false);
-  const mine = useAllMyChallenges(undefined);
+  const mine = source.useChallenges();
   if (start && start.getTime() !== lastStart?.getTime()) setLastStart(start);
   // Retried until a first page comes, or the attempt ends: the next pages,
   // and any later load, show as the first time.
@@ -84,6 +80,7 @@ export function SessionWods({
           {challenges.map((challenge) => (
             <SessionChallenge
               key={challenge.id}
+              source={source}
               challenge={challenge}
               start={lastStart}
               timeZone={timeZone}
@@ -119,11 +116,13 @@ export type EditedSession = Pick<Activity, 'id' | 'scores'>;
  * day already carries one (README backend §2.5, Q3).
  */
 function SessionChallenge({
+  source,
   challenge,
   start,
   timeZone,
   edited,
 }: {
+  source: WodSource;
   challenge: ChallengeSummary;
   start: Date;
   timeZone: string;
@@ -132,10 +131,10 @@ function SessionChallenge({
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const titleId = useId();
-  const detail = useChallenge(challenge.id);
-  const wods = useWods(challenge.id);
+  const detail = source.useChallenge(challenge.id);
+  const wods = source.useWods(challenge.id);
   const week = detail.data && weekAt(detail.data.weeks, start);
-  const sessions = useMyActivitiesBetween(week?.starts_at, week?.ends_at);
+  const sessions = source.useSessionsBetween(week?.starts_at, week?.ends_at);
   const days = week ? weekDays(week, challenge.timezone) : [];
   const zone = otherTimeZoneName(challenge.timezone, timeZone, locale);
   const others = sessions.data?.filter((session) => session.id !== edited?.id);
