@@ -540,6 +540,13 @@
       "confirm": "Delete the WOD",
       "made": "The WOD of {{day}} is deleted and the rankings are recalculated."
     },
+    "create": {
+      "title": "Add a WOD",
+      "note": "<b>Admin mode.</b> The WOD can be added to any free day of the challenge, past days and locked weeks included. The rankings of the weeks it touches are recalculated.",
+      "change": "Add the WOD of {{day}}",
+      "reasonTitle": "Add the WOD?",
+      "confirm": "Add the WOD"
+    },
     "edit": {
       "button": "Edit",
       "label": "Edit the WOD of {{day}}",
@@ -554,6 +561,7 @@
       "confirm": "Save the change"
     },
     "errors": {
+      "wod_day_taken": "This day now has a WOD: go back to the entry and choose another day.",
       "not_crossfit_challenge": "This challenge is not a CrossFit challenge: it has no WOD.",
       "wod_session_separated": "This WOD already has scores: it only moves to another day of the week of these scores. Choose a day of that week.",
       "wod_part_scored": "A score is over the time cap of a part: lengthen the time cap, or correct that score first.",

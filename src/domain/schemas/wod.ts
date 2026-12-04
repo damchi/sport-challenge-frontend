@@ -156,6 +156,19 @@ export function wodInput({ day, title, description, parts }: PublishedWod): WodI
   };
 }
 
+// No score type at first: the creator chooses it, the schema asks for it. Cast,
+// since the form's type holds the type chosen, as `append` asks.
+export const NEW_PART = {
+  description: '',
+  cap_minutes: '',
+  cap_seconds: '',
+} as WodInput['parts'][number];
+
+/** The entry of a new WOD on `day`, with one empty part. */
+export function newWodInput(day: string): WodInput {
+  return { day, title: '', description: '', parts: [NEW_PART] };
+}
+
 /** The request of the creators (WODCreate), which knows no part by its id. */
 export function creatorWod({ parts, ...wod }: WodValues) {
   return {

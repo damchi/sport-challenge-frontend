@@ -142,6 +142,11 @@ export const routes: RouteObject[] = [
                             handle: title('admin.nav.challenges'),
                           },
                           {
+                            path: 'challenges/:challengeId/wods/new',
+                            element: <AdminPart name="wodCreate" />,
+                            handle: title('admin.nav.challenges'),
+                          },
+                          {
                             path: 'challenges/:challengeId/wods/:wodId/edit',
                             element: <AdminPart name="wodEdit" />,
                             handle: title('admin.nav.challenges'),
