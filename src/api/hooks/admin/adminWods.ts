@@ -1,3 +1,4 @@
+import type { WodValues } from '../../../domain/schemas/wod';
 import type { ApiClient } from '../../client';
 import type { CorrectionBody } from './useAdminCorrection';
 
@@ -16,6 +17,26 @@ export async function sendAdminWodDeletion(
   const { data } = await client.DELETE('/api/v1/admin/challenges/{challengeId}/wods/{wodId}', {
     params: { path: { challengeId, wodId } },
     body,
+  });
+  return data;
+}
+
+/**
+ * Changes a WOD of a CrossFit challenge for the admin, at any time, with the
+ * reason the journal keeps (`dry_run` for the preview). A part sent with its
+ * `id` keeps its scores unless its score type changes; those left out lose
+ * theirs. The server says who loses points.
+ */
+export async function sendAdminWodUpdate(
+  client: ApiClient,
+  challengeId: string,
+  wodId: string,
+  wod: WodValues,
+  body: CorrectionBody,
+) {
+  const { data } = await client.PATCH('/api/v1/admin/challenges/{challengeId}/wods/{wodId}', {
+    params: { path: { challengeId, wodId } },
+    body: { ...wod, ...body },
   });
   return data;
 }
