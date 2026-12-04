@@ -598,7 +598,12 @@ export function ActivityFormFields({
         </div>
 
         <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
-          <ActivitySummary control={form.control} timeZone={timeZone} hasDistance={hasDistance} />
+          <ActivitySummary
+            control={form.control}
+            timeZone={timeZone}
+            hasDistance={hasDistance}
+            wodSource={wodSource}
+          />
         </div>
 
         {/* Held above the phone's navigation bar; in the card from lg. */}

@@ -3186,6 +3186,15 @@ export interface components {
              * @description Excluded, the start of the next week (or the end of the challenge).
              */
             ends_at: string;
+            /**
+             * Format: date-time
+             * @description 7 am, local time, the first day of the next week (for the last
+             *     week, the first day after the challenge; README §2.3, §2.5): from
+             *     then on, the activities of the week, WOD scores included, can no
+             *     longer be added, changed or deleted, except by an admin
+             *     correction. The same instant as `AdminChallengeWeek.locks_at`.
+             */
+            locks_at: string;
         };
         ChallengeUpdate: {
             /**

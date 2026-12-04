@@ -1081,6 +1081,38 @@ describe('ActivityForm', () => {
       expect(weeks()[0]).toBe('Semaine du 16 nov.');
     });
 
+    it('says until when the scores of each challenge with a WOD can change', async () => {
+      mine(() => page([crossfit, tokyo]));
+      details([crossfit, tokyo]);
+      renderForm();
+      await pick('CrossFit');
+      // Sunday in Montréal, already Monday in Tokyo.
+      typeStart('2026-11-15', '11:00');
+      fireEvent.click(await screen.findByRole('radio', { name: /5 km run/ }));
+      const summary = screen.getByRole('region', { name: 'Résumé' });
+      const deadlines = () =>
+        within(summary)
+          .queryAllByText(/^Scores (modifiables|can be changed)/)
+          .map((deadline) => deadline.textContent);
+      // Montréal, the time zone of the entry: not named.
+      expect(deadlines()).toEqual(["Scores modifiables jusqu'à lundi 16 novembre à 07 h."]);
+      fireEvent.click(radio(tokyo.title, /Fran/));
+      await waitFor(() => expect(deadlines()).toHaveLength(2));
+      expect(deadlines()[1]).toMatch(
+        /^Scores modifiables jusqu'à lundi 23 novembre à 07 h\..*Japon/,
+      );
+      await act(() => i18n.changeLanguage('en'));
+      expect(deadlines()).toEqual([
+        'Scores can be changed until Monday, November 16 at 7 AM.',
+        expect.stringMatching(/^Scores can be changed until Monday, November 23 at 7 AM\..*Japan/),
+      ]);
+      await act(() => i18n.changeLanguage('fr'));
+      fireEvent.click(radio(crossfit.title, /^Aucun WOD/));
+      expect(deadlines()).toHaveLength(1);
+      fireEvent.click(radio(tokyo.title, /^Aucun WOD/));
+      expect(deadlines()).toEqual([]);
+    });
+
     it('shows the last week of a finished challenge, still open', async () => {
       // Over since midnight there, its last week open until 7:00, an hour after NOW.
       const over = {
@@ -1501,6 +1533,7 @@ describe('ActivityForm', () => {
           ['G. Part 7', '6\u00a0rounds + 14\u00a0reps · Scaled'],
         ]);
         expect(summary).toHaveTextContent(/Un seul WOD par jour dans chaque défi CrossFit/);
+        expect(summary).toHaveTextContent("Scores modifiables jusqu'à lundi 23 novembre à 07 h.");
         await act(() => i18n.changeLanguage('en'));
         expect(rows()[0]).toEqual(['Attendance', '+1 session']);
         expect(summary).toHaveTextContent(/Only one WOD per day in each CrossFit challenge/);
