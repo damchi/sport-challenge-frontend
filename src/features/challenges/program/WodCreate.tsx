@@ -1,14 +1,25 @@
 import { ChevronLeft, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../../api/errors';
-import { useChallenge, useWods, type ChallengeDetail } from '../../../api/hooks/useChallenges';
+import {
+  useChallenge,
+  useSaveWod,
+  useWods,
+  type ChallengeDetail,
+} from '../../../api/hooks/useChallenges';
 import { PageTitle } from '../../../components/Page';
 import { EmptyState } from '../../../components/states/EmptyState';
 import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
-import { hasProgram, isChallengeId, isWodChangeable } from '../../../domain/challenge';
+import {
+  hasProgram,
+  isChallengeId,
+  isWodChangeable,
+  weekOfDay,
+  wodDays,
+} from '../../../domain/challenge';
 import { ChallengeNotFound } from '../detail/ChallengeNotFound';
 import { WodForm } from './WodForm';
 
@@ -102,6 +113,8 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
   const { wodId } = useParams();
   const wods = useWods(challenge.id);
   const wod = wodId === undefined ? undefined : wods.data?.find(({ id }) => id === wodId);
+  const saveWod = useSaveWod(challenge.id, wod?.id);
+  const navigate = useNavigate();
   const program = `/challenges/${challenge.id}/program`;
   // No longer a member: the same words as the program, even after a first load.
   if (wods.error instanceof ApiError && wods.error.status === 404) {
@@ -137,7 +150,19 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
         ) : !wods.data ? (
           <ErrorState error={wods.error} onRetry={() => void wods.refetch()} />
         ) : (
-          <WodForm challenge={challenge} wods={wods.data} wod={wod} program={program} />
+          <WodForm
+            timeZone={challenge.timezone}
+            wods={wods.data}
+            wod={wod}
+            // From today on, in the time zone of the challenge.
+            freeDays={(taken) => wodDays(challenge, taken, new Date())}
+            save={saveWod.mutateAsync}
+            // The program opens at the week of the WOD.
+            onSaved={({ day }) =>
+              void navigate(program, { replace: true, state: { week: weekOfDay(challenge, day) } })
+            }
+            program={program}
+          />
         )}
       </div>
     </>

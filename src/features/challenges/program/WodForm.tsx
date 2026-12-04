@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState, type Ref } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type Ref } from 'react';
 import { useFieldArray, useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
 import type {
   Control,
@@ -9,12 +9,12 @@ import type {
   UseFormRegister,
 } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { ApiError, errorMessage } from '../../../api/errors';
-import { useSaveWod, type ChallengeDetail, type WOD } from '../../../api/hooks/useChallenges';
+import type { WOD } from '../../../api/hooks/useChallenges';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { EmptyState } from '../../../components/states/EmptyState';
-import { partLetter, weekOfDay, wodDays } from '../../../domain/challenge';
+import { partLetter } from '../../../domain/challenge';
 import { challengeStartDay, otherTimeZoneName } from '../../../domain/format/challengeDates';
 import { MAX_PARTS, SCORE_TYPES, wodCreateSchema, wodInput } from '../../../domain/schemas/wod';
 import type { WodInput, WodValues } from '../../../domain/schemas/wod';
@@ -47,24 +47,34 @@ const CHIP =
  * The entry of a WOD of 1 to 10 parts, each field checked once left: a new one,
  * or the change of `wod`, which keeps its day even past, and its day and its
  * parts once one is scored (README backend §2.5, Q9). `wods` are those of the
- * challenge: their days are taken. Once saved, the program (its path) opens
- * at the week of the WOD. Leaving an entry started asks first.
+ * challenge: their days are taken. The caller gives the days a WOD may take
+ * besides those (`freeDays`, asked again at each check), the sending (`save`,
+ * whose refusals the form shows) and what follows it (`onSaved`, once the
+ * leave warning is lifted, which leaves the form: it stays busy). `program` is
+ * the way out. Leaving an entry started asks first.
  */
 export function WodForm({
-  challenge,
+  timeZone,
   wods,
   wod,
+  freeDays,
+  save,
+  onSaved,
   program,
 }: {
-  challenge: ChallengeDetail;
+  /** The challenge's, named under the day when it is not the device's. */
+  timeZone: string;
   wods: WOD[];
   wod?: WOD;
+  freeDays: (taken: readonly WOD[]) => string[];
+  save: (entry: WodValues) => Promise<unknown>;
+  onSaved: (entry: WodValues) => void;
   program: string;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
-  const navigate = useNavigate();
-  const saveWod = useSaveWod(challenge.id, wod?.id);
+  // The entry once sent: the form is left.
+  const [saved, setSaved] = useState<WodValues>();
   const [refusal, setRefusal] = useState<string>();
   // The last part added, removed or moved, said to a screen reader: counted, so the
   // same words said twice (part B removed twice) are a new node, read again.
@@ -89,11 +99,11 @@ export function WodForm({
   // their places: the server finds them by position.
   const [scored] = useState(() => wod?.parts.some((part) => !part.editable) ?? false);
   const otherWods = wod ? wods.filter(({ id }) => id !== wod.id) : wods;
-  const freeDays = () => {
-    const free = wodDays(challenge, otherWods, new Date());
+  const daysToOffer = () => {
+    const free = freeDays(otherWods);
     return wod && !free.includes(wod.day) ? [wod.day, ...free].sort() : free;
   };
-  const days = freeDays();
+  const days = daysToOffer();
   const {
     register,
     control,
@@ -101,7 +111,7 @@ export function WodForm({
     setError,
     formState: { errors, dirtyFields, touchedFields, isSubmitted, isSubmitting },
   } = useForm<WodInput, unknown, WodValues>({
-    resolver: zodResolver(wodCreateSchema(freeDays)),
+    resolver: zodResolver(wodCreateSchema(daysToOffer)),
     mode: 'onTouched',
     defaultValues: wod
       ? wodInput(wod)
@@ -109,7 +119,7 @@ export function WodForm({
   });
   // `append` focuses the first field of the new part, its description.
   const { fields: partFields, append, remove, move } = useFieldArray({ control, name: 'parts' });
-  const zone = otherTimeZoneName(challenge.timezone, deviceTimeZone(), locale);
+  const zone = otherTimeZoneName(timeZone, deviceTimeZone(), locale);
   // Read here, not in each part: a change renders the form, the free days checked again.
   const parts = useWatch({ control, name: 'parts' });
   // The chosen day stays listed once it is no longer free (midnight passed, or
@@ -120,7 +130,8 @@ export function WodForm({
   const submit = handleSubmit(async (entry) => {
     setRefusal(undefined);
     try {
-      await saveWod.mutateAsync(entry);
+      await save(entry);
+      setSaved(entry);
     } catch (error) {
       const dayRefusal = error instanceof ApiError && DAY_REFUSALS.get(error.code);
       if (dayRefusal) {
@@ -152,22 +163,18 @@ export function WodForm({
     }
   });
 
-  // Not once sent, until the program opens: the WOD may take the last free day.
-  const leaving = saveWod.isPending || saveWod.isSuccess;
-  const busy = isSubmitting || leaving;
-  const noDay = days.length === 0 && !leaving;
-  // Nothing is left to lose once published, or without the form. Not
+  // Not once sent, until the form is left: the WOD may take the last free day.
+  const busy = isSubmitting || saved !== undefined;
+  const noDay = days.length === 0 && !busy;
+  // Nothing is left to lose once sent, or without the form. Not
   // `isDirty`: see ChallengeCreateWizard.
-  const blocker = useLeaveWarning(
-    !saveWod.isSuccess && !noDay && Object.keys(dirtyFields).length > 0,
-  );
+  const blocker = useLeaveWarning(!saved && !noDay && Object.keys(dirtyFields).length > 0);
 
   // After the render that lifted the leave warning, so it does not block.
-  const publishedDay = saveWod.isSuccess ? saveWod.variables.day : undefined;
-  const publishedWeek = publishedDay && weekOfDay(challenge, publishedDay);
+  const leave = useEffectEvent(onSaved);
   useEffect(() => {
-    if (publishedDay) void navigate(program, { replace: true, state: { week: publishedWeek } });
-  }, [publishedDay, publishedWeek, program, navigate]);
+    if (saved) leave(saved);
+  }, [saved]);
 
   if (noDay) return <EmptyState message={t('wodForm.noDay')} />;
 
