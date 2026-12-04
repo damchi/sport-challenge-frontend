@@ -293,7 +293,6 @@
     "title": "WOD ranking",
     "parts": "Part of the WOD",
     "part": "Part {{letter}}",
-    "heading": "Ranking",
     "score": "Score:",
     "empty": "No one has a score in this ranking yet."
   },

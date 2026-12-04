@@ -80,8 +80,8 @@ function open(
     type: 'wod' as const,
     division,
     ranked_count: 1,
-    podium: null,
-    entries: [line(pseudo)],
+    podium: [line(pseudo)],
+    entries: [],
     next_cursor: null,
     me: null,
   });
@@ -99,8 +99,9 @@ function open(
     ),
     http.get(
       '*/api/v1/challenges/:challengeId/wods/:wodId/parts/:partId/leaderboard',
-      ({ params }) => {
+      ({ params, request }) => {
         const letter = params.partId === part(1).id ? 'a' : 'b';
+        const division = new URL(request.url).searchParams.get('division');
         return HttpResponse.json<Leaderboard>({
           computed_at: '2026-12-02T12:00:00Z',
           week: null,
@@ -108,7 +109,7 @@ function open(
             ranking('men', `marc_${letter}`),
             ranking('women', `julie_${letter}`),
             ranking('scratch', `sofia_${letter}`),
-          ],
+          ].filter((ranked) => ranked.division === division),
         });
       },
     ),
@@ -127,7 +128,7 @@ const english = () =>
   server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
 
 /** The lines of the ranking shown, under its heading. */
-const rows = async (heading = 'Classement') =>
+const rows = async (heading = 'Podium') =>
   (
     await within(await screen.findByRole('region', { name: heading })).findAllByRole('listitem')
   ).map(({ textContent }) => textContent);
@@ -171,12 +172,12 @@ describe('WodRanking', () => {
       'href',
       programPath,
     );
-    expect(await rows()).toEqual(['1SAsofia_a25 pts']);
+    expect(await rows()).toEqual(['1erSAsofia_a25 pts']);
 
     fireEvent.click(screen.getByRole('radio', { name: 'Femmes' }));
-    expect(await rows()).toEqual(['1JAjulie_a25 pts']);
+    expect(await rows()).toEqual(['1erJAjulie_a25 pts']);
     fireEvent.click(screen.getByRole('radio', { name: 'Partie B' }));
-    expect(await rows()).toEqual(['1JBjulie_b25 pts']);
+    expect(await rows()).toEqual(['1erJBjulie_b25 pts']);
     expect(screen.getByRole('radio', { name: 'Femmes' })).toBeChecked();
   });
 
@@ -185,7 +186,7 @@ describe('WodRanking', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'WOD du jeudi 3 déc.' }),
     ).toBeInTheDocument();
-    expect(await rows()).toEqual(['1SAsofia_a25 pts']);
+    expect(await rows()).toEqual(['1erSAsofia_a25 pts']);
     expect(screen.queryByRole('radio', { name: /^Partie / })).not.toBeInTheDocument();
   });
 
@@ -196,7 +197,7 @@ describe('WodRanking', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'WOD of Thursday, Dec 3' }),
     ).toBeInTheDocument();
-    expect(await rows('Ranking')).toEqual(['1SAsofia_a25 pts']);
+    expect(await rows('Podium')).toEqual(['1stSAsofia_a25 pts']);
   });
 
   it('goes back to the week of the WOD, ranked once the challenge is finished', async () => {
