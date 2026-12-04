@@ -543,8 +543,20 @@
       "confirm": "Supprimer le WOD",
       "made": "Le WOD du {{day}} est supprimé et les classements sont recalculés."
     },
+    "edit": {
+      "title": "Modifier le WOD du {{day}}",
+      "note": "<b>Mode admin.</b> Le WOD se modifie même déjà saisi ou dans une semaine verrouillée, et va sur n'importe quel jour libre du défi, passé compris ; déjà saisi, il ne change de jour que dans sa semaine. Changer le type de score d'une partie, ou la retirer, supprime ses scores. Passer de kg à lb, ou l'inverse, les convertit.",
+      "deleted": "Ce défi est supprimé : restaure-le avant de changer ses WOD.",
+      "preview": "Voir l'aperçu",
+      "previewing": "Calcul de l'aperçu…",
+      "reasonTitle": "Modifier le WOD ?",
+      "confirm": "Enregistrer la modification"
+    },
     "errors": {
-      "not_crossfit_challenge": "Ce défi n'est pas un défi CrossFit : il n'a pas de WOD."
+      "not_crossfit_challenge": "Ce défi n'est pas un défi CrossFit : il n'a pas de WOD.",
+      "wod_session_separated": "Ce WOD a déjà des scores : il ne change de jour que dans la semaine de ces scores. Choisis un jour de cette semaine.",
+      "wod_part_scored": "Un score dépasse le time cap d'une partie : allonge le time cap, ou corrige d'abord ce score.",
+      "challenge_not_found": "Ce défi n'existe plus ou a été supprimé."
     }
   },
   "account": {

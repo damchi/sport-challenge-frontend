@@ -52,7 +52,10 @@ const CHIP =
  * besides those (`freeDays`, asked again at each check), the sending (`save`,
  * whose refusals the form shows) and what follows it (`onSaved`, once the
  * leave warning is lifted, which leaves the form: it stays busy). `program` is
- * the way out. Leaving an entry started asks first.
+ * the way out. Leaving an entry started asks first. An admin's change gives,
+ * instead of `wod` (whose locks it does not have, and with `wods` the others),
+ * the entry to open with (`initial`, without the creators' tips), its
+ * button's words (`submit`) and where its refusals' words are (`errorScope`).
  */
 export function WodForm({
   timeZone,
@@ -63,6 +66,9 @@ export function WodForm({
   onSaved,
   program,
   deleteWod,
+  initial,
+  submit: submitLabels,
+  errorScope,
 }: {
   /** The challenge's, named under the day when it is not the device's. */
   timeZone: string;
@@ -73,6 +79,9 @@ export function WodForm({
   onSaved: (entry: WodValues) => void;
   program: string;
   deleteWod?: () => Promise<unknown>;
+  initial?: WodInput;
+  submit?: { label: string; busy: string };
+  errorScope?: string;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -116,9 +125,9 @@ export function WodForm({
   } = useForm<WodInput, unknown, WodValues>({
     resolver: zodResolver(wodCreateSchema(daysToOffer)),
     mode: 'onTouched',
-    defaultValues: wod
-      ? wodInput(wod)
-      : { day: days[0], title: '', description: '', parts: [NEW_PART] },
+    defaultValues:
+      initial ??
+      (wod ? wodInput(wod) : { day: days[0], title: '', description: '', parts: [NEW_PART] }),
   });
   // `append` focuses the first field of the new part, its description.
   const { fields: partFields, append, remove, move } = useFieldArray({ control, name: 'parts' });
@@ -160,7 +169,7 @@ export function WodForm({
         );
       const { key, values } =
         error instanceof ApiError
-          ? errorMessage(error, (candidate) => i18n.exists(candidate))
+          ? errorMessage(error, (candidate) => i18n.exists(candidate), errorScope)
           : { key: 'errors.unknown', values: {} };
       setRefusal(t(key, values));
     }
@@ -168,6 +177,10 @@ export function WodForm({
 
   // Not once sent, until the form is left: the WOD may take the last free day.
   const busy = isSubmitting || saved !== undefined;
+  const labels = submitLabels ?? {
+    label: t(wod ? 'wodForm.save' : 'wodForm.submit'),
+    busy: t(wod ? 'wodForm.saving' : 'wodForm.submitting'),
+  };
   const noDay = days.length === 0 && !busy;
   // Nothing is left to lose once sent, or without the form. Not
   // `isDirty`: see ChallengeCreateWizard.
@@ -312,9 +325,7 @@ export function WodForm({
             aria-busy={busy}
             className="h-13 flex-1 rounded-full bg-accent px-8 text-button font-bold text-on-accent hover-accent disabled:opacity-60 md:flex-none"
           >
-            {wod
-              ? t(busy ? 'wodForm.saving' : 'wodForm.save')
-              : t(busy ? 'wodForm.submitting' : 'wodForm.submit')}
+            {busy ? labels.busy : labels.label}
           </button>
           {/* A phone leaves by the cross of the header. */}
           <Link
@@ -325,9 +336,11 @@ export function WodForm({
           </Link>
         </div>
         {/* From lg, in the "Bon à savoir" beside the form (WodAside). */}
-        <p className="text-center text-sm text-muted md:text-left lg:hidden">
-          {t('wodForm.tips.visible')} {t('wodForm.tips.locked')}
-        </p>
+        {!initial && (
+          <p className="text-center text-sm text-muted md:text-left lg:hidden">
+            {t('wodForm.tips.visible')} {t('wodForm.tips.locked')}
+          </p>
+        )}
       </div>
       {wod && deleteWod && <WodDelete wod={wod} remove={deleteWod} />}
       <ConfirmDialog
@@ -344,7 +357,7 @@ export function WodForm({
   return (
     <div className="flex flex-wrap items-start gap-6">
       {entry}
-      <WodAside control={control} />
+      <WodAside control={control} admin={initial !== undefined} />
     </div>
   );
 }

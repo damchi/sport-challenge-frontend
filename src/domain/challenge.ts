@@ -121,21 +121,30 @@ export function isWodChangeable(
   return challenge.current_week !== null && week !== undefined && week >= challenge.current_week;
 }
 
+type ChallengeDays = { weeks: { starts_at: string; ends_at: string }[]; timezone: string };
+
 /**
- * The days a creator may add a WOD to at `now`: those of the challenge not
- * past in its time zone, today included (decision of 2026-12-02), without a
- * WOD yet (`wods`: one per day at most).
+ * The days of the challenge without a WOD yet (`wods`: one per day at most),
+ * past ones included: those an admin may give a WOD (README backend §2.12).
+ */
+export function freeWodDays(challenge: ChallengeDays, wods: readonly { day: string }[]): string[] {
+  const { weeks, timezone } = challenge;
+  return weeks
+    .flatMap((week) => weekDays(week, timezone))
+    .filter((day) => !wods.some((wod) => wod.day === day));
+}
+
+/**
+ * The days a creator may add a WOD to at `now`: the free ones not past in the
+ * time zone of the challenge, today included (decision of 2026-12-02).
  */
 export function wodDays(
-  challenge: { weeks: { starts_at: string; ends_at: string }[]; timezone: string },
+  challenge: ChallengeDays,
   wods: readonly { day: string }[],
   now: Date,
 ): string[] {
-  const { weeks, timezone } = challenge;
-  const today = localDate(now, timezone);
-  return weeks
-    .flatMap((week) => weekDays(week, timezone))
-    .filter((day) => day >= today && !wods.some((wod) => wod.day === day));
+  const today = localDate(now, challenge.timezone);
+  return freeWodDays(challenge, wods).filter((day) => day >= today);
 }
 
 /** The letter of a part of a WOD: 1 is A; a WOD has 10 parts at most. */

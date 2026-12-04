@@ -169,6 +169,30 @@ describe('wodInput', () => {
     expect(wodInput({ ...published, title: 'Fran' }).title).toBe('Fran');
   });
 
+  it('gives back the entry of a request sent, to go back to it', () => {
+    const sent = schema.parse({
+      ...valid,
+      title: 'Fran',
+      parts: [{ ...part, id: 'part-1', score_type: 'time', cap_minutes: '10', cap_seconds: '5' }],
+    });
+    expect(schema.parse(wodInput(sent))).toEqual(sent);
+  });
+
+  it('round trip: a load part without cap, a part without id and a WOD without title', () => {
+    const sent = schema.parse({
+      ...valid,
+      title: '',
+      parts: [
+        { ...part, score_type: 'load', load_unit: 'kg' },
+        { ...part, score_type: 'time', cap_seconds: '30' },
+      ],
+    });
+    expect(sent).not.toHaveProperty('title');
+    expect(sent.parts[0]).not.toHaveProperty('time_cap_seconds');
+    expect(sent.parts.every((sentPart) => !('id' in sentPart))).toBe(true);
+    expect(schema.parse(wodInput(sent))).toEqual(sent);
+  });
+
   it('splits the cap into minutes and seconds, up to 240 minutes', () => {
     const capped = (seconds: number) => ({
       day: '2026-12-03',

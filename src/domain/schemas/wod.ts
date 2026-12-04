@@ -122,30 +122,30 @@ export function wodCreateSchema(days: () => readonly string[]) {
     .transform(({ title: name, ...wod }) => (name === '' ? wod : { ...wod, title: name }));
 }
 
-/** A WOD as published (WOD of the API), to change it. */
+/** A WOD as published (WOD of the API) to change it, or as sent (WodValues) to go back to it. */
 type PublishedWod = {
   day: string;
-  title: string | null;
+  title?: string | null;
   description: string;
   parts: readonly {
-    id: string;
+    id?: string;
     description: string;
     score_type: (typeof SCORE_TYPES)[number];
-    time_cap_seconds: number | null;
-    load_unit: string | null;
+    time_cap_seconds?: number | null;
+    load_unit?: string | null;
   }[];
 };
 
 // A part of the cap, left empty at zero.
 const capText = (value: number) => (value === 0 ? '' : String(value));
 
-/** The entry of a published WOD, as the form holds it. */
+/** The entry of a published or sent WOD, as the form holds it. */
 export function wodInput({ day, title, description, parts }: PublishedWod): WodInput {
   return {
     day,
     title: title ?? '',
     description,
-    parts: parts.map(({ time_cap_seconds: cap, ...part }) => ({
+    parts: parts.map(({ time_cap_seconds: cap = null, ...part }) => ({
       id: part.id,
       description: part.description,
       score_type: part.score_type,

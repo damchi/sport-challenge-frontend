@@ -9,9 +9,16 @@ import type { ShownPart } from './WodParts';
 
 /**
  * Beside the form, from `lg`: the WOD as the program will show it, updated
- * while it is written, then what to know before publishing.
+ * while it is written, then what to know before publishing; for an admin,
+ * who has none of the creators' locks, the loads only.
  */
-export function WodAside({ control }: { control: Control<WodInput, unknown, WodValues> }) {
+export function WodAside({
+  control,
+  admin,
+}: {
+  control: Control<WodInput, unknown, WodValues>;
+  admin: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const [day, title, description, parts] = useWatch({
@@ -40,9 +47,10 @@ export function WodAside({ control }: { control: Control<WodInput, unknown, WodV
         </div>
       </section>
       <CreationTip>
-        {[t('wodForm.tips.visible'), t('wodForm.tips.locked'), t('wodForm.tips.loads')].join(
-          '\n\n',
-        )}
+        {(admin
+          ? [t('wodForm.tips.loads')]
+          : [t('wodForm.tips.visible'), t('wodForm.tips.locked'), t('wodForm.tips.loads')]
+        ).join('\n\n')}
       </CreationTip>
     </aside>
   );
