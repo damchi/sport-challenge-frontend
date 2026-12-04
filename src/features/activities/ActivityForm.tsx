@@ -187,9 +187,10 @@ export function ActivityForm({
  * words a week that has ended; `errorScope` holds the caller's own words for
  * the API's codes). `submitKey` holds the button's label and busy label;
  * "Annuler" goes to `cancelTo`. `forAdmin` words the hints for an admin entering
- * someone else's session. `wodSource` shows the CrossFit challenges
- * it holds a CrossFit session counts in (SessionWods), the `edited` one's WODs chosen at
- * first; `save` gets those shown too. Leaving with a changed entry asks first.
+ * someone else's session. With `wodSource`, a CrossFit session shows the
+ * challenges it counts in, read from that source (SessionWods), the `edited`
+ * one's WODs chosen at first; `save` gets those shown too. Leaving with a
+ * changed entry asks first.
  */
 export function ActivityFormFields({
   sports,
