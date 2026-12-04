@@ -1155,7 +1155,10 @@ describe('ActivityForm', () => {
     });
 
     describe('the WODs already carried', () => {
-      /** My sessions of the week, each carrying a WOD of a challenge; the bounds asked kept. */
+      /**
+       * My sessions of the week, each carrying a WOD of a challenge, one a page
+       * (its index the cursor); the bounds asked kept.
+       */
       function carrying(...carried: [startedAt: string, challengeId: string, wodId: string][]) {
         const asked: URLSearchParams[] = [];
         const items = carried.map(([started_at, challenge_id, wod_id], index) => ({
@@ -1174,12 +1177,51 @@ describe('ActivityForm', () => {
         }));
         server.use(
           http.get('*/api/v1/me/activities', ({ request }) => {
-            asked.push(new URL(request.url).searchParams);
-            return HttpResponse.json<ActivityPage>({ items, next_cursor: null });
+            const params = new URL(request.url).searchParams;
+            asked.push(params);
+            const index = Number(params.get('cursor') ?? 0);
+            return HttpResponse.json<ActivityPage>({
+              items: items.slice(index, index + 1),
+              next_cursor: index + 1 < items.length ? String(index + 1) : null,
+            });
           }),
         );
         return asked;
       }
+
+      it('closes a WOD carried by a session of the second page', async () => {
+        carrying(
+          ['2026-11-16T23:00:00Z', crossfit.id, 'run'],
+          ['2026-11-17T23:00:00Z', tokyo.id, 'fran'],
+        );
+        mine(() => page([tokyo]));
+        details([tokyo]);
+        renderForm();
+        await pick('CrossFit');
+        typeStart('2026-11-19', '07:30');
+        await waitFor(() =>
+          expect(choices(tokyo.title)).toEqual([
+            'dimanche 22 nov. · Murph',
+            'Aucun WOD · présence seulement',
+          ]),
+        );
+      });
+
+      it('retries the sessions of the week that failed, then offers the WODs', async () => {
+        let answer = () => failure(500);
+        server.use(http.get('*/api/v1/me/activities', () => answer()));
+        mine(() => page([crossfit]));
+        details([crossfit]);
+        renderForm();
+        await pick('CrossFit');
+        typeStart('2026-11-19', '07:30');
+        const retry = await screen.findByRole('button', { name: 'Réessayer' });
+        expect(screen.getByText(/^Le service est momentanément indisponible/)).toBeInTheDocument();
+        expect(screen.queryByRole('group', { name: crossfit.title })).not.toBeInTheDocument();
+        answer = () => HttpResponse.json<ActivityPage>({ items: [], next_cursor: null });
+        fireEvent.click(retry);
+        await waitFor(() => expect(choices(crossfit.title)).toHaveLength(3));
+      });
 
       it('closes a WOD carried by a session of another day, and says which one', async () => {
         // Tuesday 18:00 in Montréal, Wednesday 8:00 in Tokyo, where it is read.
