@@ -86,8 +86,8 @@ function open(
     type: 'wod' as const,
     division,
     ranked_count: 1,
-    podium: null,
-    entries: [line(pseudo)],
+    podium: [line(pseudo)],
+    entries: [],
     next_cursor: null,
     me: null,
   });
@@ -105,8 +105,9 @@ function open(
     ),
     http.get(
       '*/api/v1/challenges/:challengeId/wods/:wodId/parts/:partId/leaderboard',
-      ({ params }) => {
+      ({ params, request }) => {
         const letter = params.partId === part(1).id ? 'a' : 'b';
+        const division = new URL(request.url).searchParams.get('division');
         return HttpResponse.json<Leaderboard>({
           computed_at: computedAt,
           week: null,
@@ -114,7 +115,7 @@ function open(
             ranking('men', `marc_${letter}`),
             ranking('women', `julie_${letter}`),
             ranking('scratch', `sofia_${letter}`),
-          ],
+          ].filter((ranked) => ranked.division === division),
         });
       },
     ),
@@ -155,7 +156,7 @@ const scored: WOD = {
 const card = () => screen.getByText('21-15-9').closest('div.rounded-card');
 
 /** The lines of the ranking shown, under its heading. */
-const rows = async (heading = 'Classement') =>
+const rows = async (heading = 'Podium') =>
   (
     await within(await screen.findByRole('region', { name: heading })).findAllByRole('listitem')
   ).map(({ textContent }) => textContent);
@@ -202,12 +203,12 @@ describe('WodRanking', () => {
       'href',
       programPath,
     );
-    expect(await rows()).toEqual(['1SAsofia_a25 pts']);
+    expect(await rows()).toEqual(['1erSAsofia_a25 pts']);
 
     fireEvent.click(screen.getByRole('radio', { name: 'Femmes' }));
-    expect(await rows()).toEqual(['1JAjulie_a25 pts']);
+    expect(await rows()).toEqual(['1erJAjulie_a25 pts']);
     fireEvent.click(screen.getByRole('radio', { name: 'Partie B' }));
-    expect(await rows()).toEqual(['1JBjulie_b25 pts']);
+    expect(await rows()).toEqual(['1erJBjulie_b25 pts']);
     expect(screen.getByRole('radio', { name: 'Femmes' })).toBeChecked();
   });
 
@@ -228,16 +229,16 @@ describe('WodRanking', () => {
     device('Europe/Paris');
     open(`${programPath}/${fran.id}/ranking`);
     await rows();
-    const ranking = screen.getByRole('region', { name: 'Classement' });
-    expect(within(ranking).getByText('points provisoires')).toBeInTheDocument();
-    expect(within(ranking).getByText(/^Les points deviennent définitifs/)).toHaveTextContent(
+    const podium = screen.getByRole('region', { name: 'Podium' });
+    expect(within(podium).getByText('points provisoires')).toBeInTheDocument();
+    expect(screen.getByText(/^Les points deviennent définitifs/)).toHaveTextContent(
       /^Les points deviennent définitifs lundi 7 décembre à 07 h\.heure .*de l’Est/,
     );
   });
 
   it('gives final points once the week is locked', async () => {
     open(`${programPath}/${fran.id}/ranking`, { computedAt: '2026-12-07T12:00:00Z' });
-    expect(await rows()).toEqual(['1SAsofia_a25 pts']);
+    expect(await rows()).toEqual(['1erSAsofia_a25 pts']);
     expect(screen.queryByText('points provisoires')).not.toBeInTheDocument();
     expect(screen.queryByText(/définitifs/)).not.toBeInTheDocument();
   });
@@ -247,7 +248,7 @@ describe('WodRanking', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'WOD du jeudi 3 déc.' }),
     ).toBeInTheDocument();
-    expect(await rows()).toEqual(['1SAsofia_a25 pts']);
+    expect(await rows()).toEqual(['1erSAsofia_a25 pts']);
     expect(screen.queryByRole('radio', { name: /^Partie / })).not.toBeInTheDocument();
   });
 
@@ -258,13 +259,13 @@ describe('WodRanking', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'WOD of Thursday, Dec 3' }),
     ).toBeInTheDocument();
-    expect(await rows('Ranking')).toEqual(['1SAsofia_a25 pts']);
+    expect(await rows('Podium')).toEqual(['1stSAsofia_a25 pts']);
   });
 
   it('describes the part and when its points become final in English too', async () => {
     english();
     open(`${programPath}/${fran.id}/ranking`, { wods: [scored] });
-    await rows('Ranking');
+    await rows();
     expect(card()).toHaveTextContent(/^A21-15-9Time · 10 min capFastest wins; in Rx as in Scaled/);
     expect(screen.getByText('provisional points')).toBeInTheDocument();
     expect(screen.getByText(/^The points become final/)).toHaveTextContent(

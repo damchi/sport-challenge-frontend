@@ -29,7 +29,19 @@ interface RankedProps extends EntryProps {
   tied: boolean;
   /** The sport the cumulative distance is brought back to; none for a WOD. */
   referenceSport?: string;
+  /** What the participant did, before the points (a part of a WOD). */
+  score?: ReactNode;
 }
+
+// A long ranking (no cap on participants) stays fast: the browser skips the
+// rendering of the rows off screen, which stay in the page (find, screen readers).
+// It clips the painting to the row: 4 px of padding, taken back by the margin,
+// keep the focus ring (2 px, 2 px away) whole.
+export const OFFSCREEN_ROW =
+  '-m-1 p-1 [content-visibility:auto] [contain-intrinsic-size:auto_4rem]';
+/** The user's row stays on screen, above the phone's bottom bar. */
+export const MY_ROW =
+  'sticky top-2 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[1] md:bottom-4';
 
 const BOX = 'rounded-row border';
 const BOX_ON = 'border-2 border-accent bg-accent-soft';
@@ -82,7 +94,16 @@ function useEntryName(entry: LeaderboardEntry, me: boolean): string {
 }
 
 /** A card of the podium: the rank as an ordinal ("1er"), noted when shared. */
-export function PodiumCard({ entry, type, me, href, onOpen, tied, referenceSport }: RankedProps) {
+export function PodiumCard({
+  entry,
+  type,
+  me,
+  href,
+  onOpen,
+  tied,
+  referenceSport,
+  score,
+}: RankedProps) {
   const { t } = useTranslation();
   const name = useEntryName(entry, me);
   const value = useEntryValue(type, entry.value, referenceSport);
@@ -102,6 +123,7 @@ export function PodiumCard({ entry, type, me, href, onOpen, tied, referenceSport
       <span className="w-full truncate font-semibold" title={name}>
         {name}
       </span>
+      {score}
       <span className="text-sm font-bold tabular-nums">
         {value}
         <ProvisionalPoints points={entry.provisional_points} />
@@ -123,10 +145,7 @@ export function LeaderboardRow({
   tied,
   referenceSport,
   score,
-}: RankedProps & {
-  /** What the participant did, before the points (a part of a WOD). */
-  score?: ReactNode;
-}) {
+}: RankedProps) {
   const { t } = useTranslation();
   const name = useEntryName(entry, me);
   const value = useEntryValue(type, entry.value, referenceSport);

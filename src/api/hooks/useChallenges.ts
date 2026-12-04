@@ -1,6 +1,10 @@
 import {
+  hashKey,
+  type InfiniteData,
   type QueryClient,
+  type QueryKey,
   useInfiniteQuery,
+  type UseInfiniteQueryResult,
   useMutation,
   useQuery,
   useQueryClient,
@@ -242,25 +246,51 @@ export function useParticipantPoints(challengeId: string, userId: string | null)
 }
 
 /**
- * The three rankings (men, women, scratch) of a part of a WOD, every line at
- * once: rank, points and, for the members and the admins, the score (Q15). A
- * participant without a score is not listed. Returned with `computed_at`,
- * the instant they were computed at.
+ * The ranking of a part of a WOD in one `division`, page by page (cursor) of
+ * `size` after its podium, with the user's line (`me`) wherever it is: rank,
+ * points and, for the members and the admins, the score (Q15). A participant
+ * without a score is not listed. Each size is cached on its own, under the
+ * leaderboard; a stale cursor starts it again, as `useCategoryLeaderboard`.
+ * Each page carries the instant it was computed at (`computed_at`).
  */
-export function useWodPartLeaderboard(challengeId: string, wodId: string, partId: string) {
+export function useWodPartLeaderboard(
+  challengeId: string,
+  wodId: string,
+  partId: string,
+  division: WodDivision,
+  size: PageSize,
+) {
   const client = useApiClient();
-  return useQuery({
-    queryKey: queryKeys.challenges.wodPartLeaderboard(challengeId, wodId, partId),
+  const queryKey = queryKeys.challenges.wodPartLeaderboard(
+    challengeId,
+    wodId,
+    partId,
+    division,
+    size,
+  );
+  const query = useInfiniteQuery({
+    queryKey,
     staleTime: staleTimes.leaderboard,
-    queryFn: async ({ signal }) => {
+    meta: { restartsOnInvalidCursor: true },
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam, signal }) => {
       const { data } = await client.GET(
         '/api/v1/challenges/{challengeId}/wods/{wodId}/parts/{partId}/leaderboard',
-        { params: { path: { challengeId, wodId, partId } }, signal },
+        {
+          params: {
+            path: { challengeId, wodId, partId },
+            query: { division, limit: pageLimit(size), cursor: pageParam },
+          },
+          signal,
+        },
       );
-      if (!data) throw new Error('Empty part leaderboard');
-      return data;
+      const ranking = data?.categories[0];
+      if (!ranking) throw new Error('Empty part leaderboard page');
+      return { ...ranking, computed_at: data.computed_at };
     },
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
   });
+  return useRestartOnStaleCursor(query, queryKey);
 }
 
 /**
@@ -280,9 +310,15 @@ export function useCategoryLeaderboard(
   week?: number,
 ) {
   const client = useApiClient();
-  const queryClient = useQueryClient();
+  const queryKey = queryKeys.challenges.leaderboardCategory(
+    challengeId,
+    category,
+    size,
+    division,
+    week,
+  );
   const query = useInfiniteQuery({
-    queryKey: queryKeys.challenges.leaderboardCategory(challengeId, category, size, division, week),
+    queryKey,
     staleTime: staleTimes.leaderboard,
     meta: { restartsOnInvalidCursor: true },
     initialPageParam: undefined as string | undefined,
@@ -300,19 +336,24 @@ export function useCategoryLeaderboard(
     },
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   });
+  return useRestartOnStaleCursor(query, queryKey);
+}
+
+/**
+ * A paged ranking (`queryKey`) changed since a cursor was given
+ * (`cursor_invalid`): it starts again from the first page, without a banner.
+ */
+function useRestartOnStaleCursor<Query extends UseInfiniteQueryResult<InfiniteData<unknown>>>(
+  query: Query,
+  queryKey: QueryKey,
+): Omit<Query, 'fetchNextPage'> & { fetchNextPage: () => Promise<unknown> } {
+  const queryClient = useQueryClient();
+  // The key is rebuilt on each render: its content says when it changes.
+  const hash = hashKey(queryKey);
   const reset = useCallback(
-    () =>
-      queryClient.resetQueries({
-        queryKey: queryKeys.challenges.leaderboardCategory(
-          challengeId,
-          category,
-          size,
-          division,
-          week,
-        ),
-        exact: true,
-      }),
-    [queryClient, challengeId, category, size, division, week],
+    () => queryClient.resetQueries({ queryKey, exact: true }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `hash` stands for `queryKey`.
+    [queryClient, hash],
   );
   // Restarts in a row, without a next page read in between: a ranking that
   // keeps moving (or a server that keeps refusing) stops them, the list then

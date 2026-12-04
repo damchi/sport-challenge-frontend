@@ -471,13 +471,16 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      carte de « Où tu en es », sans « dont 3 cette semaine », absent du contrat
      (SC-WEB-163).
      Classement du WOD (SC-WEB-209) : sélecteur à onglets « Hommes », « Femmes »,
-     « Scratch » sous la phrase de la catégorie, sans « Par WOD » (SC-WEB-213) ;
+     « Scratch » sous la phrase de la catégorie ;
      au-dessus en mobile, à sa gauche en web, « Général » / « Semaine N » (ouvre
      celle en cours, la dernière une fois le défi terminé, puis nomme la
      choisie), avec la mise en page du général et une phrase « provisoires » ou « acquis »
      (SC-WEB-164) ; dessous, dans la même colonne, les puces S1…Sn du Programme
      pour les semaines commencées, sans puces au général ni pour une seule
-     semaine (SC-WEB-214, décision du 2026-12-02) ; points et points provisoires
+     semaine (SC-WEB-214, décision du 2026-12-02). Troisième choix « Par WOD »,
+     pour les membres (comme le Programme) : mêmes puces, puis les WOD de la
+     semaine par jour (jour, titre dessous), chacun ouvrant son classement, sans
+     sélecteur Hommes/Femmes/Scratch (SC-WEB-245) ; points et points provisoires
      comme le Grand prix, avec la phrase qui dit quand ils sont acquis. Ouvert
      sur la division de la personne, sinon sur le scratch (SC-WEB-212).
      « Où tu en es » : une carte par classement du WOD, « WOD · Hommes » puis
@@ -492,7 +495,7 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      de titre de partie dans le contrat), puis en gras la règle de gain et « Rx
      passe devant Scaled. », au lieu de la phrase de la maquette sur un Scaled
      plus rapide. Classement calculé avant le `locks_at` de la semaine :
-     « points provisoires » à droite de « CLASSEMENT » et, sous les lignes,
+     « points provisoires » à droite de « PODIUM » et, sous le classement,
      « Les points deviennent définitifs … » dans le fuseau du défi (nommé s'il
      diffère), en `--color-muted` ; rien une fois la semaine verrouillée.
      Création, étape 3 (`Mobile · Créer un défi · étape 3@2x.png`) : ces deux

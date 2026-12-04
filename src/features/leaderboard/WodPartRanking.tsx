@@ -3,29 +3,39 @@ import { useTranslation } from 'react-i18next';
 import {
   useLeaderboard,
   useWodPartLeaderboard,
+  type LeaderboardEntry,
   type WODPart,
   type WodDivision,
 } from '../../api/hooks/useChallenges';
+import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
 import { useMe } from '../../api/hooks/useMe';
+import { LoadMore } from '../../components/LoadMore';
+import { PageSizeChoice } from '../../components/PageSizeChoice';
 import { Segmented } from '../../components/Segmented';
 import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { challengeInstant, otherTimeZoneName } from '../../domain/format/challengeDates';
 import { sharedRanks } from '../../domain/format/rank';
+import type { PageSize } from '../../domain/pageSize';
 import { deviceTimeZone } from '../../domain/timeZones';
+import { usePageSize } from '../../lib/pageSize';
 import { RxBadge } from '../activities/WodScores';
 import { wodScoreValue } from '../activities/wodScoreValue';
-import { LeaderboardRow } from './LeaderboardEntries';
+import { LeaderboardRow, MY_ROW, OFFSCREEN_ROW, PodiumCard } from './LeaderboardEntries';
 import { shownDivision, WOD_DIVISIONS } from './shownCategory';
 import { useDivisionName } from './useDivisionName';
 
+type Part = Pick<WODPart, 'id' | 'score_type' | 'load_unit'>;
+
 /**
  * The rankings of a part of a WOD, one at a time among men, women and scratch
- * (`division`, else the user's in the WOD, else the scratch): each line
- * with its rank, score, Rx or Scaled, and points, in the server's order. The
- * score is the server's to give: members and admins only (Q15). Computed
- * before the `lock` of the WOD's week, the points are said provisional.
+ * (`division`, else the user's in the WOD, else the scratch), as the
+ * leaderboard tab: its podium, whole on every page, then 10, 50 or every
+ * line (kept on the device), each with its rank, score, Rx or Scaled, and
+ * points, in the server's order. The score is the server's to give: members
+ * and admins only (Q15). Computed before the `lock` of the WOD's week, the
+ * points are said provisional.
  */
 export function WodPartRanking({
   challengeId,
@@ -37,22 +47,20 @@ export function WodPartRanking({
 }: {
   challengeId: string;
   wodId: string;
-  part: Pick<WODPart, 'id' | 'score_type' | 'load_unit'>;
+  part: Part;
   /** The ranking chosen; null before any choice. */
   division: WodDivision | null;
   onDivision: (division: WodDivision) => void;
   /** The lock of the WOD's week, and the challenge's time zone. */
   lock?: { at: string; timeZone: string };
 }) {
-  const { t, i18n } = useTranslation();
-  const me = useMe();
+  const { t } = useTranslation();
   const divisionName = useDivisionName();
-  const headingId = useId();
-  const ranking = useWodPartLeaderboard(challengeId, wodId, part.id);
+  const [size, setSize] = usePageSize('wodPartRanking');
   // The user's ranking of the WOD, scored on this part or not (shared with the leaderboard).
   const overall = useLeaderboard(challengeId);
   // Until it is known, none is shown, so that it does not change on screen.
-  if (ranking.isPending || (asked === null && overall.isPending)) {
+  if (asked === null && overall.isPending) {
     return (
       <div className="mt-4">
         <LoadingState />
@@ -60,23 +68,14 @@ export function WodPartRanking({
     );
   }
   // Without the WOD's leaderboard, the user's division is unknown: never a wrong one.
-  const failed = !ranking.data ? ranking : asked === null && overall.isError ? overall : null;
-  if (!ranking.data || failed) {
+  if (asked === null && overall.isError) {
     return (
       <div className="mt-4">
-        <ErrorState error={failed?.error} onRetry={() => void failed?.refetch()} />
+        <ErrorState error={overall.error} onRetry={() => void overall.refetch()} />
       </div>
     );
   }
   const division = shownDivision(overall.data?.categories ?? [], asked);
-  // Without a page size, every line comes in `entries`.
-  const lines =
-    ranking.data.categories.find((ranked) => ranked.division === division)?.entries ?? [];
-  const ties = sharedRanks(lines.map(({ rank }) => rank));
-  const locale = i18n.resolvedLanguage ?? 'fr';
-  const provisional =
-    lock && Date.parse(ranking.data.computed_at) < Date.parse(lock.at) ? lock : undefined;
-  const zone = provisional && otherTimeZoneName(provisional.timeZone, deviceTimeZone(), locale);
   return (
     <>
       <div className="mt-4">
@@ -89,44 +88,154 @@ export function WodPartRanking({
           label={divisionName}
         />
       </div>
-      {lines.length === 0 ? (
+      <PartRanking
+        // Its restarts on a stale cursor belong to one ranking.
+        key={division}
+        challengeId={challengeId}
+        wodId={wodId}
+        part={part}
+        division={division}
+        size={size}
+        onSize={setSize}
+        lock={lock}
+      />
+    </>
+  );
+}
+
+/**
+ * One ranking of the part: its podium, the rest by page, and the user's line
+ * (`me`) while the page that holds it is not loaded yet (never twice).
+ */
+function PartRanking({
+  challengeId,
+  wodId,
+  part,
+  division,
+  size,
+  onSize,
+  lock,
+}: {
+  challengeId: string;
+  wodId: string;
+  part: Part;
+  division: WodDivision;
+  size: PageSize;
+  onSize: (size: PageSize) => void;
+  lock: { at: string; timeZone: string } | undefined;
+}) {
+  const { t, i18n } = useTranslation();
+  const headingId = useId();
+  const me = useMe();
+  const ranking = useWodPartLeaderboard(challengeId, wodId, part.id, division, size);
+  useFetchAllPages(ranking, size === 'all');
+
+  const pages = ranking.data?.pages;
+  const first = pages?.[0];
+  const podium = first?.podium ?? [];
+  const lines = pages?.flatMap((page) => page.entries) ?? [];
+  const mine = first?.me ?? null;
+  const apart =
+    mine && ![...podium, ...lines].some((entry) => entry.user.id === mine.user.id) ? mine : null;
+  const rest = apart ? [...lines, apart] : lines;
+  const empty = first !== undefined && podium.length === 0 && rest.length === 0;
+  const ties = sharedRanks([...podium, ...rest].map(({ rank }) => rank));
+  const locale = i18n.resolvedLanguage ?? 'fr';
+  const provisional =
+    lock && first && Date.parse(first.computed_at) < Date.parse(lock.at) ? lock : undefined;
+  const zone = provisional && otherTimeZoneName(provisional.timeZone, deviceTimeZone(), locale);
+
+  // A podium card centres the score; a row puts it on the right.
+  const entryProps = (entry: LeaderboardEntry, podium: boolean) => ({
+    entry,
+    type: 'wod' as const,
+    me: entry.user.id === me.data?.id,
+    href: undefined,
+    tied: ties.has(entry.rank ?? 0),
+    score: entry.score && (
+      // A long score wraps in a podium card, three across at 360 px.
+      <span
+        className={`flex flex-col gap-1 ${podium ? 'max-w-full min-w-0 items-center text-sm break-words' : 'shrink-0 items-end'}`}
+      >
+        <span className="font-bold tabular-nums">
+          <span className="sr-only">{t('wodRanking.score')} </span>
+          {wodScoreValue(part, entry.score, t, locale)}
+        </span>
+        <RxBadge rx={entry.score.rx} />
+      </span>
+    ),
+  });
+
+  return (
+    <>
+      {/* Kept while the ranking reloads in its new size; hidden when it
+          failed or ranks no one. */}
+      {(ranking.isPending || (first && !empty)) && (
+        <div className="mt-4">
+          <PageSizeChoice size={size} onChange={onSize} />
+        </div>
+      )}
+      {ranking.isPending ? (
+        <div className="mt-4">
+          <LoadingState />
+        </div>
+      ) : !first ? (
+        // Nothing loaded: the ranking failed (a failed "load more" keeps it).
+        <div className="mt-4">
+          <ErrorState error={ranking.error} onRetry={() => void ranking.refetch()} />
+        </div>
+      ) : empty ? (
         <div className="mt-4">
           <EmptyState message={t('wodRanking.empty')} />
         </div>
       ) : (
-        <section aria-labelledby={headingId} className="mt-6">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 id={headingId} className="text-sm font-bold text-muted uppercase">
-              {t('wodRanking.heading')}
-            </h2>
-            {provisional && (
-              <span className="text-sm text-muted">{t('wodRanking.provisional')}</span>
-            )}
-          </div>
-          <ol className="mt-2 grid grid-cols-1 gap-2">
-            {lines.map((entry) => (
-              <li key={entry.user.id}>
-                <LeaderboardRow
-                  entry={entry}
-                  type="wod"
-                  me={entry.user.id === me.data?.id}
-                  href={undefined}
-                  tied={ties.has(entry.rank ?? 0)}
-                  score={
-                    entry.score && (
-                      <span className="flex shrink-0 flex-col items-end gap-1">
-                        <span className="font-bold tabular-nums">
-                          <span className="sr-only">{t('wodRanking.score')} </span>
-                          {wodScoreValue(part, entry.score, t, locale)}
-                        </span>
-                        <RxBadge rx={entry.score.rx} />
-                      </span>
-                    )
-                  }
-                />
-              </li>
-            ))}
-          </ol>
+        <>
+          {podium.length > 0 && (
+            <section aria-labelledby={`${headingId}-podium`} className="mt-5">
+              {/* The podium holds the first ranked: the mention goes on its heading. */}
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id={`${headingId}-podium`} className="text-sm font-bold text-muted uppercase">
+                  {t('leaderboard.podium')}
+                </h2>
+                {provisional && (
+                  <span className="text-sm text-muted">{t('wodRanking.provisional')}</span>
+                )}
+              </div>
+              <ol className="mt-2 grid grid-cols-3 gap-2">
+                {podium.map((entry) => (
+                  // Three cards side by side at 360 px; ties add more, on a new row.
+                  <li key={entry.user.id} className="flex min-w-0">
+                    <PodiumCard {...entryProps(entry, true)} />
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+          {rest.length > 0 && (
+            <section aria-labelledby={`${headingId}-ranking`} className="mt-6">
+              <h2 id={`${headingId}-ranking`} className="text-sm font-bold text-muted uppercase">
+                {t('leaderboard.ranking')}
+              </h2>
+              <ol className="mt-2 grid grid-cols-1 gap-2">
+                {rest.map((entry) => {
+                  const props = entryProps(entry, false);
+                  return (
+                    <li key={entry.user.id} className={props.me ? MY_ROW : OFFSCREEN_ROW}>
+                      <LeaderboardRow {...props} />
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+          <LoadMore
+            hasMore={ranking.hasNextPage}
+            loading={ranking.isFetchingNextPage}
+            // While every page is read, a failed reload also stops the reading.
+            failed={ranking.isFetchNextPageError || (size === 'all' && ranking.isError)}
+            auto={size === 'all'}
+            onLoadMore={() => void ranking.fetchNextPage()}
+          />
           {provisional && (
             <p className="mt-3 text-sm text-muted">
               {t('wodRanking.finalAt', {
@@ -135,7 +244,7 @@ export function WodPartRanking({
               {zone && <span className="block">{zone}</span>}
             </p>
           )}
-        </section>
+        </>
       )}
     </>
   );
