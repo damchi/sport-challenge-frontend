@@ -1,4 +1,10 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 import type { ChallengeScope, ChallengeStatus } from '../../domain/challenge';
 import { pageLimit, type PageSize } from '../../domain/pageSize';
@@ -91,6 +97,21 @@ export function useWods(challengeId: string) {
 // Refusals meaning the program shown is out of date: a day taken, a part scored, a week locked.
 const STALE_PROGRAM = new Set(['wod_day_taken', 'wod_scored', 'wod_part_scored', 'week_locked']);
 
+// A week locked meanwhile: the challenge's current week has moved on, so the
+// challenge reloads too (alone), before its program: reloaded first, the
+// program would read as scored for a moment.
+async function reloadChallengeIfLocked(
+  queryClient: QueryClient,
+  challengeId: string,
+  error: Error,
+): Promise<void> {
+  if (!(error instanceof ApiError) || error.code !== 'week_locked') return;
+  await queryClient.invalidateQueries({
+    queryKey: queryKeys.challenges.detail(challengeId),
+    exact: true,
+  });
+}
+
 /**
  * Adds a WOD to a CrossFit challenge, or changes the one of `wodId` (creators
  * only; every field replaced): its program reloads, as it does when a refusal
@@ -118,7 +139,8 @@ export function useSaveWod(challengeId: string, wodId?: string) {
       });
     },
     onSuccess: reload,
-    onError: (error) => {
+    onError: async (error) => {
+      await reloadChallengeIfLocked(queryClient, challengeId, error);
       if (error instanceof ApiError && STALE_PROGRAM.has(error.code)) void reload();
     },
   });
@@ -143,6 +165,8 @@ export function useDeleteWod(challengeId: string) {
       await queryClient.cancelQueries({ queryKey: key }); // A load sent before would bring it back.
       queryClient.setQueryData<WOD[]>(key, (wods) => wods?.filter(({ id }) => id !== deleted.id));
     },
+    // Awaited: the program reloads once the challenge is back.
+    onError: (error) => reloadChallengeIfLocked(queryClient, challengeId, error),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
   });
 }

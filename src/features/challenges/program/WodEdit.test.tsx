@@ -212,6 +212,7 @@ describe('WodEdit', () => {
     open(`${programPath}/${later.id}/edit`);
     const button = await screen.findByRole('button', { name: 'Supprimer le WOD' });
     const reloaded = wods.map((entry) => (entry === later ? wod('2', later.day, false) : entry));
+    const challengeLoaded = vi.fn();
     server.use(
       http.delete('*/api/v1/challenges/:challengeId/wods/:wodId', () =>
         HttpResponse.json({ error: { code: 'wod_scored', message: '' } }, { status: 422 }),
@@ -219,6 +220,10 @@ describe('WodEdit', () => {
       http.get('*/api/v1/challenges/:challengeId/wods', () =>
         HttpResponse.json({ wods: reloaded }),
       ),
+      http.get('*/api/v1/challenges/:challengeId', () => {
+        challengeLoaded();
+        return HttpResponse.json(challenge);
+      }),
     );
     fireEvent.click(button);
     const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
@@ -228,7 +233,48 @@ describe('WodEdit', () => {
     );
     expect(await screen.findByText(/Une partie a déjà un score : le WOD ne se/)).toBeVisible();
     expect(screen.queryByRole('button', { name: /^Supprimer/ })).not.toBeInTheDocument();
+    expect(challengeLoaded).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['delete', 'Supprimer le WOD'],
+    ['patch', 'Enregistrer'],
+  ] as const)(
+    'reloads the challenge after a %s refused by a week locked meanwhile',
+    async (method, buttonName) => {
+      open(`${programPath}/${later.id}/edit`);
+      const button = await screen.findByRole('button', { name: buttonName });
+      const reloaded = wods.map((entry) => (entry === later ? wod('2', later.day, false) : entry));
+      let release = () => {};
+      const released = new Promise<void>((resolve) => (release = resolve));
+      server.use(
+        http[method]('*/api/v1/challenges/:challengeId/wods/:wodId', () =>
+          HttpResponse.json({ error: { code: 'week_locked', message: '' } }, { status: 422 }),
+        ),
+        http.get('*/api/v1/challenges/:challengeId/wods', () =>
+          HttpResponse.json({ wods: reloaded }),
+        ),
+        http.get('*/api/v1/challenges/:challengeId', async () => {
+          await released;
+          return HttpResponse.json({ ...challenge, current_week: 3 });
+        }),
+      );
+      fireEvent.click(button);
+      if (method === 'delete') {
+        const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
+        fireEvent.click(within(dialog).getByRole('button', { name: buttonName }));
+      }
+      // Until the challenge is back, its program never reads as scored.
+      await expect(
+        screen.findByText(/Une partie a déjà un score/, {}, { timeout: 300 }),
+      ).rejects.toThrow();
+      release();
+      expect(
+        await screen.findByText('Ce WOD ne peut plus être modifié : sa semaine est terminée.'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/Une partie a déjà un score/)).not.toBeInTheDocument();
+    },
+  );
 
   it('never links a participant to the change of a WOD', async () => {
     open(programPath, { ...challenge, my_role: 'participant' });
@@ -282,6 +328,7 @@ describe('WodEdit', () => {
     open(`${programPath}/${later.id}/edit`);
     const button = await screen.findByRole('button', { name: 'Enregistrer' });
     const reloaded = wods.map((entry) => (entry === later ? wod('2', later.day, false) : entry));
+    const challengeLoaded = vi.fn();
     server.use(
       http.patch('*/api/v1/challenges/:challengeId/wods/:wodId', () =>
         HttpResponse.json({ error: { code: 'wod_scored', message: '' } }, { status: 422 }),
@@ -289,10 +336,15 @@ describe('WodEdit', () => {
       http.get('*/api/v1/challenges/:challengeId/wods', () =>
         HttpResponse.json({ wods: reloaded }),
       ),
+      http.get('*/api/v1/challenges/:challengeId', () => {
+        challengeLoaded();
+        return HttpResponse.json(challenge);
+      }),
     );
     fireEvent.click(button);
     expect(await screen.findByText(/son jour et ses parties ne changent plus/)).toBeInTheDocument();
     expect(screen.getByLabelText('Jour')).toBeEnabled();
+    expect(challengeLoaded).not.toHaveBeenCalled();
   });
 
   it('refuses the settings of a part scored meanwhile, its fields left free', async () => {
