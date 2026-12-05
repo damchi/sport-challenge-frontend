@@ -1,5 +1,5 @@
 import { Lock } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useController, useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import type { ChallengeSummary, WOD, WODPart } from '../../api/hooks/useChallenges';
@@ -199,12 +199,7 @@ function DayTaken({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
-  const path = `wod_choices.${challengeId}` as const;
-  useController<ActivityCreateInput, typeof path>({
-    name: path,
-    defaultValue: null,
-    shouldUnregister: true,
-  });
+  useWodChoice(challengeId, null);
   return (
     <div className="mt-3 flex gap-3 rounded-row bg-segment p-4">
       <Lock aria-hidden="true" className="mt-0.5 size-5 flex-none text-muted" />
@@ -247,13 +242,13 @@ function WodChoice({
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const name = useId();
-  const path = `wod_choices.${challengeId}` as const;
-  const choice = useController<ActivityCreateInput, typeof path>({
-    name: path,
-    defaultValue: wods.find((wod) => wod.id === recorded && !carried.has(wod.id)) ?? null,
-    shouldUnregister: true,
-  });
-  const error = useFormState<ActivityCreateInput>({ name: path }).errors.wod_choices?.[challengeId];
+  const choice = useWodChoice(
+    challengeId,
+    wods.find((wod) => wod.id === recorded && !carried.has(wod.id)) ?? null,
+  );
+  const error = useFormState<ActivityCreateInput>({ name: choice.field.name }).errors.wod_choices?.[
+    challengeId
+  ];
   const chosen = choice.field.value?.id ?? '';
   if (wods.length === 0) return <p className="mt-2 text-sm text-muted">{t('sessionWods.empty')}</p>;
   // A WOD deleted meanwhile is no longer chosen.
@@ -317,6 +312,26 @@ function WodChoice({
       <FieldError id={`${name}-error`} message={error?.message} />
     </fieldset>
   );
+}
+
+/**
+ * The field of the WOD chosen in a challenge, at first `initial`, gone with
+ * its component. Set again once mounted, as registering it alone does not
+ * notify `useWatch`: the summary counts the attendance at once. Not dirty: a
+ * mere display does not warn before leaving.
+ */
+function useWodChoice(challengeId: string, initial: WOD | null) {
+  const path = `wod_choices.${challengeId}` as const;
+  const choice = useController<ActivityCreateInput, typeof path>({
+    name: path,
+    defaultValue: initial,
+    shouldUnregister: true,
+  });
+  const { setValue, getValues } = useFormContext<ActivityCreateInput>();
+  useEffect(() => {
+    setValue(path, getValues(path));
+  }, [path, setValue, getValues]);
+  return choice;
 }
 
 const LEVELS = ['rx', 'scaled'] as const;
