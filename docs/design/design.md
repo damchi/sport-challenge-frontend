@@ -488,6 +488,15 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      provisoires » comme le Grand prix et « 2e sur 5 », sans « cette semaine » ni
      « hommes » des maquettes ; sans division, le scratch seul. Une carte ouvre
      le classement général (SC-WEB-165, décision du 2026-12-02).
+     Page « Classement d'un WOD » (`Mobile · Classement d'un WOD@2x.png`, même
+     colonne en web ; SC-WEB-246) : sous les onglets des parties, la carte de
+     la partie (`--color-surface`, bordure `--color-border`, `--radius-card`) :
+     lettre, description et pastille comme le Programme, puis en gras la règle
+     de gain et « Rx passe devant Scaled. » (pas la phrase de la maquette).
+     Classement calculé avant le `locks_at` de la semaine : « points
+     provisoires » à droite de « PODIUM », et « Les points deviennent
+     définitifs … » (fuseau du défi, nommé s'il diffère) sous le classement, en
+     `--color-muted` ; rien une fois la semaine verrouillée.
      Création, étape 3 (`Mobile · Créer un défi · étape 3@2x.png`) : ces deux
      cartes, toujours incluses ; « Bon à savoir » aussi en mobile (SC-WEB-178).
      Onglet « Programme » (`Web · Programme de la semaine@2x.png`, `Mobile ·

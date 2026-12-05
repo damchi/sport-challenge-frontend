@@ -285,7 +285,7 @@ export function useWodPartLeaderboard(
       );
       const ranking = data?.categories[0];
       if (!ranking) throw new Error('Empty part leaderboard page');
-      return ranking;
+      return { ...ranking, computed_at: data.computed_at };
     },
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   });

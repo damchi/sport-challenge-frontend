@@ -65,7 +65,13 @@ function open(
     wods = [fran, untitled, next],
     shown = challenge,
     handlers = [],
-  }: { wods?: WOD[]; shown?: ChallengeDetail; handlers?: RequestHandler[] } = {},
+    computedAt = '2026-12-02T12:00:00Z',
+  }: {
+    wods?: WOD[];
+    shown?: ChallengeDetail;
+    handlers?: RequestHandler[];
+    computedAt?: string;
+  } = {},
 ) {
   const line = (pseudo: string) => ({
     rank: 1,
@@ -103,7 +109,7 @@ function open(
         const letter = params.partId === part(1).id ? 'a' : 'b';
         const division = new URL(request.url).searchParams.get('division');
         return HttpResponse.json<Leaderboard>({
-          computed_at: '2026-12-02T12:00:00Z',
+          computed_at: computedAt,
           week: null,
           categories: [
             ranking('men', `marc_${letter}`),
@@ -127,6 +133,28 @@ function open(
 const english = () =>
   server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
 
+/** The device is in `timeZone`. */
+const device = (timeZone: string) => {
+  const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
+  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
+    this: Intl.DateTimeFormat,
+  ) {
+    return { ...resolved.call(this), timeZone };
+  });
+};
+
+/** Fran timed with a cap on A, at a load in kg on B. */
+const scored: WOD = {
+  ...fran,
+  parts: [
+    { ...part(1), score_type: 'time', time_cap_seconds: 600 },
+    { ...part(2), score_type: 'load', load_unit: 'kg' },
+  ],
+};
+
+/** The card of the part shown, named after it. */
+const card = (name = 'Partie A') => screen.getByRole('group', { name });
+
 /** The lines of the ranking shown, under its heading. */
 const rows = async (heading = 'Podium') =>
   (
@@ -138,7 +166,10 @@ describe('WodRanking', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-02T15:00:00Z'));
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it('links each WOD of a started week of the program to its ranking', async () => {
     open(programPath);
@@ -181,6 +212,37 @@ describe('WodRanking', () => {
     expect(screen.getByRole('radio', { name: 'Femmes' })).toBeChecked();
   });
 
+  it('describes the part chosen, timed then at a load', async () => {
+    open(`${programPath}/${fran.id}/ranking`, { wods: [scored] });
+    await rows();
+    expect(card()).toHaveTextContent(
+      "A21-15-9Temps · cap 10 minLe plus rapide gagne ; dans Rx comme dans Scaled, qui n'a pas fini au cap passe après, aux reps. Rx passe devant Scaled.",
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'Partie B' }));
+    await rows();
+    expect(card('Partie B')).toHaveTextContent(
+      'B21-15-9Charge · kgLa charge la plus lourde gagne. Rx passe devant Scaled.',
+    );
+  });
+
+  it('says until when the points are provisional, naming the challenge time zone', async () => {
+    device('Europe/Paris');
+    open(`${programPath}/${fran.id}/ranking`);
+    await rows();
+    const podium = screen.getByRole('region', { name: 'Podium' });
+    expect(within(podium).getByText('points provisoires')).toBeInTheDocument();
+    expect(screen.getByText(/^Les points deviennent définitifs/)).toHaveTextContent(
+      /^Les points deviennent définitifs lundi 7 décembre à 07 h\.heure .*de l’Est/,
+    );
+  });
+
+  it('gives final points once the week is locked', async () => {
+    open(`${programPath}/${fran.id}/ranking`, { computedAt: '2026-12-07T12:00:00Z' });
+    expect(await rows()).toEqual(['1erSAsofia_a25 pts']);
+    expect(screen.queryByText('points provisoires')).not.toBeInTheDocument();
+    expect(screen.queryByText(/définitifs/)).not.toBeInTheDocument();
+  });
+
   it('names a WOD by its day and offers no part choice for a single part', async () => {
     open(`${programPath}/${untitled.id}/ranking`, { wods: [{ ...untitled, parts: [part(1)] }] });
     expect(
@@ -198,6 +260,17 @@ describe('WodRanking', () => {
       await screen.findByRole('heading', { level: 1, name: 'WOD of Thursday, Dec 3' }),
     ).toBeInTheDocument();
     expect(await rows('Podium')).toEqual(['1stSAsofia_a25 pts']);
+  });
+
+  it('describes the part and when its points become final in English too', async () => {
+    english();
+    open(`${programPath}/${fran.id}/ranking`, { wods: [scored] });
+    await rows();
+    expect(card('Part A')).toHaveTextContent(/Time · 10 min capFastest wins; in Rx as in Scaled/);
+    expect(screen.getByText('provisional points')).toBeInTheDocument();
+    expect(screen.getByText(/^The points become final/)).toHaveTextContent(
+      /^The points become final on Monday, December 7 at 7 AM\./,
+    );
   });
 
   it('goes back to the week of the WOD, ranked once the challenge is finished', async () => {
