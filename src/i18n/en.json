@@ -297,6 +297,8 @@
     "empty": "No one has a score in this ranking yet.",
     "provisional": "provisional points",
     "finalAt": "The points become final on {{date}}.",
+    "unscored": "No score yet",
+    "until": "until {{date}}",
     "rule": {
       "time": "Fastest wins.",
       "cappedTime": "Fastest wins; in Rx as in Scaled, anyone not done at the cap comes after, by reps.",

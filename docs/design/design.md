@@ -497,6 +497,14 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      provisoires » à droite de « PODIUM », et « Les points deviennent
      définitifs … » (fuseau du défi, nommé s'il diffère) sous le classement, en
      `--color-muted` ; rien une fois la semaine verrouillée.
+     Dessous, « PAS ENCORE DE SCORE » (SC-WEB-247) : les participants que
+     l'API donne (`unscored`, pour tout lecteur, vide une fois la semaine
+     verrouillée), lignes en pointillés comme « A abandonné »
+     (`--color-border-dashed`) mais avatar et nom pleins, « Toi » pour la
+     personne, et à droite en `--color-muted` « jusqu'au 7 déc., 7:00 » (le
+     `locks_at`, fuseau du défi, nommé sous la liste s'il diffère et que la
+     note des points ne le nomme pas déjà, pas le « jusqu'à dimanche » de la
+     maquette) ; rien quand la liste est vide.
      Création, étape 3 (`Mobile · Créer un défi · étape 3@2x.png`) : ces deux
      cartes, toujours incluses ; « Bon à savoir » aussi en mobile (SC-WEB-178).
      Onglet « Programme » (`Web · Programme de la semaine@2x.png`, `Mobile ·

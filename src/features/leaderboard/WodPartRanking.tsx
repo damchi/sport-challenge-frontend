@@ -15,14 +15,24 @@ import { Segmented } from '../../components/Segmented';
 import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { challengeInstant, otherTimeZoneName } from '../../domain/format/challengeDates';
+import {
+  challengeInstant,
+  challengeTime,
+  otherTimeZoneName,
+} from '../../domain/format/challengeDates';
 import { sharedRanks } from '../../domain/format/rank';
 import type { PageSize } from '../../domain/pageSize';
 import { deviceTimeZone } from '../../domain/timeZones';
 import { usePageSize } from '../../lib/pageSize';
 import { RxBadge } from '../activities/WodScores';
 import { wodScoreValue } from '../activities/wodScoreValue';
-import { LeaderboardRow, MY_ROW, OFFSCREEN_ROW, PodiumCard } from './LeaderboardEntries';
+import {
+  LeaderboardRow,
+  MY_ROW,
+  OFFSCREEN_ROW,
+  PodiumCard,
+  UnscoredRow,
+} from './LeaderboardEntries';
 import { shownDivision, WOD_DIVISIONS } from './shownCategory';
 import { useDivisionName } from './useDivisionName';
 
@@ -35,7 +45,8 @@ type Part = Pick<WODPart, 'id' | 'score_type' | 'load_unit'>;
  * line (kept on the device), each with its rank, score, Rx or Scaled, and
  * points, in the server's order. The score is the server's to give: members
  * and admins only (Q15). Computed before the `lock` of the WOD's week, the
- * points are said provisional.
+ * points are said provisional. Under it, those without a score yet, until the
+ * lock, as the server lists them.
  */
 export function WodPartRanking({
   challengeId,
@@ -143,7 +154,10 @@ function PartRanking({
   const locale = i18n.resolvedLanguage ?? 'fr';
   const provisional =
     lock && first && Date.parse(first.computed_at) < Date.parse(lock.at) ? lock : undefined;
-  const zone = provisional && otherTimeZoneName(provisional.timeZone, deviceTimeZone(), locale);
+  const zone = lock && otherTimeZoneName(lock.timeZone, deviceTimeZone(), locale);
+  // Whole on every page; empty once no score can be entered.
+  const unscored = first?.unscored ?? [];
+  const until = lock && challengeTime(lock.at, lock.timeZone, locale);
 
   // A podium card centres the score; a row puts it on the right.
   const entryProps = (entry: LeaderboardEntry, podium: boolean) => ({
@@ -244,6 +258,24 @@ function PartRanking({
             </p>
           )}
         </>
+      )}
+      {unscored.length > 0 && (
+        <section aria-labelledby={`${headingId}-unscored`} className="mt-6">
+          <h2 id={`${headingId}-unscored`} className="text-sm font-bold text-muted uppercase">
+            {t('wodRanking.unscored')}
+          </h2>
+          <ul className="mt-2 grid grid-cols-1 gap-2">
+            {unscored.map((user) => (
+              <li key={user.id}>
+                <UnscoredRow user={user} me={user.id === me.data?.id} until={until} />
+              </li>
+            ))}
+          </ul>
+          {/* Named once: the note on the points above gives it when shown. */}
+          {until && zone && (!provisional || empty) && (
+            <p className="mt-3 text-sm text-muted">{zone}</p>
+          )}
+        </section>
       )}
     </>
   );
