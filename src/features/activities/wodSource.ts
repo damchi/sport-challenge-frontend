@@ -1,17 +1,58 @@
-import { useMyActivitiesBetween } from '../../api/hooks/useActivities';
-import { useChallenge, useWods } from '../../api/hooks/useChallenges';
+import { useMyActivitiesBetween, type Activity } from '../../api/hooks/useActivities';
+import {
+  useChallenge,
+  useWods,
+  type ChallengeDetail,
+  type ChallengeSummary,
+} from '../../api/hooks/useChallenges';
 import { useAllMyChallenges } from './useActivityTimeZone';
+
+/** What the section reads of a query: its data once loaded, and how it went. */
+type SourceQuery<Data> = {
+  data: Data | undefined;
+  isPending: boolean;
+  isError: boolean;
+  error: unknown;
+  refetch: () => unknown;
+};
+
+/**
+ * A challenge of the account, `my_status` its own participation: only the
+ * fields the section reads, so that any source can give them.
+ */
+export type WodChallenge = Pick<
+  ChallengeSummary,
+  'id' | 'title' | 'timezone' | 'reference_sport' | 'starts_at' | 'ends_at' | 'my_status'
+>;
 
 /**
  * Where the « Scores de WOD » section reads an account's CrossFit
  * challenges, their weeks, their WODs and the account's sessions of a week.
- * Its members are hooks: a section keeps the same source while it is shown.
+ * The participation and the sessions are those of the same account, and
+ * every session of the week is given, all pages read: one missed leaves a
+ * WOD or a day already taken open. Its members are hooks: a section keeps
+ * the same source while it is shown.
  */
 export type WodSource = {
-  useChallenges: () => ReturnType<typeof useAllMyChallenges>;
-  useChallenge: typeof useChallenge;
+  useChallenges: () => {
+    isPending: boolean;
+    isError: boolean;
+    error: unknown;
+    refetch: () => unknown;
+    challenges: readonly WodChallenge[];
+  };
+  useChallenge: (challengeId: string) => SourceQuery<{
+    timezone: string;
+    weeks: readonly Pick<
+      ChallengeDetail['weeks'][number],
+      'number' | 'starts_at' | 'ends_at' | 'locks_at'
+    >[];
+  }>;
   useWods: typeof useWods;
-  useSessionsBetween: typeof useMyActivitiesBetween;
+  useSessionsBetween: (
+    from: string | undefined,
+    to: string | undefined,
+  ) => SourceQuery<readonly Pick<Activity, 'id' | 'started_at' | 'scores'>[]>;
 };
 
 /** The signed-in user's own challenges and sessions. */
