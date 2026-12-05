@@ -2,7 +2,7 @@ import { Lock } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useController, useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
-import type { ChallengeSummary, WOD, WODPart } from '../../api/hooks/useChallenges';
+import type { WOD, WODPart } from '../../api/hooks/useChallenges';
 import type { Activity } from '../../api/hooks/useActivities';
 import { Segmented } from '../../components/Segmented';
 import { ErrorState } from '../../components/states/ErrorState';
@@ -21,7 +21,7 @@ import { formatTimeCap } from '../../domain/format/duration';
 import type { ActivityCreateInput } from '../../domain/schemas/activity';
 import { FieldError } from '../challenges/create/FieldError';
 import { choiceFrameClass, inputClass, unitClass } from '../challenges/create/fields';
-import type { WodSource } from './wodSource';
+import type { WodChallenge, WodSource } from './wodSource';
 
 /**
  * The CrossFit challenges of `source` a session started at `start` counts
@@ -123,7 +123,7 @@ function SessionChallenge({
   edited,
 }: {
   source: WodSource;
-  challenge: ChallengeSummary;
+  challenge: WodChallenge;
   start: Date;
   timeZone: string;
   edited?: EditedSession;
