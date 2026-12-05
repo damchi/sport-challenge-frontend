@@ -1155,6 +1155,28 @@ describe('ActivityForm', () => {
       await act(() => i18n.changeLanguage('fr'));
     });
 
+    /** The attendance row of the summary, if any. */
+    const attendance = () =>
+      within(screen.getByRole('region', { name: 'Résumé' })).queryByText('Présence')
+        ?.nextElementSibling?.textContent;
+
+    it('counts the attendance as soon as the WODs show, for CrossFit only', async () => {
+      mine(() => page([crossfit]));
+      details([crossfit]);
+      renderForm();
+      await pick('CrossFit');
+      typeStart('2026-11-19', '07:30');
+      await screen.findByRole('group', { name: crossfit.title });
+      expect(attendance()).toBe('+1 séance');
+      // Out of every CrossFit challenge, then another sport: none.
+      typeStart('2026-10-01', '07:30');
+      expect(attendance()).toBeUndefined();
+      typeStart('2026-11-19', '07:30');
+      await screen.findByRole('group', { name: crossfit.title });
+      await pick('Yoga');
+      expect(attendance()).toBeUndefined();
+    });
+
     it('keeps the choice in the same week only, and for CrossFit only', async () => {
       mine(() => page([crossfit]));
       details([crossfit]);
@@ -1301,6 +1323,17 @@ describe('ActivityForm', () => {
         fireEvent.click(save());
         await waitFor(() => expect(sent).toHaveLength(1));
         expect(sent[0]?.body).not.toHaveProperty('scores');
+      });
+
+      it('counts the attendance with the box alone, without a click', async () => {
+        carrying(['2026-11-19T12:00:00Z', crossfit.id, 'fran']);
+        mine(() => page([crossfit]));
+        details([crossfit]);
+        renderForm();
+        await pick('CrossFit');
+        typeStart('2026-11-19', '18:30');
+        await waitFor(() => expect(dayTaken()).toBeDefined());
+        expect(attendance()).toBe('+1 séance');
       });
 
       it('reads the day in the time zone of the challenge, not the device one', async () => {
@@ -1662,6 +1695,7 @@ describe('ActivityForm', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
       expect(await screen.findByText(/^Pas de WOD cette semaine/)).toBeInTheDocument();
       expect(screen.queryByRole('group', { name: crossfit.title })).not.toBeInTheDocument();
+      expect(attendance()).toBe('+1 séance');
     });
 
     it('loads the week of each challenge, and retries only the failed one', async () => {
