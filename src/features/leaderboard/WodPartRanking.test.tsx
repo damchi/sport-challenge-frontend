@@ -36,10 +36,17 @@ const line = (
   score: given,
 });
 
-/** The part's rankings; `mine`, the user's ranking of the WOD, scored on the part or not. */
+/**
+ * The part's rankings; `mine`, the user's ranking of the WOD, scored on the
+ * part or not; `unscored`, those without a score yet, in every ranking.
+ */
 function answer(
   lines: Partial<Record<WodDivision, LeaderboardEntry[]>>,
-  { mine, status = 200 }: { mine?: WodDivision; status?: number } = {},
+  {
+    mine,
+    status = 200,
+    unscored = [],
+  }: { mine?: WodDivision; status?: number; unscored?: LeaderboardEntry['user'][] } = {},
 ) {
   const user = line('marie_92', 2, null, mockMe.id);
   const overall = (mine ? [mine, 'scratch' as const] : []).map((division) => ({
@@ -76,6 +83,7 @@ function answer(
         entries: after.slice(offset, end),
         next_cursor: end < after.length ? String(end) : null,
         me: all.find(({ user }) => user.id === mockMe.id) ?? null,
+        unscored,
       };
       return HttpResponse.json<Leaderboard>(
         { computed_at: '2026-12-02T12:00:00Z', week: null, categories: [ranking] },
@@ -85,7 +93,9 @@ function answer(
   );
 }
 
-function Ranking({ part }: { part: Part }) {
+type Lock = Parameters<typeof WodPartRanking>[0]['lock'];
+
+function Ranking({ part, lock }: { part: Part; lock: Lock }) {
   const [division, setDivision] = useState<WodDivision | null>(null);
   return (
     <WodPartRanking
@@ -94,17 +104,32 @@ function Ranking({ part }: { part: Part }) {
       part={part}
       division={division}
       onDivision={setDivision}
+      lock={lock}
     />
   );
 }
 
-function open(part: Part = { id: 'p1', score_type: 'time', load_unit: null }) {
+function open(part: Part = { id: 'p1', score_type: 'time', load_unit: null }, lock?: Lock) {
   render(
     <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>
-      <Ranking part={part} />
+      <Ranking part={part} lock={lock} />
     </AppProviders>,
   );
 }
+
+// The week locks on Monday 7 December at 7:00 in Montréal, after the computation.
+const lock = { at: '2026-12-07T12:00:00Z', timeZone: 'America/Montreal' };
+const person = (pseudo: string, id: string = crypto.randomUUID()) => line(pseudo, 1, null, id).user;
+
+/** The time zone of the device. */
+const device = (timeZone: string) => {
+  const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
+  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
+    this: Intl.DateTimeFormat,
+  ) {
+    return { ...resolved.call(this), timeZone };
+  });
+};
 
 /** The lines under a heading: the podium, or the rest of the ranking. */
 const rows = async (heading = 'Podium') =>
@@ -124,6 +149,7 @@ const ranks = async () =>
 
 describe('WodPartRanking', () => {
   beforeEach(() => i18n.changeLanguage('fr'));
+  afterEach(() => vi.restoreAllMocks());
 
   it('opens on the user ranking: score, Rx or Scaled and points, the score alone when given', async () => {
     const tied = score(true, { time_seconds: 702 });
@@ -151,6 +177,44 @@ describe('WodPartRanking', () => {
     // Not a member: the server gives the rank and the points alone.
     fireEvent.click(screen.getByRole('radio', { name: 'Hommes' }));
     expect(await rows()).toEqual(['1erMAmarc25 pts']);
+    // Everyone has a score, or the week is locked: the server lists no one.
+    expect(screen.queryByText('Pas encore de score')).not.toBeInTheDocument();
+  });
+
+  it('lists who has no score yet in the server order, until the lock in its time zone', async () => {
+    device('Europe/Paris');
+    answer(
+      { scratch: [line('marc', 1, null)] },
+      { unscored: [person('zoe'), person('marie_92', mockMe.id)] },
+    );
+    open(undefined, lock);
+
+    // Under the ranking, the user named as everywhere, for any reader.
+    expect(await rows('Pas encore de score')).toEqual([
+      "ZOzoejusqu'au 7 déc., 7:00",
+      "MAToijusqu'au 7 déc., 7:00",
+    ]);
+    // The time zone named once, by the note on the provisional points.
+    expect(screen.getByText(/^Les points deviennent définitifs/)).toBeInTheDocument();
+    expect(screen.getAllByText(/heure .*de l’Est/)).toHaveLength(1);
+  });
+
+  it('lists who has no score yet when no one has one, naming the time zone', async () => {
+    device('Europe/Paris');
+    answer({ scratch: [] }, { unscored: [person('leo')] });
+    open(undefined, lock);
+
+    expect(await screen.findByText(/Personne n'a encore de score/)).toBeInTheDocument();
+    expect(await rows('Pas encore de score')).toEqual(["LEleojusqu'au 7 déc., 7:00"]);
+    const section = screen.getByRole('region', { name: 'Pas encore de score' });
+    expect(within(section).getByText(/heure .*de l’Est/)).toBeInTheDocument();
+  });
+
+  it('gives no deadline without the lock of the week', async () => {
+    answer({ scratch: [] }, { unscored: [person('leo')] });
+    open();
+
+    expect(await rows('Pas encore de score')).toEqual(['LEleo']);
   });
 
   it("opens on the user's division even without a score on the part", async () => {
@@ -289,9 +353,16 @@ describe('WodPartRanking', () => {
   });
 
   it('reads in English', async () => {
-    answer({ scratch: longRanking(1) });
+    device('America/Montreal');
+    answer({ scratch: longRanking(1) }, { unscored: [person('leo')] });
     await i18n.changeLanguage('en');
-    open();
+    open(undefined, lock);
+
+    // The space before AM depends on the ICU data.
+    expect(await rows('No score yet')).toEqual([
+      expect.stringMatching(/^LEleountil Dec 7, 7:00\sAM$/),
+    ]);
+    expect(screen.getByRole('region', { name: 'No score yet' }).querySelector('p')).toBeNull();
 
     expect(await rows('Rest of the ranking')).toEqual(['4P4p410 pts']);
     expect(screen.getByRole('radio', { name: 'All' })).toBeInTheDocument();

@@ -49,6 +49,9 @@ const BOX_OFF = 'border-border bg-surface';
 // Only a plain entry that opens something shows the hover: mine and one at risk keep their border.
 const boxOff = (active: boolean) => (active ? `${BOX_OFF} hover-border` : BOX_OFF);
 const BOX_RISK = 'border-2 border-risk-border bg-surface';
+// Out of the ranking, or not in it yet: dashed.
+const BOX_DASHED =
+  'flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-row border border-dashed border-border-dashed px-3 py-2 text-left';
 
 /**
  * The entry as a button that opens the participant's points, a link to their
@@ -87,10 +90,10 @@ function EntryBox({
 }
 
 /** Name shown: "Toi" for the user, else the participant's, else a neutral one. */
-function useEntryName(entry: LeaderboardEntry, me: boolean): string {
+function useEntryName(user: LeaderboardEntry['user'], me: boolean): string {
   const { t } = useTranslation();
   if (me) return t('leaderboard.you');
-  return displayName(entry.user) ?? t('challengeDetail.participants.unnamed');
+  return displayName(user) ?? t('challengeDetail.participants.unnamed');
 }
 
 /** A card of the podium: the rank as an ordinal ("1er"), noted when shared. */
@@ -105,7 +108,7 @@ export function PodiumCard({
   score,
 }: RankedProps) {
   const { t } = useTranslation();
-  const name = useEntryName(entry, me);
+  const name = useEntryName(entry.user, me);
   const value = useEntryValue(type, entry.value, referenceSport);
   return (
     <EntryBox
@@ -147,7 +150,7 @@ export function LeaderboardRow({
   score,
 }: RankedProps) {
   const { t } = useTranslation();
-  const name = useEntryName(entry, me);
+  const name = useEntryName(entry.user, me);
   const value = useEntryValue(type, entry.value, referenceSport);
   const atRisk = entry.elimination?.status === 'at_risk';
   return (
@@ -182,13 +185,13 @@ export function LeaderboardRow({
  */
 export function OutRow({ entry, me, href, onOpen }: EntryProps) {
   const { t } = useTranslation();
-  const name = useEntryName(entry, me);
+  const name = useEntryName(entry.user, me);
   const week = entry.elimination?.eliminated_week;
   return (
     <EntryBox
       href={href}
       onOpen={onOpen && (() => onOpen(name))}
-      className={`flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-row border border-dashed border-border-dashed px-3 py-2 text-left text-muted ${href || onOpen ? 'hover-border' : ''}`}
+      className={`${BOX_DASHED} text-muted ${href || onOpen ? 'hover-border' : ''}`}
     >
       <Avatar userId={entry.user.id} user={entry.user} muted />
       <span className="min-w-0 flex-1 truncate font-semibold" title={name}>
@@ -200,5 +203,35 @@ export function OutRow({ entry, me, href, onOpen }: EntryProps) {
           : t('leaderboard.eliminated', { week })}
       </span>
     </EntryBox>
+  );
+}
+
+/**
+ * A participant without a score in a part of a WOD yet, dashed as out of the
+ * ranking, with until when the score can be entered (`until`, written).
+ */
+export function UnscoredRow({
+  user,
+  me,
+  until,
+}: {
+  user: LeaderboardEntry['user'];
+  me: boolean;
+  until: string | undefined;
+}) {
+  const { t } = useTranslation();
+  const name = useEntryName(user, me);
+  return (
+    <div className={BOX_DASHED}>
+      <Avatar userId={user.id} user={user} />
+      <span className="min-w-0 flex-1 truncate font-semibold" title={name}>
+        {name}
+      </span>
+      {until && (
+        <span className="ml-auto text-right text-sm text-muted">
+          {t('wodRanking.until', { date: until })}
+        </span>
+      )}
+    </div>
   );
 }

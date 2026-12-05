@@ -305,6 +305,8 @@
     "empty": "Personne n'a encore de score dans ce classement.",
     "provisional": "points provisoires",
     "finalAt": "Les points deviennent définitifs {{date}}.",
+    "unscored": "Pas encore de score",
+    "until": "jusqu'au {{date}}",
     "rule": {
       "time": "Le plus rapide gagne.",
       "cappedTime": "Le plus rapide gagne ; dans Rx comme dans Scaled, qui n'a pas fini au cap passe après, aux reps.",

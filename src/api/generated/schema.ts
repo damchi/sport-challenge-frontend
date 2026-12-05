@@ -722,9 +722,11 @@ export interface paths {
          *     challenge (`getLeaderboard`: `division`, pages, `me`). `value` is the
          *     points of the part, provisional until its week locks, and
          *     `provisional_points` is null. A participant without a score is not
-         *     listed and has a null `me`; one who left after the week locked keeps
-         *     their line, `abandoned` false. `score` is the score of the line, for
-         *     the members of the challenge and the admins; null for the others.
+         *     listed and has a null `me`, but is in `unscored` until the week of the
+         *     WOD locks; one who left after the week locked keeps their line,
+         *     `abandoned` false. `score` is the score of the line, for the members
+         *     of the challenge and the admins; null for the others. `unscored` is
+         *     given to every reader of the leaderboard.
          */
         get: operations["getWodPartLeaderboard"];
         put?: never;
@@ -2846,6 +2848,17 @@ export interface components {
             me: components["schemas"]["LeaderboardEntry"] | null;
             /** @description The cursor of the next page of the category; null at the end, and without `limit`. */
             next_cursor: string | null;
+            /**
+             * @description In a ranking of a part of a WOD only (`getWodPartLeaderboard`),
+             *     absent elsewhere: the participants who have not left and have no
+             *     score in the part yet, those of the `division` for the `men` and
+             *     `women` rankings, all of them for `scratch` (one without a division
+             *     is in `scratch` alone). Whole on every page, sorted by display name
+             *     (the pseudo, else the first and last names, case ignored); empty
+             *     once the week of the WOD is locked, when no score can be entered
+             *     any more, and once the results are frozen.
+             */
+            unscored?: components["schemas"]["LeaderboardUser"][];
         };
         PointsBreakdown: {
             /** Format: uuid */
