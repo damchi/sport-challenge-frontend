@@ -251,7 +251,6 @@ export function useParticipantPoints(challengeId: string, userId: string | null)
  * points and, for the members and the admins, the score (Q15). A participant
  * without a score is not listed. Each size is cached on its own, under the
  * leaderboard; a stale cursor starts it again, as `useCategoryLeaderboard`.
- * Each page carries the instant it was computed at (`computed_at`).
  */
 export function useWodPartLeaderboard(
   challengeId: string,

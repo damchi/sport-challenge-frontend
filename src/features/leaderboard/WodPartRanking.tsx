@@ -192,7 +192,6 @@ function PartRanking({
         <>
           {podium.length > 0 && (
             <section aria-labelledby={`${headingId}-podium`} className="mt-5">
-              {/* The podium holds the first ranked: the mention goes on its heading. */}
               <div className="flex items-baseline justify-between gap-3">
                 <h2 id={`${headingId}-podium`} className="text-sm font-bold text-muted uppercase">
                   {t('leaderboard.podium')}

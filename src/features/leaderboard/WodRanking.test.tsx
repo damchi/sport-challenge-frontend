@@ -152,8 +152,8 @@ const scored: WOD = {
   ],
 };
 
-/** The card of the part shown. */
-const card = () => screen.getByText('21-15-9').closest('div.rounded-card');
+/** The card of the part shown, named after it. */
+const card = (name = 'Partie A') => screen.getByRole('group', { name });
 
 /** The lines of the ranking shown, under its heading. */
 const rows = async (heading = 'Podium') =>
@@ -220,7 +220,7 @@ describe('WodRanking', () => {
     );
     fireEvent.click(screen.getByRole('radio', { name: 'Partie B' }));
     await rows();
-    expect(card()).toHaveTextContent(
+    expect(card('Partie B')).toHaveTextContent(
       'B21-15-9Charge · kgLa charge la plus lourde gagne. Rx passe devant Scaled.',
     );
   });
@@ -266,7 +266,7 @@ describe('WodRanking', () => {
     english();
     open(`${programPath}/${fran.id}/ranking`, { wods: [scored] });
     await rows();
-    expect(card()).toHaveTextContent(/^A21-15-9Time · 10 min capFastest wins; in Rx as in Scaled/);
+    expect(card('Part A')).toHaveTextContent(/Time · 10 min capFastest wins; in Rx as in Scaled/);
     expect(screen.getByText('provisional points')).toBeInTheDocument();
     expect(screen.getByText(/^The points become final/)).toHaveTextContent(
       /^The points become final on Monday, December 7 at 7 AM\./,

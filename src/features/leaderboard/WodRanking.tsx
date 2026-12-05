@@ -161,7 +161,11 @@ function PartCard({ part }: { part: WODPart }) {
   const { t } = useTranslation();
   const rule = part.score_type === 'time' && part.time_cap_seconds ? 'cappedTime' : part.score_type;
   return (
-    <div className="mt-4 rounded-card border border-border bg-surface p-4 *:first:mt-0">
+    <div
+      role="group"
+      aria-label={t('wodRanking.part', { letter: partLetter(part.position) })}
+      className="mt-4 rounded-card border border-border bg-surface p-4 *:first:mt-0"
+    >
       <WodParts parts={[part]} />
       <p className="mt-3 font-semibold">
         {t(`wodRanking.rule.${rule}`)} {t('wodRanking.rule.rx')}
