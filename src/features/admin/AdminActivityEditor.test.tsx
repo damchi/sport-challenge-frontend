@@ -16,7 +16,7 @@ import { createTestQueryClient } from '../../test/render';
 import { AdminActivityEditor } from './AdminActivityEditor';
 
 const [marie, , deleted] = mockAdminUsers;
-const [first, second] = mockAdminChallenges;
+const [first, second, third, fourth] = mockAdminChallenges;
 // Ten days back: its week is locked in the account's challenges.
 const locked = mockActivities[10];
 if (!marie || !deleted || !first || !second || !locked) throw new Error('No mocks');
@@ -344,6 +344,114 @@ describe('AdminActivityEditor', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
       await screen.findByRole('button', { name: "Voir l'aperçu" });
       expect(screen.queryByText(/répétitions/i)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('adding a CrossFit session', () => {
+    // CrossFit challenges of the account, by Montréal weeks from 2 November:
+    // active in the first, left in the second, creator only of the third,
+    // active in the fourth, deleted.
+    const challenge = (
+      { id, title, visibility, timezone, created_at }: typeof first,
+      participant_status: 'active' | 'abandoned' | null,
+      deleted_at: string | null = null,
+    ) => ({
+      ...{ id, title, visibility, timezone, created_at, reference_sport: 'crossfit' },
+      ...{ status: 'ongoing', starts_at: '2026-11-02T05:00:00Z', ends_at: '2026-11-30T05:00:00Z' },
+      ...{ deleted_at, is_creator: participant_status === null, participant_status },
+      joined_at: '2026-10-22T14:00:00Z',
+      abandoned_at: participant_status === 'abandoned' ? '2026-11-03T14:00:00Z' : null,
+    });
+    const part = {
+      ...{ id: 'part-a', position: 1, description: '50 burpees', score_type: 'reps' },
+      ...{ time_cap_seconds: null, load_unit: null, editable: true },
+    };
+    // The WODs of the week of 9 November, locked since the 16th.
+    const wods = [
+      { id: 'fran', day: '2026-11-09', title: 'Fran', description: '21-15-9', parts: [part] },
+      { id: 'murph', day: '2026-11-10', title: 'Murph', description: 'Run', parts: [part] },
+    ];
+    // Its session of Monday 9 November, 7:30, already carries Fran.
+    const session = {
+      ...locked,
+      ...{ sport_code: 'crossfit', distance_meters: null, elevation_gain_meters: null },
+      ...{ created_at: locked.started_at, admin_change: null },
+      scores: [
+        {
+          ...{ challenge_id: first.id, wod_id: 'fran', wod_title: 'Fran', day: '2026-11-09' },
+          ...{ part_id: 'part-a', part_position: 1, score_type: 'reps' as const, rx: false },
+          ...{ load_unit: null, time_seconds: null, rounds: null, reps: 40, calories: null },
+          ...{ load: null, height_distance_meters: null },
+        },
+      ],
+    };
+    // One of the week before carries Murph: it closes nothing this week.
+    const before = {
+      ...session,
+      id: 'before',
+      started_at: '2026-11-03T12:30:00Z',
+      scores: session.scores.map((score) => ({ ...score, wod_id: 'murph' })),
+    };
+    beforeEach(() => {
+      if (!third || !fourth) throw new Error('No mocks');
+      server.use(
+        http.get('*/api/v1/admin/users/:userId/challenges', () =>
+          HttpResponse.json({
+            items: [
+              challenge(first, 'active'),
+              challenge(second, 'abandoned'),
+              challenge(third, null),
+              challenge(fourth, 'active', '2026-11-20T14:00:00Z'),
+            ],
+            next_cursor: null,
+          }),
+        ),
+        http.get('*/api/v1/admin/users/:userId/activities', () =>
+          HttpResponse.json({ items: [session, before], next_cursor: null }),
+        ),
+        http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods })),
+      );
+    });
+
+    /** A CrossFit session of an hour, Wednesday 11 November at 7:00. */
+    async function fillSession() {
+      fireEvent.click(await screen.findByRole('radio', { name: 'CrossFit' }));
+      type(screen.getByLabelText('Date'), '2026-11-11');
+      type(textbox('Heure de début'), '7');
+      type(textbox('Heures'), '1');
+    }
+
+    it('offers the WODs of its active challenges, the one its sessions carry closed', async () => {
+      serve();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fillSession();
+
+      const choices = await screen.findByRole('group', { name: 'Défi 1' });
+      expect(screen.getAllByRole('group', { name: /^Défi \d$/ })).toEqual([choices]);
+      expect(
+        within(choices)
+          .getAllByRole('radio')
+          .map((radio) => radio.closest('label')?.textContent),
+      ).toEqual(['mardi 10 nov. · Murph', 'Aucun WOD · présence seulement']);
+      expect(choices).toHaveTextContent(/lundi 9 nov\. · déjà saisi dans ta séance du/);
+    });
+
+    it('sends the scores with the preview and the change, in a locked week', async () => {
+      const sent = serve();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fillSession();
+      fireEvent.click(await screen.findByRole('radio', { name: /Murph/ }));
+      type(textbox('Score de la partie A'), '50');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+
+      expect(await screen.findByRole('heading', { level: 3, name: 'Défi 1' })).toBeInTheDocument();
+      await confirm("Confirmer l'ajout de l'activité", "Ajouter l'activité");
+      expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+      const scores = [{ part_id: 'part-a', rx: false, reps: 50 }];
+      expect(sent.map(({ body }) => [body.dry_run, body.scores])).toEqual([
+        [true, scores],
+        [false, scores],
+      ]);
     });
   });
 
