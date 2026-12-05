@@ -31,6 +31,7 @@ import { ActivityFormFields } from '../activities/ActivityForm';
 import { useActivityLine } from './activityLine';
 import { RecomputeFlow } from './RecomputeFlow';
 import { useAccountTimeZone } from './useAccountTimeZone';
+import { useAccountWodSource } from './useAccountWodSource';
 
 const CARD = 'rounded-card border border-border bg-surface p-4 lg:p-5';
 const accountPath = (userId: string) => `/admin/users/${encodeURIComponent(userId)}`;
@@ -51,7 +52,8 @@ function recorded(values: ActivityCreateValues): RecordedActivity {
  * An admin adds an activity to an account, or changes one of its activities
  * (mockup « Ajouter une activité »): the entry form of the activities, in any
  * week, locked ones and those of a finished challenge included (only the
- * server refuses, with the rules of any entry). Then the preview of every
+ * server refuses, with the rules of any entry); an added CrossFit session
+ * takes the WOD scores of the account's challenges. Then the preview of every
  * challenge it touches, and the reason. Tests give `now` and the device's
  * time zone.
  */
@@ -184,6 +186,7 @@ function Flow({
   const line = useActivityLine();
   const name = displayName(user) ?? t('admin.users.noName');
   const kind = activity ? 'edit' : 'add';
+  const wodSource = useAccountWodSource(user.id);
   // The entry sent for the preview: read by `send` at once, shown by the
   // preview, and the form's content when it comes back to the fields.
   const asked = useRef<AdminActivityFields | null>(null);
@@ -248,6 +251,8 @@ function Flow({
             errorScope="admin.activityForm.errors"
             cancelTo={accountPath(user.id)}
             forAdmin
+            // A change keeps the scores recorded: the form does not show them.
+            wodSource={activity ? undefined : wodSource}
             save={(values) =>
               new Promise<void>((resolve, reject) => {
                 asked.current = values;

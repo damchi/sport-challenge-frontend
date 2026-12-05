@@ -1,5 +1,5 @@
 import { useChallenges } from '../../api/hooks/useChallenges';
-import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
+import { useAllPages } from '../../api/hooks/useFetchAllPages';
 import { challengeTimeZone } from '../../domain/activity';
 import type { ChallengeStatus } from '../../domain/challenge';
 import { deviceTimeZone } from '../../domain/timeZones';
@@ -11,17 +11,8 @@ import { deviceTimeZone } from '../../domain/timeZones';
  * still missing.
  */
 export function useAllMyChallenges(status: ChallengeStatus | undefined, paused = false) {
-  const query = useChallenges('mine', status, 'all');
-  useFetchAllPages(query, !paused);
-  const { hasNextPage, isError } = query;
-  const isPending = query.isPending || (hasNextPage && !isError);
-  return {
-    isPending,
-    isError: !isPending && (!query.data || (isError && hasNextPage)),
-    error: query.error,
-    refetch: () => void query.refetch(),
-    challenges: query.data?.pages.flatMap((page) => page.items) ?? [],
-  };
+  const all = useAllPages(useChallenges('mine', status, 'all'), !paused);
+  return { ...all, challenges: all.items };
 }
 
 /**
