@@ -38,6 +38,9 @@
   --color-ok-bar: #16a34a;
   --color-out-bg: #e5e7eb;
   --color-out-fg: #4b5563;
+  --color-gold: #b7860b;
+  --color-silver: #7c848f;
+  --color-bronze: #a8602a;
 
   --color-avatar-1-bg: #dbeafe;
   --color-avatar-1-fg: #1e3a8a;
@@ -115,6 +118,9 @@
   --color-ok-bar: #22c55e;
   --color-out-bg: #2a2e36;
   --color-out-fg: #a1a6b0;
+  --color-gold: #e3b341;
+  --color-silver: #b8bec7;
+  --color-bronze: #d68a4c;
 
   --color-avatar-1-bg: #1e3a5f;
   --color-avatar-1-fg: #bfdbfe;

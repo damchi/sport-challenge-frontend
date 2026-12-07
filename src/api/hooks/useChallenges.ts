@@ -17,6 +17,7 @@ export type Leaderboard = components['schemas']['Leaderboard'];
 export type LeaderboardEntry = components['schemas']['LeaderboardEntry'];
 export type CategoryRanking = components['schemas']['CategoryRanking'];
 export type CategoryType = CategoryRanking['type'];
+export type OverallEntry = components['schemas']['OverallEntry'];
 export type PointsBreakdown = components['schemas']['PointsBreakdown'];
 export type PointsWeek = components['schemas']['PointsWeek'];
 export type PointsCriterion = components['schemas']['PointsCriterion'];
@@ -150,6 +151,23 @@ export function useCategoryLeaderboard(
   category: CategoryType,
   size: PageSize,
 ) {
+  return usePagedRanking(challengeId, category, size, (data) => data.categories[0]);
+}
+
+/**
+ * The overall ranking, by medals, page by page like a category's (see
+ * useCategoryLeaderboard). A challenge without one (CrossFit) never asks it.
+ */
+export function useOverallLeaderboard(challengeId: string, size: PageSize) {
+  return usePagedRanking(challengeId, 'overall', size, (data) => data.overall);
+}
+
+function usePagedRanking<Page extends { next_cursor: string | null }>(
+  challengeId: string,
+  category: CategoryType | 'overall',
+  size: PageSize,
+  pageOf: (data: Leaderboard) => Page | null | undefined,
+) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const query = useInfiniteQuery({
@@ -165,7 +183,7 @@ export function useCategoryLeaderboard(
         },
         signal,
       });
-      const ranking = data?.categories[0];
+      const ranking = data && pageOf(data);
       if (!ranking) throw new Error('Empty leaderboard page');
       return ranking;
     },

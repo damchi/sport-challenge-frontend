@@ -14,7 +14,7 @@ import { useCategoryName } from '../challenges/detail/categoryNames';
 import { useSportName } from '../challenges/create/useSportName';
 import { EliminationStatusPill } from './EliminationProgress';
 import { minimumShare, STATUS_BARS } from './eliminationWeek';
-import { hasStandings, myLines, shownCategory } from './shownCategory';
+import { hasStandings, myLines, shownRanking } from './shownCategory';
 import { useEliminationAmount } from './useEntryValue';
 
 type CategoryRanking = Leaderboard['categories'][number];
@@ -43,7 +43,11 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
   // Loading or failed: the leaderboard below says so.
   if (!hasStandings(challenge) || !leaderboard.data || !me.data) return null;
   const { categories } = leaderboard.data;
-  const shown = onLeaderboard ? shownCategory(categories, params.get('category'))?.type : undefined;
+  // The overall ranking shown (?category=overall): none of the categories' cards.
+  const ranking = onLeaderboard
+    ? shownRanking(categories, params.get('category'), Boolean(leaderboard.data.overall), false)
+    : undefined;
+  const shown = ranking === 'overall' ? ranking : ranking?.type;
   const cards = myLines(categories, me.data.id);
   if (cards.length === 0) return null;
 

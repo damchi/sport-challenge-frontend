@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import type { Leaderboard, LeaderboardEntry } from '../../api/hooks/useChallenges';
+import type { Leaderboard, LeaderboardEntry, OverallEntry } from '../../api/hooks/useChallenges';
 import { Avatar } from '../../components/Avatar';
 import { displayName } from '../../domain/displayName';
 import { EliminationProgress } from './EliminationProgress';
@@ -30,6 +30,16 @@ interface RankedProps extends EntryProps {
   /** The sport the cumulative distance is brought back to. */
   referenceSport: string;
 }
+
+// A long ranking (no cap on participants) stays fast: the browser skips the
+// rendering of the rows off screen, which stay in the page (find, screen readers).
+// It clips the painting to the row: 4 px of padding, taken back by the margin,
+// keep the focus ring (2 px, 2 px away) whole.
+export const OFFSCREEN_ROW =
+  '-m-1 p-1 [content-visibility:auto] [contain-intrinsic-size:auto_4rem]';
+// The user's row stays on screen, above the phone's bottom bar.
+export const MY_ROW =
+  'sticky top-2 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[1] md:bottom-4';
 
 const BOX = 'rounded-row border';
 const BOX_ON = 'border-2 border-accent bg-accent-soft';
@@ -75,7 +85,7 @@ function EntryBox({
 }
 
 /** Name shown: "Toi" for the user, else the participant's, else a neutral one. */
-function useEntryName(entry: LeaderboardEntry, me: boolean): string {
+function useEntryName(entry: Pick<LeaderboardEntry, 'user'>, me: boolean): string {
   const { t } = useTranslation();
   if (me) return t('leaderboard.you');
   return displayName(entry.user) ?? t('challengeDetail.participants.unnamed');
@@ -152,11 +162,23 @@ export function LeaderboardRow({
   );
 }
 
+/** A line of a category, or of the overall ranking (no elimination there). */
+interface OutLine {
+  user: LeaderboardEntry['user'];
+  abandoned: boolean;
+  elimination?: LeaderboardEntry['elimination'];
+}
+
 /**
  * A participant out of the ranking, who abandoned or was eliminated from the
  * elimination: dashed and muted, without a rank nor a value (design.md).
  */
-export function OutRow({ entry, me, href, onOpen }: EntryProps) {
+export function OutRow({
+  entry,
+  me,
+  href,
+  onOpen,
+}: Omit<EntryProps, 'entry' | 'type'> & { entry: OutLine }) {
   const { t } = useTranslation();
   const name = useEntryName(entry, me);
   const week = entry.elimination?.eliminated_week;
@@ -175,6 +197,78 @@ export function OutRow({ entry, me, href, onOpen }: EntryProps) {
           ? t('leaderboard.abandoned')
           : t('leaderboard.eliminated', { week })}
       </span>
+    </EntryBox>
+  );
+}
+
+const MEDALS = [
+  ['gold', 'bg-gold'],
+  ['silver', 'bg-silver'],
+  ['bronze', 'bg-bronze'],
+] as const;
+
+/**
+ * A participant's medals of the overall ranking, as the server counts them:
+ * a dot of each color and its count, read as text by a screen reader (not
+ * by the color); « Aucune médaille » without one.
+ */
+function Medals({ entry }: { entry: OverallEntry }) {
+  const { t } = useTranslation();
+  if (entry.gold + entry.silver + entry.bronze === 0) {
+    return <span className="text-sm text-muted">{t('leaderboard.overall.none')}</span>;
+  }
+  return (
+    <span className="flex gap-3 font-bold tabular-nums">
+      <span className="sr-only">
+        {t('leaderboard.overall.medals', {
+          gold: entry.gold,
+          silver: entry.silver,
+          bronze: entry.bronze,
+        })}
+      </span>
+      {MEDALS.map(([medal, color]) => (
+        <span
+          key={medal}
+          aria-hidden="true"
+          className={`flex items-center gap-1 ${entry[medal] === 0 ? 'font-normal text-muted' : ''}`}
+        >
+          <span className={`size-2.5 rounded-full ${color}`} />
+          {entry[medal]}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** A row of the overall ranking: the server's rank as text, then the medals. */
+export function OverallRow({
+  entry,
+  me,
+  href,
+  tied,
+}: {
+  entry: OverallEntry;
+  me: boolean;
+  href: string | undefined;
+  tied: boolean;
+}) {
+  const { t } = useTranslation();
+  const name = useEntryName(entry, me);
+  return (
+    <EntryBox
+      href={href}
+      onOpen={undefined}
+      className={`flex min-h-14 items-center gap-3 px-3 py-2 text-left ${BOX} ${me ? BOX_ON : boxOff(Boolean(href))}`}
+    >
+      <span className="min-w-[22px] shrink-0 text-center font-bold text-muted tabular-nums">
+        {entry.rank}
+        {tied && <span className="sr-only"> {t('leaderboard.tied')}</span>}
+      </span>
+      <Avatar userId={entry.user.id} user={entry.user} />
+      <span className="min-w-0 flex-1 truncate font-semibold" title={name}>
+        {name}
+      </span>
+      <Medals entry={entry} />
     </EntryBox>
   );
 }

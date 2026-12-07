@@ -910,6 +910,13 @@
       "firstWeek": "Le premier minimum s'applique en semaine 2.",
       "rule": "Le minimum de la semaine suivante = ta distance de cette semaine + {{step}}. Si tu fais plus que le minimum, ta distance devient la nouvelle base."
     },
+    "overall": {
+      "name": "Général",
+      "explanation": "Tous les participants, classés par médailles : le plus d'or, puis d'argent, puis de bronze. Une médaille est une place sur le podium d'une catégorie.",
+      "medals": "Médailles : {{gold}} d'or, {{silver}} d'argent, {{bronze}} de bronze",
+      "none": "Aucune médaille",
+      "out": "Abandons"
+    },
     "elevation": "{{elevation}} D+"
   },
   "sheet": {

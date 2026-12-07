@@ -298,7 +298,7 @@ describe('MyStandings', () => {
       await screen.findByRole('heading', { level: 1, name: summary.title }),
     ).toBeInTheDocument();
     // Once the leaderboard is there.
-    expect(await screen.findByRole('region', { name: 'Podium' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Suite du classement' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Où tu en es' })).not.toBeInTheDocument();
     // Without cards, the leaderboard has its own category selector.
     expect(screen.getByRole('group', { name: 'Catégorie du classement' })).toBeInTheDocument();
