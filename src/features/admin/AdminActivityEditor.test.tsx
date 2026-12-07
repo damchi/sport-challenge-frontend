@@ -255,7 +255,8 @@ describe('AdminActivityEditor', () => {
       );
     });
 
-    // Its challenge is not a CrossFit one of the account: the form does not show it.
+    // Its challenge is not a CrossFit one of the account: no WOD of it is shown,
+    // so the scores go back as recorded.
     it('sends them back as recorded with the preview and the change, in a locked week', async () => {
       const sent = serve();
       renderEditor(`/admin/users/${marie.id}/activities/${crossfit.id}`);
