@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 /**
  * Modal confirmation: a title, a sentence saying what will happen, and two
@@ -43,7 +43,9 @@ export function ConfirmDialog({
   const titleId = useId();
   const messageId = useId();
 
-  useEffect(() => {
+  // A layout effect, so the native dialog opens and closes in the same render
+  // as `open`: never shown with `open` false, even for a moment.
+  useLayoutEffect(() => {
     const element = dialog.current;
     if (!element) {
       return;
