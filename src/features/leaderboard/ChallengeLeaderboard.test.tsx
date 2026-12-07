@@ -2,7 +2,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import type { ChallengeDetail, Leaderboard, LeaderboardEntry } from '../../api/hooks/useChallenges';
+import type {
+  ChallengeDetail,
+  Leaderboard,
+  LeaderboardEntry,
+  OverallEntry,
+} from '../../api/hooks/useChallenges';
 import { timeZoneName } from '../../domain/format/challengeDates';
 import { mockChallengeDetail, mockChallenges, mockMe } from '../../mocks/handlers';
 import { answerLeaderboard, type FullRanking } from '../../mocks/leaderboard';
@@ -1601,6 +1606,137 @@ describe('ChallengeLeaderboard, overall', () => {
       'aria-pressed',
       'true',
     );
+  });
+
+  /**
+   * Julie and Marc tie 1st in time (a gold each), Sofia 3rd; in distance Sofia
+   * 1st, Julie 2nd, Marc 3rd. The user has no medal, Leo abandoned.
+   */
+  function medalCategories(): FullRanking[] {
+    const ids = new Map<string, string>([['marie_92', mockMe.id]]);
+    const line = (name: string, rank: number | null, value: number | null) => {
+      const made = entry(name, rank, value, ids.get(name));
+      ids.set(name, made.user.id);
+      return made;
+    };
+    return [
+      {
+        type: 'cumulative_time',
+        ranked_count: 4,
+        entries: [
+          line('julie', 1, 3_600),
+          line('marc', 1, 3_600),
+          line('sofia', 3, 1_800),
+          line('marie_92', 4, 900),
+          line('leo', null, null),
+        ],
+      },
+      {
+        type: 'cumulative_distance',
+        ranked_count: 4,
+        entries: [
+          line('sofia', 1, 30_000),
+          line('julie', 2, 20_000),
+          line('marc', 3, 10_000),
+          line('marie_92', 4, 5_000),
+          line('leo', null, null),
+        ],
+      },
+    ];
+  }
+
+  async function openMedals(sectionName: string, name: RegExp) {
+    fireEvent.click(within(await section(sectionName)).getByRole('button', { name }));
+    return screen.findByRole('dialog');
+  }
+
+  const medalsOf = (sheet: HTMLElement) =>
+    within(sheet)
+      .getAllByRole('listitem')
+      .map((item) => item.textContent);
+
+  it('opens the medals of a participant from the podium, each with its place and category', async () => {
+    answer({ my_role: 'outsider', my_status: null });
+    leaderboard(medalCategories());
+    renderAt(`/challenges/${id}`);
+
+    const julie = await openMedals('Podium', /julie/);
+    expect(julie).toHaveAccessibleName('Médailles de julie');
+    expect(medalsOf(julie)).toEqual(['Temps cumuléOr', 'Distance cumuléeArgent']);
+    fireEvent.click(within(julie).getByRole('button', { name: 'Fermer' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    // A tie at the 1st place: Marc has the gold of the time too.
+    const marc = await openMedals('Podium', /marc/);
+    expect(medalsOf(marc)).toEqual(['Temps cumuléOr', 'Distance cumuléeBronze']);
+    fireEvent.click(within(marc).getByRole('button', { name: 'Fermer' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    // The server's order: the gold first, whatever the order of the categories.
+    const sofia = await openMedals('Podium', /sofia/);
+    expect(medalsOf(sofia)).toEqual(['Distance cumuléeOr', 'Temps cumuléBronze']);
+    // Neither the visitor's sheet nor the rows lead to the activities.
+    expect(within(sofia).queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /julie/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the medals as the server gives them, neither recounted nor sorted again', async () => {
+    answer({ my_role: 'outsider', my_status: null });
+    // Not what the categories give, in an order a sort by place would change.
+    const servedMedals: OverallEntry['medals'] = [
+      { category: 'cumulative_distance', place: 'bronze' },
+      { category: 'cumulative_time', place: 'gold' },
+    ];
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) => {
+        const answered = served(request, medalCategories());
+        const overall = answered.overall && {
+          ...answered.overall,
+          podium: (answered.overall.podium ?? []).map((line) =>
+            line.user.pseudo === 'julie' ? { ...line, medals: servedMedals } : line,
+          ),
+        };
+        return HttpResponse.json<Leaderboard>({ ...answered, overall });
+      }),
+    );
+    renderAt(`/challenges/${id}`);
+
+    const julie = await openMedals('Podium', /julie/);
+    expect(medalsOf(julie)).toEqual(['Distance cumuléeBronze', 'Temps cumuléOr']);
+  });
+
+  it('names the user’s sheet « Tes médailles », said without a medal, and leads to the activities', async () => {
+    answer();
+    leaderboard(medalCategories());
+    const router = renderAt(`/challenges/${id}`);
+
+    const mine = await openMedals('Sans médaille', /Toi/);
+    expect(mine).toHaveAccessibleName('Tes médailles');
+    expect(mine).toHaveTextContent('Aucune médaille');
+    fireEvent.click(within(mine).getByRole('button', { name: 'Fermer' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    const leo = await openMedals('Abandons', /leo/);
+    expect(leo).toHaveAccessibleName('Médailles de leo');
+    expect(leo).toHaveTextContent('Aucune médaille');
+    fireEvent.click(within(leo).getByRole('link', { name: 'Voir les activités' }));
+    // Once the code of the participant's page has loaded.
+    await waitFor(() =>
+      expect(router.state.location.pathname).toMatch(
+        new RegExp(`^/challenges/${id}/participants/[0-9a-f-]+$`),
+      ),
+    );
+  });
+
+  it('details the medals in English', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+    answer({ my_role: 'outsider', my_status: null });
+    leaderboard(medalCategories());
+    renderAt(`/challenges/${id}`);
+
+    const julie = await openMedals('Podium', /julie/);
+    expect(julie).toHaveAccessibleName("julie's medals");
+    expect(medalsOf(julie)).toEqual(['Total timeGold', 'Total distanceSilver']);
   });
 
   it('speaks English', async () => {

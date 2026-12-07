@@ -298,6 +298,8 @@ export function mockChallengeDetail(summary: ChallengeSummary): ChallengeDetail 
     ends_at: summary.ends_at,
     elimination_first_week_minimum_meters: 1000,
     ...mockCategories(summary.id),
+    // No CrossFit challenge in these mocks.
+    has_overall: true,
     participant_count: summary.participant_count,
     my_role: summary.my_role,
     my_status: summary.my_status,

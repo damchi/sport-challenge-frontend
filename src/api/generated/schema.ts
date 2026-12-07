@@ -2583,9 +2583,9 @@ export interface components {
             /** @description The categories of the challenge, in their order. */
             categories: components["schemas"]["CategoryRanking"][];
             /**
-             * @description The overall ranking, by medals; null in a CrossFit challenge,
-             *     when another category is asked for, and in the rankings of an
-             *     admin correction.
+             * @description The overall ranking, by medals; null in a CrossFit challenge and
+             *     when another category is asked for. Whole in the rankings of an
+             *     admin correction: `podium`, `me` and `next_cursor` null.
              */
             overall: components["schemas"]["OverallRanking"] | null;
         };
@@ -2609,10 +2609,37 @@ export interface components {
             /** @description Null for a participant who abandoned, who has no medal either. */
             rank: number | null;
             user: components["schemas"]["LeaderboardUser"];
+            /**
+             * @description How many categories rank the participant 1st with a value above 0,
+             *     equal ones included (two tied 1st both have the gold).
+             */
             gold: number;
+            /** @description How many categories rank the participant 2nd with a value above 0, equal ones included. */
             silver: number;
+            /**
+             * @description How many categories rank the participant 3rd with a value above 0,
+             *     equal ones included (after two tied 1st, the next one is 3rd).
+             */
             bronze: number;
+            /**
+             * @description The medals counted by `gold`, `silver` and `bronze`, one per
+             *     category that gives one: from gold to bronze, then in category
+             *     order. Empty without a medal, and for a participant who abandoned.
+             */
+            medals: components["schemas"]["OverallMedal"][];
             abandoned: boolean;
+        };
+        OverallMedal: {
+            /**
+             * @description The category of the podium the medal comes from (a `type` of `CategoryRanking`).
+             * @enum {string}
+             */
+            category: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "attendance";
+            /**
+             * @description The place on that podium, gold for the 1st (ties included), silver for the 2nd, bronze for the 3rd.
+             * @enum {string}
+             */
+            place: "gold" | "silver" | "bronze";
         };
         CategoryRanking: {
             /** @enum {string} */
@@ -2892,6 +2919,13 @@ export interface components {
             elimination_first_week_minimum_meters: number | null;
             /** @description The categories of the challenge, in their order. */
             categories: components["schemas"]["Category"][];
+            /**
+             * @description Whether the challenge has an overall ranking, whatever its status:
+             *     false in a CrossFit challenge (README §2.3), true otherwise. The
+             *     same as `Leaderboard.overall` being non-null in the whole
+             *     leaderboard (without `category`).
+             */
+            has_overall: boolean;
             /** @description Everyone who joined, abandoned included, deleted accounts left out. */
             participant_count: number;
             /**

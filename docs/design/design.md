@@ -285,6 +285,15 @@ sélecteur de catégorie ; les abandons suivent sous « Abandons ». En haut, le
 podium (rangs 1 à 3 du serveur, ex æquo compris, que des médaillés) : mêmes
 cartes que le podium d'une catégorie, avec les médailles à la place de la
 valeur, empilées en mobile et en ligne à partir de `md`.
+Chaque ligne et chaque carte (abandons compris) est un bouton qui ouvre, comme
+le détail des points du Grand prix, le panneau « Médailles de <pseudo> »
+(« Tes médailles » pour soi) : une ligne par médaille, dans l'ordre du
+serveur (de l'or au bronze, puis dans l'ordre des catégories), bordure
+`--color-border`, rayon de ligne, 44 px de haut au moins, le nom de la
+catégorie à gauche et à droite la place écrite (« Or », « Argent »,
+« Bronze ») en gras derrière sa pastille de 10 px, décorative ; sans médaille,
+l'état vide « Aucune médaille ». En bas, pour qui peut les voir, le bouton secondaire
+« Voir les activités » du participant.
 Sans médaillé (podium du serveur vide) mais avec des participants classés,
 le podium vide : trois places en pointillés (`--color-border-dashed`,
 « 1er », « 2e », « 3e » et un rond en pointillés, en `--color-muted`,

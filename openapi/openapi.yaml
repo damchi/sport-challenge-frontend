@@ -4837,9 +4837,9 @@ components:
           allOf:
             - $ref: "#/components/schemas/OverallRanking"
           description: |
-            The overall ranking, by medals; null in a CrossFit challenge,
-            when another category is asked for, and in the rankings of an
-            admin correction.
+            The overall ranking, by medals; null in a CrossFit challenge and
+            when another category is asked for. Whole in the rankings of an
+            admin correction: `podium`, `me` and `next_cursor` null.
     OverallRanking:
       type: object
       required: [ranked_count, podium, entries, me, next_cursor]
@@ -4875,7 +4875,7 @@ components:
           description: The cursor of the next page, asked with `category=overall`; null at the end, and without `limit`.
     OverallEntry:
       type: object
-      required: [rank, user, gold, silver, bronze, abandoned]
+      required: [rank, user, gold, silver, bronze, medals, abandoned]
       additionalProperties: false
       properties:
         rank:
@@ -4888,14 +4888,42 @@ components:
         gold:
           type: integer
           minimum: 0
+          description: |
+            How many categories rank the participant 1st with a value above 0,
+            equal ones included (two tied 1st both have the gold).
         silver:
           type: integer
           minimum: 0
+          description: How many categories rank the participant 2nd with a value above 0, equal ones included.
         bronze:
           type: integer
           minimum: 0
+          description: |
+            How many categories rank the participant 3rd with a value above 0,
+            equal ones included (after two tied 1st, the next one is 3rd).
+        medals:
+          type: array
+          description: |
+            The medals counted by `gold`, `silver` and `bronze`, one per
+            category that gives one: from gold to bronze, then in category
+            order. Empty without a medal, and for a participant who abandoned.
+          items:
+            $ref: "#/components/schemas/OverallMedal"
         abandoned:
           type: boolean
+    OverallMedal:
+      type: object
+      required: [category, place]
+      additionalProperties: false
+      properties:
+        category:
+          type: string
+          enum: [cumulative_time, cumulative_distance, elimination, points, cumulative_elevation, attendance]
+          description: The category of the podium the medal comes from (a `type` of `CategoryRanking`).
+        place:
+          type: string
+          enum: [gold, silver, bronze]
+          description: The place on that podium, gold for the 1st (ties included), silver for the 2nd, bronze for the 3rd.
     CategoryRanking:
       type: object
       required: [type, ranked_count, podium, entries, me, next_cursor]
@@ -5294,7 +5322,7 @@ components:
             and once every started week is locked.
     ChallengeDetail:
       type: object
-      required: [id, title, description, visibility, members_can_invite, timezone, reference_sport, starts_at, ends_at, elimination_first_week_minimum_meters, categories, participant_count, my_role, my_status, status, can_join, registration_deadline, current_week, week_ends_at, week_count, weeks]
+      required: [id, title, description, visibility, members_can_invite, timezone, reference_sport, starts_at, ends_at, elimination_first_week_minimum_meters, categories, has_overall, participant_count, my_role, my_status, status, can_join, registration_deadline, current_week, week_ends_at, week_count, weeks]
       additionalProperties: false
       properties:
         id:
@@ -5331,6 +5359,13 @@ components:
           description: The categories of the challenge, in their order.
           items:
             $ref: "#/components/schemas/Category"
+        has_overall:
+          type: boolean
+          description: |
+            Whether the challenge has an overall ranking, whatever its status:
+            false in a CrossFit challenge (README §2.3), true otherwise. The
+            same as `Leaderboard.overall` being non-null in the whole
+            leaderboard (without `category`).
         participant_count:
           type: integer
           description: Everyone who joined, abandoned included, deleted accounts left out.
