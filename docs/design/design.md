@@ -277,9 +277,10 @@ argent, bronze : pastille de 10 px (`--color-gold`, `--color-silver`,
 (les autres médaillés) porte à droite de son titre les en-têtes de colonnes
 « Or », « Arg. », « Br. » (12 px, gras, `--color-muted`, majuscules,
 alignés sur les médailles, masqués aux lecteurs d'écran) ; les participants
-sans médaille suivent dans leur section « Sans médaille · ex æquo », titrée
-« Tous les participants · ex æquo » quand personne n'a de médaille (podium
-vide). « Général » est la première entrée du
+sans médaille suivent dans leur section « Sans médaille », titrée « Tous
+les participants » quand personne n'a de médaille (podium vide), suivi de
+« · ex æquo » quand au moins deux de ses lignes partagent le rang (comme la
+marque « ex æquo » des lignes). « Général » est la première entrée du
 sélecteur de catégorie ; les abandons suivent sous « Abandons ». En haut, le
 podium (rangs 1 à 3 du serveur, ex æquo compris, que des médaillés) : mêmes
 cartes que le podium d'une catégorie, avec les médailles à la place de la

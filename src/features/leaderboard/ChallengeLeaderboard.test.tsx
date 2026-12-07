@@ -1443,7 +1443,7 @@ describe('ChallengeLeaderboard, overall', () => {
     expect(podium[2]).toHaveTextContent("Médailles : 0 d'or, 0 d'argent, 1 de bronze");
     // The user, without a medal, apart below.
     expect(screen.queryByRole('region', { name: 'Suite du classement' })).not.toBeInTheDocument();
-    const rows = within(await section('Sans médaille · ex æquo')).getAllByRole('listitem');
+    const rows = within(await section('Sans médaille')).getAllByRole('listitem');
     expect(rows.map(rankOf)).toEqual(['4']);
     expect(rows[0]).toHaveTextContent('Aucune médaille');
     const out = within(await section('Abandons')).getAllByRole('listitem');
@@ -1458,7 +1458,7 @@ describe('ChallengeLeaderboard, overall', () => {
     leaderboard(threeCategories);
     renderAt(`/challenges/${id}?category=overall`);
 
-    const rows = within(await section('Sans médaille · ex æquo')).getAllByRole('listitem');
+    const rows = within(await section('Sans médaille')).getAllByRole('listitem');
     expect(screen.getByRole('heading', { name: 'Classement · Général' })).toBeInTheDocument();
     expect(rows.at(-1)).toHaveTextContent('Toi');
     expect(rows.at(-1)).toHaveClass('sticky');
@@ -1560,7 +1560,7 @@ describe('ChallengeLeaderboard, overall', () => {
     const columns = within(rest).getByText('Or').parentElement;
     expect(columns).toHaveTextContent('OrArg.Br.');
     expect(columns).toHaveAttribute('aria-hidden', 'true');
-    const withoutMedal = within(await section('Sans médaille · ex æquo')).getAllByRole('listitem');
+    const withoutMedal = within(await section('Sans médaille')).getAllByRole('listitem');
     expect(withoutMedal.map(rankOf)).toEqual(['7']);
     expect(withoutMedal[0]).toHaveTextContent('paul');
     expect(withoutMedal[0]).toHaveTextContent('Aucune médaille');
@@ -1595,7 +1595,7 @@ describe('ChallengeLeaderboard, overall', () => {
     expect(screen.getByRole('button', { name: 'Overall' })).toHaveAttribute('aria-pressed', 'true');
     expect(podium[0]).toHaveTextContent(/^1sttied/);
     expect(podium[0]).toHaveTextContent('Medals: 1 gold, 0 silver, 0 bronze');
-    const rows = within(await section('No medal · tied')).getAllByRole('listitem');
+    const rows = within(await section('No medal')).getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('No medal');
     expect(await section('Abandoned')).toHaveTextContent('Abandoned');
   });

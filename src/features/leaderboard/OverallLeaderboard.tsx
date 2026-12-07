@@ -52,6 +52,17 @@ export function OverallLeaderboard({
   const withoutMedal = rest.filter((entry) => !hasMedal(entry));
   const out = lines.filter((entry) => entry.abandoned);
   const ties = sharedRanks(ranked.map((entry) => entry.rank));
+  // Tied as their rows say it: at least two loaded lines share their rank.
+  const noMedalTied = ties.has(withoutMedal[0]?.rank ?? 0);
+  // The podium holds the medallists only: empty, nobody has one.
+  const noMedalTitle =
+    podium.length > 0
+      ? noMedalTied
+        ? 'leaderboard.overall.noMedalTied'
+        : 'leaderboard.overall.noMedal'
+      : noMedalTied
+        ? 'leaderboard.overall.everyoneTied'
+        : 'leaderboard.overall.everyone';
   const rowProps = (userId: string) => ({
     me: userId === myId,
     href: linked ? `/challenges/${challengeId}/participants/${userId}` : undefined,
@@ -138,10 +149,7 @@ export function OverallLeaderboard({
           {withoutMedal.length > 0 && (
             <section aria-labelledby="leaderboard-no-medal" className="mt-6">
               <h3 id="leaderboard-no-medal" className="text-sm font-bold text-muted uppercase">
-                {/* The podium holds the medallists only: empty, nobody has one. */}
-                {t(
-                  podium.length > 0 ? 'leaderboard.overall.noMedal' : 'leaderboard.overall.allTied',
-                )}
+                {t(noMedalTitle)}
               </h3>
               {rows(withoutMedal)}
             </section>
