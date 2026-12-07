@@ -1404,6 +1404,7 @@ describe('ChallengeLeaderboard, podium then pages', () => {
     server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
     answer();
     recorded([longRanking('cumulative_time', 20)]);
+    // The pages of a category: asked for, the overall ranking opens by default.
     renderAt(`/challenges/${id}?category=cumulative_time`);
 
     const rows = within(await section('Rest of the ranking')).getAllByRole('listitem');
