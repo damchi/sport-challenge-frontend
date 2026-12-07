@@ -464,9 +464,9 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      mobile) : libellé en majuscules avec icône, grand chiffre, sous-titre,
      rang « 4e sur 8 » (`ranked_count`) ; élimination : « 18 km / 25 km »,
      barre, badge de statut, bordure à risque ; Grand prix : points et
-     points provisoires. Chaque carte est un lien qui choisit la catégorie
-     du classement ; celle affichée a la bordure accent et le fond accent
-     léger.
+     points provisoires. Chaque carte est un lien qui choisit le classement ;
+     celui affiché (le général par défaut, sauf CrossFit) a la bordure accent
+     et le fond accent léger.
    - Colonne de gauche : onglets Classement / Participants / Activités ;
      carte « Classement · <catégorie> » avec la phrase de la catégorie,
      podium (3 colonnes, ex æquo compris), « Suite du classement » et

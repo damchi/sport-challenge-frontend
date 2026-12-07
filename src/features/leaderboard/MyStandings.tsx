@@ -33,9 +33,10 @@ const ITEM = 'w-[80%] max-w-72 flex-none snap-start md:w-auto md:max-w-none';
  * CrossFit), then their line in each category of a challenge, in their
  * order, for an active participant of a started challenge (hasStandings).
  * Each card is a link to the leaderboard of its ranking; the one the
- * leaderboard shows stands out (aria-current). Every figure is the
- * server's: value, rank among the ranked ones, the elimination's week and
- * status, the provisional points. A phone scrolls the cards sideways.
+ * leaderboard shows stands out (aria-current), the overall one by default
+ * (decision of 2026-12-07). Every figure is the server's: value, rank among
+ * the ranked ones, the elimination's week and status, the provisional
+ * points. A phone scrolls the cards sideways.
  */
 export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
   const { t } = useTranslation();
@@ -50,7 +51,7 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
   const { categories } = leaderboard.data;
   const overall = leaderboard.data.overall;
   const ranking = onLeaderboard
-    ? shownRanking(categories, params.get('category'), Boolean(overall), false)
+    ? shownRanking(categories, params.get('category'), Boolean(overall))
     : undefined;
   const shown = ranking === 'overall' ? ranking : ranking?.type;
   const cards = myLines(categories, me.data.id);

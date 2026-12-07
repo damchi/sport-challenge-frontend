@@ -16,29 +16,22 @@ export function shownCategory<Category extends { type: string }>(
 /**
  * The ranking the leaderboard shows: the one of the address (?category=)
  * when the challenge has it, else the overall one when the challenge has one
- * (`hasOverall`, none in CrossFit) and it opens by default, else the first
- * category (decision of 2026-12-07).
+ * (`hasOverall`, none in CrossFit), else the first category (decision of
+ * 2026-12-07).
  */
 export function shownRanking<Category extends { type: string }>(
   categories: readonly Category[],
   asked: string | null,
   hasOverall: boolean,
-  overallByDefault: boolean,
 ): Category | 'overall' | undefined {
-  if (
-    hasOverall &&
-    (asked === 'overall' ||
-      (overallByDefault && !categories.some((category) => category.type === asked)))
-  ) {
-    return 'overall';
-  }
+  if (hasOverall && !categories.some((category) => category.type === asked)) return 'overall';
   return shownCategory(categories, asked);
 }
 
 /**
  * Whether the page shows « Où tu en es »: to an active participant (the
  * server's my_status) of a challenge started (the server's status). Its
- * cards then choose the leaderboard's category.
+ * cards then choose the leaderboard's ranking.
  */
 export function hasStandings(challenge: ChallengeDetail): boolean {
   return challenge.my_status === 'active' && challenge.status !== 'upcoming';

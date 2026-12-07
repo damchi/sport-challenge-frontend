@@ -134,7 +134,7 @@ describe('ChallengeLeaderboard', () => {
   it('shows the podium and the full ranking with ties sharing a rank', async () => {
     answer();
     leaderboard(threeCategories);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     const podium = within(await section('Podium')).getAllByRole('listitem');
     expect(podium).toHaveLength(3);
@@ -160,7 +160,7 @@ describe('ChallengeLeaderboard', () => {
   it('highlights the user, named Toi, and keeps the row on screen', async () => {
     answer();
     leaderboard(threeCategories);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     const rows = within(await section('Suite du classement')).getAllByRole('listitem');
     const mine = rows[0];
@@ -181,7 +181,7 @@ describe('ChallengeLeaderboard', () => {
         entries: [...many, entry('marie_92', 31, 1_000, mockMe.id), entry('leo', null, null)],
       },
     ]);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     const rows = within(await section('Suite du classement')).getAllByRole('listitem');
     // Skipped, not removed: the browser's find and screen readers reach every
@@ -198,7 +198,7 @@ describe('ChallengeLeaderboard', () => {
   it('lists the participants who abandoned apart, without a rank nor the podium', async () => {
     answer();
     leaderboard(threeCategories);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     const out = await section('Éliminés');
     expect(within(out).getByText('leo')).toBeInTheDocument();
@@ -383,8 +383,7 @@ describe('ChallengeLeaderboard', () => {
   it('offers no category choice when the challenge has the cumulative time only', async () => {
     answer({ categories: [{ type: 'cumulative_time', position: 1, params: {} }] });
     leaderboard([{ type: 'cumulative_time', ranked_count: 0, entries: time }]);
-    // A category the challenge lacks falls back on its first one.
-    renderAt(`/challenges/${id}?category=elimination`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     expect(await section('Podium')).toBeInTheDocument();
     expect(
@@ -448,7 +447,7 @@ describe('ChallengeLeaderboard', () => {
         );
       }),
     );
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     // The challenge is shown; its leaderboard is still on the way.
     expect(
@@ -567,7 +566,7 @@ describe('ChallengeLeaderboard, finished challenge', () => {
     deviceIn(summary.timezone);
     answer(finished);
     leaderboard(threeCategories);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     expect(
       await screen.findByText("Résultats définitifs : le défi s'est terminé le 29 nov. 2026"),
@@ -1184,7 +1183,7 @@ describe('ChallengeLeaderboard, podium then pages', () => {
   it('shows the user on the podium once, not below it', async () => {
     answer();
     recorded([longRanking('cumulative_time', 2)]);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     const podium = within(await section('Podium')).getAllByRole('listitem');
     expect(podium[1]).toHaveTextContent('Toi');
@@ -1195,7 +1194,7 @@ describe('ChallengeLeaderboard, podium then pages', () => {
   it('shows the user in the loaded page once, kept on screen', async () => {
     answer();
     recorded([longRanking('cumulative_time', 8)]);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     const rows = within(await section('Suite du classement')).getAllByRole('listitem');
     expect(rows).toHaveLength(10);
@@ -1207,7 +1206,7 @@ describe('ChallengeLeaderboard, podium then pages', () => {
   it('shows the user apart, with the rank, until the page that holds it is loaded', async () => {
     answer();
     recorded([longRanking('cumulative_time', 20)]);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     const rows = within(await section('Suite du classement')).getAllByRole('listitem');
     expect(rows).toHaveLength(11);
@@ -1394,7 +1393,7 @@ describe('ChallengeLeaderboard, podium then pages', () => {
   it('shows the frozen ranking of a finished challenge the same way', async () => {
     answer({ status: 'finished', current_week: null, week_ends_at: null });
     recorded([longRanking('cumulative_time', 20)]);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     expect(within(await section('Podium')).getAllByRole('listitem')).toHaveLength(4);
     expect(await ranks()).toHaveLength(11);
@@ -1451,16 +1450,6 @@ describe('ChallengeLeaderboard, overall', () => {
     expect(out[0]).toHaveTextContent('A abandonné');
     expect(rankOf(out[0])).not.toMatch(/\d/);
     expect(within(await section('Podium')).queryByText('A abandonné')).not.toBeInTheDocument();
-  });
-
-  it('keeps the first category by default under the cards of « Où tu en es »', async () => {
-    answer();
-    leaderboard(threeCategories);
-    renderAt(`/challenges/${id}`);
-
-    expect(
-      await screen.findByRole('heading', { name: 'Classement · Temps cumulé' }),
-    ).toBeInTheDocument();
   });
 
   it('opens the overall ranking from the address, the row of the user kept on screen', async () => {

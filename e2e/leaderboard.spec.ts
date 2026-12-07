@@ -9,7 +9,8 @@ if (!found) throw new Error('No ongoing challenge in the mocks');
 const summary = found;
 
 test('a participant reads the leaderboard and the statuses', async ({ page }) => {
-  await signInAt(page, `/challenges/${CHALLENGE_ID}`);
+  // The overall ranking opens by default: the address chooses the cumulative time.
+  await signInAt(page, `/challenges/${CHALLENGE_ID}?category=cumulative_time`);
 
   await expect(page.getByRole('heading', { level: 1, name: summary.title })).toBeVisible();
   await expect(page.getByText('Semaine 3 sur 4', { exact: true })).toBeVisible();
