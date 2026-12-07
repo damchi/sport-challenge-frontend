@@ -222,7 +222,7 @@ describe('ChallengeLeaderboard', () => {
         ],
       },
     ]);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     const podium = await section('Podium');
     expect(within(podium).getAllByRole('listitem')).toHaveLength(4);
@@ -238,7 +238,7 @@ describe('ChallengeLeaderboard', () => {
         entries: [entry('julie', 1, 9_000), entry('marie_92', null, null, mockMe.id)],
       },
     ]);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     const out = await section('Éliminés');
     expect(within(out).getByText('Toi')).toBeInTheDocument();
@@ -252,7 +252,7 @@ describe('ChallengeLeaderboard', () => {
     leaderboard([
       { type: 'cumulative_time', ranked_count: 0, entries: [entry('leo', null, null)] },
     ]);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     expect(within(await section('Éliminés')).getByText('leo')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Podium' })).not.toBeInTheDocument();
@@ -268,7 +268,8 @@ describe('ChallengeLeaderboard', () => {
     const categories = within(
       await screen.findByRole('group', { name: 'Catégorie du classement' }),
     );
-    expect(categories.getByRole('button', { name: 'Temps cumulé' })).toHaveAttribute(
+    // The overall ranking first, open by default (decision of 2026-12-07).
+    expect(categories.getByRole('button', { name: 'Général' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -312,6 +313,7 @@ describe('ChallengeLeaderboard', () => {
       await screen.findByRole('group', { name: 'Catégorie du classement' }),
     );
     expect(categories.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Général',
       'Temps cumulé',
       'Course avec élimination',
     ]);
@@ -366,12 +368,12 @@ describe('ChallengeLeaderboard', () => {
     leaderboard(threeCategories);
     renderAt(`/challenges/${id}?category=cumulative_elevation`);
 
-    // The address asks for a category the challenge lacks: the first one is shown.
+    // The address asks for a category the challenge lacks: the default one is shown.
     const categories = within(
       await screen.findByRole('group', { name: 'Catégorie du classement' }),
     );
     expect(categories.queryByRole('button', { name: 'D+ cumulé' })).not.toBeInTheDocument();
-    expect(categories.getByRole('button', { name: 'Temps cumulé' })).toHaveAttribute(
+    expect(categories.getByRole('button', { name: 'Général' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -411,7 +413,7 @@ describe('ChallengeLeaderboard', () => {
   it('does not link to the activities for a visitor of a public challenge', async () => {
     answer({ my_role: 'outsider', my_status: null });
     leaderboard(threeCategories);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     const ranking = await section('Classement · Temps cumulé');
     expect(await within(ranking).findByText('julie')).toBeInTheDocument();
@@ -1101,7 +1103,7 @@ describe('ChallengeLeaderboard, podium then pages', () => {
   it('shows the whole podium, the tie at the third rank included, then a page of 10', async () => {
     answer({ my_role: 'outsider', my_status: null });
     const requests = recorded([longRanking('cumulative_time', null)]);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     const podium = within(await section('Podium')).getAllByRole('listitem');
     expect(podium.map((card) => card.querySelector('span')?.firstChild?.textContent)).toEqual([
@@ -1122,7 +1124,7 @@ describe('ChallengeLeaderboard, podium then pages', () => {
   it('loads the pages after the podium one after the other, those who abandoned last', async () => {
     answer({ my_role: 'outsider', my_status: null });
     const requests = recorded([longRanking('cumulative_time', null)]);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     await section('Suite du classement');
     fireEvent.click(screen.getByRole('button', { name: 'Charger plus' }));
@@ -1146,7 +1148,7 @@ describe('ChallengeLeaderboard, podium then pages', () => {
   it('reads every line after the podium with « Tout », and keeps the choice', async () => {
     answer({ my_role: 'outsider', my_status: null });
     const requests = recorded([longRanking('cumulative_time', null)]);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     await section('Suite du classement');
     fireEvent.click(screen.getByRole('radio', { name: 'Tout' }));
@@ -1166,7 +1168,7 @@ describe('ChallengeLeaderboard, podium then pages', () => {
       longRanking('cumulative_distance', null),
       { type: 'elimination', ranked_count: 0, entries: [] },
     ]);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     await section('Suite du classement');
     fireEvent.click(screen.getByRole('radio', { name: '50' }));
@@ -1226,7 +1228,7 @@ describe('ChallengeLeaderboard, podium then pages', () => {
     const ranking = longRanking('cumulative_time', null);
     ranking.entries.push(entry('marie_92', null, null, mockMe.id));
     recorded([ranking]);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     const out = within(await section('Éliminés')).getAllByRole('listitem');
     expect(out).toHaveLength(1);
@@ -1250,7 +1252,7 @@ describe('ChallengeLeaderboard, podium then pages', () => {
         return HttpResponse.json<Leaderboard>(served(request, categories));
       }),
     );
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     await section('Suite du classement');
     fireEvent.click(screen.getByRole('button', { name: 'Charger plus' }));
@@ -1284,7 +1286,7 @@ describe('ChallengeLeaderboard, podium then pages', () => {
         return HttpResponse.json<Leaderboard>(served(request, categories));
       }),
     );
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     await section('Suite du classement');
     fireEvent.click(screen.getByRole('button', { name: 'Charger plus' }));
@@ -1312,7 +1314,7 @@ describe('ChallengeLeaderboard, podium then pages', () => {
         return HttpResponse.json<Leaderboard>(served(request, categories));
       }),
     );
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     const ranking = await section('Classement · Temps cumulé');
     const retry = await within(ranking).findByRole('button', { name: 'Réessayer' });
@@ -1369,7 +1371,7 @@ describe('ChallengeLeaderboard, podium then pages', () => {
         return HttpResponse.json<Leaderboard>(served(request, categories));
       }),
     );
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     await section('Suite du classement');
     const firstPages = () => requests.filter((query) => !query.has('cursor')).length;
@@ -1409,5 +1411,116 @@ describe('ChallengeLeaderboard, podium then pages', () => {
     expect(rows.at(-1)).toHaveTextContent('You');
     expect(screen.getByRole('button', { name: 'Load more' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'All' })).toBeInTheDocument();
+  });
+});
+
+describe('ChallengeLeaderboard, overall', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
+  const rankOf = (row: HTMLElement | undefined) => row?.querySelector('span')?.textContent;
+
+  it('opens the overall ranking first and by default without cards, with the medals', async () => {
+    answer({ my_role: 'outsider', my_status: null });
+    leaderboard(threeCategories);
+    renderAt(`/challenges/${id}`);
+
+    const categories = within(
+      await screen.findByRole('group', { name: 'Catégorie du classement' }),
+    );
+    expect(categories.getAllByRole('button')[0]).toHaveTextContent('Général');
+    expect(categories.getByRole('button', { name: 'Général' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('heading', { name: 'Classement · Général' })).toBeInTheDocument();
+    // Julie and Marc tie with a gold each, Sofia has a bronze, the user none.
+    const rows = within(await section('Suite du classement')).getAllByRole('listitem');
+    expect(rows.map(rankOf)).toEqual(['1 ex æquo', '1 ex æquo', '3', '4']);
+    expect(rows[0]).toHaveTextContent("Médailles : 1 d'or, 0 d'argent, 0 de bronze");
+    expect(rows[2]).toHaveTextContent("Médailles : 0 d'or, 0 d'argent, 1 de bronze");
+    expect(rows[3]).toHaveTextContent('Aucune médaille');
+    const out = within(await section('Abandons')).getAllByRole('listitem');
+    expect(out).toHaveLength(1);
+    expect(out[0]).toHaveTextContent('A abandonné');
+    expect(rankOf(out[0])).not.toMatch(/\d/);
+  });
+
+  it('keeps the first category by default under the cards of « Où tu en es »', async () => {
+    answer();
+    leaderboard(threeCategories);
+    renderAt(`/challenges/${id}`);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Classement · Temps cumulé' }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens the overall ranking from the address, the row of the user kept on screen', async () => {
+    answer();
+    leaderboard(threeCategories);
+    renderAt(`/challenges/${id}?category=overall`);
+
+    const rows = within(await section('Suite du classement')).getAllByRole('listitem');
+    expect(screen.getByRole('heading', { name: 'Classement · Général' })).toBeInTheDocument();
+    expect(rows.at(-1)).toHaveTextContent('Toi');
+    expect(rows.at(-1)).toHaveClass('sticky');
+    // No card of a category marked as the one shown.
+    const cards = within(await section('Où tu en es'));
+    expect(cards.queryByRole('link', { current: true })).not.toBeInTheDocument();
+  });
+
+  it('shows the user apart, with the rank, until the page that holds it is loaded', async () => {
+    answer({ my_role: 'outsider', my_status: null });
+    const ranked = Array.from({ length: 24 }, (_, index) =>
+      entry(
+        `p${index + 1}`,
+        index + 1,
+        100_000 - index * 1_000,
+        index === 23 ? mockMe.id : undefined,
+      ),
+    );
+    leaderboard([{ type: 'cumulative_time', ranked_count: 24, entries: ranked }]);
+    renderAt(`/challenges/${id}`);
+
+    // Three medallists, a page of 10 without a medal, then the user.
+    const rows = within(await section('Suite du classement')).getAllByRole('listitem');
+    expect(rows).toHaveLength(14);
+    expect(rows.at(-1)).toHaveTextContent('Toi');
+    expect(rankOf(rows.at(-1))).toBe('4 ex æquo');
+    expect(screen.getByRole('button', { name: 'Charger plus' })).toBeInTheDocument();
+  });
+
+  it('offers no overall ranking to a challenge without one', async () => {
+    answer({ my_role: 'outsider', my_status: null });
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) =>
+        HttpResponse.json<Leaderboard>({ ...served(request, threeCategories), overall: null }),
+      ),
+    );
+    renderAt(`/challenges/${id}?category=overall`);
+
+    const categories = within(
+      await screen.findByRole('group', { name: 'Catégorie du classement' }),
+    );
+    expect(categories.queryByRole('button', { name: 'Général' })).not.toBeInTheDocument();
+    expect(categories.getByRole('button', { name: 'Temps cumulé' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('speaks English', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+    answer({ my_role: 'outsider', my_status: null });
+    leaderboard(threeCategories);
+    renderAt(`/challenges/${id}`);
+
+    const rows = within(await section('Rest of the ranking')).getAllByRole('listitem');
+    expect(screen.getByRole('button', { name: 'Overall' })).toHaveAttribute('aria-pressed', 'true');
+    expect(rows[0]).toHaveTextContent('Medals: 1 gold, 0 silver, 0 bronze');
+    expect(rows[3]).toHaveTextContent('No medal');
+    expect(await section('Abandoned')).toHaveTextContent('Abandoned');
   });
 });

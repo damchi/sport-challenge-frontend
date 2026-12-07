@@ -889,6 +889,13 @@
       "firstWeek": "The first minimum applies in week 2.",
       "rule": "Next week's minimum = your distance this week + {{step}}. Go beyond the minimum and your distance becomes the new base."
     },
+    "overall": {
+      "name": "Overall",
+      "explanation": "Every participant, ranked by medals: most gold, then silver, then bronze. A medal is a place on the podium of a category.",
+      "medals": "Medals: {{gold}} gold, {{silver}} silver, {{bronze}} bronze",
+      "none": "No medal",
+      "out": "Abandoned"
+    },
     "elevation": "{{elevation}} climbed"
   },
   "sheet": {

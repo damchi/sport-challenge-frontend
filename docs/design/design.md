@@ -109,6 +109,9 @@ jamais en dur dans les composants.
 | `--color-ok-bar` | `#16A34A` | `#22C55E` | barre de progression complète |
 | `--color-out-bg` | `#E5E7EB` | `#2A2E36` | avatar d'un éliminé |
 | `--color-out-fg` | `#4B5563` | `#A1A6B0` | initiales d'un éliminé |
+| `--color-gold` | `#B7860B` | `#E3B341` | pastille d'une médaille d'or (classement général) |
+| `--color-silver` | `#7C848F` | `#B8BEC7` | pastille d'une médaille d'argent |
+| `--color-bronze` | `#A8602A` | `#D68A4C` | pastille d'une médaille de bronze |
 
 Palette des avatars (fond / texte), attribuée de façon stable par utilisateur
 (par exemple un hachage de son identifiant), jamais au hasard à chaque rendu.
@@ -263,6 +266,15 @@ rang (1, 1, 3), tel que fourni par l'API. Le classement se met à jour au
 rafraîchissement (ouverture et retour dans l'app ; ni bouton ni geste maison,
 le tirer pour rafraîchir natif du navigateur recharge la page), pas en temps
 réel.
+
+**Classement général** (maquettes `Web · Classement · Général …`) : même
+ligne, avec à droite les médailles au lieu d'une valeur, dans l'ordre or,
+argent, bronze : pastille de 10 px (`--color-gold`, `--color-silver`,
+`--color-bronze`) et nombre en gras, chiffres tabulaires ; un nombre nul en
+`--color-muted`, non gras. Sans médaille : « Aucune médaille » en
+`--color-muted`. Un lecteur d'écran lit « Médailles : 4 d'or, 0 d'argent,
+2 de bronze », jamais la couleur. « Général » est la première entrée du
+sélecteur de catégorie ; les abandons suivent sous « Abandons ».
 
 ### Tableau du classement (web)
 

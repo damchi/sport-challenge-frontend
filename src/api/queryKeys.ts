@@ -40,6 +40,7 @@ export const queryKeys = {
     // One category, one cache per page size, under the leaderboard: invalidating
     // the leaderboard reloads them too. Their data is paged (infinite query),
     // not a whole Leaderboard: never read them by the leaderboard's prefix.
+    // The overall ranking is one of them (category "overall").
     leaderboardCategory: (challengeId: string, category: string, size: string) =>
       ['challenges', challengeId, 'leaderboard', category, { size }] as const,
     // Where the grand prix points of a participant come from, under the
