@@ -109,7 +109,8 @@ export function networkError(cause: unknown): ApiError {
  * whether a key is translated (i18next.exists); a code without text falls
  * back on errors.unknown rather than showing the raw key. With `scope`, the
  * words of that screen come first (`<scope>.<code>`), when it has some: the
- * admin is told about an account, not about themselves.
+ * admin is told about an account, not about themselves; words for a param
+ * the server gave (`<scope>.<code>_<param>`) come before them.
  */
 export function errorMessage(
   error: ApiError,
@@ -119,9 +120,12 @@ export function errorMessage(
   if (error.code === 'rate_limited' && error.params.retry_after) {
     return { key: 'errors.rate_limited_delay', values: error.params };
   }
-  if (scope && hasKey(`${scope}.${error.code}`)) {
-    return { key: `${scope}.${error.code}`, values: error.params };
-  }
+  const scoped = scope
+    ? [...Object.keys(error.params).map((name) => `${error.code}_${name}`), error.code]
+        .map((name) => `${scope}.${name}`)
+        .find(hasKey)
+    : undefined;
+  if (scoped) return { key: scoped, values: error.params };
   const key = `errors.${error.code}`;
   return hasKey(key) ? { key, values: error.params } : { key: 'errors.unknown', values: {} };
 }
