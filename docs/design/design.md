@@ -285,6 +285,14 @@ sélecteur de catégorie ; les abandons suivent sous « Abandons ». En haut, le
 podium (rangs 1 à 3 du serveur, ex æquo compris, que des médaillés) : mêmes
 cartes que le podium d'une catégorie, avec les médailles à la place de la
 valeur, empilées en mobile et en ligne à partir de `md`.
+Sans médaillé (podium du serveur vide) mais avec des participants classés,
+le podium vide : trois places en pointillés (`--color-border-dashed`,
+« 1er », « 2e », « 3e » et un rond en pointillés, en `--color-muted`,
+masquées aux lecteurs d'écran), puis la phrase « Personne n'a encore de
+médaille. Le podium se remplit dès qu'une catégorie a ses premiers
+classés. », la même dans un défi terminé (cas rare accepté, décision du
+2026-12-07) ; sans participant classé, pas de podium : l'état vide du
+classement, ou seulement « Abandons » s'il ne reste que des abandons.
 
 ### Tableau du classement (web)
 

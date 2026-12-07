@@ -131,6 +131,29 @@ function PodiumBox({
   );
 }
 
+/**
+ * The three places of a podium nobody is on yet, in dashes: decoration only,
+ * hidden from a screen reader, which reads the sentence below it instead.
+ */
+export function EmptyPodium() {
+  const { t } = useTranslation();
+  return (
+    <ol aria-hidden="true" className="mt-2 grid grid-cols-3 gap-2">
+      {[1, 2, 3].map((place) => (
+        <li
+          key={place}
+          className="flex flex-col items-center gap-2 rounded-row border border-dashed border-border-dashed px-3 py-6 text-muted"
+        >
+          <span className="font-display text-xl font-bold">
+            {t('leaderboard.rank', { count: place, ordinal: true })}
+          </span>
+          <span className="size-6 rounded-full border border-dashed border-border-dashed" />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** A card of a category's podium, with the participant's value. */
 export function PodiumCard({ entry, type, referenceSport, ...props }: RankedProps) {
   const value = useEntryValue(type, entry.value, referenceSport);

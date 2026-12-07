@@ -896,6 +896,7 @@
       "explanation": "Every participant, ranked by medals: most gold, then silver, then bronze. A medal is a place on the podium of a category.",
       "medals": "Medals: {{gold}} gold, {{silver}} silver, {{bronze}} bronze",
       "none": "No medal",
+      "emptyPodium": "Nobody has a medal yet. The podium fills up as soon as a category has its first ranked participants.",
       "noMedal": "No medal",
       "noMedalTied": "No medal · tied",
       "everyone": "Every participant",

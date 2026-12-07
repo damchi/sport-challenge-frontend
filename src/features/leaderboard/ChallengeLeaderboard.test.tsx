@@ -431,6 +431,8 @@ describe('ChallengeLeaderboard', () => {
     expect(
       await screen.findByText("Personne n'est encore classé dans ce défi."),
     ).toBeInTheDocument();
+    // Not even the empty podium of the overall ranking.
+    expect(screen.queryByRole('region', { name: 'Podium' })).not.toBeInTheDocument();
   });
 
   it('shows the loading state until the leaderboard arrives', async () => {
@@ -1508,7 +1510,7 @@ describe('ChallengeLeaderboard, overall', () => {
     expect(podium[1]).toHaveTextContent("Médailles : 0 d'or, 1 d'argent, 0 de bronze");
   });
 
-  it('shows no overall podium while nobody has a medal, everyone tied below', async () => {
+  it('shows an empty overall podium while nobody has a medal, everyone tied below', async () => {
     answer({ my_role: 'outsider', my_status: null });
     leaderboard([
       {
@@ -1521,7 +1523,10 @@ describe('ChallengeLeaderboard, overall', () => {
 
     const rows = within(await section('Tous les participants · ex æquo')).getAllByRole('listitem');
     expect(rows.map(rankOf)).toEqual(['1 ex æquo', '1 ex æquo']);
-    expect(screen.queryByRole('region', { name: 'Podium' })).not.toBeInTheDocument();
+    // An empty podium: its three places hidden from a screen reader, the sentence read.
+    const podium = await section('Podium');
+    expect(within(podium).queryAllByRole('listitem')).toHaveLength(0);
+    expect(podium).toHaveTextContent(/^Podium1er2e3ePersonne n'a encore de médaille\./);
     expect(
       screen.queryByRole('region', { name: 'Sans médaille · ex æquo' }),
     ).not.toBeInTheDocument();
@@ -1565,6 +1570,18 @@ describe('ChallengeLeaderboard, overall', () => {
     expect(withoutMedal.map(rankOf)).toEqual(['7']);
     expect(withoutMedal[0]).toHaveTextContent('paul');
     expect(withoutMedal[0]).toHaveTextContent('Aucune médaille');
+  });
+
+  it('says in English that nobody has a medal yet', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+    answer({ my_role: 'outsider', my_status: null });
+    leaderboard([{ type: 'cumulative_time', ranked_count: 1, entries: [entry('julie', 1, 0)] }]);
+    renderAt(`/challenges/${id}`);
+
+    expect(await section('Podium')).toHaveTextContent(
+      'Nobody has a medal yet. The podium fills up as soon as a category has its first ranked participants.',
+    );
+    expect(await section('Every participant')).toBeInTheDocument();
   });
 
   it('offers no overall ranking to a challenge without one', async () => {
