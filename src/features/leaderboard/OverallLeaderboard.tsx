@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type OverallEntry, useOverallLeaderboard } from '../../api/hooks/useChallenges';
 import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
@@ -16,6 +17,7 @@ import {
   OverallPodiumCard,
   OverallRow,
 } from './LeaderboardEntries';
+import { MedalsBreakdownSheet, type MedalsParticipant } from './MedalsBreakdown';
 import { hasMedal, MEDAL_COLUMN } from './medals';
 
 /** The title of those without a medal: with medallists or not, tied or not. */
@@ -30,16 +32,20 @@ const NO_MEDAL_TITLES = {
  * rank and medals, then apart those without a medal, tied, as the server
  * orders them, page by page like a category, the user's line on screen in
  * its section even before its page is loaded, and apart, without a rank,
- * those who abandoned.
+ * those who abandoned. An entry opens where its medals come from, and the
+ * participant's activities from there (like the grand prix).
  */
 export function OverallLeaderboard({
   challengeId,
+  referenceSport,
   linked,
   myId,
   size,
   onSize,
 }: {
   challengeId: string;
+  /** The challenge's reference sport, which names its elimination. */
+  referenceSport: string;
   /** Whether the user may open a participant's activities. */
   linked: boolean;
   myId: string | undefined;
@@ -48,6 +54,7 @@ export function OverallLeaderboard({
 }) {
   const { t } = useTranslation();
   const ranking = useOverallLeaderboard(challengeId, size);
+  const [detailed, setDetailed] = useState<MedalsParticipant | null>(null);
   useFetchAllPages(ranking, size === 'all');
 
   const pages = ranking.data?.pages;
@@ -70,14 +77,18 @@ export function OverallLeaderboard({
   // The podium holds the medallists only: empty, nobody has one.
   const noMedalTitle =
     NO_MEDAL_TITLES[podium.length > 0 ? 'medallists' : 'nobody'][noMedalTied ? 'tied' : 'alone'];
-  const rowProps = (userId: string) => ({
-    me: userId === myId,
-    href: linked ? `/challenges/${challengeId}/participants/${userId}` : undefined,
-  });
+  const rowProps = (entry: OverallEntry) => {
+    const me = entry.user.id === myId;
+    const href = linked ? `/challenges/${challengeId}/participants/${entry.user.id}` : undefined;
+    return {
+      me,
+      onOpen: (name: string) => setDetailed({ name, me, href, medals: entry.medals }),
+    };
+  };
   const rows = (entries: OverallEntry[]) => (
     <ol className="mt-2 grid grid-cols-1 gap-2">
       {entries.map((entry) => {
-        const props = rowProps(entry.user.id);
+        const props = rowProps(entry);
         return (
           <li key={entry.user.id} className={props.me ? MY_ROW : OFFSCREEN_ROW}>
             <OverallRow entry={entry} tied={ties.has(entry.rank ?? 0)} {...props} />
@@ -130,7 +141,7 @@ export function OverallLeaderboard({
                       <OverallPodiumCard
                         entry={entry}
                         tied={ties.has(entry.rank ?? 0)}
-                        {...rowProps(entry.user.id)}
+                        {...rowProps(entry)}
                       />
                     </li>
                   ))}
@@ -178,7 +189,7 @@ export function OverallLeaderboard({
               <ul className="mt-2 grid grid-cols-1 gap-2">
                 {out.map((entry) => (
                   <li key={entry.user.id} className={OFFSCREEN_ROW}>
-                    <OutRow entry={entry} {...rowProps(entry.user.id)} />
+                    <OutRow entry={entry} href={undefined} {...rowProps(entry)} />
                   </li>
                 ))}
               </ul>
@@ -192,6 +203,12 @@ export function OverallLeaderboard({
             failed={ranking.isFetchNextPageError || (size === 'all' && ranking.isError)}
             auto={size === 'all'}
             onLoadMore={() => void ranking.fetchNextPage()}
+          />
+
+          <MedalsBreakdownSheet
+            participant={detailed}
+            referenceSport={referenceSport}
+            onClose={() => setDetailed(null)}
           />
         </>
       )}

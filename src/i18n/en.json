@@ -911,6 +911,15 @@
   "sheet": {
     "close": "Close"
   },
+  "medalsBreakdown": {
+    "title": "{{name}}'s medals",
+    "titleMine": "Your medals",
+    "places": {
+      "gold": "Gold",
+      "silver": "Silver",
+      "bronze": "Bronze"
+    }
+  },
   "pointsBreakdown": {
     "title": "{{name}}'s points",
     "titleMine": "Your points",

@@ -5,7 +5,7 @@ import type { Leaderboard, LeaderboardEntry, OverallEntry } from '../../api/hook
 import { Avatar } from '../../components/Avatar';
 import { displayName } from '../../domain/displayName';
 import { EliminationProgress } from './EliminationProgress';
-import { hasMedal, MEDAL_COLUMN } from './medals';
+import { hasMedal, MEDAL_COLORS, MEDAL_COLUMN } from './medals';
 import { ProvisionalPoints } from './ProvisionalPoints';
 import { useEntryValue } from './useEntryValue';
 
@@ -248,11 +248,7 @@ export function OutRow({
   );
 }
 
-const MEDALS = [
-  ['gold', 'bg-gold'],
-  ['silver', 'bg-silver'],
-  ['bronze', 'bg-bronze'],
-] as const;
+const MEDALS = ['gold', 'silver', 'bronze'] as const;
 
 const MEDAL_LAYOUTS = {
   row: 'gap-3',
@@ -283,13 +279,15 @@ export function MedalCounts({
           bronze: entry.bronze,
         })}
       </span>
-      {MEDALS.map(([medal, color]) => (
+      {MEDALS.map((medal) => (
         <span
           key={medal}
           aria-hidden="true"
           className={`flex items-center gap-1 ${variant === 'row' ? MEDAL_COLUMN : ''} ${entry[medal] === 0 ? 'font-normal text-muted' : ''}`}
         >
-          <span className={`${variant === 'card' ? 'size-4' : 'size-2.5'} rounded-full ${color}`} />
+          <span
+            className={`${variant === 'card' ? 'size-4' : 'size-2.5'} rounded-full ${MEDAL_COLORS[medal]}`}
+          />
           {entry[medal]}
         </span>
       ))}
@@ -306,25 +304,23 @@ function Medals({ entry }: { entry: OverallEntry }) {
   return <MedalCounts entry={entry} />;
 }
 
-/** A row of the overall ranking: the server's rank as text, then the medals. */
-export function OverallRow({
-  entry,
-  me,
-  href,
-  tied,
-}: {
+/** The props of an entry of the overall ranking, which opens where its medals come from. */
+interface OverallProps {
   entry: OverallEntry;
   me: boolean;
-  href: string | undefined;
   tied: boolean;
-}) {
+  onOpen: (name: string) => void;
+}
+
+/** A row of the overall ranking: the server's rank as text, then the medals. */
+export function OverallRow({ entry, me, tied, onOpen }: OverallProps) {
   const { t } = useTranslation();
   const name = useEntryName(entry, me);
   return (
     <EntryBox
-      href={href}
-      onOpen={undefined}
-      className={`flex min-h-14 items-center gap-3 px-3 py-2 text-left ${BOX} ${me ? BOX_ON : boxOff(Boolean(href))}`}
+      href={undefined}
+      onOpen={() => onOpen(name)}
+      className={`flex min-h-14 items-center gap-3 px-3 py-2 text-left ${BOX} ${me ? BOX_ON : boxOff(true)}`}
     >
       <span className="min-w-[22px] shrink-0 text-center font-bold text-muted tabular-nums">
         {entry.rank}
@@ -340,17 +336,9 @@ export function OverallRow({
 }
 
 /** A card of the overall podium, with the participant's medals. */
-export function OverallPodiumCard({
-  entry,
-  ...props
-}: {
-  entry: OverallEntry;
-  me: boolean;
-  href: string | undefined;
-  tied: boolean;
-}) {
+export function OverallPodiumCard({ entry, ...props }: OverallProps) {
   return (
-    <PodiumBox entry={entry} onOpen={undefined} {...props}>
+    <PodiumBox entry={entry} href={undefined} {...props}>
       <MedalCounts entry={entry} variant="podium" />
     </PodiumBox>
   );

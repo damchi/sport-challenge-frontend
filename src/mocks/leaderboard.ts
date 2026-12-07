@@ -13,6 +13,12 @@ type CutLine = { rank: number | null; user: { id: string }; abandoned: boolean }
 const onCategoryPodium = (entry: CategoryRanking['entries'][number]) =>
   !entry.abandoned && entry.rank !== null && entry.rank <= 3 && (entry.value ?? 0) > 0;
 
+/** The medals of ranks 1, 2 and 3 of a category's podium. */
+const PLACES = ['gold', 'silver', 'bronze'] as const;
+type Place = (typeof PLACES)[number];
+const placeOf = (rank: number | null): Place =>
+  rank === 1 ? 'gold' : rank === 2 ? 'silver' : 'bronze';
+
 const medalCount = (entry: OverallEntry) => entry.gold + entry.silver + entry.bronze;
 
 /**
@@ -24,18 +30,21 @@ const medalCount = (entry: OverallEntry) => entry.gold + entry.silver + entry.br
  */
 function overallOf(categories: readonly FullRanking[]): OverallEntry[] {
   const lines = (categories[0]?.entries ?? []).map((participant) => {
+    // In category order: each medal with the category of its podium.
     const won = categories.flatMap((category) =>
-      category.entries.filter(
-        (entry) => entry.user.id === participant.user.id && onCategoryPodium(entry),
-      ),
+      category.entries
+        .filter((entry) => entry.user.id === participant.user.id && onCategoryPodium(entry))
+        .map((entry) => ({ category: category.type, place: placeOf(entry.rank) })),
     );
-    const count = (rank: number) => won.filter((entry) => entry.rank === rank).length;
+    const wonAt = (place: Place) => won.filter((medal) => medal.place === place);
     return {
       rank: null,
       user: participant.user,
-      gold: count(1),
-      silver: count(2),
-      bronze: count(3),
+      gold: wonAt('gold').length,
+      silver: wonAt('silver').length,
+      bronze: wonAt('bronze').length,
+      // From gold to bronze, then in category order.
+      medals: PLACES.flatMap(wonAt),
       abandoned: participant.abandoned,
     };
   });

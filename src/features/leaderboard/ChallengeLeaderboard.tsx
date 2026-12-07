@@ -132,6 +132,7 @@ export function ChallengeLeaderboard() {
       {type === 'overall' ? (
         <OverallLeaderboard
           challengeId={challenge.data.id}
+          referenceSport={challenge.data.reference_sport}
           linked={canSeeParticipantActivities(challenge.data.my_role)}
           myId={me.data?.id}
           size={size}

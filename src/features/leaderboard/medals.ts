@@ -9,3 +9,6 @@ export const hasMedal = (entry: OverallEntry) => entry.gold + entry.silver + ent
  * lines up with them while both keep it.
  */
 export const MEDAL_COLUMN = 'w-8 justify-end text-right';
+
+/** The color of a medal's dot (the place itself is always written too). */
+export const MEDAL_COLORS = { gold: 'bg-gold', silver: 'bg-silver', bronze: 'bg-bronze' } as const;
