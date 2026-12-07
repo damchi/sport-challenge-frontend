@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
-import { useSportName } from '../create/useSportName';
 import { CategoryParams } from './CategoryParams';
 import { CATEGORY_ICONS } from './categoryIcons';
-import { CATEGORY_EXPLANATIONS, useCategoryName } from './categoryNames';
+import { useCategoryExplanation, useCategoryName } from './categoryNames';
 
 const CARD = 'rounded-card border border-border bg-surface p-4 lg:p-5';
 
@@ -14,7 +13,7 @@ const CARD = 'rounded-card border border-border bg-surface p-4 lg:p-5';
 export function HowToWin({ challenge }: { challenge: ChallengeDetail }) {
   const { t } = useTranslation();
   const categoryName = useCategoryName(challenge.reference_sport);
-  const sportName = useSportName();
+  const explanation = useCategoryExplanation();
   const ordered = [...challenge.categories].sort((a, b) => a.position - b.position);
   return (
     <section aria-labelledby="how-to-win">
@@ -39,9 +38,11 @@ export function HowToWin({ challenge }: { challenge: ChallengeDetail }) {
                 </span>
               </h3>
               <p className="mt-3 mb-1 text-muted">
-                {t(CATEGORY_EXPLANATIONS[category.type], {
-                  sport: sportName(challenge.reference_sport),
-                })}
+                {explanation(
+                  category.type,
+                  challenge.reference_sport,
+                  challenge.elimination_first_week_minimum_meters,
+                )}
               </p>
               <div className="mb-3">
                 <CategoryParams category={category} />

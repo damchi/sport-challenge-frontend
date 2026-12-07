@@ -1154,7 +1154,7 @@ describe('ChallengeCreateWizard', () => {
       expect(row('Temps cumulé')).toHaveTextContent('InclusTous sports confondus');
       expect(row('Distance cumulée')).toHaveTextContent('IncluseRamenée au sport de référence');
       expect(row('Élimination')).toHaveTextContent(
-        "+2,5 km par semaineCourse seulement, pas d'élimination en semaine 1",
+        '+2,5 km par semaineCourse seulement, au moins 1 km en semaine 1',
       );
       expect(row('Grand prix')).toHaveTextContent('Non inclus');
       expect(row('D+ cumulé')).toHaveTextContent('Non inclus');

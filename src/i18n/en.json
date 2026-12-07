@@ -426,7 +426,7 @@
       "ended": "Ended {{date}}",
       "bestResult": "{{rank}} in {{category}}",
       "bestResultNote": "your best result",
-      "noEliminationWeek1": "No elimination in week 1"
+      "noMinimumWeek1": "No minimum in week 1"
     }
   },
   "wizard": {
@@ -568,7 +568,9 @@
         "explanation": "The km of all distance activities, brought back to the reference sport with the factors below."
       },
       "elimination": {
-        "explanation": "{{sport}} only, in real distance. Each week, you must at least match the previous week plus an increase, or you are eliminated from this category. No elimination in week 1.",
+        "explanation": "{{sport}} only, in real distance. Each week, you must at least match the previous week plus an increase, or you are eliminated from this category.",
+        "firstWeekMinimum": "In week 1, you need at least {{minimum}}, unless you join after the challenge starts.",
+        "firstWeekFree": "No elimination in week 1.",
         "example": "{{done}} in week {{week}} → at least <b>{{needed}}</b> in week {{next}}",
         "exampleTitle": "Example"
       },
@@ -608,7 +610,7 @@
       "excludedFeminine": "Not included",
       "timeDetail": "Every sport included",
       "distanceDetail": "Brought back to the reference sport",
-      "eliminationDetail": "{{sport}} only, no elimination in week 1",
+      "eliminationDetail": "{{sport}} only, at least {{minimum}} in week 1",
       "elevationDetail": "Every sport, in real meters",
       "podium_5": "Top 5 · 10 to 2 points",
       "podium_10": "Top 10 · 25 to 1 point",
@@ -884,7 +886,7 @@
       "in_progress": "In progress",
       "at_risk": "At risk",
       "progress": "{{done}} of {{minimum}} this week",
-      "firstWeek": "No elimination in week 1: the first minimum applies in week 2.",
+      "firstWeek": "The first minimum applies in week 2.",
       "rule": "Next week's minimum = your distance this week + {{step}}. Go beyond the minimum and your distance becomes the new base."
     },
     "elevation": "{{elevation}} climbed"

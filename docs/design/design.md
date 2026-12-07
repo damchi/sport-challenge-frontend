@@ -415,7 +415,7 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      mobile, `week_count` ; décision du 2026-11-30) ; une ligne par
      catégorie : nom et rang « 4e sur 8 » ; élimination : badge de statut,
      « 18 km / 25 km » et barre, ou la distance de la semaine et « Pas
-     d'élimination en semaine 1 », ou « Éliminé en semaine N » ; Grand prix :
+     de minimum en semaine 1 », ou « Éliminé en semaine N » ; Grand prix :
      points provisoires sous le nom.
    - Carte à venir : badge « Tu as abandonné » (« Abandonné » en mobile) ;
      icône calendrier et « Commence mardi 1 déc. · dans 9 jours » (jours

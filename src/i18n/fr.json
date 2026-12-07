@@ -437,7 +437,7 @@
       "ended": "Terminé le {{date}}",
       "bestResult": "{{rank}} en {{category}}",
       "bestResultNote": "ton meilleur résultat",
-      "noEliminationWeek1": "Pas d'élimination en semaine 1"
+      "noMinimumWeek1": "Pas de minimum en semaine 1"
     }
   },
   "wizard": {
@@ -581,7 +581,9 @@
         "explanation": "Les km de toutes les activités à distance, ramenés au sport de référence avec les coefficients plus bas."
       },
       "elimination": {
-        "explanation": "{{sport}} seulement, en distance réelle. Chaque semaine, il faut au moins égaler la semaine précédente plus une hausse, sinon on est éliminé de cette catégorie. Pas d'élimination en semaine 1.",
+        "explanation": "{{sport}} seulement, en distance réelle. Chaque semaine, il faut au moins égaler la semaine précédente plus une hausse, sinon on est éliminé de cette catégorie.",
+        "firstWeekMinimum": "En semaine 1, il faut au moins {{minimum}}, sauf si l'on arrive après le début du défi.",
+        "firstWeekFree": "Pas d'élimination en semaine 1.",
         "example": "{{done}} en semaine {{week}} → au moins <b>{{needed}}</b> en semaine {{next}}",
         "exampleTitle": "Exemple"
       },
@@ -621,7 +623,7 @@
       "excludedFeminine": "Non incluse",
       "timeDetail": "Tous sports confondus",
       "distanceDetail": "Ramenée au sport de référence",
-      "eliminationDetail": "{{sport}} seulement, pas d'élimination en semaine 1",
+      "eliminationDetail": "{{sport}} seulement, au moins {{minimum}} en semaine 1",
       "elevationDetail": "Tous sports, en mètres réels",
       "podium_5": "Top 5 · 10 à 2 points",
       "podium_10": "Top 10 · 25 à 1 point",
@@ -905,7 +907,7 @@
       "in_progress": "En cours",
       "at_risk": "À risque",
       "progress": "{{done}} sur {{minimum}} cette semaine",
-      "firstWeek": "Pas d'élimination en semaine 1 : le premier minimum s'applique en semaine 2.",
+      "firstWeek": "Le premier minimum s'applique en semaine 2.",
       "rule": "Le minimum de la semaine suivante = ta distance de cette semaine + {{step}}. Si tu fais plus que le minimum, ta distance devient la nouvelle base."
     },
     "elevation": "{{elevation}} D+"

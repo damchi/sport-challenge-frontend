@@ -238,9 +238,9 @@ export interface paths {
          *     The window starts at local midnight of `start_date` in `timezone` and
          *     lasts `weeks` local weeks. Distance factors not given keep the
          *     catalogue's suggested factor brought back to `reference_sport`; all
-         *     are frozen at creation, like the reference sport. An elimination in a
-         *     one-week challenge answers 400 `validation_failed` on
-         *     `categories.elimination`.
+         *     are frozen at creation, like the reference sport, and the minimum
+         *     of week 1 of the elimination (`elimination_first_week_minimum_meters`).
+         *     A one-week challenge may have an elimination.
          */
         post: operations["createChallenge"];
         delete?: never;
@@ -398,8 +398,12 @@ export interface paths {
          *     eliminated first. `status` is `reached` once the distance of the
          *     week reaches the minimum, else `at_risk` when the end of the week is
          *     at most the configured threshold (24 h by default) away, else
-         *     `in_progress`; `eliminated` once eliminated. There is no minimum and
-         *     no status in week 1, nor outside the weeks of the challenge. A week
+         *     `in_progress`; `eliminated` once eliminated. In week 1, the minimum
+         *     is `elimination_first_week_minimum_meters` of the challenge (1 km)
+         *     for a participant there at its start; there is no minimum and no
+         *     status in week 1 for one who joined after the start, nor in a
+         *     challenge whose week 1 is not judged, nor outside the weeks of the
+         *     challenge. A week
          *     is judged when it locks, at 7 am on the first day of the next week
          *     (the day of `week_ends_at`): until
          *     then nobody is eliminated for it, and the minimum of the current
@@ -911,8 +915,10 @@ export interface paths {
          *     the factors of the challenge stay. `distance_factors` then replaces
          *     those it names. A new first day or time zone moves the expiry of the
          *     invitation links not revoked to the new end of week 1. One week with
-         *     an elimination, kept or added, answers 400 `validation_failed` on
-         *     `categories.elimination`, not on `weeks`.
+         *     an elimination, kept or added, in a challenge whose week 1 is not
+         *     judged (started before week 1 was judged) answers 400 `validation_failed` on
+         *     `categories.elimination`, not on `weeks`. The minimum of week 1 of
+         *     the elimination stays as frozen at creation.
          *     The challenge is then judged again as the worker would (its
          *     eliminations and frozen results erased, its locked weeks judged again,
          *     its results frozen again once its last week is locked), the change
@@ -1659,8 +1665,10 @@ export interface components {
              */
             start_date?: string;
             /**
-             * @description Duration in whole weeks, 1 to 52. An elimination needs 2 weeks at
-             *     least (`validation_failed` on `categories.elimination`).
+             * @description Duration in whole weeks, 1 to 52. In a challenge whose week 1
+             *     is not judged (started before week 1 was judged), an elimination needs
+             *     2 weeks at least (`validation_failed` on
+             *     `categories.elimination`).
              */
             weeks?: number;
             /**
@@ -2350,8 +2358,10 @@ export interface components {
              */
             start_date: string;
             /**
-             * @description Duration in whole weeks, 1 to 52. An elimination needs 2 weeks at
-             *     least (`validation_failed` on `categories.elimination`).
+             * @description Duration in whole weeks, 1 to 52. In a challenge whose week 1
+             *     is not judged (started before week 1 was judged), an elimination needs
+             *     2 weeks at least (`validation_failed` on
+             *     `categories.elimination`).
              */
             weeks: number;
             categories?: components["schemas"]["CategoriesCreate"];
@@ -2461,6 +2471,16 @@ export interface components {
              * @description End of the window (excluded), in UTC.
              */
             ends_at: string;
+            /**
+             * @description The distance week 1 of the elimination needs, in meters (1000),
+             *     frozen at creation; null when week 1 is not judged (a challenge
+             *     started before this rule: nobody is eliminated in week 1). It
+             *     applies to the participants there at the start of the challenge
+             *     (or at its creation, for a challenge created on its first day);
+             *     one who joined after it is not judged in week 1. It is set even
+             *     without the elimination category, which an admin may add later.
+             */
+            elimination_first_week_minimum_meters: number | null;
             /** @description The categories of the challenge, in their order. */
             categories: components["schemas"]["Category"][];
         };
@@ -2695,13 +2715,13 @@ export interface components {
         };
         EliminationProgress: {
             /**
-             * @description Null in week 1 and outside the weeks of the challenge.
+             * @description Null outside the weeks of the challenge, and in week 1 for a participant not judged in it (joined after the start, or week 1 of the challenge not judged).
              * @enum {string|null}
              */
             status: "reached" | "at_risk" | "in_progress" | "eliminated" | null;
             /** @description The week the participant was eliminated in, judged when it locked; null if not eliminated. */
             eliminated_week: number | null;
-            /** @description The distance the current week needs; null in week 1, when eliminated, or outside the weeks. Until the week before locks, it may still rise. */
+            /** @description The distance the current week needs; null when eliminated, outside the weeks, or in week 1 for a participant not judged in it. Until the week before locks, it may still rise. */
             minimum_meters: number | null;
             /** @description The distance already covered in the reference sport in the current week; 0 when eliminated or outside the weeks. */
             distance_meters: number;
@@ -2829,6 +2849,8 @@ export interface components {
             starts_at: string;
             /** Format: date-time */
             ends_at: string;
+            /** @description As `Challenge.elimination_first_week_minimum_meters`. */
+            elimination_first_week_minimum_meters: number | null;
             /** @description The categories of the challenge, in their order. */
             categories: components["schemas"]["Category"][];
             /** @description Everyone who joined, abandoned included, deleted accounts left out. */

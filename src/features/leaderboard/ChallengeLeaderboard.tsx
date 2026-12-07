@@ -21,8 +21,7 @@ import { timeZoneName } from '../../domain/format/challengeDates';
 import { sharedRanks } from '../../domain/format/rank';
 import type { PageSize } from '../../domain/pageSize';
 import { usePageSize } from '../../lib/pageSize';
-import { useSportName } from '../challenges/create/useSportName';
-import { CATEGORY_EXPLANATIONS, useCategoryName } from '../challenges/detail/categoryNames';
+import { useCategoryExplanation, useCategoryName } from '../challenges/detail/categoryNames';
 import { isOut } from '../../domain/rankingChanges';
 import { EliminationContext } from './EliminationProgress';
 import { LeaderboardRow, OutRow, PodiumCard } from './LeaderboardEntries';
@@ -65,7 +64,7 @@ export function ChallengeLeaderboard() {
   // A hook comes before the early returns; the name is only read once the
   // challenge has loaded, so the fallback never shows.
   const categoryName = useCategoryName(challenge.data?.reference_sport ?? 'run');
-  const sportName = useSportName();
+  const explanation = useCategoryExplanation();
 
   if (!challenge.data) return null;
   const { categories } = challenge.data;
@@ -116,9 +115,11 @@ export function ChallengeLeaderboard() {
         {t('leaderboard.title', { category: name })}
       </h2>
       <p className="mt-1 text-sm text-muted">
-        {t(CATEGORY_EXPLANATIONS[category.type], {
-          sport: sportName(challenge.data.reference_sport),
-        })}
+        {explanation(
+          category.type,
+          challenge.data.reference_sport,
+          challenge.data.elimination_first_week_minimum_meters,
+        )}
       </p>
 
       <CategoryLeaderboard
