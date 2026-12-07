@@ -555,6 +555,24 @@ describe('ChallengeDetailView', () => {
     expect(screen.getByRole('navigation', { name: 'Sections du défi' })).toBeInTheDocument();
   });
 
+  it.each([
+    ['an ongoing challenge', {}],
+    ['an upcoming challenge', { status: 'upcoming', current_week: null, week_ends_at: null }],
+  ] as const)(
+    'shows no overall card in %s without an overall ranking',
+    async (_situation, detail) => {
+      answer({ ...detail, has_overall: false });
+      renderAt(`/challenges/${id}`);
+
+      const section = await howToWin();
+      expect(categoryNames(section)).toEqual([
+        'Temps cumulé',
+        'Distance cumulée',
+        'Course avec élimination',
+      ]);
+    },
+  );
+
   it('shows the details of an ongoing challenge, read only, with its factors', async () => {
     answer({ visibility: 'private' });
     renderAt(`/challenges/${id}`);
