@@ -2237,7 +2237,7 @@ export interface components {
              */
             code: string;
             /**
-             * @description Whether an activity of this sport has a distance; `optional` for `other`.
+             * @description Whether an activity of this sport has a distance; `optional` for `other` and `hyrox`.
              * @enum {string}
              */
             distance_mode: "required" | "none" | "optional";

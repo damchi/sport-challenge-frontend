@@ -1024,7 +1024,7 @@ export const handlers = [
           elevation_allowed: false,
         },
         { code: 'hike', distance_mode: 'required', suggested_factor: 1, elevation_allowed: true },
-        { code: 'hyrox', distance_mode: 'required', suggested_factor: 1, elevation_allowed: false },
+        { code: 'hyrox', distance_mode: 'optional', suggested_factor: 1, elevation_allowed: false },
         { code: 'other', distance_mode: 'optional', suggested_factor: 1, elevation_allowed: true },
         {
           code: 'paragliding',

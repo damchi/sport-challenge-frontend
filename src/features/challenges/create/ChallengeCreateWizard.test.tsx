@@ -612,12 +612,12 @@ describe('ChallengeCreateWizard', () => {
       expect(await screen.findByRole('combobox', { name: 'Sport de référence' })).toHaveValue(
         'run',
       );
-      // The sports whose distance is required or none, by name, never "other".
+      // The sports whose distance is required or none, by name: never
+      // "other" nor Hyrox, whose distance is optional.
       expect([...reference().querySelectorAll('option')].map(({ value }) => value)).toEqual([
         'rowing',
         'run',
         'climbing',
-        'hyrox',
         'walk',
         'swim',
         'paragliding',
@@ -1507,25 +1507,6 @@ describe('ChallengeCreateWizard', () => {
       await screen.findByText('Défi c42');
       expect(bodies[0]?.weeks).toBe(1);
       expect(bodies[0]).not.toHaveProperty('categories');
-    });
-
-    it('creates a challenge with Hyrox as its reference', async () => {
-      const bodies = answerCreation();
-      renderWizard();
-      await fillInfoStep();
-      await fillDurationStep();
-      await addDistance();
-      fireEvent.change(reference(), { target: { value: 'hyrox' } });
-      expect(await screen.findByText('Hyrox ×1 (référence)')).toBeInTheDocument();
-      expect(await findFactor('Parapente')).toHaveValue(0.3);
-      next();
-      await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
-      expect(row('Sport de référence')).toHaveTextContent('Hyrox');
-
-      send();
-
-      await screen.findByText('Défi c42');
-      expect(bodies[0]?.reference_sport).toBe('hyrox');
     });
 
     it('sends only the factors the creator changed', async () => {
