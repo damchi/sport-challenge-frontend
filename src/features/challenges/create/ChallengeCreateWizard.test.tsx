@@ -1474,7 +1474,11 @@ describe('ChallengeCreateWizard', () => {
       next();
       await screen.findByRole('heading', { level: 2, name: 'Comment on gagne' });
       // Offered at one week: week 1 is judged.
-      expect(screen.getByRole('switch', { name: 'Course avec élimination' })).toBeChecked();
+      const elimination = screen.getByRole('switch', { name: 'Course avec élimination' });
+      expect(elimination).toBeChecked();
+      expect(elimination).toHaveAccessibleDescription(
+        /En semaine 1, il faut au moins 1\skm, sauf si l'on arrive après le début du défi\.$/,
+      );
       next();
       await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
       expect(step().getByText('Élimination', { selector: 'dt' })).toBeInTheDocument();

@@ -394,6 +394,8 @@ describe('AdminChallengeSettings', () => {
     fireEvent.change(weeks, { target: { value: '1' } });
     fireEvent.click(elimination());
     expect(elimination()).toBeChecked();
+    // The minimum of week 1 is not in the admin's answer: nothing is said of it.
+    expect(elimination()).not.toHaveAccessibleDescription(/semaine 1/);
   });
 
   it('asks to restore a deleted challenge first', async () => {

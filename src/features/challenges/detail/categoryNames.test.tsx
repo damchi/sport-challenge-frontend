@@ -1,0 +1,40 @@
+import { renderHook } from '@testing-library/react';
+import i18n from 'i18next';
+import { afterEach, describe, expect, it } from 'vitest';
+import { useCategoryExplanation } from './categoryNames';
+
+describe('useCategoryExplanation', () => {
+  afterEach(() => i18n.changeLanguage('fr'));
+
+  const explain = () => renderHook(() => useCategoryExplanation()).result.current;
+
+  it('says nothing of week 1 when its minimum is not known', () => {
+    const rule = explain()('elimination', 'run');
+    expect(rule).toMatch(/^Course seulement, .* de cette catégorie\.$/);
+    expect(rule).not.toMatch(/semaine 1/);
+  });
+
+  it('says week 1 eliminates no one in a challenge that does not judge it', () => {
+    const rule = explain()('elimination', 'run');
+    expect(explain()('elimination', 'run', null)).toBe(`${rule} Pas d'élimination en semaine 1.`);
+  });
+
+  it('gives the minimum of week 1 the challenge froze, in km', () => {
+    expect(explain()('elimination', 'run', 1500)).toMatch(
+      /de cette catégorie\. En semaine 1, il faut au moins 1,5\skm, sauf si l'on arrive après le début du défi\.$/,
+    );
+  });
+
+  it('formats the minimum in English', async () => {
+    await i18n.changeLanguage('en');
+    expect(explain()('elimination', 'ride', 1500)).toMatch(
+      /^Cycling only, .* In week 1, you need at least 1\.5\skm, unless you join after the challenge starts\.$/,
+    );
+  });
+
+  it('adds nothing to the other categories', () => {
+    expect(explain()('cumulative_distance', 'run', 1000)).toBe(
+      explain()('cumulative_distance', 'run'),
+    );
+  });
+});

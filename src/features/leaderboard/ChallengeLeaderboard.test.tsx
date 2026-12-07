@@ -760,6 +760,52 @@ describe('ChallengeLeaderboard, elimination', () => {
     expect(within(ranking).getByText('0,4 km sur 1 km cette semaine')).toBeInTheDocument();
   });
 
+  it('lists the eliminated of week 1 with their week', async () => {
+    answer({ current_week: 2 });
+    leaderboard([
+      {
+        type: 'elimination',
+        ranked_count: 0,
+        entries: [
+          runner('julie', 4, 3_000, {
+            status: 'reached',
+            minimum_meters: 3_000,
+            distance_meters: 3_000,
+          }),
+          runner('marc', 5, 0, { status: 'eliminated', eliminated_week: 1, week_ends_at: null }),
+        ],
+      },
+    ]);
+    renderAt(at);
+
+    expect(await section('Éliminés')).toHaveTextContent('Éliminé en semaine 1');
+  });
+
+  it('shows a late arrival without minimum beside a judged participant in week 1', async () => {
+    answer({ current_week: 1 });
+    leaderboard([
+      {
+        type: 'elimination',
+        ranked_count: 0,
+        entries: [
+          runner('julie', 4, 400, {
+            status: 'in_progress',
+            minimum_meters: 1_000,
+            distance_meters: 400,
+          }),
+          runner('marc', 5, 0, {}),
+        ],
+      },
+    ]);
+    renderAt(at);
+
+    const rows = within(await section('Suite du classement')).getAllByRole('listitem');
+    const [judged, late] = rows as [HTMLElement, HTMLElement];
+    expect(judged).toHaveTextContent('0,4 km sur 1 km cette semaine');
+    expect(late).toHaveTextContent('marc');
+    expect(late).not.toHaveTextContent(/cette semaine|En cours|À risque|Objectif atteint/);
+  });
+
   it('shows no minimum nor status in a week 1 that is not judged, and says so', async () => {
     answer({ current_week: 1, elimination_first_week_minimum_meters: null });
     leaderboard([

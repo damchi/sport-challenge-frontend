@@ -120,6 +120,28 @@ describe('ChallengeCard', () => {
     expect(elimination).not.toHaveTextContent('1er sur 2');
   });
 
+  it('shows the minimum and the status of a judged week 1', () => {
+    const card = renderCard(
+      ongoing(1, [
+        {
+          ...rank('elimination', 1, 2),
+          elimination: {
+            status: 'reached',
+            eliminated_week: null,
+            minimum_meters: 1_000,
+            distance_meters: 1_200,
+            week_ends_at: '2026-11-28T05:00:00Z',
+          },
+        },
+      ]),
+    );
+
+    const [elimination] = within(card).getAllByRole('listitem');
+    expect(elimination).toHaveTextContent('Objectif atteint');
+    expect(elimination).toHaveTextContent('1,2 km / 1 km');
+    expect(elimination).not.toHaveTextContent('Pas de minimum en semaine 1');
+  });
+
   it('shares a rank between tied participants, as the server gives it', () => {
     const card = renderCard(ongoing(2, [rank('cumulative_distance', 1, 2)]));
 
