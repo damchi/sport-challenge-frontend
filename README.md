@@ -10,7 +10,7 @@ Le **backend** (API Go) est un projet séparé, avec son propre README. Il reste
 
 ## 1. Contexte
 
-Une personne crée des challenges sportifs entre amis, choisit une durée, la visibilité (privé ou public) et si les invités peuvent inviter à leur tour. Chaque challenge a plusieurs catégories, chacune avec son podium. Les activités sont saisies à la main en V1, puis synchronisées depuis Strava, Garmin, Polar et Coros dans une version ultérieure.
+Une personne crée des challenges sportifs entre amis, choisit une durée, la visibilité (privé ou public) et si les invités peuvent inviter à leur tour. Chaque challenge a plusieurs catégories, chacune avec son podium, et, sauf dans un défi CrossFit, un podium général qui classe tous les participants par médailles. Les activités sont saisies à la main en V1, puis synchronisées depuis Strava, Garmin, Polar et Coros dans une version ultérieure.
 
 ---
 
@@ -38,6 +38,14 @@ Résumé des règles décidées. Le détail complet est dans le README du backen
 - ✅ **3. Élimination** (au choix), nommée d'après le sport de référence (« Course avec élimination », « Vélo avec élimination ») : sport de référence seul, en distance réelle ; la distance d'une semaine doit être **au minimum** celle de la semaine précédente plus X km (incrément choisi à la création) ; si la personne court plus que le minimum, sa distance réelle devient la nouvelle base (X = 2 : 5 km, puis minimum 7 km ; 10 km courus, puis minimum 12 km). Éliminé de cette catégorie seulement. En semaine 1 (décision du 2026-12-07, SC-WEB-299, README backend §2.3), le minimum est celui que le serveur fige sur le défi (`elimination_first_week_minimum_meters`, 1 km) ; une personne arrivée après le début n'est pas jugée cette semaine-là, et un défi déjà commencé à la livraison garde « pas d'élimination en semaine 1 » (champ `null`) : l'interface affiche le minimum et le statut que donne l'API, sans les calculer. Seuls les textes de la création (aucun défi n'existe encore) et de la page d'accueil citent 1 km d'eux-mêmes, à aligner si le backend le change. Pendant la semaine, statut « objectif atteint », « en cours » ou « à risque ». ✅ L'**élimination aux répétitions** (SC-WEB-134 à SC-WEB-141) est **retirée** avec le catalogue des exercices (décision du 2026-11-30, README backend §2.1) : l'élimination n'existe qu'avec un sport de référence à distance, et un sport sans distance ne la propose pas. Retirée de tous les écrans (SC-WEB-153 à SC-WEB-155).
 - ✅ **4. Grand prix** (catégorie `points` de l'API, au choix, README backend §2.3 ; nom affiché décidé le 2026-11-21) : critères choisis à la création (séance la plus longue en temps, séance la plus longue en distance équivalente, nombre de séances d'au moins une durée minimale, D+ de la semaine, cumulé sur tous les sports en mètres réels, sans coefficient, ajouté par SC-WEB-099, README backend §2.3, décision du 2026-11-23 ; sortie course la plus rapide, nom descriptif plutôt que « Speed Gonzales » du README backend : meilleure allure d'une seule séance de course, la plus basse gagnant, en distance réelle, sans coefficient ni distance minimale, quel que soit le sport de référence, affichée en min/km dans le détail des points, ajoutée par SC-WEB-130, décisions du 2026-11-26) ; chaque semaine et chaque critère, le **top 5** marque 10, 8, 6, 4 et 2 points, ou le **top 10** 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point. Les points d'une semaine sont **acquis à son verrouillage** (7 h, heure du challenge, le premier jour de la semaine suivante) ; avant, ils sont provisoires et affichés à part (« 43 pts + 12 pts provisoires »), le rang portant sur les points acquis seuls. Le contrat donne `podium` (5 ou 10) et les points ; l'interface écrit le barème et l'heure de verrouillage dans ses textes, à aligner si le backend les change.
 - ✅ **5. D+ cumulé** (catégorie `cumulative_elevation` de l'API, au choix, README backend §2.3, décision du 2026-11-23) : le dénivelé positif de toutes les activités, tous les sports où le D+ est autorisé, en **mètres réels**, sans coefficient ni sport de référence (une activité sans D+ compte pour 0 m) ; plus de D+ cumulé ; aucun réglage à la création.
+
+**Podium général** (décisions du propriétaire du produit du 2026-12-07, README backend §2.3 et §2.6, SC-API-448) : en plus du podium de chaque catégorie, un classement de tous les participants du défi par médailles, comme le tableau des médailles des Jeux olympiques.
+- ✅ Une **médaille** est une place sur le podium d'une catégorie : rang 1 (**or**), 2 (**argent**) ou 3 (**bronze**), ex aequo compris, jamais pour une valeur nulle (décision du 2026-12-07).
+- ✅ Le général classe par nombre d'**or**, puis d'**argent**, puis de **bronze** ; encore égaux : ex aequo (1, 1, 3) (décision du 2026-12-07).
+- ✅ **Tous les participants** y figurent : ceux sans médaille sont ex aequo après les médaillés ; les abandons viennent en dernier, sans rang, comme dans une catégorie (décision du 2026-12-07).
+- ✅ Il est visible **pendant le défi**, provisoire, puis **figé** avec les résultats (décision du 2026-12-07).
+- ✅ **Pas de podium général dans un défi CrossFit** (décision du 2026-12-07).
+- ✅ Les rangs, l'ordre et les médailles sont **ceux du serveur** : l'interface les affiche sans les recalculer (décision du 2026-12-07).
 
 **Activités**
 - ✅ V1 : saisie manuelle uniquement.
@@ -125,7 +133,7 @@ frontend/
     │   ├── landing/                 sections de la landing page
     │   ├── auth/                    retour de connexion
     │   ├── challenges/              liste, carte, formulaire en étapes, édition titre/description
-    │   ├── leaderboard/             tableau par catégorie, podium, statut « à risque »
+    │   ├── leaderboard/             tableau par catégorie, podium, podium général (médailles), statut « à risque »
     │   ├── activities/              formulaire de saisie, liste des activités
     │   ├── invitations/             partage de lien, inscription par le lien
     │   ├── profile/                 prénom, nom, pseudo, e-mail, langue (avatar en V1.1)
