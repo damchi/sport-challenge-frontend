@@ -557,7 +557,6 @@
     },
     "categories": {
       "intro": "Each category has its own ranking and podium.",
-      "oneWeek": "One-week challenge: no elimination, which compares each week with the previous one.",
       "waiting": "The sports must show before you go on: wait or try again.",
       "time": {
         "name": "Total time",
