@@ -214,6 +214,32 @@ describe('AdminChallengeParticipants', () => {
     ]);
   });
 
+  it.each([
+    [{ fields: 'division' }, 'Il manque la division au profil de ce compte'],
+    [{ fields: 'first_name,last_name' }, 'Il manque le prénom et le nom au profil de ce compte'],
+    [
+      { fields: 'first_name,last_name,division' },
+      'Il manque le prénom, le nom et la division au profil de ce compte : complète-le depuis la fiche du compte',
+    ],
+    [{}, 'Le profil de ce compte est incomplet : il ne peut rejoindre aucun défi. Complète-le'],
+  ])('says what the profile lacks when adding is refused: %j', async (params, message) => {
+    serveChanges(() =>
+      HttpResponse.json(
+        { error: { code: 'profile_incomplete', message: 'Raw', params } },
+        { status: 422 },
+      ),
+    );
+    renderSheet(challenge.id);
+
+    await participantsTable();
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter un participant' }));
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'ami_5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter ami_5 au défi' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
+
   it('adds an account found by the search', async () => {
     const sent = serveChanges();
     renderSheet(challenge.id);

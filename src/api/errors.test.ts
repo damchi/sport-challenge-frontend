@@ -58,6 +58,50 @@ describe('error messages', () => {
     );
   });
 
+  it('takes the words of a scope for a param the server gave first', () => {
+    const scope = 'admin.participants.errors';
+    const keys = new Set([`${scope}.profile_incomplete`, `${scope}.profile_incomplete_fields`]);
+    const hasKey = (key: string) => keys.has(key);
+    const params = { fields: 'division' };
+
+    expect(errorMessage(new ApiError('profile_incomplete', 422, params), hasKey, scope)).toEqual({
+      key: `${scope}.profile_incomplete_fields`,
+      values: params,
+    });
+    expect(errorMessage(new ApiError('profile_incomplete', 422), hasKey, scope).key).toBe(
+      `${scope}.profile_incomplete`,
+    );
+  });
+
+  it('falls back on the code when the server gave a param without words of its own', () => {
+    const scope = 'admin.participants.errors';
+    const hasKey = (key: string) => key === `${scope}.profile_incomplete`;
+    expect(
+      errorMessage(new ApiError('profile_incomplete', 422, { other: 'x' }), hasKey, scope).key,
+    ).toBe(`${scope}.profile_incomplete`);
+    // Without a scope, the params never pick a scoped key.
+    expect(
+      errorMessage(new ApiError('profile_incomplete', 422, { fields: 'division' }), () => false)
+        .key,
+    ).toBe('errors.unknown');
+  });
+
+  it('formats what a profile lacks, in both languages', async () => {
+    const key = 'admin.participants.errors.profile_incomplete_fields';
+    expect(i18n.t(key, { fields: 'division' })).toContain('Il manque la division au profil');
+    expect(i18n.t(key, { fields: 'first_name,last_name' })).toContain('le prénom et le nom');
+    // Nothing it knows: still a sentence.
+    expect(i18n.t(key, { fields: 'pseudo' })).toContain('Il manque des informations au profil');
+    try {
+      await i18n.changeLanguage('en');
+      expect(i18n.t(key, { fields: 'first_name,last_name,division' })).toContain(
+        'lacks a first name, a last name, and a division:',
+      );
+    } finally {
+      await i18n.changeLanguage('fr');
+    }
+  });
+
   it('says a busy refusal changed nothing', () => {
     expect(errorMessage(new ApiError('busy', 503), (key) => i18n.exists(key))).toEqual({
       key: 'errors.busy',

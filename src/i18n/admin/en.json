@@ -1,4 +1,10 @@
 {
+  "profileFields": {
+    "first_name": "a first name",
+    "last_name": "a last name",
+    "division": "a division",
+    "other": "some details"
+  },
   "dashboard": {
     "computedAt": "Figures as of {{date}}",
     "accounts": {
@@ -431,7 +437,8 @@
     "errors": {
       "already_participant": "This account already takes part in this challenge.",
       "participation_abandoned": "This account left this challenge or was excluded from it: reinstate it from the participant list.",
-      "profile_incomplete": "This account has not given its first and last names yet: it cannot join any challenge.",
+      "profile_incomplete": "This account's profile is incomplete: it cannot join any challenge. Complete it from the account sheet.",
+      "profile_incomplete_fields": "This account's profile lacks {{fields, profileFields}}: complete it from the account sheet, then add the account.",
       "user_not_found": "This account no longer exists.",
       "not_active_participant": "This account does not take part in this challenge.",
       "last_creator": "This is the last creator of the challenge: make someone else a creator first.",
