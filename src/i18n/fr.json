@@ -917,6 +917,7 @@
       "explanation": "Tous les participants, classés par médailles : le plus d'or, puis d'argent, puis de bronze. Une médaille est une place sur le podium d'une catégorie.",
       "medals": "Médailles : {{gold}} d'or, {{silver}} d'argent, {{bronze}} de bronze",
       "none": "Aucune médaille",
+      "emptyPodium": "Personne n'a encore de médaille. Le podium se remplit dès qu'une catégorie a ses premiers classés.",
       "noMedal": "Sans médaille",
       "noMedalTied": "Sans médaille · ex æquo",
       "everyone": "Tous les participants",

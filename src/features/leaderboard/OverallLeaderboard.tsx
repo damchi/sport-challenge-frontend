@@ -8,7 +8,14 @@ import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { sharedRanks } from '../../domain/format/rank';
 import type { PageSize } from '../../domain/pageSize';
-import { MY_ROW, OFFSCREEN_ROW, OutRow, OverallPodiumCard, OverallRow } from './LeaderboardEntries';
+import {
+  EmptyPodium,
+  MY_ROW,
+  OFFSCREEN_ROW,
+  OutRow,
+  OverallPodiumCard,
+  OverallRow,
+} from './LeaderboardEntries';
 import { hasMedal, MEDAL_COLUMN } from './medals';
 
 /** The title of those without a medal: with medallists or not, tied or not. */
@@ -104,23 +111,31 @@ export function OverallLeaderboard({
         </div>
       ) : (
         <>
-          {podium.length > 0 && (
+          {ranked.length > 0 && (
             <section aria-labelledby="leaderboard-podium" className="mt-5">
               <h3 id="leaderboard-podium" className="text-sm font-bold text-muted uppercase">
                 {t('leaderboard.podium')}
               </h3>
-              {/* Three cards side by side at 360 px; ties add more, on a new row. */}
-              <ol className="mt-2 grid grid-cols-3 gap-2">
-                {podium.map((entry) => (
-                  <li key={entry.user.id} className="flex min-w-0">
-                    <OverallPodiumCard
-                      entry={entry}
-                      tied={ties.has(entry.rank ?? 0)}
-                      {...rowProps(entry.user.id)}
-                    />
-                  </li>
-                ))}
-              </ol>
+              {/* Medallists only: nobody yet, its three places stay empty. */}
+              {podium.length === 0 ? (
+                <>
+                  <EmptyPodium />
+                  <p className="mt-2 text-sm">{t('leaderboard.overall.emptyPodium')}</p>
+                </>
+              ) : (
+                /* Three cards side by side at 360 px; ties add more, on a new row. */
+                <ol className="mt-2 grid grid-cols-3 gap-2">
+                  {podium.map((entry) => (
+                    <li key={entry.user.id} className="flex min-w-0">
+                      <OverallPodiumCard
+                        entry={entry}
+                        tied={ties.has(entry.rank ?? 0)}
+                        {...rowProps(entry.user.id)}
+                      />
+                    </li>
+                  ))}
+                </ol>
+              )}
             </section>
           )}
 
