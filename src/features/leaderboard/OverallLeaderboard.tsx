@@ -11,6 +11,12 @@ import type { PageSize } from '../../domain/pageSize';
 import { MY_ROW, OFFSCREEN_ROW, OutRow, OverallPodiumCard, OverallRow } from './LeaderboardEntries';
 import { hasMedal, MEDAL_COLUMN } from './medals';
 
+/** The title of those without a medal: with medallists or not, tied or not. */
+const NO_MEDAL_TITLES = {
+  medallists: { alone: 'leaderboard.overall.noMedal', tied: 'leaderboard.overall.noMedalTied' },
+  nobody: { alone: 'leaderboard.overall.everyone', tied: 'leaderboard.overall.everyoneTied' },
+} as const;
+
 /**
  * The overall ranking, by medals (README §2): its podium (the server's ranks
  * 1 to 3 with a medal, ties included), then the other medallists with their
@@ -56,13 +62,7 @@ export function OverallLeaderboard({
   const noMedalTied = ties.has(withoutMedal[0]?.rank ?? 0);
   // The podium holds the medallists only: empty, nobody has one.
   const noMedalTitle =
-    podium.length > 0
-      ? noMedalTied
-        ? 'leaderboard.overall.noMedalTied'
-        : 'leaderboard.overall.noMedal'
-      : noMedalTied
-        ? 'leaderboard.overall.everyoneTied'
-        : 'leaderboard.overall.everyone';
+    NO_MEDAL_TITLES[podium.length > 0 ? 'medallists' : 'nobody'][noMedalTied ? 'tied' : 'alone'];
   const rowProps = (userId: string) => ({
     me: userId === myId,
     href: linked ? `/challenges/${challengeId}/participants/${userId}` : undefined,
