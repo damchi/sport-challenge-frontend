@@ -1172,12 +1172,9 @@ export const handlers = [
   // The created challenge as the server answers it, from the request.
   http.post('*/api/v1/challenges', async ({ request }) => {
     const body = (await request.json()) as ChallengeCreate;
-    // The contract's bounds, and the elimination from 2 weeks.
+    // The contract's bounds.
     if (!Number.isInteger(body.weeks) || body.weeks < 1 || body.weeks > 52) {
       return validationFailed('weeks');
-    }
-    if (body.weeks < 2 && body.categories?.elimination) {
-      return validationFailed('categories.elimination');
     }
     const { startsAt, endsAt } = challengeWindow(body.start_date, body.weeks, body.timezone);
     return HttpResponse.json<Challenge>(

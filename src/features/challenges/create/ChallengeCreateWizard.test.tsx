@@ -1464,49 +1464,25 @@ describe('ChallengeCreateWizard', () => {
       expect(bodies[0]).not.toHaveProperty('distance_factors');
     });
 
-    it('neither offers nor sends the elimination for a one-week challenge', async () => {
+    it('offers and sends the elimination for a one-week challenge', async () => {
       const bodies = answerCreation();
       await reachRecap({ distance: false });
-      const back = async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
-        await screen.findByRole('heading', { level: 2, name: 'Quand ça se passe' });
-      };
-      const toCategories = async () => {
-        next();
-        await screen.findByRole('heading', { level: 2, name: 'Comment on gagne' });
-      };
       fireEvent.click(screen.getByRole('button', { name: 'Modifier : Dates' }));
       await screen.findByRole('heading', { level: 2, name: 'Quand ça se passe' });
 
       type(weeks(), '1');
-      await toCategories();
-      expect(screen.queryByRole('switch', { name: / avec élimination$/ })).not.toBeInTheDocument();
-      expect(screen.getByText(/^Défi d'une semaine : pas d'élimination/)).toBeInTheDocument();
-
-      // Offered again, unchecked.
-      await back();
-      type(weeks(), '2');
-      await toCategories();
-      expect(screen.getByRole('switch', { name: 'Course avec élimination' })).not.toBeChecked();
-
-      await addElimination();
-      // Typed through 1 on the way to another duration: still checked.
-      await back();
-      type(weeks(), '1');
-      type(weeks(), '2');
-      await toCategories();
+      next();
+      await screen.findByRole('heading', { level: 2, name: 'Comment on gagne' });
+      // Offered at one week: week 1 is judged.
       expect(screen.getByRole('switch', { name: 'Course avec élimination' })).toBeChecked();
-      await back();
-      fireEvent.click(screen.getByRole('button', { name: 'Une semaine de moins' }));
-      await toCategories();
       next();
       await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
-      expect(step().queryByText('Élimination', { selector: 'dt' })).not.toBeInTheDocument();
+      expect(step().getByText('Élimination', { selector: 'dt' })).toBeInTheDocument();
       send();
 
       await screen.findByText('Défi c42');
       expect(bodies[0]?.weeks).toBe(1);
-      expect(bodies[0]).not.toHaveProperty('categories');
+      expect(bodies[0]?.categories).toHaveProperty('elimination');
     });
 
     it('sends only the factors the creator changed', async () => {

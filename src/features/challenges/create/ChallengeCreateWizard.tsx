@@ -12,7 +12,6 @@ import {
   challengeCreateRequest,
   DEFAULT_MIN_SESSION_MINUTES,
   DEFAULT_REFERENCE_SPORT,
-  eliminationOffered,
   formFieldOf,
 } from '../../../domain/challengeCreate';
 import {
@@ -158,10 +157,9 @@ export function ChallengeCreateWizard({
   // is entered, and the recap lists them.
   const showError = (error: unknown) => {
     if (error instanceof ApiError && error.code === 'validation_failed') {
-      const weeks = form.getValues('weeks');
       const fields = (error.params.fields ?? '')
         .split(',')
-        .map((field) => formFieldOf(field, weeks))
+        .map((field) => formFieldOf(field))
         .filter((field): field is string => field !== undefined);
       for (const field of fields) {
         // formFieldOf only gives fields of this form (a factor of a listed
@@ -208,12 +206,6 @@ export function ChallengeCreateWizard({
     if (fields?.some((field) => field === 'reference_sport') && !sports.data) {
       setSportsWaiting(true);
       return false;
-    }
-    // Too short for the elimination once the duration is set (not at each
-    // keystroke: 10 is typed through 1): unchecked, offered again unchecked.
-    const weeks = form.getValues('weeks');
-    if (valid && fields?.some((field) => field === 'weeks') && !eliminationOffered(weeks)) {
-      form.setValue('elimination', false);
     }
     return valid;
   };

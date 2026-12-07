@@ -36,7 +36,6 @@ describe('the challenge creation mock', () => {
     [0, undefined, 'weeks'],
     [1.5, undefined, 'weeks'],
     [53, undefined, 'weeks'],
-    [1, elimination, 'categories.elimination'],
   ])('refuses %d week(s) with %o on %s', async (weeks, categories, fields) => {
     await expect(create(weeks, categories)).rejects.toMatchObject({
       code: 'validation_failed',
@@ -46,7 +45,7 @@ describe('the challenge creation mock', () => {
 
   it.each([
     [1, undefined],
-    [2, elimination],
+    [1, elimination],
     [52, elimination],
   ])('creates a challenge of %d week(s) with %o', async (weeks, categories) => {
     const { response } = await create(weeks, categories);
