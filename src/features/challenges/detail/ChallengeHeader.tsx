@@ -79,7 +79,7 @@ export function ChallengeHeader({
         </div>
         {canAddActivity && (
           <div className="col-span-full row-start-3 md:col-span-1 md:col-start-2 md:row-start-2">
-            <AddActivityLink />
+            <AddActivityLink challengeId={challenge.id} />
           </div>
         )}
         <div className="contents">{actions}</div>

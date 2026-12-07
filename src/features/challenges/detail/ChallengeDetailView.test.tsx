@@ -174,7 +174,7 @@ describe('ChallengeDetailView', () => {
 
     expect(await title()).toBeInTheDocument();
     const add = screen.getByRole('link', { name: 'Ajouter une activité' });
-    expect(add).toHaveAttribute('href', '/activities/new');
+    expect(add).toHaveAttribute('href', `/activities/new?from=${id}`);
     expect(add).toHaveClass('bg-accent');
     // One primary action: inviting stays secondary during the challenge.
     expect(screen.getByRole('button', { name: 'Inviter des amis' })).not.toHaveClass('bg-accent');

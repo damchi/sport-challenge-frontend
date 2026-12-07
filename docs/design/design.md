@@ -583,7 +583,9 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
    et `WebAjoutActivite.png`, SC-WEB-074, décisions du 2026-11-22)
    - En-tête : flèche à gauche du titre en mobile, « ‹ Mes activités »
      au-dessus du titre à partir de `md`. Même mise en page pour « Modifier
-     l'activité ».
+     l'activité ». ✅ Ouverte depuis un défi (`?from=<id>`), la flèche
+     (« ‹ Retour au défi »), « Annuler » et le lien du résultat mènent à ce
+     défi (décisions du 2026-12-07, SC-WEB-314).
    - Sport : puces radio (3 colonnes en mobile, 5 en web), dans l'ordre de
      la maquette (Course, Vélo, Marche, Randonnée, Natation, Aviron, Roller,
      Ski de fond, Yoga, Escalade, Renforcement musculaire, « Musculation »

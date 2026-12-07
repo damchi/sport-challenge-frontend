@@ -343,7 +343,8 @@
       "leaderboard": "See the leaderboard",
       "correctionRefused": "It had already been recorded with other values: your correction was not applied. {{reason}}"
     },
-    "back": "Back to my activities"
+    "back": "Back to my activities",
+    "backToChallenge": "Back to the challenge"
   },
   "activityEdit": {
     "title": "Edit activity",
