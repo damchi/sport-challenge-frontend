@@ -559,13 +559,32 @@ describe('ActivityForm', () => {
     await pick('CrossFit');
     expect(distance()).not.toBeInTheDocument();
 
-    for (const sport of ['Hyrox', 'Parapente']) {
+    const tags = { Hyrox: 'facultative', Parapente: 'obligatoire pour ce sport' };
+    for (const [sport, tag] of Object.entries(tags)) {
       await pick(sport);
-      expect(screen.getByText('obligatoire pour ce sport')).toBeInTheDocument();
+      expect(screen.getByText(tag)).toBeInTheDocument();
       type(distanceField(), '10');
       // No elevation gain, whatever the distance.
       expect(elevation()).not.toBeInTheDocument();
     }
+  });
+
+  it('records a session of Hyrox without distance, and asks for no sport name', async () => {
+    const sent = recordWith(() => recorded());
+    renderForm();
+    await fill({ sport: 'Hyrox', km: '' });
+    expect(distanceField()).toHaveAccessibleDescription(
+      "facultative Si tu l'indiques, l'activité compte aussi pour la distance.",
+    );
+    expect(screen.queryByRole('textbox', { name: 'Quel sport ?' })).not.toBeInTheDocument();
+    fireEvent.click(save());
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.body).toEqual({
+      sport_code: 'hyrox',
+      started_at: STARTED_AT,
+      duration_seconds: 2700,
+    });
   });
 
   it('names CrossFit, Hyrox and paragliding in English', async () => {
