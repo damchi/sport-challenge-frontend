@@ -653,8 +653,16 @@ export const handlers = [
       const { reference_sport, categories } = mockCategories(summary.id);
       const types = new Set<string>(categories.map((category) => category.type));
       const before = mockLeaderboard.categories.filter((category) => types.has(category.type));
-      const whole = (rankings: readonly FullRanking[]) =>
-        answerLeaderboard(mockLeaderboard.computedAt, rankings, new URLSearchParams(), mockMe.id);
+      // No overall ranking in the rankings of a correction.
+      const whole = (rankings: readonly FullRanking[]) => ({
+        ...answerLeaderboard(
+          mockLeaderboard.computedAt,
+          rankings,
+          new URLSearchParams(),
+          mockMe.id,
+        ),
+        overall: null,
+      });
       return HttpResponse.json<AdminCorrection>({
         dry_run: dry_run === true,
         challenges: [
