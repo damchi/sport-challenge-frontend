@@ -26,7 +26,7 @@ import { useLeaveWarning } from '../challenges/create/useLeaveWarning';
 import { useSportName } from '../challenges/create/useSportName';
 import { ActivitySaved } from './ActivitySaved';
 import { ActivitySummary } from './ActivitySummary';
-import { SessionWods, type EditedSession } from './SessionWods';
+import { SessionWods, type ChosenWods, type EditedSession } from './SessionWods';
 import { useActivityFormData } from './useActivityFormData';
 import { myWodSource, type WodSource } from './wodSource';
 
@@ -189,8 +189,9 @@ export function ActivityForm({
  * "Annuler" goes to `cancelTo`. `forAdmin` words the hints for an admin entering
  * someone else's session. With `wodSource`, a CrossFit session shows the
  * challenges it counts in, read from that source (SessionWods), the `edited`
- * one's WODs chosen at first; `save` gets those shown too. Leaving with a
- * changed entry asks first.
+ * one's WODs chosen at first, or the `chosenWods`; `save` gets those shown
+ * too, and a copy of the entry as typed, WODs chosen included. Leaving with
+ * a changed entry asks first.
  */
 export function ActivityFormFields({
   sports,
@@ -207,6 +208,7 @@ export function ActivityFormFields({
   wodSource,
   forAdmin = false,
   edited,
+  chosenWods,
 }: {
   sports: readonly Sport[];
   timeZone: string;
@@ -215,13 +217,18 @@ export function ActivityFormFields({
   initialValues: ActivityCreateInput;
   submitKey: 'activityForm.submit' | 'activityEdit.submit' | 'admin.activityForm.preview';
   busy: boolean;
-  save: (activity: ActivityCreateValues, wodChallenges: readonly string[]) => Promise<void>;
+  save: (
+    activity: ActivityCreateValues,
+    wodChallenges: readonly string[],
+    entry: ActivityCreateInput,
+  ) => Promise<void>;
   weekLockedKey?: 'activityEdit.weekLocked';
   errorScope?: string;
   cancelTo?: string;
   wodSource?: WodSource;
   forAdmin?: boolean;
   edited?: EditedSession;
+  chosenWods?: ChosenWods;
 }) {
   const { t, i18n } = useTranslation();
   const sportName = useSportName();
@@ -326,7 +333,9 @@ export function ActivityFormFields({
     setSubmitError(undefined);
     setWodRefusal(undefined);
     try {
-      await save(activity, Object.keys(form.getValues('wod_choices') ?? {}));
+      // A copy: the form unregisters the WOD fields in place once unmounted.
+      const entry = structuredClone(form.getValues());
+      await save(activity, Object.keys(entry.wod_choices ?? {}), entry);
     } catch (error) {
       showError(error, activity);
       sending.current = false;
@@ -518,6 +527,7 @@ export function ActivityFormFields({
                 timeZone={timeZone}
                 refusal={wodRefusal}
                 edited={edited}
+                chosenWods={chosenWods}
               />
             </FormProvider>
           )}
