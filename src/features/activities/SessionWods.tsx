@@ -32,6 +32,7 @@ import type { WodChallenge, WodSource } from './wodSource';
  * `timeZone` is the one the start is entered in. `refusal`, the translation
  * key and values of the server's refusal of the WODs sent, is said under the hint and
  * takes the focus. The `edited` session's WODs are not already entered.
+ * `forAdmin` speaks of the account's sessions, not of the reader's.
  */
 export function SessionWods({
   source,
@@ -39,12 +40,14 @@ export function SessionWods({
   timeZone,
   refusal,
   edited,
+  forAdmin = false,
 }: {
   source: WodSource;
   start: Date | undefined;
   timeZone: string;
   refusal?: { key: string; values: Record<string, string> };
   edited?: EditedSession;
+  forAdmin?: boolean;
 }) {
   const { t } = useTranslation();
   const [lastStart, setLastStart] = useState(start);
@@ -85,6 +88,7 @@ export function SessionWods({
               start={lastStart}
               timeZone={timeZone}
               edited={edited}
+              forAdmin={forAdmin}
             />
           ))}
         </ul>
@@ -109,6 +113,10 @@ const focusOnMount = (element: HTMLElement | null) => element?.focus();
 /** The session changed, as far as its WODs go. */
 export type EditedSession = Pick<Activity, 'id' | 'scores'>;
 
+/** The key of a text about the sessions: the account's for an admin, else the reader's. */
+const sessionsKey = (key: string, forAdmin: boolean) =>
+  forAdmin ? `admin.activityForm.sessionWods.${key}` : `sessionWods.${key}`;
+
 /**
  * One challenge: its week, from the server, in its own time zone, named when
  * it is not `timeZone`, and the WODs of that week, those another session
@@ -121,12 +129,14 @@ function SessionChallenge({
   start,
   timeZone,
   edited,
+  forAdmin,
 }: {
   source: WodSource;
   challenge: WodChallenge;
   start: Date;
   timeZone: string;
   edited?: EditedSession;
+  forAdmin: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -165,7 +175,12 @@ function SessionChallenge({
         />
       )}
       {week && wods.data && carried && dayWod && (
-        <DayTaken challengeId={challenge.id} dayWod={dayWod} timeZone={challenge.timezone} />
+        <DayTaken
+          challengeId={challenge.id}
+          dayWod={dayWod}
+          timeZone={challenge.timezone}
+          forAdmin={forAdmin}
+        />
       )}
       {week && wods.data && carried && !dayWod && (
         // Another week: another choice, none at first.
@@ -177,6 +192,7 @@ function SessionChallenge({
           carried={carried}
           recorded={edited?.scores?.find((score) => score.challenge_id === challenge.id)?.wod_id}
           timeZone={challenge.timezone}
+          forAdmin={forAdmin}
         />
       )}
     </li>
@@ -192,10 +208,12 @@ function DayTaken({
   challengeId,
   dayWod,
   timeZone,
+  forAdmin,
 }: {
   challengeId: string;
   dayWod: { day: string; startedAt: string };
   timeZone: string;
+  forAdmin: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -205,7 +223,7 @@ function DayTaken({
       <Lock aria-hidden="true" className="mt-0.5 size-5 flex-none text-muted" />
       <p className="min-w-0 [overflow-wrap:anywhere]">
         <Trans
-          i18nKey="sessionWods.dayTaken"
+          i18nKey={sessionsKey('dayTaken', forAdmin)}
           values={{
             // A calendar day, read as it is written.
             day: challengeStartDay(dayWod.day, 'UTC', locale),
@@ -213,7 +231,7 @@ function DayTaken({
           }}
           components={{ b: <strong /> }}
         />{' '}
-        <span className="text-muted">{t('sessionWods.attendanceOnly')}</span>
+        <span className="text-muted">{t(sessionsKey('attendanceOnly', forAdmin))}</span>
       </p>
     </div>
   );
@@ -231,6 +249,7 @@ function WodChoice({
   carried,
   recorded,
   timeZone,
+  forAdmin,
 }: {
   challengeId: string;
   labelledBy: string;
@@ -238,6 +257,7 @@ function WodChoice({
   carried: ReadonlyMap<string, string>;
   recorded: string | undefined;
   timeZone: string;
+  forAdmin: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -250,14 +270,17 @@ function WodChoice({
     challengeId
   ];
   const chosen = choice.field.value?.id ?? '';
-  if (wods.length === 0) return <p className="mt-2 text-sm text-muted">{t('sessionWods.empty')}</p>;
+  if (wods.length === 0)
+    return <p className="mt-2 text-sm text-muted">{t(sessionsKey('empty', forAdmin))}</p>;
   // A WOD deleted meanwhile is no longer chosen.
   const chosenWod = wods.find((wod) => wod.id === chosen && !carried.has(wod.id));
   const carriedIn = (wodId: string) => {
     const start = carried.get(wodId);
     return start === undefined
       ? undefined
-      : t('sessionWods.carried', { start: activityStart(new Date(start), timeZone, locale) });
+      : t(sessionsKey('carried', forAdmin), {
+          start: activityStart(new Date(start), timeZone, locale),
+        });
   };
   const options = [
     ...wods.map((wod) => ({

@@ -503,7 +503,16 @@
       "wod_already_entered": "Ce compte a déjà saisi ce WOD dans une autre activité : il se saisit une seule fois.",
       "score_already_entered": "Ce compte a déjà saisi ce WOD dans une autre activité : il se saisit une seule fois."
     },
-    "zoned": "{{start}} ({{zone}})"
+    "zoned": "{{start}} ({{zone}})",
+    "sessionWods": {
+      "empty": "Pas de WOD cette semaine : la séance compte pour sa présence.",
+      "carried": "déjà saisi dans sa séance du {{start}}",
+      "dayTaken": "Ce compte a déjà enregistré un WOD ce jour-là dans ce défi : celui du <b>{{day}}</b>, dans sa séance de {{time}}.",
+      "attendanceOnly": "Cette séance ne compte que pour sa présence."
+    },
+    "summary": {
+      "wodNote": "Un seul WOD par jour dans chaque défi CrossFit : les autres séances de ce compte ce jour-là y compteront pour sa présence, sans score."
+    }
   },
   "lifecycle": {
     "delete": {
