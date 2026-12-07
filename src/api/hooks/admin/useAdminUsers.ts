@@ -12,16 +12,23 @@ export type AdminActivity = components['schemas']['AdminActivity'];
  * Every account, deleted ones included, most recently registered first, page
  * by page (cursor) of `size`; with `q`, those whose pseudo, names or e-mail
  * hold it. Always the search route: a POST, so that the search (maybe an
- * e-mail) never is in an address. Admin only: anyone else gets 404.
+ * e-mail) never is in an address. With `notInChallengeId`, the members of
+ * that challenge (participants, active or not, and creators) are left out.
+ * Admin only: anyone else gets 404.
  */
-export function useAdminUsers(q: string | undefined, size: PageSize) {
+export function useAdminUsers(q: string | undefined, size: PageSize, notInChallengeId?: string) {
   const client = useApiClient();
   return useInfiniteQuery({
-    queryKey: queryKeys.admin.users.list(q, size),
+    queryKey: queryKeys.admin.users.list(q, size, notInChallengeId),
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam, signal }) => {
       const { data } = await client.POST('/api/v1/admin/users/search', {
-        body: { q, limit: pageLimit(size), cursor: pageParam },
+        body: {
+          q,
+          not_in_challenge_id: notInChallengeId,
+          limit: pageLimit(size),
+          cursor: pageParam,
+        },
         signal,
       });
       if (!data) throw new Error('Empty admin user page');

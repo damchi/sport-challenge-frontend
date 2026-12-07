@@ -311,6 +311,10 @@ export function mockChallengeDetail(summary: ChallengeSummary): ChallengeDetail 
       number: index + 1,
       starts_at: new Date(Date.parse(summary.starts_at) + index * WEEK_MS).toISOString(),
       ends_at: new Date(Date.parse(summary.starts_at) + (index + 1) * WEEK_MS).toISOString(),
+      // 7 am, the first day of the next week.
+      locks_at: new Date(
+        Date.parse(summary.starts_at) + (index + 1) * WEEK_MS + 7 * 3_600_000,
+      ).toISOString(),
     })),
   };
 }
@@ -670,17 +674,19 @@ export const handlers = [
     },
   ),
   // Newest first in the API; the mocks keep their order. `q` is looked for
-  // in the pseudo, the names and the e-mail.
+  // in the pseudo, the names and the e-mail. The first account is in every
+  // challenge: `not_in_challenge_id` leaves it out.
   http.post('*/api/v1/admin/users/search', async ({ request }) => {
     const text = await request.text();
     const search = (text ? JSON.parse(text) : {}) as AdminUserSearch;
     const q = search.q?.toLocaleLowerCase();
     const found = mockAdminUsers.filter(
-      (user) =>
-        !q ||
-        [user.pseudo, user.first_name, user.last_name, user.email].some((field) =>
-          field?.toLocaleLowerCase().includes(q),
-        ),
+      (user, index) =>
+        !(search.not_in_challenge_id && index === 0) &&
+        (!q ||
+          [user.pseudo, user.first_name, user.last_name, user.email].some((field) =>
+            field?.toLocaleLowerCase().includes(q),
+          )),
     );
     return HttpResponse.json<AdminUserPage>(mockPage(found, search.cursor, search.limit ?? null));
   }),

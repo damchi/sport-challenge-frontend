@@ -1137,6 +1137,9 @@ export interface paths {
          *     e-mail holds `q`, case insensitive (accents count); `%` and `_` are
          *     plain characters. A deleted account has none of them left, so `q`
          *     never finds one. Without `q`, or without a body, every account.
+         *     With `not_in_challenge_id`, the participants, active or not, and
+         *     the creators of that challenge are left out: to look for someone to
+         *     add to it.
          */
         post: operations["searchAdminUsers"];
         delete?: never;
@@ -1905,9 +1908,19 @@ export interface components {
         AdminUserSearch: {
             /** @description Part of the pseudo, first name, last name or e-mail to look for. */
             q?: string;
+            /**
+             * Format: uuid
+             * @description Leaves out the accounts already in this challenge: its
+             *     participants, active or not, and its creators. An unknown
+             *     challenge leaves no one out; a deleted one, its members still.
+             */
+            not_in_challenge_id?: string;
             /** @default 20 */
             limit: number;
-            /** @description The `next_cursor` of the previous page, as is, with the same `q`. */
+            /**
+             * @description The `next_cursor` of the previous page, as is, with the same `q`
+             *     and `not_in_challenge_id`.
+             */
             cursor?: string;
         };
         AdminUserPage: {
@@ -2875,6 +2888,15 @@ export interface components {
              * @description Excluded, the start of the next week (or the end of the challenge).
              */
             ends_at: string;
+            /**
+             * Format: date-time
+             * @description 7 am, local time, the first day of the next week (for the last
+             *     week, the first day after the challenge; README §2.3, §2.5): from
+             *     then on, the activities of the week, WOD scores included, can no
+             *     longer be added, changed or deleted, except by an admin
+             *     correction. The same instant as `AdminChallengeWeek.locks_at`.
+             */
+            locks_at: string;
         };
         ChallengeUpdate: {
             /**
