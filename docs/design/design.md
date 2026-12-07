@@ -273,7 +273,14 @@ argent, bronze : pastille de 10 px (`--color-gold`, `--color-silver`,
 `--color-bronze`) et nombre en gras, chiffres tabulaires ; un nombre nul en
 `--color-muted`, non gras. Sans médaille : « Aucune médaille » en
 `--color-muted`. Un lecteur d'écran lit « Médailles : 4 d'or, 0 d'argent,
-2 de bronze », jamais la couleur. « Général » est la première entrée du
+2 de bronze », jamais la couleur. Sous le podium, « Suite du classement »
+(les autres médaillés) porte à droite de son titre les en-têtes de colonnes
+« Or », « Arg. », « Br. » (12 px, gras, `--color-muted`, majuscules,
+alignés sur les médailles, masqués aux lecteurs d'écran) ; les participants
+sans médaille suivent dans leur section « Sans médaille », titrée « Tous
+les participants » quand personne n'a de médaille (podium vide), suivi de
+« · ex æquo » quand au moins deux de ses lignes partagent le rang (comme la
+marque « ex æquo » des lignes). « Général » est la première entrée du
 sélecteur de catégorie ; les abandons suivent sous « Abandons ». En haut, le
 podium (rangs 1 à 3 du serveur, ex æquo compris, que des médaillés) : mêmes
 cartes que le podium d'une catégorie, avec les médailles à la place de la

@@ -1404,7 +1404,8 @@ describe('ChallengeLeaderboard, podium then pages', () => {
     server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
     answer();
     recorded([longRanking('cumulative_time', 20)]);
-    renderAt(`/challenges/${id}`);
+    // The pages of a category: asked for, the overall ranking opens by default.
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     const rows = within(await section('Rest of the ranking')).getAllByRole('listitem');
     expect(rows.at(-1)).toHaveTextContent('You');
@@ -1441,8 +1442,9 @@ describe('ChallengeLeaderboard, overall', () => {
     expect(podium[0]).toHaveTextContent("Médailles : 1 d'or, 0 d'argent, 0 de bronze");
     expect(podium[2]).toHaveTextContent(/^3e/);
     expect(podium[2]).toHaveTextContent("Médailles : 0 d'or, 0 d'argent, 1 de bronze");
-    // The user, without a medal, below.
-    const rows = within(await section('Suite du classement')).getAllByRole('listitem');
+    // The user, without a medal, apart below.
+    expect(screen.queryByRole('region', { name: 'Suite du classement' })).not.toBeInTheDocument();
+    const rows = within(await section('Sans médaille')).getAllByRole('listitem');
     expect(rows.map(rankOf)).toEqual(['4']);
     expect(rows[0]).toHaveTextContent('Aucune médaille');
     const out = within(await section('Abandons')).getAllByRole('listitem');
@@ -1457,7 +1459,7 @@ describe('ChallengeLeaderboard, overall', () => {
     leaderboard(threeCategories);
     renderAt(`/challenges/${id}?category=overall`);
 
-    const rows = within(await section('Suite du classement')).getAllByRole('listitem');
+    const rows = within(await section('Sans médaille')).getAllByRole('listitem');
     expect(screen.getByRole('heading', { name: 'Classement · Général' })).toBeInTheDocument();
     expect(rows.at(-1)).toHaveTextContent('Toi');
     expect(rows.at(-1)).toHaveClass('sticky');
@@ -1481,7 +1483,8 @@ describe('ChallengeLeaderboard, overall', () => {
 
     // Three medallists on the podium, a page of 10 without a medal, then the user.
     expect(within(await section('Podium')).getAllByRole('listitem')).toHaveLength(3);
-    const rows = within(await section('Suite du classement')).getAllByRole('listitem');
+    expect(screen.queryByRole('region', { name: 'Suite du classement' })).not.toBeInTheDocument();
+    const rows = within(await section('Sans médaille · ex æquo')).getAllByRole('listitem');
     expect(rows).toHaveLength(11);
     expect(rows.at(-1)).toHaveTextContent('Toi');
     expect(rankOf(rows.at(-1))).toBe('4 ex æquo');
@@ -1516,9 +1519,52 @@ describe('ChallengeLeaderboard, overall', () => {
     ]);
     renderAt(`/challenges/${id}`);
 
-    const rows = within(await section('Suite du classement')).getAllByRole('listitem');
+    const rows = within(await section('Tous les participants · ex æquo')).getAllByRole('listitem');
     expect(rows.map(rankOf)).toEqual(['1 ex æquo', '1 ex æquo']);
     expect(screen.queryByRole('region', { name: 'Podium' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Sans médaille · ex æquo' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('lists the medallists below the podium under the medal columns, then those without one', async () => {
+    answer({ my_role: 'outsider', my_status: null });
+    // Every participant in both categories, in these orders; paul last in each.
+    const ids = new Map<string, string>();
+    const ranking = (names: string[]) =>
+      names.map((name, index) => {
+        const line = entry(name, index + 1, 1_000 - index * 100, ids.get(name));
+        ids.set(name, line.user.id);
+        return line;
+      });
+    leaderboard([
+      {
+        type: 'cumulative_time',
+        ranked_count: 7,
+        entries: ranking(['julie', 'marc', 'sofia', 'nina', 'hugo', 'leo', 'paul']),
+      },
+      {
+        type: 'cumulative_distance',
+        ranked_count: 7,
+        entries: ranking(['nina', 'hugo', 'leo', 'julie', 'marc', 'sofia', 'paul']),
+      },
+    ]);
+    renderAt(`/challenges/${id}`);
+
+    // Two golds and two silvers on the podium, the two bronzes after it.
+    expect(within(await section('Podium')).getAllByRole('listitem')).toHaveLength(4);
+    const rest = await section('Suite du classement');
+    const medallists = within(rest).getAllByRole('listitem');
+    expect(medallists.map(rankOf)).toEqual(['5 ex æquo', '5 ex æquo']);
+    expect(medallists[0]).toHaveTextContent("Médailles : 0 d'or, 0 d'argent, 1 de bronze");
+    // The headings of the columns, which a screen reader skips.
+    const columns = within(rest).getByText('Or').parentElement;
+    expect(columns).toHaveTextContent('OrArg.Br.');
+    expect(columns).toHaveAttribute('aria-hidden', 'true');
+    const withoutMedal = within(await section('Sans médaille')).getAllByRole('listitem');
+    expect(withoutMedal.map(rankOf)).toEqual(['7']);
+    expect(withoutMedal[0]).toHaveTextContent('paul');
+    expect(withoutMedal[0]).toHaveTextContent('Aucune médaille');
   });
 
   it('offers no overall ranking to a challenge without one', async () => {
@@ -1550,7 +1596,7 @@ describe('ChallengeLeaderboard, overall', () => {
     expect(screen.getByRole('button', { name: 'Overall' })).toHaveAttribute('aria-pressed', 'true');
     expect(podium[0]).toHaveTextContent(/^1sttied/);
     expect(podium[0]).toHaveTextContent('Medals: 1 gold, 0 silver, 0 bronze');
-    const rows = within(await section('Rest of the ranking')).getAllByRole('listitem');
+    const rows = within(await section('No medal')).getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('No medal');
     expect(await section('Abandoned')).toHaveTextContent('Abandoned');
   });

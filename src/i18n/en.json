@@ -894,6 +894,13 @@
       "explanation": "Every participant, ranked by medals: most gold, then silver, then bronze. A medal is a place on the podium of a category.",
       "medals": "Medals: {{gold}} gold, {{silver}} silver, {{bronze}} bronze",
       "none": "No medal",
+      "noMedal": "No medal",
+      "noMedalTied": "No medal · tied",
+      "everyone": "Every participant",
+      "everyoneTied": "Every participant · tied",
+      "gold": "Gold",
+      "silver": "Silv.",
+      "bronze": "Br.",
       "out": "Abandoned"
     },
     "elevation": "{{elevation}} climbed"
