@@ -351,7 +351,8 @@
       "leaderboard": "Voir le classement",
       "correctionRefused": "Elle avait déjà été enregistrée avec d'autres valeurs : ta correction n'a pas été appliquée. {{reason}}"
     },
-    "back": "Retour à mes activités"
+    "back": "Retour à mes activités",
+    "backToChallenge": "Retour au défi"
   },
   "activityEdit": {
     "title": "Modifier l'activité",
