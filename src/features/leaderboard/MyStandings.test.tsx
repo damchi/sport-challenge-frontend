@@ -229,10 +229,13 @@ describe('MyStandings', () => {
     const router = renderAt(`/challenges/${id}`);
 
     const [overall, time, distance] = (await cards()) as [HTMLElement, HTMLElement, HTMLElement];
-    // The first category at first.
-    expect(time).toHaveAttribute('aria-current', 'true');
-    expect(time).toHaveClass('border-accent');
-    expect(overall).not.toHaveAttribute('aria-current');
+    // The overall ranking by default.
+    expect(overall).toHaveAttribute('aria-current', 'true');
+    expect(overall).toHaveClass('border-accent');
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Classement · Général' }),
+    ).toBeInTheDocument();
+    expect(time).not.toHaveAttribute('aria-current');
     expect(distance).not.toHaveAttribute('aria-current');
     // No other selector: the cards choose.
     expect(
@@ -252,6 +255,15 @@ describe('MyStandings', () => {
       await screen.findByRole('heading', { level: 2, name: 'Classement · Général' }),
     ).toBeInTheDocument();
     expect(router.state.location.search).toBe('?category=overall');
+  });
+
+  it('marks the overall card for a category the challenge lacks', async () => {
+    answer();
+    leaderboard(fourRankings);
+    renderAt(`/challenges/${id}?category=cumulative_elevation`);
+
+    const [overall] = (await cards()) as [HTMLElement];
+    expect(overall).toHaveAttribute('aria-current', 'true');
   });
 
   it('leads back to the leaderboard from another section, marking none there', async () => {
@@ -335,6 +347,8 @@ describe('MyStandings', () => {
     const links = await cards();
     expect(links).toHaveLength(4);
     expect(within(await standings()).queryByText('Général')).not.toBeInTheDocument();
+    // The first category by default.
+    expect(links[0]).toHaveAttribute('aria-current', 'true');
   });
 
   it('speaks English', async () => {
