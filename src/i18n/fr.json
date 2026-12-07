@@ -951,7 +951,10 @@
     "elimination": "en {{sport}}",
     "eliminationWeek": "en {{sport}}, cette semaine",
     "eliminationValue": "{{done}} / {{minimum}}",
-    "elevation": "de dénivelé positif, tous sports"
+    "elevation": "de dénivelé positif, tous sports",
+    "overall_one": "médailles sur {{count}} catégorie",
+    "overall_many": "médailles sur {{count}} catégories",
+    "overall_other": "médailles sur {{count}} catégories"
   },
   "invitations": {
     "button": "Inviter des amis",

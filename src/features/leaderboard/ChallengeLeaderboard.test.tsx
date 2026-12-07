@@ -1466,9 +1466,9 @@ describe('ChallengeLeaderboard, overall', () => {
     expect(screen.getByRole('heading', { name: 'Classement · Général' })).toBeInTheDocument();
     expect(rows.at(-1)).toHaveTextContent('Toi');
     expect(rows.at(-1)).toHaveClass('sticky');
-    // No card of a category marked as the one shown.
+    // Its card of « Où tu en es » marked as the one shown.
     const cards = within(await section('Où tu en es'));
-    expect(cards.queryByRole('link', { current: true })).not.toBeInTheDocument();
+    expect(cards.getByRole('link', { current: true })).toHaveTextContent('Général');
   });
 
   it('shows the user apart, with the rank, until the page that holds it is loaded', async () => {
