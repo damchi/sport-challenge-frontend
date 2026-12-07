@@ -453,8 +453,11 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      (fuseau du défi, nommé s'il diffère ; décision du 2026-11-30)
      et « Classements mis à jour : … » (`computed_at`). Défi terminé : la
      ligne « Résultats définitifs » à sa place. Défi à venir : rien.
-   - « Où tu en es » (participant actif d'un défi commencé) : une carte par
-     catégorie dans leur ordre (grille en web, défilement horizontal en
+   - « Où tu en es » (participant actif d'un défi commencé) : d'abord la
+     carte « Général » (sauf CrossFit) : icône médaille, les trois médailles
+     en grand (pastille et nombre, or, argent, bronze ; un nombre nul en
+     `--color-muted`), « médailles sur 4 catégories », rang « 3e sur 8 » ;
+     puis une carte par catégorie dans leur ordre (grille en web, défilement horizontal en
      mobile) : libellé en majuscules avec icône, grand chiffre, sous-titre,
      rang « 4e sur 8 » (`ranked_count`) ; élimination : « 18 km / 25 km »,
      barre, badge de statut, bordure à risque ; Grand prix : points et

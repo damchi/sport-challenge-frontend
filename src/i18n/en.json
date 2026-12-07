@@ -928,7 +928,9 @@
     "elimination": "{{sport}} only",
     "eliminationWeek": "{{sport}} only, this week",
     "eliminationValue": "{{done}} / {{minimum}}",
-    "elevation": "of elevation gain, every sport"
+    "elevation": "of elevation gain, every sport",
+    "overall_one": "medals across {{count}} category",
+    "overall_other": "medals across {{count}} categories"
   },
   "invitations": {
     "button": "Invite friends",

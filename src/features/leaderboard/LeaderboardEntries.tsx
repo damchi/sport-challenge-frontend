@@ -209,16 +209,15 @@ const MEDALS = [
 
 /**
  * A participant's medals of the overall ranking, as the server counts them:
- * a dot of each color and its count, read as text by a screen reader (not
- * by the color); « Aucune médaille » without one.
+ * a dot of each color and its count, a count of 0 muted, read as text by a
+ * screen reader (not by the color); large on a card of « Où tu en es ».
  */
-function Medals({ entry }: { entry: OverallEntry }) {
+export function MedalCounts({ entry, large = false }: { entry: OverallEntry; large?: boolean }) {
   const { t } = useTranslation();
-  if (entry.gold + entry.silver + entry.bronze === 0) {
-    return <span className="text-sm text-muted">{t('leaderboard.overall.none')}</span>;
-  }
   return (
-    <span className="flex gap-3 font-bold tabular-nums">
+    <span
+      className={`flex gap-3 font-bold tabular-nums ${large ? 'mt-1 font-display text-3xl' : ''}`}
+    >
       <span className="sr-only">
         {t('leaderboard.overall.medals', {
           gold: entry.gold,
@@ -232,12 +231,21 @@ function Medals({ entry }: { entry: OverallEntry }) {
           aria-hidden="true"
           className={`flex items-center gap-1 ${entry[medal] === 0 ? 'font-normal text-muted' : ''}`}
         >
-          <span className={`size-2.5 rounded-full ${color}`} />
+          <span className={`${large ? 'size-4' : 'size-2.5'} rounded-full ${color}`} />
           {entry[medal]}
         </span>
       ))}
     </span>
   );
+}
+
+/** A row's medals: the counts, or « Aucune médaille » without one. */
+function Medals({ entry }: { entry: OverallEntry }) {
+  const { t } = useTranslation();
+  if (entry.gold + entry.silver + entry.bronze === 0) {
+    return <span className="text-sm text-muted">{t('leaderboard.overall.none')}</span>;
+  }
+  return <MedalCounts entry={entry} />;
 }
 
 /** A row of the overall ranking: the server's rank as text, then the medals. */
