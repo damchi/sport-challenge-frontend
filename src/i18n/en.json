@@ -820,7 +820,9 @@
         "title": "How to win",
         "intro_one": "{{count}} category, with its leaderboard and its podium. Set at creation.",
         "intro_other": "{{count}} categories, each with its leaderboard and its podium. Set at creation.",
+        "overall": "A medal is a place on the podium of a category: gold for 1st, silver for 2nd, bronze for 3rd, ties included.",
         "wins": {
+          "overall": "The most gold wins, then the most silver, then the most bronze",
           "cumulative_time": "The most total time, all sports together, wins",
           "cumulative_distance": "The most equivalent km wins",
           "elimination": "The most km among those still in wins",

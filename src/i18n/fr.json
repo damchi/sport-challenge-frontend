@@ -840,7 +840,9 @@
         "intro_one": "{{count}} catégorie, avec son classement et son podium. Fixée à la création.",
         "intro_many": "{{count}} catégories, chacune avec son classement et son podium. Fixées à la création.",
         "intro_other": "{{count}} catégories, chacune avec son classement et son podium. Fixées à la création.",
+        "overall": "Une médaille, c'est une place sur le podium d'une catégorie : or pour le 1er, argent pour le 2e, bronze pour le 3e, ex æquo compris.",
         "wins": {
+          "overall": "Le plus d'or gagne, puis le plus d'argent, puis le plus de bronze",
           "cumulative_time": "Le plus de temps cumulé, tous sports confondus, gagne",
           "cumulative_distance": "Le plus de km équivalents gagne",
           "elimination": "Le plus de km cumulés, parmi ceux encore en lice, gagne",
