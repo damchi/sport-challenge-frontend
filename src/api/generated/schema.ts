@@ -434,6 +434,14 @@ export interface paths {
          *     ranking of the category has changed since (an activity entered, a
          *     week locked…), the cursor answers 400 `cursor_invalid` and the client
          *     starts again from the first page.
+         *
+         *     `overall` is the overall ranking of the challenge, by medals: a
+         *     medal is a line of the podium of a category (rank 1 gold, 2 silver,
+         *     3 bronze, value above 0). Most golds first, then silvers, then
+         *     bronzes; the same three counts share a rank. It lists every
+         *     participant, cut like a category (`podium` of medallists only,
+         *     `entries`, `me`, `next_cursor`), and comes with the categories, or
+         *     alone with `category=overall`. A CrossFit challenge has none.
          */
         get: operations["getLeaderboard"];
         put?: never;
@@ -2574,6 +2582,37 @@ export interface components {
             computed_at: string;
             /** @description The categories of the challenge, in their order. */
             categories: components["schemas"]["CategoryRanking"][];
+            /**
+             * @description The overall ranking, by medals; null in a CrossFit challenge,
+             *     when another category is asked for, and in the rankings of an
+             *     admin correction.
+             */
+            overall: components["schemas"]["OverallRanking"] | null;
+        };
+        OverallRanking: {
+            /** @description How many participants are ranked, abandoned ones and deleted accounts left out. */
+            ranked_count: number;
+            /** @description With `limit`, the lines of ranks 1 to 3 with a medal, equal ones included; null without `limit`. */
+            podium: components["schemas"]["OverallEntry"][] | null;
+            /**
+             * @description Without `limit`, every participant; with `limit`, a page of the
+             *     lines after the podium. Medallists first, then those without a
+             *     medal, all equal; abandoned ones last.
+             */
+            entries: components["schemas"]["OverallEntry"][];
+            /** @description The line of the user (abandoned included); null when they are not a participant. */
+            me: components["schemas"]["OverallEntry"] | null;
+            /** @description The cursor of the next page, asked with `category=overall`; null at the end, and without `limit`. */
+            next_cursor: string | null;
+        };
+        OverallEntry: {
+            /** @description Null for a participant who abandoned, who has no medal either. */
+            rank: number | null;
+            user: components["schemas"]["LeaderboardUser"];
+            gold: number;
+            silver: number;
+            bronze: number;
+            abandoned: boolean;
         };
         CategoryRanking: {
             /** @enum {string} */
@@ -4020,9 +4059,10 @@ export interface operations {
                 /**
                  * @description The category to answer alone; it must be one of the challenge
                  *     (otherwise 400 `validation_failed` on `category`). Required with
-                 *     `cursor`, and the category of the cursor.
+                 *     `cursor`, and its category. `overall`: the overall ranking alone
+                 *     (`categories` empty); CrossFit: 400 `validation_failed` on `category`.
                  */
-                category?: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "attendance";
+                category?: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "attendance" | "overall";
                 /** @description How many lines after the podium; without, every line. Required with `cursor`. */
                 limit?: number;
                 /** @description The `next_cursor` of the previous page of the category, as is. */

@@ -56,6 +56,7 @@ function ranking(entries: LeaderboardEntry[]) {
         next_cursor: null,
       },
     ],
+    overall: null,
   };
 }
 

@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { createApiClient } from '../api/client';
 import type { ChallengeCreate } from '../api/hooks/useChallenges';
+import { mockMe, mockRideChallengeId } from './handlers';
 import { server } from './server';
 import { createTestQueryClient, renderWithProviders } from '../test/render';
 
@@ -118,5 +119,62 @@ describe('the sports mock', () => {
     renderWithProviders(<SportCodes />);
 
     expect(await screen.findByRole('listitem')).toHaveTextContent('swim');
+  });
+});
+
+describe('the leaderboard mock', () => {
+  const leaderboard = async (query: {
+    category?: 'overall' | 'cumulative_time';
+    limit?: number;
+  }) => {
+    const { data } = await createApiClient({ baseUrl: 'https://api.test', session: signedOut }).GET(
+      '/api/v1/challenges/{challengeId}/leaderboard',
+      { params: { path: { challengeId: mockRideChallengeId }, query } },
+    );
+    return data;
+  };
+  const medals = (entry: { rank: number | null; gold: number; silver: number; bronze: number }) => [
+    entry.rank,
+    entry.gold,
+    entry.silver,
+    entry.bronze,
+  ];
+
+  it('ranks everyone by the medals of the category podiums, with the categories', async () => {
+    const data = await leaderboard({});
+
+    expect(data?.categories).toHaveLength(3);
+    const overall = data?.overall;
+    expect(overall?.podium).toBeNull();
+    expect(overall?.me?.user.id).toBe(mockMe.id);
+    // Gold in all three; gold, gold, silver; bronze, gold, bronze.
+    expect(overall?.entries.slice(0, 4).map(medals)).toEqual([
+      [1, 3, 0, 0],
+      [2, 2, 1, 0],
+      [3, 1, 0, 2],
+      [4, 0, 0, 0],
+    ]);
+    expect(overall?.entries.at(-1)).toMatchObject({ rank: null, abandoned: true, gold: 0 });
+    expect(overall?.ranked_count).toBe(overall?.entries.filter((line) => !line.abandoned).length);
+  });
+
+  it('answers the overall ranking alone with category=overall, cut after its podium', async () => {
+    const data = await leaderboard({ category: 'overall', limit: 2 });
+
+    expect(data?.categories).toEqual([]);
+    expect(data?.overall?.podium?.map(medals)).toEqual([
+      [1, 3, 0, 0],
+      [2, 2, 1, 0],
+      [3, 1, 0, 2],
+    ]);
+    expect(data?.overall?.entries).toHaveLength(2);
+    expect(data?.overall?.next_cursor).toBe('2');
+  });
+
+  it('has no overall ranking when another category is asked for', async () => {
+    const data = await leaderboard({ category: 'cumulative_time' });
+
+    expect(data?.categories.map((category) => category.type)).toEqual(['cumulative_time']);
+    expect(data?.overall).toBeNull();
   });
 });

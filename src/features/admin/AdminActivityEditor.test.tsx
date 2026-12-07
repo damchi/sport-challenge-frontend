@@ -35,6 +35,7 @@ function correction(dryRun: boolean): AdminCorrection {
   const ranking = {
     computed_at: '2026-11-24T12:00:00Z',
     categories: [],
+    overall: null,
   };
   return {
     dry_run: dryRun,
