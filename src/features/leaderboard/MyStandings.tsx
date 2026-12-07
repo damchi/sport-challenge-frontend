@@ -125,7 +125,7 @@ function OverallCard({
         <Medal aria-hidden="true" size={16} strokeWidth={2} className="flex-none" />
         {t('leaderboard.overall.name')}
       </span>
-      <MedalCounts entry={entry} large />
+      <MedalCounts entry={entry} variant="card" />
       <span className="text-sm text-muted">{t('standings.overall', { count: categoryCount })}</span>
       <span className="mt-auto pt-3 font-bold">
         {entry.rank !== null &&

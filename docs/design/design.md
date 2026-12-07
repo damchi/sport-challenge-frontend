@@ -274,7 +274,10 @@ argent, bronze : pastille de 10 px (`--color-gold`, `--color-silver`,
 `--color-muted`, non gras. Sans médaille : « Aucune médaille » en
 `--color-muted`. Un lecteur d'écran lit « Médailles : 4 d'or, 0 d'argent,
 2 de bronze », jamais la couleur. « Général » est la première entrée du
-sélecteur de catégorie ; les abandons suivent sous « Abandons ».
+sélecteur de catégorie ; les abandons suivent sous « Abandons ». En haut, le
+podium (rangs 1 à 3 du serveur, ex æquo compris, que des médaillés) : mêmes
+cartes que le podium d'une catégorie, avec les médailles à la place de la
+valeur, empilées en mobile et en ligne à partir de `md`.
 
 ### Tableau du classement (web)
 
