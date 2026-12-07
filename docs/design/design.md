@@ -479,10 +479,14 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      podium (3 colonnes, ex æquo compris), « Suite du classement » et
      « Éliminés ». Sans cartes (visiteur, abandon, défi à venir), un
      sélecteur à onglets choisit la catégorie.
-   - Sous les onglets, « Comment on gagne » (une carte par catégorie : règle,
-     réglages figés, « Le plus de … gagne ») ; colonne de droite, « Détails »
-     (période, durée, fuseau, visibilité, invitations, sport de référence,
-     coefficients en pastilles) ; en mobile, dans cet ordre sous le classement.
+   - Sous les onglets, « Comment on gagne » : d'abord la carte « Général »
+     (icône médaille sur `--color-surface`, fond `--color-accent-soft` sans
+     bordure visible : une médaille par place sur le podium d'une catégorie,
+     ex æquo compris, « Le plus d'or gagne, puis… »), puis une carte par
+     catégorie (règle, réglages figés, « Le plus de … gagne ») ; colonne de
+     droite, « Détails » (période, durée, fuseau, visibilité, invitations,
+     sport de référence, coefficients en pastilles) ; en mobile, dans cet
+     ordre sous le classement.
      Mêmes encarts que la page d'un défi à venir (décision du 2026-11-22).
 2 bis. **Page d'un défi à venir** (maquettes `Web · Défi à venir@2x.png` et
    `mobile defis a venir.png`, décisions du 2026-11-22)
@@ -496,7 +500,9 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      « Seules les activités faites à partir du départ compteront ».
    - Pas d'onglets avant le départ. Colonne principale : carte
      « Participants » (inscrits seulement : invitations par lien), « Comment
-     on gagne » (une carte par catégorie : icône, règle, « Le plus de … gagne »).
+     on gagne » (la carte « Général » d'abord, comme sur la page d'un défi
+     commencé, puis une carte par catégorie : icône, règle, « Le plus de …
+     gagne »).
      Colonne latérale : « Détails » (période, durée, fuseau, visibilité,
      invitations, sport de référence, coefficients en pastilles, la
      référence en accent) puis, pour un créateur, la carte pointillée « Tu as

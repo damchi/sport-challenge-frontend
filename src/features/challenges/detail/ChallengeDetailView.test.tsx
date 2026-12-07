@@ -532,10 +532,20 @@ describe('ChallengeDetailView', () => {
 
     const section = await howToWin();
     expect(categoryNames(section)).toEqual([
+      'Général',
       'Temps cumulé',
       'Distance cumulée',
       'Course avec élimination',
     ]);
+    // The overall ranking first, by medals.
+    expect(
+      within(section).getByText(/^Une médaille, c'est une place sur le podium/),
+    ).toBeInTheDocument();
+    expect(
+      within(section).getByText(
+        "Le plus d'or gagne, puis le plus d'argent, puis le plus de bronze",
+      ),
+    ).toBeInTheDocument();
     expect(
       within(section).getByText('Le plus de temps cumulé, tous sports confondus, gagne'),
     ).toBeInTheDocument();
@@ -572,7 +582,7 @@ describe('ChallengeDetailView', () => {
     renderAt(`/challenges/${id}`);
 
     const section = await howToWin();
-    expect(categoryNames(section)).toEqual(['Temps cumulé']);
+    expect(categoryNames(section)).toEqual(['Général', 'Temps cumulé']);
     expect(
       within(section).getByText(
         '1 catégorie, avec son classement et son podium. Fixée à la création.',
@@ -595,7 +605,7 @@ describe('ChallengeDetailView', () => {
     renderAt(`/challenges/${id}`);
 
     const section = await howToWin();
-    expect(categoryNames(section)).toEqual(['Temps cumulé', 'Course avec élimination']);
+    expect(categoryNames(section)).toEqual(['Général', 'Temps cumulé', 'Course avec élimination']);
     expect(within(section).getByText('Incrément X : 3 km')).toBeInTheDocument();
   });
 
@@ -765,6 +775,10 @@ describe('ChallengeDetailView', () => {
 
     const section = await howToWin('How to win');
     expect(within(section).getByText('Cycling with elimination')).toBeInTheDocument();
+    expect(categoryNames(section)[0]).toBe('Overall');
+    expect(
+      within(section).getByText('The most gold wins, then the most silver, then the most bronze'),
+    ).toBeInTheDocument();
   });
 
   it('links the three sections, the leaderboard first', async () => {

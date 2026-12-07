@@ -239,8 +239,15 @@ describe('UpcomingChallenge', () => {
       within(howToWin)
         .getAllByRole('heading', { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual(['Temps cumulé', 'Distance cumulée', 'Course avec élimination', 'Grand prix']);
+    ).toEqual([
+      'Général',
+      'Temps cumulé',
+      'Distance cumulée',
+      'Course avec élimination',
+      'Grand prix',
+    ]);
     for (const wins of [
+      "Le plus d'or gagne, puis le plus d'argent, puis le plus de bronze",
       'Le plus de temps cumulé, tous sports confondus, gagne',
       'Le plus de km équivalents gagne',
       'Le plus de km cumulés, parmi ceux encore en lice, gagne',

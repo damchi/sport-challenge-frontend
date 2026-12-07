@@ -1,14 +1,17 @@
+import { Medal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
 import { CategoryParams } from './CategoryParams';
 import { CATEGORY_ICONS } from './categoryIcons';
 import { useCategoryExplanation, useCategoryName } from './categoryNames';
 
-const CARD = 'rounded-card border border-border bg-surface p-4 lg:p-5';
+const CARD = 'rounded-card border p-4 lg:p-5';
+const ICON = 'flex size-9 flex-none items-center justify-center rounded-row text-accent';
 
 /**
- * « Comment on gagne »: a card per category, in their order, with its rule,
- * its frozen settings and what wins it.
+ * « Comment on gagne »: first the overall ranking by medals, on the light
+ * accent, then a card per category, in their order, with its rule, its frozen
+ * settings and what wins it.
  */
 export function HowToWin({ challenge }: { challenge: ChallengeDetail }) {
   const { t } = useTranslation();
@@ -24,12 +27,27 @@ export function HowToWin({ challenge }: { challenge: ChallengeDetail }) {
         {t('challengeDetail.upcoming.howToWin.intro', { count: ordered.length })}
       </p>
       <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+        <li className={`${CARD} flex min-w-0 flex-col border-transparent bg-accent-soft`}>
+          <h3 className="flex items-center gap-3 text-lg font-bold">
+            <span className={`${ICON} bg-surface`}>
+              <Medal aria-hidden="true" size={18} strokeWidth={2} />
+            </span>
+            {t('leaderboard.overall.name')}
+          </h3>
+          <p className="mt-3 mb-3">{t('challengeDetail.upcoming.howToWin.overall')}</p>
+          <p className="mt-auto border-t border-border pt-3 font-semibold">
+            {t('challengeDetail.upcoming.howToWin.wins.overall')}
+          </p>
+        </li>
         {ordered.map((category) => {
           const Icon = CATEGORY_ICONS[category.type];
           return (
-            <li key={category.type} className={`${CARD} flex min-w-0 flex-col`}>
+            <li
+              key={category.type}
+              className={`${CARD} flex min-w-0 flex-col border-border bg-surface`}
+            >
               <h3 className="flex items-center gap-3 text-lg font-bold">
-                <span className="flex size-9 flex-none items-center justify-center rounded-row bg-accent-soft text-accent">
+                <span className={`${ICON} bg-accent-soft`}>
                   <Icon aria-hidden="true" size={18} strokeWidth={2} />
                 </span>
                 {/* A long word breaks rather than widen the page (text enlarged). */}
