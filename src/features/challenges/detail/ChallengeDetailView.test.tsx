@@ -165,6 +165,36 @@ describe('ChallengeDetailView', () => {
     else expect(screen.queryByText('Tu participes')).not.toBeInTheDocument();
   });
 
+  it('offers an active participant of an ongoing challenge to add an activity', async () => {
+    // In week 1, before the end of the registrations: the user may invite too.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
+    answer({ current_week: 1, members_can_invite: true });
+    renderAt(`/challenges/${id}`);
+
+    expect(await title()).toBeInTheDocument();
+    const add = screen.getByRole('link', { name: 'Ajouter une activité' });
+    expect(add).toHaveAttribute('href', '/activities/new');
+    expect(add).toHaveClass('bg-accent');
+    // One primary action: inviting stays secondary during the challenge.
+    expect(screen.getByRole('button', { name: 'Inviter des amis' })).not.toHaveClass('bg-accent');
+  });
+
+  it.each([
+    ['an upcoming challenge', { status: 'upcoming', current_week: null, week_ends_at: null }],
+    ['a finished challenge', { status: 'finished', current_week: null, week_ends_at: null }],
+    ['a visitor', { my_role: 'outsider', my_status: null }],
+    // Left or excluded: the API says abandoned for both.
+    ['a participant who left', { my_role: 'abandoned', my_status: 'abandoned' }],
+    ['a creator who does not take part', { my_role: 'creator', my_status: null }],
+  ] as const)('offers no activity to add for %s', async (_, detail) => {
+    answer(detail);
+    renderAt(`/challenges/${id}`);
+
+    expect(await title()).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ajouter une activité' })).not.toBeInTheDocument();
+  });
+
   it('says the registration is open only when the server allows joining', async () => {
     answer({ my_role: 'outsider', my_status: null, can_join: true });
     renderAt(`/challenges/${id}`);

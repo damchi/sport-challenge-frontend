@@ -475,6 +475,12 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      sur 4 » (`participant_count`, `categories`, `current_week`,
      `week_count`) et pastille « Tu participes » (participant actif) ;
      description. Plus de pastilles de statut ni de rôle.
+     ✅ « + Ajouter une activité », bouton principal (le même que « Mes
+     activités »), pour un participant actif d'un défi en cours seulement
+     (`my_status`, `status`) : à gauche d'« Inviter des amis » à partir de
+     `md`, sur sa propre ligne sous le titre en mobile (quatre boutons ne
+     tiennent pas sur une ligne avec le texte à 200 %) (décisions du
+     2026-12-07, SC-WEB-313).
    - Bandeau de clôture pleine largeur (défi en cours) : « Semaine 3 · se
      termine dimanche 29 novembre à 23:59 », dernière minute de la semaine
      (fuseau du défi, nommé s'il diffère ; décision du 2026-11-30)
