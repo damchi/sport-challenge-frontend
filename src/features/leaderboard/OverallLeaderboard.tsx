@@ -8,14 +8,15 @@ import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { sharedRanks } from '../../domain/format/rank';
 import type { PageSize } from '../../domain/pageSize';
-import { MY_ROW, OFFSCREEN_ROW, OutRow, OverallRow } from './LeaderboardEntries';
+import { MY_ROW, OFFSCREEN_ROW, OutRow, OverallPodiumCard, OverallRow } from './LeaderboardEntries';
 
 /**
- * The overall ranking, by medals (README §2): every participant with their
- * rank and medals, as the server orders them (medallists, then those without
- * a medal, tied), page by page like a category, the user's line on screen
- * even before its page is loaded, and apart, without a rank, those who
- * abandoned.
+ * The overall ranking, by medals (README §2): its podium (the server's ranks
+ * 1 to 3 with a medal, ties included), then every other participant with
+ * their rank and medals, as the server orders them (medallists, then those
+ * without a medal, tied), page by page like a category, the user's line on
+ * screen even before its page is loaded, and apart, without a rank, those
+ * who abandoned.
  */
 export function OverallLeaderboard({
   challengeId,
@@ -37,12 +38,15 @@ export function OverallLeaderboard({
 
   const pages = ranking.data?.pages;
   const first = pages?.[0];
-  const loaded = [...(first?.podium ?? []), ...(pages?.flatMap((page) => page.entries) ?? [])];
+  // Medallists only (openapi.yaml): never one who abandoned, who has no medal.
+  const podium = first?.podium ?? [];
+  const loaded = [...podium, ...(pages?.flatMap((page) => page.entries) ?? [])];
   const mine = first?.me ?? null;
   // Not loaded yet: shown after the loaded lines, until its page is.
   const lines =
     mine && !loaded.some((entry) => entry.user.id === mine.user.id) ? [...loaded, mine] : loaded;
   const ranked = lines.filter((entry) => !entry.abandoned);
+  const rest = ranked.filter((entry) => !podium.includes(entry));
   const out = lines.filter((entry) => entry.abandoned);
   const ties = sharedRanks(ranked.map((entry) => entry.rank));
   const rowProps = (userId: string) => ({
@@ -74,13 +78,33 @@ export function OverallLeaderboard({
         </div>
       ) : (
         <>
-          {ranked.length > 0 && (
-            <section aria-labelledby="leaderboard-ranking" className="mt-5">
+          {podium.length > 0 && (
+            <section aria-labelledby="leaderboard-podium" className="mt-5">
+              <h3 id="leaderboard-podium" className="text-sm font-bold text-muted uppercase">
+                {t('leaderboard.podium')}
+              </h3>
+              {/* Three cards side by side at 360 px; ties add more, on a new row. */}
+              <ol className="mt-2 grid grid-cols-3 gap-2">
+                {podium.map((entry) => (
+                  <li key={entry.user.id} className="flex min-w-0">
+                    <OverallPodiumCard
+                      entry={entry}
+                      tied={ties.has(entry.rank ?? 0)}
+                      {...rowProps(entry.user.id)}
+                    />
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {rest.length > 0 && (
+            <section aria-labelledby="leaderboard-ranking" className="mt-6">
               <h3 id="leaderboard-ranking" className="text-sm font-bold text-muted uppercase">
                 {t('leaderboard.ranking')}
               </h3>
               <ol className="mt-2 grid grid-cols-1 gap-2">
-                {ranked.map((entry) => {
+                {rest.map((entry) => {
                   const props = rowProps(entry.user.id);
                   return (
                     <li key={entry.user.id} className={props.me ? MY_ROW : OFFSCREEN_ROW}>

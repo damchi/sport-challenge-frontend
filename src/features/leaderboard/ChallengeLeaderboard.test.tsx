@@ -1337,7 +1337,7 @@ describe('ChallengeLeaderboard, podium then pages', () => {
         entries: [entry('julie', 1, 0), entry('marc', 1, 0)],
       },
     ]);
-    renderAt(`/challenges/${id}`);
+    renderAt(`/challenges/${id}?category=cumulative_time`);
 
     expect(await ranks()).toEqual(['1 ex æquo', '1 ex æquo']);
     expect(screen.queryByRole('region', { name: 'Podium' })).not.toBeInTheDocument();
@@ -1435,16 +1435,22 @@ describe('ChallengeLeaderboard, overall', () => {
       'true',
     );
     expect(screen.getByRole('heading', { name: 'Classement · Général' })).toBeInTheDocument();
-    // Julie and Marc tie with a gold each, Sofia has a bronze, the user none.
+    // On the podium, Julie and Marc tie with a gold each, Sofia has a bronze.
+    const podium = within(await section('Podium')).getAllByRole('listitem');
+    expect(podium).toHaveLength(3);
+    expect(podium[0]).toHaveTextContent(/^1erex æquo/);
+    expect(podium[0]).toHaveTextContent("Médailles : 1 d'or, 0 d'argent, 0 de bronze");
+    expect(podium[2]).toHaveTextContent(/^3e/);
+    expect(podium[2]).toHaveTextContent("Médailles : 0 d'or, 0 d'argent, 1 de bronze");
+    // The user, without a medal, below.
     const rows = within(await section('Suite du classement')).getAllByRole('listitem');
-    expect(rows.map(rankOf)).toEqual(['1 ex æquo', '1 ex æquo', '3', '4']);
-    expect(rows[0]).toHaveTextContent("Médailles : 1 d'or, 0 d'argent, 0 de bronze");
-    expect(rows[2]).toHaveTextContent("Médailles : 0 d'or, 0 d'argent, 1 de bronze");
-    expect(rows[3]).toHaveTextContent('Aucune médaille');
+    expect(rows.map(rankOf)).toEqual(['4']);
+    expect(rows[0]).toHaveTextContent('Aucune médaille');
     const out = within(await section('Abandons')).getAllByRole('listitem');
     expect(out).toHaveLength(1);
     expect(out[0]).toHaveTextContent('A abandonné');
     expect(rankOf(out[0])).not.toMatch(/\d/);
+    expect(within(await section('Podium')).queryByText('A abandonné')).not.toBeInTheDocument();
   });
 
   it('keeps the first category by default under the cards of « Où tu en es »', async () => {
@@ -1484,12 +1490,46 @@ describe('ChallengeLeaderboard, overall', () => {
     leaderboard([{ type: 'cumulative_time', ranked_count: 24, entries: ranked }]);
     renderAt(`/challenges/${id}`);
 
-    // Three medallists, a page of 10 without a medal, then the user.
+    // Three medallists on the podium, a page of 10 without a medal, then the user.
+    expect(within(await section('Podium')).getAllByRole('listitem')).toHaveLength(3);
     const rows = within(await section('Suite du classement')).getAllByRole('listitem');
-    expect(rows).toHaveLength(14);
+    expect(rows).toHaveLength(11);
     expect(rows.at(-1)).toHaveTextContent('Toi');
     expect(rankOf(rows.at(-1))).toBe('4 ex æquo');
     expect(screen.getByRole('button', { name: 'Charger plus' })).toBeInTheDocument();
+  });
+
+  it('highlights the user’s card on the overall podium', async () => {
+    answer();
+    leaderboard([
+      {
+        type: 'cumulative_time',
+        ranked_count: 2,
+        entries: [entry('julie', 1, 300), entry('marie_92', 2, 200, mockMe.id)],
+      },
+    ]);
+    renderAt(`/challenges/${id}?category=overall`);
+
+    const podium = within(await section('Podium')).getAllByRole('listitem');
+    expect(podium[1]).toHaveTextContent('Toi');
+    expect(podium[1]?.firstElementChild).toHaveClass('border-accent');
+    expect(podium[1]).toHaveTextContent("Médailles : 0 d'or, 1 d'argent, 0 de bronze");
+  });
+
+  it('shows no overall podium while nobody has a medal, everyone tied below', async () => {
+    answer({ my_role: 'outsider', my_status: null });
+    leaderboard([
+      {
+        type: 'cumulative_time',
+        ranked_count: 2,
+        entries: [entry('julie', 1, 0), entry('marc', 1, 0)],
+      },
+    ]);
+    renderAt(`/challenges/${id}`);
+
+    const rows = within(await section('Suite du classement')).getAllByRole('listitem');
+    expect(rows.map(rankOf)).toEqual(['1 ex æquo', '1 ex æquo']);
+    expect(screen.queryByRole('region', { name: 'Podium' })).not.toBeInTheDocument();
   });
 
   it('offers no overall ranking to a challenge without one', async () => {
@@ -1517,10 +1557,12 @@ describe('ChallengeLeaderboard, overall', () => {
     leaderboard(threeCategories);
     renderAt(`/challenges/${id}`);
 
-    const rows = within(await section('Rest of the ranking')).getAllByRole('listitem');
+    const podium = within(await section('Podium')).getAllByRole('listitem');
     expect(screen.getByRole('button', { name: 'Overall' })).toHaveAttribute('aria-pressed', 'true');
-    expect(rows[0]).toHaveTextContent('Medals: 1 gold, 0 silver, 0 bronze');
-    expect(rows[3]).toHaveTextContent('No medal');
+    expect(podium[0]).toHaveTextContent(/^1sttied/);
+    expect(podium[0]).toHaveTextContent('Medals: 1 gold, 0 silver, 0 bronze');
+    const rows = within(await section('Rest of the ranking')).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('No medal');
     expect(await section('Abandoned')).toHaveTextContent('Abandoned');
   });
 });
