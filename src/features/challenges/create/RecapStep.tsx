@@ -4,6 +4,7 @@ import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useSports } from '../../../api/hooks/useSports';
 import {
+  ELIMINATION_FIRST_WEEK_MINIMUM_METERS,
   factorSports,
   referenceHasDistance,
   sortSportsByName,
@@ -218,7 +219,10 @@ export function RecapStep({
           }
           detail={
             values.elimination &&
-            t('challengeCreate.recap.eliminationDetail', { sport: sportName(reference) })
+            t('challengeCreate.recap.eliminationDetail', {
+              sport: sportName(reference),
+              minimum: formatKm(ELIMINATION_FIRST_WEEK_MINIMUM_METERS / 1000, locale),
+            })
           }
         />
         <Row

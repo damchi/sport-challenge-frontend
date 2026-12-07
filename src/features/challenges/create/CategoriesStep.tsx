@@ -18,6 +18,7 @@ import {
 import { formatFactor, formatKm } from '../../../domain/format/distance';
 import { POINTS_CRITERIA, type ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { CATEGORY_ICONS } from '../detail/categoryIcons';
+import { useCategoryExplanation } from '../detail/categoryNames';
 import { ChangedPill } from './ChangedPill';
 import { FieldError } from './FieldError';
 import { choiceCardClass, describedBy, inputClass } from './fields';
@@ -42,9 +43,16 @@ const EXAMPLE_ABOVE_MINIMUM_KM = 3;
  * by distance is chosen: the catalogue's suggestions brought back to the
  * reference, which follow it when it changes unless the creator set them.
  * `sportsWaiting`: Next was pressed before the sports could be shown, which
- * the step explains.
+ * the step explains. `firstWeekMinimumMeters`: the minimum of week 1 the
+ * elimination explains, when it is known (a challenge being created).
  */
-export function CategoriesStep({ sportsWaiting }: { sportsWaiting: boolean }) {
+export function CategoriesStep({
+  sportsWaiting,
+  firstWeekMinimumMeters,
+}: {
+  sportsWaiting: boolean;
+  firstWeekMinimumMeters?: number;
+}) {
   const { t } = useTranslation();
   const sports = useSports();
 
@@ -59,7 +67,7 @@ export function CategoriesStep({ sportsWaiting }: { sportsWaiting: boolean }) {
         <LoadingState />
       ) : sports.data ? (
         // A failed refresh keeps the catalogue: the global banner says so.
-        <Categories sports={sports.data} />
+        <Categories sports={sports.data} firstWeekMinimumMeters={firstWeekMinimumMeters} />
       ) : (
         <ErrorState error={sports.error} onRetry={() => void sports.refetch()} />
       )}
@@ -162,7 +170,14 @@ function CategoryCard({
   );
 }
 
-function Categories({ sports }: { sports: Sports }) {
+function Categories({
+  sports,
+  firstWeekMinimumMeters,
+}: {
+  sports: Sports;
+  firstWeekMinimumMeters?: number;
+}) {
+  const explanation = useCategoryExplanation();
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const sportName = useSportName();
@@ -302,9 +317,7 @@ function Categories({ sports }: { sports: Sports }) {
             name={t('challengeDetail.categories.elimination', {
               sport: sportName(reference),
             })}
-            explanation={t('challengeCreate.categories.elimination.explanation', {
-              sport: sportName(reference),
-            })}
+            explanation={explanation('elimination', reference, firstWeekMinimumMeters)}
             toggle="elimination"
             on={elimination}
             offered={withDistance}

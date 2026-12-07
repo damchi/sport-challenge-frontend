@@ -53,7 +53,8 @@ export function EliminationProgress({ progress }: { progress: Progress }) {
 
 /**
  * Context of the elimination, above its ranking (the end of the week is in
- * the page's banner): that week 1 eliminates no one, and how the minimum
+ * the page's banner): in a week 1 that is not judged (no frozen minimum on
+ * the challenge), when the first minimum applies, and how the minimum
  * moves (the server applies it; only X is shown here).
  */
 export function EliminationContext({ challenge }: { challenge: ChallengeDetail }) {
@@ -66,7 +67,9 @@ export function EliminationContext({ challenge }: { challenge: ChallengeDetail }
     t('leaderboard.elimination.rule', { step: amount(params.step_meters) });
   return (
     <div className="mt-4 grid gap-1 text-sm text-muted">
-      {challenge.current_week === 1 && <p>{t('leaderboard.elimination.firstWeek')}</p>}
+      {challenge.current_week === 1 && challenge.elimination_first_week_minimum_meters === null && (
+        <p>{t('leaderboard.elimination.firstWeek')}</p>
+      )}
       {rule && <p>{rule}</p>}
     </div>
   );

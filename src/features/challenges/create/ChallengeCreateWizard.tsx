@@ -12,6 +12,7 @@ import {
   challengeCreateRequest,
   DEFAULT_MIN_SESSION_MINUTES,
   DEFAULT_REFERENCE_SPORT,
+  ELIMINATION_FIRST_WEEK_MINIMUM_METERS,
   formFieldOf,
 } from '../../../domain/challengeCreate';
 import {
@@ -237,7 +238,12 @@ export function ChallengeCreateWizard({
           {
             name: t('challengeCreate.steps.categories'),
             title: t('challengeCreate.headings.categories'),
-            content: <CategoriesStep sportsWaiting={sportsWaiting} />,
+            content: (
+              <CategoriesStep
+                sportsWaiting={sportsWaiting}
+                firstWeekMinimumMeters={ELIMINATION_FIRST_WEEK_MINIMUM_METERS}
+              />
+            ),
             aside: aside('challengeCreate.tips.categories'),
           },
           {

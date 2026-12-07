@@ -296,6 +296,7 @@ export function mockChallengeDetail(summary: ChallengeSummary): ChallengeDetail 
     timezone: summary.timezone,
     starts_at: summary.starts_at,
     ends_at: summary.ends_at,
+    elimination_first_week_minimum_meters: 1000,
     ...mockCategories(summary.id),
     participant_count: summary.participant_count,
     my_role: summary.my_role,
@@ -1187,6 +1188,7 @@ export const handlers = [
         timezone: body.timezone,
         starts_at: startsAt.toISOString(),
         ends_at: endsAt.toISOString(),
+        elimination_first_week_minimum_meters: 1000,
         reference_sport: body.reference_sport ?? 'run',
         categories: [
           { type: 'cumulative_time', position: 1, params: {} },

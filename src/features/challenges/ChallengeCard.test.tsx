@@ -97,7 +97,7 @@ describe('ChallengeCard', () => {
     expect(points).toHaveTextContent('Grand prix2e sur 8+ 4 pts provisoires');
   });
 
-  it('shows the distance alone in week 1 of the elimination, no rank', () => {
+  it('shows the distance alone in a week 1 without minimum, no rank', () => {
     const card = renderCard(
       ongoing(1, [
         {
@@ -116,7 +116,7 @@ describe('ChallengeCard', () => {
     expect(card).not.toHaveClass('border-risk-border');
     expect(within(card).queryByText('À risque')).not.toBeInTheDocument();
     const [elimination] = within(card).getAllByRole('listitem');
-    expect(elimination).toHaveTextContent("12 kmPas d'élimination en semaine 1");
+    expect(elimination).toHaveTextContent('12 kmPas de minimum en semaine 1');
     expect(elimination).not.toHaveTextContent('1er sur 2');
   });
 

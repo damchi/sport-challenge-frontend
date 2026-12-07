@@ -3,6 +3,7 @@ import type {
   CategoryType as RankingCategoryType,
   ChallengeDetail,
 } from '../../../api/hooks/useChallenges';
+import { formatKm } from '../../../domain/format/distance';
 import { useSportName } from '../create/useSportName';
 
 type CategoryType = ChallengeDetail['categories'][number]['type'];
@@ -35,10 +36,36 @@ export function useCategoryName(
 }
 
 /** Translation key of the sentence that says what a category ranks (its {{sport}}: the reference sport). */
-export const CATEGORY_EXPLANATIONS: Record<CategoryType, string> = {
+const CATEGORY_EXPLANATIONS: Record<CategoryType, string> = {
   cumulative_time: 'challengeCreate.categories.time.explanation',
   cumulative_distance: 'challengeCreate.categories.distance.explanation',
   elimination: 'challengeCreate.categories.elimination.explanation',
   points: 'challengeCreate.categories.points.explanation',
   cumulative_elevation: 'challengeCreate.categories.elevation.explanation',
 };
+
+/**
+ * The sentence that says what a category ranks. The elimination adds its
+ * week 1 from `firstWeekMinimumMeters`, the minimum frozen on the challenge
+ * (the server's): that minimum, or that week 1 eliminates no one (null);
+ * nothing when it is not known (undefined).
+ */
+export function useCategoryExplanation(): (
+  type: CategoryType,
+  referenceSport: string,
+  firstWeekMinimumMeters?: number | null,
+) => string {
+  const { t, i18n } = useTranslation();
+  const sportName = useSportName();
+  return (type, referenceSport, firstWeekMinimumMeters) => {
+    const explanation = t(CATEGORY_EXPLANATIONS[type], { sport: sportName(referenceSport) });
+    if (type !== 'elimination' || firstWeekMinimumMeters === undefined) return explanation;
+    const firstWeek =
+      firstWeekMinimumMeters === null
+        ? t('challengeCreate.categories.elimination.firstWeekFree')
+        : t('challengeCreate.categories.elimination.firstWeekMinimum', {
+            minimum: formatKm(firstWeekMinimumMeters / 1000, i18n.resolvedLanguage ?? 'fr'),
+          });
+    return `${explanation} ${firstWeek}`;
+  };
+}

@@ -731,8 +731,37 @@ describe('ChallengeLeaderboard, elimination', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows no minimum nor status in week 1, and says so', async () => {
+  it('shows the minimum of week 1 the challenge judges, and who is not held to it', async () => {
     answer({ current_week: 1 });
+    leaderboard([
+      {
+        type: 'elimination',
+        ranked_count: 0,
+        entries: [
+          runner('julie', 4, 400, {
+            status: 'in_progress',
+            minimum_meters: 1_000,
+            distance_meters: 400,
+          }),
+        ],
+      },
+    ]);
+    renderAt(at);
+
+    // The rule, above the ranking and in the list of categories.
+    expect(
+      await screen.findAllByText(
+        /de cette catégorie\. En semaine 1, il faut au moins 1 km, sauf si l'on arrive après le début du défi\.$/,
+      ),
+    ).not.toHaveLength(0);
+    expect(screen.queryByText(/Le premier minimum s'applique/)).not.toBeInTheDocument();
+    const ranking = await section('Suite du classement');
+    expect(within(ranking).getByText('En cours')).toBeInTheDocument();
+    expect(within(ranking).getByText('0,4 km sur 1 km cette semaine')).toBeInTheDocument();
+  });
+
+  it('shows no minimum nor status in a week 1 that is not judged, and says so', async () => {
+    answer({ current_week: 1, elimination_first_week_minimum_meters: null });
     leaderboard([
       {
         type: 'elimination',
@@ -743,10 +772,11 @@ describe('ChallengeLeaderboard, elimination', () => {
     renderAt(at);
 
     expect(
-      await screen.findByText(
-        "Pas d'élimination en semaine 1 : le premier minimum s'applique en semaine 2.",
-      ),
+      await screen.findByText("Le premier minimum s'applique en semaine 2."),
     ).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/de cette catégorie\. Pas d'élimination en semaine 1\.$/),
+    ).not.toHaveLength(0);
     const ranking = await section('Suite du classement');
     expect(within(ranking).queryByText(/cette semaine/)).not.toBeInTheDocument();
     expect(

@@ -18,6 +18,13 @@ export interface CatalogueSport {
  */
 export const DEFAULT_MIN_SESSION_MINUTES = 20;
 
+/**
+ * Minimum of week 1 of the elimination of a challenge created now, in meters
+ * (README backend §2.3): the server freezes it on the challenge, which gives
+ * it back as `elimination_first_week_minimum_meters`.
+ */
+export const ELIMINATION_FIRST_WEEK_MINIMUM_METERS = 1000;
+
 /** The sport whose distances every other is brought back to, by default. */
 export const DEFAULT_REFERENCE_SPORT = 'run';
 
