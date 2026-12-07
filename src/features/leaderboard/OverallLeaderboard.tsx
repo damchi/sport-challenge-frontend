@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useOverallLeaderboard } from '../../api/hooks/useChallenges';
+import { type OverallEntry, useOverallLeaderboard } from '../../api/hooks/useChallenges';
 import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
 import { LoadMore } from '../../components/LoadMore';
 import { PageSizeChoice } from '../../components/PageSizeChoice';
@@ -9,14 +9,15 @@ import { LoadingState } from '../../components/states/LoadingState';
 import { sharedRanks } from '../../domain/format/rank';
 import type { PageSize } from '../../domain/pageSize';
 import { MY_ROW, OFFSCREEN_ROW, OutRow, OverallPodiumCard, OverallRow } from './LeaderboardEntries';
+import { hasMedal, MEDAL_COLUMN } from './medals';
 
 /**
  * The overall ranking, by medals (README §2): its podium (the server's ranks
- * 1 to 3 with a medal, ties included), then every other participant with
- * their rank and medals, as the server orders them (medallists, then those
- * without a medal, tied), page by page like a category, the user's line on
- * screen even before its page is loaded, and apart, without a rank, those
- * who abandoned.
+ * 1 to 3 with a medal, ties included), then the other medallists with their
+ * rank and medals, then apart those without a medal, tied, as the server
+ * orders them, page by page like a category, the user's line on screen in
+ * its section even before its page is loaded, and apart, without a rank,
+ * those who abandoned.
  */
 export function OverallLeaderboard({
   challengeId,
@@ -47,12 +48,26 @@ export function OverallLeaderboard({
     mine && !loaded.some((entry) => entry.user.id === mine.user.id) ? [...loaded, mine] : loaded;
   const ranked = lines.filter((entry) => !entry.abandoned);
   const rest = ranked.filter((entry) => !podium.includes(entry));
+  const medallists = rest.filter(hasMedal);
+  const withoutMedal = rest.filter((entry) => !hasMedal(entry));
   const out = lines.filter((entry) => entry.abandoned);
   const ties = sharedRanks(ranked.map((entry) => entry.rank));
   const rowProps = (userId: string) => ({
     me: userId === myId,
     href: linked ? `/challenges/${challengeId}/participants/${userId}` : undefined,
   });
+  const rows = (entries: OverallEntry[]) => (
+    <ol className="mt-2 grid grid-cols-1 gap-2">
+      {entries.map((entry) => {
+        const props = rowProps(entry.user.id);
+        return (
+          <li key={entry.user.id} className={props.me ? MY_ROW : OFFSCREEN_ROW}>
+            <OverallRow entry={entry} tied={ties.has(entry.rank ?? 0)} {...props} />
+          </li>
+        );
+      })}
+    </ol>
+  );
 
   const empty = first !== undefined && lines.length === 0;
   return (
@@ -98,21 +113,37 @@ export function OverallLeaderboard({
             </section>
           )}
 
-          {rest.length > 0 && (
+          {medallists.length > 0 && (
             <section aria-labelledby="leaderboard-ranking" className="mt-6">
-              <h3 id="leaderboard-ranking" className="text-sm font-bold text-muted uppercase">
-                {t('leaderboard.ranking')}
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 id="leaderboard-ranking" className="text-sm font-bold text-muted uppercase">
+                  {t('leaderboard.ranking')}
+                </h3>
+                {/* Above the medals of the rows: their padding and border (1 px
+                    off on a 1 px border); a screen reader reads each row's medals
+                    already. */}
+                <span
+                  aria-hidden="true"
+                  className="flex gap-3 pr-3.5 text-xs font-bold text-muted uppercase"
+                >
+                  <span className={MEDAL_COLUMN}>{t('leaderboard.overall.gold')}</span>
+                  <span className={MEDAL_COLUMN}>{t('leaderboard.overall.silver')}</span>
+                  <span className={MEDAL_COLUMN}>{t('leaderboard.overall.bronze')}</span>
+                </span>
+              </div>
+              {rows(medallists)}
+            </section>
+          )}
+
+          {withoutMedal.length > 0 && (
+            <section aria-labelledby="leaderboard-no-medal" className="mt-6">
+              <h3 id="leaderboard-no-medal" className="text-sm font-bold text-muted uppercase">
+                {/* The podium holds the medallists only: empty, nobody has one. */}
+                {t(
+                  podium.length > 0 ? 'leaderboard.overall.noMedal' : 'leaderboard.overall.allTied',
+                )}
               </h3>
-              <ol className="mt-2 grid grid-cols-1 gap-2">
-                {rest.map((entry) => {
-                  const props = rowProps(entry.user.id);
-                  return (
-                    <li key={entry.user.id} className={props.me ? MY_ROW : OFFSCREEN_ROW}>
-                      <OverallRow entry={entry} tied={ties.has(entry.rank ?? 0)} {...props} />
-                    </li>
-                  );
-                })}
-              </ol>
+              {rows(withoutMedal)}
             </section>
           )}
 

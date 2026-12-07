@@ -5,6 +5,7 @@ import type { Leaderboard, LeaderboardEntry, OverallEntry } from '../../api/hook
 import { Avatar } from '../../components/Avatar';
 import { displayName } from '../../domain/displayName';
 import { EliminationProgress } from './EliminationProgress';
+import { hasMedal, MEDAL_COLUMN } from './medals';
 import { ProvisionalPoints } from './ProvisionalPoints';
 import { useEntryValue } from './useEntryValue';
 
@@ -263,7 +264,7 @@ export function MedalCounts({
         <span
           key={medal}
           aria-hidden="true"
-          className={`flex items-center gap-1 ${entry[medal] === 0 ? 'font-normal text-muted' : ''}`}
+          className={`flex items-center gap-1 ${variant === 'row' ? MEDAL_COLUMN : ''} ${entry[medal] === 0 ? 'font-normal text-muted' : ''}`}
         >
           <span className={`${variant === 'card' ? 'size-4' : 'size-2.5'} rounded-full ${color}`} />
           {entry[medal]}
@@ -276,7 +277,7 @@ export function MedalCounts({
 /** A row's medals: the counts, or « Aucune médaille » without one. */
 function Medals({ entry }: { entry: OverallEntry }) {
   const { t } = useTranslation();
-  if (entry.gold + entry.silver + entry.bronze === 0) {
+  if (!hasMedal(entry)) {
     return <span className="text-sm text-muted">{t('leaderboard.overall.none')}</span>;
   }
   return <MedalCounts entry={entry} />;
