@@ -52,10 +52,10 @@ function recorded(values: ActivityCreateValues): RecordedActivity {
  * An admin adds an activity to an account, or changes one of its activities
  * (mockup « Ajouter une activité »): the entry form of the activities, in any
  * week, locked ones and those of a finished challenge included (only the
- * server refuses, with the rules of any entry); an added CrossFit session
- * takes the WOD scores of the account's challenges. Then the preview of every
- * challenge it touches, and the reason. Tests give `now` and the device's
- * time zone.
+ * server refuses, with the rules of any entry); a CrossFit session takes the
+ * WOD scores of the account's challenges; changed, it opens with the WODs
+ * and scores it carries. Then the preview of every challenge it touches, and
+ * the reason. Tests give `now` and the device's time zone.
  */
 export function AdminActivityEditor({
   now,
@@ -198,19 +198,26 @@ function Flow({
   const send = (client: ApiClient, body: CorrectionBody) => {
     const fields = asked.current;
     if (!fields) return Promise.resolve(undefined);
-    // The form does not hold them, and a change that leaves them out removes them.
-    const kept = scoresToKeep(activity?.scores ?? []);
     return sendAdminActivityChange(
       client,
       activity
-        ? {
-            kind: 'edit',
-            activityId: activity.id,
-            activity: kept.length > 0 ? { ...fields, scores: kept } : fields,
-          }
+        ? { kind: 'edit', activityId: activity.id, activity: fields }
         : { kind: 'add', userId: user.id, activity: fields },
       body,
     );
+  };
+
+  // Scores left out are removed: those of a challenge whose WOD is not shown
+  // (another sport, another window, loading) go back as recorded, the API judges.
+  const withKept = (
+    { scores: chosen = [], ...entry }: AdminActivityFields,
+    wodChallenges: readonly string[],
+  ): AdminActivityFields => {
+    const kept = scoresToKeep(
+      (activity?.scores ?? []).filter((score) => !wodChallenges.includes(score.challenge_id)),
+    );
+    const scores = [...chosen, ...kept];
+    return scores.length > 0 ? { ...entry, scores } : entry;
   };
 
   return (
@@ -251,11 +258,11 @@ function Flow({
             errorScope="admin.activityForm.errors"
             cancelTo={accountPath(user.id)}
             forAdmin
-            // A change keeps the scores recorded: the form does not show them.
-            wodSource={activity ? undefined : wodSource}
-            save={(values) =>
+            wodSource={wodSource}
+            edited={activity}
+            save={(values, wodChallenges) =>
               new Promise<void>((resolve, reject) => {
-                asked.current = values;
+                asked.current = withKept(values, wodChallenges);
                 setEntry(recorded(values));
                 showPreview({ onShown: resolve, onRefused: reject });
               })
