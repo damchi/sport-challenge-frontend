@@ -32,6 +32,8 @@ import type { WodChallenge, WodSource } from './wodSource';
  * `timeZone` is the one the start is entered in. `refusal`, the translation
  * key and values of the server's refusal of the WODs sent, is said under the hint and
  * takes the focus. The `edited` session's WODs are not already entered.
+ * `chosenWods`, the WOD id chosen in a challenge (null: none), is chosen at
+ * first there, in place of the `edited` one's.
  */
 export function SessionWods({
   source,
@@ -39,12 +41,14 @@ export function SessionWods({
   timeZone,
   refusal,
   edited,
+  chosenWods,
 }: {
   source: WodSource;
   start: Date | undefined;
   timeZone: string;
   refusal?: { key: string; values: Record<string, string> };
   edited?: EditedSession;
+  chosenWods?: ChosenWods;
 }) {
   const { t } = useTranslation();
   const [lastStart, setLastStart] = useState(start);
@@ -85,6 +89,7 @@ export function SessionWods({
               start={lastStart}
               timeZone={timeZone}
               edited={edited}
+              chosenWods={chosenWods}
             />
           ))}
         </ul>
@@ -109,6 +114,9 @@ const focusOnMount = (element: HTMLElement | null) => element?.focus();
 /** The session changed, as far as its WODs go. */
 export type EditedSession = Pick<Activity, 'id' | 'scores'>;
 
+/** The WOD id chosen in each challenge, null for none. */
+export type ChosenWods = Readonly<Record<string, string | null>>;
+
 /**
  * One challenge: its week, from the server, in its own time zone, named when
  * it is not `timeZone`, and the WODs of that week, those another session
@@ -121,12 +129,14 @@ function SessionChallenge({
   start,
   timeZone,
   edited,
+  chosenWods,
 }: {
   source: WodSource;
   challenge: WodChallenge;
   start: Date;
   timeZone: string;
   edited?: EditedSession;
+  chosenWods?: ChosenWods;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -175,7 +185,11 @@ function SessionChallenge({
           labelledBy={titleId}
           wods={wods.data.filter((wod) => days.includes(wod.day))}
           carried={carried}
-          recorded={edited?.scores?.find((score) => score.challenge_id === challenge.id)?.wod_id}
+          recorded={
+            chosenWods && challenge.id in chosenWods
+              ? (chosenWods[challenge.id] ?? undefined)
+              : edited?.scores?.find((score) => score.challenge_id === challenge.id)?.wod_id
+          }
           timeZone={challenge.timezone}
         />
       )}
