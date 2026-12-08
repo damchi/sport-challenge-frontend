@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -130,6 +131,49 @@ describe('AdminJournal', () => {
     renderJournal();
     fireEvent.click(await screen.findByRole('button', { name: 'WOD' }));
     await waitFor(() => expect(queries.at(-1)?.get('target_type')).toBe('wod'));
+  });
+
+  describe('names the changes of a WOD', () => {
+    const wodActions = (['create', 'update', 'delete'] as const).map((change, index) => ({
+      ...mockAdminActions[0],
+      id: `60000000-0000-4000-8000-00000000000${index + 1}`,
+      action: `wod.${change}`,
+      target_type: 'wod',
+      target_id: '70000000-0000-4000-8000-000000000001',
+      old_value: null,
+      new_value: null,
+    }));
+
+    beforeEach(() =>
+      server.use(
+        http.get('*/api/v1/admin/actions', () =>
+          HttpResponse.json({ items: wodActions, next_cursor: null }),
+        ),
+      ),
+    );
+
+    it('in French', async () => {
+      renderJournal();
+
+      expect((await row(0)).getByText('WOD ajouté')).toBeInTheDocument();
+      expect((await row(1)).getByText('WOD modifié')).toBeInTheDocument();
+      expect((await row(2)).getByText('WOD supprimé')).toBeInTheDocument();
+    });
+
+    it('in English', async () => {
+      await i18n.changeLanguage('en');
+      try {
+        renderJournal();
+
+        const table = await screen.findByRole('table', { name: 'Log of admin actions' });
+        const [, created, updated, deleted] = within(table).getAllByRole('row');
+        expect(created).toHaveTextContent('WOD added');
+        expect(updated).toHaveTextContent('WOD changed');
+        expect(deleted).toHaveTextContent('WOD deleted');
+      } finally {
+        await i18n.changeLanguage('fr');
+      }
+    });
   });
 
   it('opens the journal of one target from its row', async () => {

@@ -154,6 +154,11 @@
       "create": "Activity added",
       "update": "Activity corrected",
       "delete": "Activity deleted"
+    },
+    "wod": {
+      "create": "WOD added",
+      "update": "WOD changed",
+      "delete": "WOD deleted"
     }
   },
   "users": {
