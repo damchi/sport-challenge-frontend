@@ -502,6 +502,51 @@ describe('WodEdit', () => {
     await waitFor(() => expect(opened.state.location.pathname).toBe(programPath));
   });
 
+  // A WOD of the next week, not the current one.
+  const nextWeek = {
+    number: 3,
+    starts_at: '2026-12-07T05:00:00Z',
+    ends_at: '2026-12-14T05:00:00Z',
+    locks_at: '2026-12-14T12:00:00Z',
+  };
+  const coming = wod('6', '2026-12-09');
+  it.each([
+    ['the cross of a phone', 0],
+    ['the cancel link of the web', 1],
+    ['the way back to the challenge', 2],
+  ])('opens the week of the WOD left unsaved by %s', async (_exit, index) => {
+    open(
+      `${programPath}/${coming.id}/edit`,
+      { ...challenge, weeks: [...challenge.weeks, nextWeek] },
+      [...wods, coming],
+    );
+    await screen.findByLabelText('Jour');
+    const exits = [
+      ...screen.getAllByRole('link', { name: 'Annuler' }),
+      screen.getByRole('link', { name: challenge.title }),
+    ];
+    const exit = exits[index];
+    if (!exit) throw new Error('No exit link');
+    fireEvent.click(exit);
+    await waitFor(() => expect(opened.state.location.pathname).toBe(programPath));
+    expect(opened.state.location.state).toEqual({ week: 3 });
+    expect(await screen.findByText('Fran 6')).toBeInTheDocument();
+  });
+
+  it('opens again the week a WOD was being added from, once left', async () => {
+    open(programPath);
+    await screen.findByText('Fran 1');
+    fireEvent.click(screen.getByRole('button', { name: 'S1' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Ajouter un WOD' }));
+    await screen.findByLabelText('Jour');
+    const [cancel] = screen.getAllByRole('link', { name: 'Annuler' });
+    if (!cancel) throw new Error('No cancel link');
+    fireEvent.click(cancel);
+    await waitFor(() => expect(opened.state.location.pathname).toBe(programPath));
+    expect(opened.state.location.state).toEqual({ week: 1 });
+    expect(await screen.findByText('Fran 5')).toBeInTheDocument();
+  });
+
   it.each([
     ['a missing WOD', '00000000-0000-4000-8000-000000000009', "Ce WOD n'existe plus."],
     [

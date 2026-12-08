@@ -74,6 +74,7 @@ export function WodForm({
   save,
   onSaved,
   program,
+  programState,
   deleteWod,
   initial,
   submit: submitLabels,
@@ -89,6 +90,8 @@ export function WodForm({
   save: (entry: WodValues) => Promise<unknown>;
   onSaved: (entry: WodValues) => void;
   program: string;
+  /** Given to the program left by "Annuler" (the week to open). */
+  programState?: { week: number | undefined };
   deleteWod?: () => Promise<unknown>;
   initial?: WodInput;
   submit?: { label: string; busy: string };
@@ -351,6 +354,7 @@ export function WodForm({
           {/* A phone leaves by the cross of the header. */}
           <Link
             to={program}
+            state={programState}
             className="hidden h-11 items-center font-semibold text-muted underline underline-offset-4 hover-link md:inline-flex"
           >
             {t('wodForm.cancel')}
