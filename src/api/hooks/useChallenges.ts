@@ -100,8 +100,15 @@ export function useWods(challengeId: string) {
   });
 }
 
-// Refusals meaning the program shown is out of date: a day taken, a part scored, a week locked.
-const STALE_PROGRAM = new Set(['wod_day_taken', 'wod_scored', 'wod_part_scored', 'week_locked']);
+// Refusals meaning the program shown is out of date: a day taken, a part
+// scored, a week locked, a WOD deleted.
+const STALE_PROGRAM = new Set([
+  'wod_day_taken',
+  'wod_scored',
+  'wod_part_scored',
+  'week_locked',
+  'wod_not_found',
+]);
 
 // A week locked meanwhile: the challenge's current week has moved on, so the
 // challenge reloads too (alone), before its program: reloaded first, the

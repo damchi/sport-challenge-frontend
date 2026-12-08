@@ -466,6 +466,27 @@ describe('WodEdit', () => {
     expect(screen.getByRole('radio', { name: 'Calories' })).toBeEnabled();
   });
 
+  it('says the WOD deleted meanwhile is gone, then leaves without a warning', async () => {
+    open(`${programPath}/${later.id}/edit`);
+    const title = await screen.findByRole('textbox', { name: 'Nom du WOD (facultatif)' });
+    server.use(
+      http.patch('*/api/v1/challenges/:challengeId/wods/:wodId', () =>
+        HttpResponse.json({ error: { code: 'wod_not_found', message: '' } }, { status: 404 }),
+      ),
+      http.get('*/api/v1/challenges/:challengeId/wods', () =>
+        HttpResponse.json({ wods: wods.filter((entry) => entry !== later) }),
+      ),
+    );
+    fireEvent.change(title, { target: { value: 'Grace' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    // The refusal says the same: the form is gone.
+    await waitFor(() => expect(screen.queryByLabelText('Jour')).not.toBeInTheDocument());
+    expect(screen.getByText("Ce WOD n'existe plus.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: summary.title }));
+    await waitFor(() => expect(opened.state.location.pathname).toBe(`/challenges/${summary.id}`));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('asks first to leave a changed WOD only', async () => {
     open(`${programPath}/${later.id}/edit`);
     const title = await screen.findByRole('textbox', { name: 'Nom du WOD (facultatif)' });
