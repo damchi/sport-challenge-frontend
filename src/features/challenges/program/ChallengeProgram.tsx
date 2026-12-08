@@ -92,6 +92,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
       {canAdd && (
         <Link
           to={`/challenges/${challenge.id}/program/new`}
+          state={{ week: week.number }}
           className="inline-flex min-h-14 items-center gap-2 rounded-full bg-accent hover-accent px-6 py-2 text-button font-bold text-on-accent max-md:sticky max-md:bottom-[calc(5.5rem+env(safe-area-inset-bottom))] max-md:z-[1] max-md:order-last max-md:mt-4 max-md:self-end max-md:shadow-[0_6px_16px_rgba(22,24,29,.18)] md:mt-3 md:min-h-12 md:self-start"
         >
           <Plus aria-hidden="true" size={20} strokeWidth={2.5} className="flex-none" />

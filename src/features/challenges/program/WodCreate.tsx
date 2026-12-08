@@ -1,7 +1,7 @@
 import { ChevronLeft, X } from 'lucide-react';
 import { useEffect, useEffectEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../../api/errors';
 import {
   useChallenge,
@@ -18,6 +18,7 @@ import {
   hasProgram,
   isChallengeId,
   isWodChangeable,
+  readProgramWeek,
   weekOfDay,
   wodDays,
 } from '../../../domain/challenge';
@@ -129,7 +130,12 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
   const saveWod = useSaveWod(challenge.id, wod?.id);
   const deleteWod = useDeleteWod(challenge.id);
   const navigate = useNavigate();
+  const location = useLocation();
   const program = `/challenges/${challenge.id}/program`;
+  // Left unsaved: the week of the WOD, or the one of the program it was added from.
+  const programState = {
+    week: wod ? weekOfDay(challenge, wod.day) : readProgramWeek(location.state),
+  };
   const leave = (day: string) =>
     void navigate(program, { replace: true, state: { week: weekOfDay(challenge, day) } });
   // Deleted: once the form and its leave warning are gone (below).
@@ -156,12 +162,18 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
       <div className="flex items-center gap-2 md:flex-col md:items-start md:gap-0">
         <Link
           to={program}
+          state={programState}
           aria-label={t('wodForm.cancel')}
           className="-ml-3 inline-flex size-11 flex-none items-center justify-center rounded-full hover-fill md:hidden"
         >
           <X aria-hidden="true" size={24} strokeWidth={2} />
         </Link>
-        <BackLink to={program} title={challenge.title} className="hidden md:inline-flex" />
+        <BackLink
+          to={program}
+          state={programState}
+          title={challenge.title}
+          className="hidden md:inline-flex"
+        />
         <div className="min-w-0 md:mt-2">
           <PageTitle>{heading}</PageTitle>
           <p className="[overflow-wrap:anywhere] text-muted md:hidden">{challenge.title}</p>
@@ -183,6 +195,7 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
             save={(entry) => saveWod.mutateAsync(wod ? entry : creatorWod(entry))}
             onSaved={({ day }) => leave(day)}
             program={program}
+            programState={programState}
             deleteWod={wod && (() => deleteWod.mutateAsync(wod))}
           />
         )}
