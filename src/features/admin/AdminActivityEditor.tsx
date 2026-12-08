@@ -30,6 +30,7 @@ import {
 } from '../../domain/schemas/activity';
 import { ActivityFormFields } from '../activities/ActivityForm';
 import type { ChosenWods } from '../activities/SessionWods';
+import { useWodRemoval } from '../activities/useWodRemoval';
 import { useActivityLine } from './activityLine';
 import { RecomputeFlow } from './RecomputeFlow';
 import { useAccountTimeZone } from './useAccountTimeZone';
@@ -201,6 +202,7 @@ function Flow({
   const name = displayName(user) ?? t('admin.users.noName');
   const kind = activity ? 'edit' : 'add';
   const wodSource = useAccountWodSource(user.id);
+  const { sendKeepingWod, dialog } = useWodRemoval('admin.activityForm.removeWod');
   // The entry sent for the preview: read by `send` at once, shown by the
   // preview, and the form's content when it comes back to the fields, its
   // WODs chosen at first where they are still offered.
@@ -225,16 +227,10 @@ function Flow({
 
   // Scores left out are removed: those of a challenge whose WOD is not shown
   // (another sport, another window, loading) go back as recorded, the API judges.
-  const withKept = (
-    { scores: chosen = [], ...entry }: AdminActivityFields,
-    wodChallenges: readonly string[],
-  ): AdminActivityFields => {
-    const kept = scoresToKeep(
+  const keptScores = (wodChallenges: readonly string[]) =>
+    scoresToKeep(
       (activity?.scores ?? []).filter((score) => !wodChallenges.includes(score.challenge_id)),
     );
-    const scores = [...chosen, ...kept];
-    return scores.length > 0 ? { ...entry, scores } : entry;
-  };
 
   return (
     <RecomputeFlow
@@ -277,15 +273,22 @@ function Flow({
             wodSource={wodSource}
             edited={activity}
             chosenWods={typed?.wods}
-            save={(values, wodChallenges, input) =>
-              new Promise<void>((resolve, reject) => {
-                asked.current = withKept(values, wodChallenges);
-                setEntry(recorded(values));
-                setTyped(typedEntry(input));
-                showPreview({ onShown: resolve, onRefused: reject });
-              })
-            }
+            save={async ({ scores: chosen = [], ...fields }, wodChallenges, input) => {
+              setEntry(recorded(fields));
+              setTyped(typedEntry(input));
+              // A recorded WOD refused: the preview again without it, if the admin agrees.
+              await sendKeepingWod(
+                (scores) =>
+                  new Promise<void>((resolve, reject) => {
+                    asked.current = scores.length > 0 ? { ...fields, scores } : fields;
+                    showPreview({ onShown: resolve, onRefused: reject });
+                  }),
+                chosen,
+                keptScores(wodChallenges),
+              );
+            }}
           />
+          {dialog}
         </div>
       )}
     </RecomputeFlow>

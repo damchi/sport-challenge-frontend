@@ -510,6 +510,15 @@
       "dayTaken": "Ce compte a déjà enregistré un WOD ce jour-là dans ce défi : celui du <b>{{day}}</b>, dans sa séance de {{time}}.",
       "attendanceOnly": "Cette séance ne compte que pour sa présence."
     },
+    "removeWod": {
+      "title": "Retirer le WOD ?",
+      "scores_not_allowed": "Cette activité n'est plus du CrossFit : elle ne peut plus garder les scores de son WOD.",
+      "wod_other_week": "La nouvelle date de début n'est plus dans la semaine du WOD de cette activité.",
+      "wod_part_unavailable": "Le WOD de cette activité ne compte plus à cette date, ou ce compte ne fait plus partie de son défi.",
+      "details": "À l'enregistrement de la modification, les scores du WOD seront supprimés ; l'activité reste. Garde le WOD pour corriger la saisie.",
+      "confirm": "Retirer le WOD et voir l'aperçu",
+      "cancel": "Garder le WOD"
+    },
     "summary": {
       "note": "L'allure et la vitesse sont calculées à partir de la durée et de la distance. L'aperçu montre ce que l'activité apporte à chacun des défis du compte.",
       "wodNote": "Un seul WOD par jour dans chaque défi CrossFit : les autres séances de ce compte ce jour-là y compteront pour sa présence, sans score."
