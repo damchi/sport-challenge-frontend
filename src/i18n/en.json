@@ -48,7 +48,7 @@
     "wod_other_week": "This activity's WOD is in a different week from its start date. Check the date.",
     "wod_part_scored": "A part of this WOD already has a score: only its description can still change.",
     "wod_part_unavailable": "This activity's WOD is no longer available, or the activity does not count in its challenge on this date.",
-    "wod_scored": "A part of this WOD already has a score: its day and parts can't change anymore."
+    "wod_scored": "A part of this WOD already has a score: its day can't change and parts can't be added or removed anymore."
   },
   "errorPage": {
     "title": "Oops, this page couldn't be displayed",
@@ -362,7 +362,7 @@
       "removed": "Part {{letter}} removed.",
       "moved": "Part {{from}} becomes part {{to}}.",
       "count": "A WOD has 1 to 10 parts.",
-      "scored": "A part already has a score: parts can't be added, removed or moved anymore."
+      "scored": "A part already has a score: parts can't be added or removed anymore."
     },
     "serverInvalid": "Value refused. Check it, then try again.",
     "submit": "Publish the WOD",

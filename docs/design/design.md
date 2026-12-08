@@ -541,9 +541,10 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      WOD disparu ou devenu non modifiable laisse le titre et une phrase.
      Une partie saisie (SC-WEB-234, pas de maquette) : le jour est grisé
      (`disabled`, fond `--color-segment`), sa phrase d'aide remplacée par
-     « Une partie a déjà un score : le jour ne change plus. » ; ni ajout, ni
-     corbeille, ni flèches (le serveur retrouve les parties par leur place),
-     la tuile remplacée par sa phrase en `--color-muted`. Dans une partie
+     « Une partie a déjà un score : le jour ne change plus. » ; ni ajout ni
+     corbeille, la tuile remplacée par sa phrase en `--color-muted` ; les
+     flèches restent (SC-WEB-317 : le serveur retrouve les parties par leur
+     `id`, le verrou d'une partie saisie la suit). Dans une partie
      saisie (SC-WEB-286), seule la description se modifie : sous elle, « Cette
      partie a déjà un score : seule sa description se modifie. » en
      `--color-muted`, qui décrit aussi les champs verrouillés ; type de score,

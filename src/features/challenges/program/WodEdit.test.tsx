@@ -111,9 +111,11 @@ describe('WodEdit', () => {
     const day = await screen.findByLabelText('Jour');
     expect(day).toBeDisabled();
     expect(day).toHaveAccessibleDescription(/Une partie a déjà un score : le jour ne change plus/);
-    expect(screen.getByText(/les parties ne s'ajoutent, ne se retirent/)).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /Ajouter une partie|Retirer|Monter|Descendre/ }),
+      screen.getByText(/les parties ne s'ajoutent et ne se retirent plus/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Ajouter une partie|Retirer/ }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Supprimer/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Une partie a déjà un score : le WOD ne se/)).toBeInTheDocument();
@@ -373,6 +375,43 @@ describe('WodEdit', () => {
     });
   });
 
+  it('moves a scored part down with its lock, its scores kept by its id', async () => {
+    const sent = open(`${programPath}/${twoParts.id}/edit`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Descendre la partie A' }));
+    expect(screen.getByRole('button', { name: 'Descendre la partie B' })).toHaveFocus();
+    expect(await screen.findByText('Partie A devient la partie B.')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Ajouter une partie|Retirer/ }),
+    ).not.toBeInTheDocument();
+    const [first, second] = screen.getAllByRole('region', { name: /^Partie/ });
+    if (!first || !second) throw new Error('No part');
+    within(first)
+      .getAllByRole('radio')
+      .forEach((radio) => expect(radio).toBeEnabled());
+    expect(within(first).getByRole('radio', { name: 'Reps' })).toBeChecked();
+    within(second)
+      .getAllByRole('radio')
+      .forEach((radio) => expect(radio).toBeDisabled());
+    expect(within(second).getByRole('radio', { name: 'Temps' })).toBeChecked();
+    expect(within(second).getByRole('textbox', { name: 'Description de la partie' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent).toHaveBeenCalledWith({
+      wodId: twoParts.id,
+      body: expect.objectContaining({
+        parts: [
+          { id: twoParts.parts[1]?.id, description: '50', score_type: 'reps' },
+          {
+            id: twoParts.parts[0]?.id,
+            description: '21-15-9',
+            score_type: 'time',
+            time_cap_seconds: 600,
+          },
+        ],
+      }),
+    });
+  });
+
   it('shows the day taken meanwhile under the day', async () => {
     open(`${programPath}/${later.id}/edit`);
     server.use(
@@ -403,7 +442,11 @@ describe('WodEdit', () => {
       }),
     );
     fireEvent.click(button);
-    expect(await screen.findByText(/son jour et ses parties ne changent plus/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /son jour ne change plus et ses parties ne s.ajoutent ni ne se retirent plus/,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText('Jour')).toBeEnabled();
     expect(challengeLoaded).not.toHaveBeenCalled();
   });
