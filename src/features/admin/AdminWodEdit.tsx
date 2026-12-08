@@ -2,7 +2,7 @@ import { ArrowLeft, Shield } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
-import { sendAdminWodUpdate } from '../../api/hooks/admin/adminWods';
+import { sendAdminWodUpdate, useReloadStaleProgram } from '../../api/hooks/admin/adminWods';
 import {
   useAdminChallenge,
   type AdminChallengeDetail,
@@ -92,6 +92,7 @@ function Flow({
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const reloadIfStale = useReloadStaleProgram(challenge.id);
   // A calendar day, read as it is written.
   const day = challengeStartDay(wod.day, 'UTC', i18n.resolvedLanguage ?? 'fr');
   const title = t('admin.wods.edit.title', { day });
@@ -105,7 +106,7 @@ function Flow({
     const values = asked.current;
     if (!values) return Promise.resolve(undefined);
     // Each part with its `id` (wodInput) keeps its scores, moved or not.
-    return sendAdminWodUpdate(client, challenge.id, wod.id, values, body);
+    return reloadIfStale(sendAdminWodUpdate(client, challenge.id, wod.id, values, body));
   };
 
   return (

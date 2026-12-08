@@ -149,6 +149,41 @@ describe('AdminWodCreate', () => {
     ).toBeInTheDocument();
   });
 
+  it('reloads the program after a day taken at the confirmation, its days then up to date', async () => {
+    let sendings = 0;
+    open(() =>
+      (sendings += 1) === 1
+        ? HttpResponse.json<AdminCorrection>({ dry_run: true, challenges: [] })
+        : HttpResponse.json(
+            { error: { code: 'wod_day_taken', message: 'Taken' } },
+            { status: 409 },
+          ),
+    );
+    await fillAndPreview();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuer' }));
+    // Another admin adds a WOD on the day chosen meanwhile.
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/wods', () =>
+        HttpResponse.json({ wods: [fran, { ...fran, id: `${fran.id}2`, day: '2026-11-02' }] }),
+      ),
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Ajouter le WOD ?' });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Motif' }), {
+      target: { value: 'WOD oublié' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ajouter le WOD' }));
+    await within(dialog).findByText(/Ce jour a maintenant un WOD/);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
+
+    fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: '2026-11-09' } });
+    const days = within(screen.getByLabelText('Jour'))
+      .getAllByRole('option')
+      .map((option) => option.getAttribute('value'));
+    expect(days).not.toContain('2026-11-02');
+    expect(days).toHaveLength(26);
+  });
+
   it('says under the day that it is taken', async () => {
     open(() =>
       HttpResponse.json({ error: { code: 'wod_day_taken', message: 'Taken' } }, { status: 409 }),

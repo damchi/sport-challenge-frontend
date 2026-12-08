@@ -183,6 +183,45 @@ describe('AdminWodEdit', () => {
     expect(previewButton()).toBeEnabled();
   });
 
+  it('reloads the program after a WOD scored meanwhile, then keeps it in its week', async () => {
+    let sendings = 0;
+    open(cindy.id, () =>
+      (sendings += 1) === 1
+        ? HttpResponse.json<AdminCorrection>({ dry_run: true, challenges: [] })
+        : HttpResponse.json(
+            { error: { code: 'wod_session_separated', message: 'Separated' } },
+            { status: 422 },
+          ),
+    );
+    fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: '2026-11-02' } });
+    fireEvent.click(previewButton());
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuer' }));
+    // A participant scores Cindy meanwhile.
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/wods', () =>
+        HttpResponse.json({ wods: [fran, other, { ...cindy, parts: [part('A', 1)] }] }),
+      ),
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Modifier le WOD ?' });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Motif' }), {
+      target: { value: 'Mauvais jour' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer la modification' }));
+    await within(dialog).findByText(/il ne change de jour que dans la semaine de ces scores/);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
+
+    const day = await screen.findByLabelText('Jour');
+    expect(day).toHaveAccessibleDescription(
+      /^Ce WOD a déjà un score ou sa semaine est verrouillée/,
+    );
+    // The day chosen stays listed; the other days are those of Cindy's week.
+    expect(dayOptions()).toEqual([
+      '2026-11-02',
+      ...['16', '17', '18', '19', '20', '21', '22'].map((date) => `2026-11-${date}`),
+    ]);
+  });
+
   it('says a deleted challenge is restored first', async () => {
     open(fran.id, undefined, '2026-11-20T15:00:00Z');
     expect(await screen.findByText(/Ce défi est supprimé : restaure-le/)).toBeInTheDocument();
