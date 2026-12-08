@@ -498,6 +498,72 @@ describe('AdminActivityEditor', () => {
       ]);
     });
 
+    it('keeps the WOD chosen and its scores when back from the preview', async () => {
+      const sent = serve();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fillSession();
+      fireEvent.click(await screen.findByRole('radio', { name: /Murph/ }));
+      type(textbox('Score de la partie A'), '50');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
+
+      expect(await screen.findByRole('radio', { name: /Murph/ })).toBeChecked();
+      expect(textbox('Score de la partie A')).toHaveValue('50');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      await waitFor(() => expect(sent).toHaveLength(2));
+      const scores = [{ part_id: 'part-a', rx: false, reps: 50 }];
+      expect(sent.map(({ body }) => body.scores)).toEqual([scores, scores]);
+    });
+
+    it('sends no WOD score once another sport is chosen back from the preview', async () => {
+      const sent = serve();
+      const queryClient = createTestQueryClient();
+      renderEditor(`/admin/users/${marie.id}/activities/new`, queryClient);
+      await fillSession();
+      fireEvent.click(await screen.findByRole('radio', { name: /Murph/ }));
+      type(textbox('Score de la partie A'), '50');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      // Back to the fields while the WODs load again.
+      server.use(http.get('*/api/v1/challenges/:challengeId/wods', () => new Promise(() => {})));
+      queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey.includes('wods') });
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
+      fireEvent.click(await screen.findByRole('radio', { name: 'Course' }));
+      type(textbox('Distance en kilomètres'), '8,2');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+
+      await waitFor(() => expect(sent).toHaveLength(2));
+      expect(sent.map(({ body }) => 'scores' in body)).toEqual([true, false]);
+    });
+
+    it('keeps no WOD chosen in a changed one when back from the preview', async () => {
+      const sent = serve();
+      renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
+      fireEvent.click(await screen.findByRole('radio', { name: /Aucun WOD/ }));
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
+
+      expect(await screen.findByRole('radio', { name: /Aucun WOD/ })).toBeChecked();
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      await waitFor(() => expect(sent).toHaveLength(2));
+      expect(sent.map(({ body }) => 'scores' in body)).toEqual([false, false]);
+    });
+
+    it('keeps the corrected scores of a changed one when back from the preview', async () => {
+      const sent = serve();
+      renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
+      expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
+      type(textbox('Score de la partie A'), '45');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
+
+      expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
+      expect(textbox('Score de la partie A')).toHaveValue('45');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      await waitFor(() => expect(sent).toHaveLength(2));
+      const scores = [{ part_id: 'part-a', rx: false, reps: 45 }];
+      expect(sent.map(({ body }) => body.scores)).toEqual([scores, scores]);
+    });
+
     it('opens a changed one with its WOD and scores, corrected in a locked week', async () => {
       const sent = serve();
       renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);

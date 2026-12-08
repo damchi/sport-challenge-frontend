@@ -32,6 +32,8 @@ import type { WodChallenge, WodSource } from './wodSource';
  * `timeZone` is the one the start is entered in. `refusal`, the translation
  * key and values of the server's refusal of the WODs sent, is said under the hint and
  * takes the focus. The `edited` session's WODs are not already entered.
+ * `chosenWods`, the WOD id chosen in a challenge (null: none), is chosen at
+ * first there, in place of the `edited` one's.
  * `forAdmin` speaks of the account's sessions, not of the reader's.
  */
 export function SessionWods({
@@ -40,6 +42,7 @@ export function SessionWods({
   timeZone,
   refusal,
   edited,
+  chosenWods,
   forAdmin = false,
 }: {
   source: WodSource;
@@ -47,6 +50,7 @@ export function SessionWods({
   timeZone: string;
   refusal?: { key: string; values: Record<string, string> };
   edited?: EditedSession;
+  chosenWods?: ChosenWods;
   forAdmin?: boolean;
 }) {
   const { t } = useTranslation();
@@ -88,6 +92,7 @@ export function SessionWods({
               start={lastStart}
               timeZone={timeZone}
               edited={edited}
+              chosenWods={chosenWods}
               forAdmin={forAdmin}
             />
           ))}
@@ -113,6 +118,9 @@ const focusOnMount = (element: HTMLElement | null) => element?.focus();
 /** The session changed, as far as its WODs go. */
 export type EditedSession = Pick<Activity, 'id' | 'scores'>;
 
+/** The WOD id chosen in each challenge, null for none. */
+export type ChosenWods = Readonly<Record<string, string | null>>;
+
 /** The key of a text about the sessions: the account's for an admin, else the reader's. */
 const sessionsKey = (key: string, forAdmin: boolean) =>
   forAdmin ? `admin.activityForm.sessionWods.${key}` : `sessionWods.${key}`;
@@ -129,6 +137,7 @@ function SessionChallenge({
   start,
   timeZone,
   edited,
+  chosenWods,
   forAdmin,
 }: {
   source: WodSource;
@@ -136,6 +145,7 @@ function SessionChallenge({
   start: Date;
   timeZone: string;
   edited?: EditedSession;
+  chosenWods?: ChosenWods;
   forAdmin: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -190,7 +200,11 @@ function SessionChallenge({
           labelledBy={titleId}
           wods={wods.data.filter((wod) => days.includes(wod.day))}
           carried={carried}
-          recorded={edited?.scores?.find((score) => score.challenge_id === challenge.id)?.wod_id}
+          recorded={
+            chosenWods && challenge.id in chosenWods
+              ? (chosenWods[challenge.id] ?? undefined)
+              : edited?.scores?.find((score) => score.challenge_id === challenge.id)?.wod_id
+          }
           timeZone={challenge.timezone}
           forAdmin={forAdmin}
         />

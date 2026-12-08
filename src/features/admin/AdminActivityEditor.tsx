@@ -24,10 +24,12 @@ import { displayName } from '../../domain/displayName';
 import {
   activityFormValues,
   EMPTY_ACTIVITY_INPUT,
+  type ActivityCreateInput,
   type ActivityCreateValues,
   type RecordedActivity,
 } from '../../domain/schemas/activity';
 import { ActivityFormFields } from '../activities/ActivityForm';
+import type { ChosenWods } from '../activities/SessionWods';
 import { useActivityLine } from './activityLine';
 import { RecomputeFlow } from './RecomputeFlow';
 import { useAccountTimeZone } from './useAccountTimeZone';
@@ -46,6 +48,18 @@ function recorded(values: ActivityCreateValues): RecordedActivity {
     distance_meters: values.distance_meters ?? null,
     elevation_gain_meters: values.elevation_gain_meters ?? null,
   };
+}
+
+/**
+ * The entry typed, its WODs chosen apart: chosen at first once their
+ * challenge shows, not form values before. Another sport chosen meanwhile
+ * sends none of their scores; a challenge still loading goes back as recorded.
+ */
+function typedEntry({ wod_choices: choices = {}, ...input }: ActivityCreateInput) {
+  const wods: ChosenWods = Object.fromEntries(
+    Object.entries(choices).map(([challengeId, wod]) => [challengeId, wod?.id ?? null]),
+  );
+  return { input, wods };
 }
 
 /**
@@ -188,9 +202,11 @@ function Flow({
   const kind = activity ? 'edit' : 'add';
   const wodSource = useAccountWodSource(user.id);
   // The entry sent for the preview: read by `send` at once, shown by the
-  // preview, and the form's content when it comes back to the fields.
+  // preview, and the form's content when it comes back to the fields, its
+  // WODs chosen at first where they are still offered.
   const asked = useRef<AdminActivityFields | null>(null);
   const [entry, setEntry] = useState<RecordedActivity | null>(null);
+  const [typed, setTyped] = useState<{ input: ActivityCreateInput; wods: ChosenWods } | null>(null);
   const [initial] = useState(() =>
     activity ? activityFormValues(activity, timeZone, locale) : EMPTY_ACTIVITY_INPUT,
   );
@@ -252,7 +268,7 @@ function Flow({
             timeZone={timeZone}
             now={now}
             // Back from the preview, the form opens with the entry sent.
-            initialValues={entry ? activityFormValues(entry, timeZone, locale) : initial}
+            initialValues={typed?.input ?? initial}
             submitKey="admin.activityForm.preview"
             busy={pending}
             errorScope="admin.activityForm.errors"
@@ -260,10 +276,12 @@ function Flow({
             forAdmin
             wodSource={wodSource}
             edited={activity}
-            save={(values, wodChallenges) =>
+            chosenWods={typed?.wods}
+            save={(values, wodChallenges, input) =>
               new Promise<void>((resolve, reject) => {
                 asked.current = withKept(values, wodChallenges);
                 setEntry(recorded(values));
+                setTyped(typedEntry(input));
                 showPreview({ onShown: resolve, onRefused: reject });
               })
             }
