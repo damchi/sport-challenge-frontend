@@ -122,7 +122,7 @@ export function WodForm({
   // As opened: a score sent meanwhile is refused by the server (wod_scored,
   // wod_part_scored), the fields left free to undo the change. A scored part
   // changes its description only; once one is, the parts stay at their
-  // places: the server finds them by position.
+  // places: none is added or removed.
   const [lockedParts] = useState(() => wod?.parts.map(({ editable }) => !editable) ?? []);
   const scored = lockedParts.includes(true);
   const otherWods = wod ? wods.filter(({ id }) => id !== wod.id) : wods;

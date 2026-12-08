@@ -1330,11 +1330,13 @@ paths:
       summary: Change a WOD
       description: |
         Replaces every field of a WOD of a CrossFit challenge, as its creation
-        sets them: an omitted title is removed, the parts are matched by
-        position (README §2.5). Creators only, even after abandoning. Once a
-        part is scored, the day and the number of parts stay, and a scored
-        part changes its description only (Q9, Q10); once its week is locked,
-        nothing changes, with or without a score. It moves to today or a later
+        sets them: an omitted title is removed, the parts are matched by their
+        ids (README §2.5): one without an id is new, those left out are
+        removed, and reordering keeps each score on its part. Creators only,
+        even after abandoning. Once a part is scored, the day stays, no part
+        is added or removed, and a scored part changes its description only
+        (Q9, Q10); once its week is locked, nothing changes, with or without a
+        score. It moves to today or a later
         day only (`validation_failed` on `day`), but may keep a past day.
       tags: [wods]
       parameters:
@@ -1355,7 +1357,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/WODCreate"
+              $ref: "#/components/schemas/WODUpdate"
       responses:
         "200":
           description: The WOD as changed, with its parts in order.
@@ -1382,7 +1384,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "422":
-          description: Not a CrossFit challenge (`not_crossfit_challenge`), the week of the WOD or of its new day is locked (`week_locked`), or a part is scored and the day or the number of parts changes (`wod_scored`), or the score type, time cap or unit of a scored part does (`wod_part_scored`).
+          description: Not a CrossFit challenge (`not_crossfit_challenge`), the week of the WOD or of its new day is locked (`week_locked`), or a part is scored and the day changes or a part is added or removed (`wod_scored`), or the score type, time cap or unit of a scored part does (`wod_part_scored`).
           content:
             application/json:
               schema:
@@ -4976,6 +4978,29 @@ components:
           maxItems: 10
           items:
             $ref: "#/components/schemas/WODPartCreate"
+    WODUpdate:
+      type: object
+      required: [day, description, parts]
+      additionalProperties: false
+      description: A WOD changed, as `WODCreate`, its parts found by their ids.
+      properties:
+        day:
+          type: string
+          format: date
+          description: As in `WODCreate`.
+        title:
+          type: string
+          nullable: true
+          description: As in `WODCreate`.
+        description:
+          $ref: "#/components/schemas/WODText"
+        parts:
+          type: array
+          description: Those kept with their `id`, in their new order, a new part without one (omitted, never `null`); an `id` that is not one of a part of this WOD, or repeated, answers `validation_failed` on `parts.<index>.id`.
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/AdminWODPart"
     WODPartCreate:
       type: object
       required: [description, score_type]

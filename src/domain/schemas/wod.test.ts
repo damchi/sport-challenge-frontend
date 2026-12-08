@@ -161,7 +161,7 @@ describe('wodInput', () => {
       ['', ''],
       ['', ''],
     ]);
-    // Each part known by its id, for an admin's change.
+    // Each part known by its id, for a change.
     expect(wodCreateSchema(() => ['2026-12-03']).parse(input)).toEqual({
       ...request,
       parts: request.parts.map((part, index) => ({ id: `part-${index + 1}`, ...part })),
@@ -219,7 +219,7 @@ describe('wodInput', () => {
 });
 
 describe('creatorWod', () => {
-  it('keeps the id of a part whose score type changed, the server decides on its scores', () => {
+  it('keeps the id of a part whose score type changed for a change, never for a creation', () => {
     const wod = schema.parse({
       ...valid,
       parts: [{ ...part, id: 'part-1', score_type: 'load', load_unit: 'kg' }],
@@ -248,13 +248,14 @@ describe('creatorWod', () => {
     expect(wod.parts.map(({ id }) => id)).toEqual(['part-1', 'part-2']);
   });
 
-  it('sends the parts by their place, without their ids', () => {
+  it('leaves the ids to a change, a part added without one, and sends a creation without', () => {
     const wod = schema.parse({
       ...valid,
       // A published part moved after a new one.
       parts: [part, { id: 'part-1', ...part, description: 'Squats' }],
     });
     expect(wod.parts).toEqual([request, { id: 'part-1', ...request, description: 'Squats' }]);
+    expect(wod.parts[0]).not.toHaveProperty('id');
     expect(creatorWod(wod)).toEqual({
       ...wod,
       parts: [request, { ...request, description: 'Squats' }],

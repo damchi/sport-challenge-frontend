@@ -71,8 +71,8 @@ function loadUnit(value: string | null | undefined) {
 // another score type, they are neither checked nor sent.
 const part = z
   .object({
-    // The published part it is (AdminWODPart.id), kept through the form so an
-    // admin's change keeps its scores; a part added has none.
+    // The published part it is (AdminWODPart.id), kept through the form so a
+    // change, a creator's or an admin's, keeps its scores; a part added has none.
     id: z.string().optional(),
     description,
     score_type: z.enum(SCORE_TYPES, 'wodForm.scoreType.required'),
@@ -169,7 +169,10 @@ export function newWodInput(day: string): WodInput {
   return { day, title: '', description: '', parts: [NEW_PART] };
 }
 
-/** The request of the creators (WODCreate), which knows no part by its id. */
+/**
+ * The request of a creation (WODCreate), whose parts are all new: without
+ * their ids. A change (WODUpdate) sends them, the server finds each part by it.
+ */
 export function creatorWod({ parts, ...wod }: WodValues) {
   return {
     ...wod,
