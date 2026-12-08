@@ -2,7 +2,7 @@ import { ArrowLeft, Shield } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
-import { sendAdminWodCreation } from '../../api/hooks/admin/adminWods';
+import { sendAdminWodCreation, useReloadStaleProgram } from '../../api/hooks/admin/adminWods';
 import {
   useAdminChallenge,
   type AdminChallengeDetail,
@@ -82,6 +82,7 @@ function Entry({ challenge }: { challenge: AdminChallengeDetail }) {
 function Flow({ challenge, wods }: { challenge: AdminChallengeDetail; wods: WOD[] }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const reloadIfStale = useReloadStaleProgram(challenge.id);
   const title = t('admin.wods.create.title');
   // The entry sent for the preview: read by `send` at once, and the form's
   // content when it comes back to the fields (none before).
@@ -93,7 +94,7 @@ function Flow({ challenge, wods }: { challenge: AdminChallengeDetail; wods: WOD[
   const send = (client: ApiClient, body: CorrectionBody) => {
     const values = asked.current;
     if (!values) return Promise.resolve(undefined);
-    return sendAdminWodCreation(client, challenge.id, values, body);
+    return reloadIfStale(sendAdminWodCreation(client, challenge.id, values, body));
   };
 
   return (
