@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
@@ -7,6 +8,8 @@ import { mockMe } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
 import { AppProviders } from '../../test/AppProviders';
 import { createFakeAuth } from '../../test/fakeAuth';
+import { failure, refreshAll } from '../../test/refresh';
+import { createTestQueryClient } from '../../test/render';
 import { WodPartRanking } from './WodPartRanking';
 
 type Score = NonNullable<LeaderboardEntry['score']>;
@@ -110,9 +113,16 @@ function Ranking({ part, lock }: { part: Part; lock: Lock }) {
   );
 }
 
-function open(part: Part = { id: 'p1', score_type: 'time', load_unit: null }, lock?: Lock) {
+function open(
+  part: Part = { id: 'p1', score_type: 'time', load_unit: null },
+  lock?: Lock,
+  queryClient?: QueryClient,
+) {
   render(
-    <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>
+    <AppProviders
+      auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}
+      queryClient={queryClient}
+    >
       <Ranking part={part} lock={lock} />
     </AppProviders>,
   );
@@ -270,6 +280,20 @@ describe('WodPartRanking', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
     expect(await screen.findByText(/Personne n'a encore de score/)).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Femmes' })).toBeChecked();
+  });
+
+  it("keeps the ranking when the WOD's leaderboard fails to reload", async () => {
+    answer({ men: [], women: [line('lea', 1, null)], scratch: [] }, { mine: 'women' });
+    const queryClient = createTestQueryClient();
+    open(undefined, undefined, queryClient);
+    expect(await rows()).toHaveLength(1);
+
+    server.use(http.get('*/api/v1/challenges/:challengeId/leaderboard', () => failure(500)));
+    await refreshAll(queryClient);
+
+    expect(await rows()).toHaveLength(1);
+    expect(screen.getByRole('radio', { name: 'Femmes' })).toBeChecked();
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();
   });
 
   it('shows 10 lines after the podium, then the next page, and keeps the size chosen', async () => {
