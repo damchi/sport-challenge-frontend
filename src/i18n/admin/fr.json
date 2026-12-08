@@ -511,6 +511,7 @@
       "attendanceOnly": "Cette séance ne compte que pour sa présence."
     },
     "summary": {
+      "note": "L'allure et la vitesse sont calculées à partir de la durée et de la distance. L'aperçu montre ce que l'activité apporte à chacun des défis du compte.",
       "wodNote": "Un seul WOD par jour dans chaque défi CrossFit : les autres séances de ce compte ce jour-là y compteront pour sa présence, sans score."
     }
   },

@@ -508,6 +508,7 @@
       "attendanceOnly": "This session only counts for its attendance."
     },
     "summary": {
+      "note": "Pace and speed are computed from the duration and the distance. The preview shows what the activity brings to each of the account's challenges.",
       "wodNote": "Only one WOD per day in each CrossFit challenge: the account's other sessions that day will count there for its attendance, without a score."
     }
   },

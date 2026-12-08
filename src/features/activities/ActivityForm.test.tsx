@@ -215,6 +215,9 @@ describe('ActivityForm', () => {
       ['Distance', '8,2\u202fkm'],
     ]);
     expect(summary).not.toHaveTextContent(/Allure|Vitesse/);
+    expect(summary).toHaveTextContent(
+      "Après l'enregistrement, tu verras ce que l'activité apporte à chacun de tes défis.",
+    );
 
     // A sport without km has no distance; "other" shows its label.
     await pick('Yoga');

@@ -665,6 +665,28 @@ describe('AdminActivityEditor', () => {
     });
   });
 
+  it("speaks of the account's challenges in the summary note, without a WOD", async () => {
+    serve();
+    renderEditor(`/admin/users/${marie.id}/activities/new`);
+    await fill();
+    const summary = screen.getByRole('region', { name: 'Résumé' });
+    expect(summary).toHaveTextContent(
+      "L'aperçu montre ce que l'activité apporte à chacun des défis du compte.",
+    );
+    expect(summary).not.toHaveTextContent(/tes défis/);
+
+    await i18n.changeLanguage('en');
+    try {
+      expect(
+        await within(summary).findByText(
+          "Pace and speed are computed from the duration and the distance. The preview shows what the activity brings to each of the account's challenges.",
+        ),
+      ).toBeInTheDocument();
+    } finally {
+      await i18n.changeLanguage('fr');
+    }
+  });
+
   it('says the refusal of the preview in the admin words, the entry kept', async () => {
     serve(() =>
       HttpResponse.json(

@@ -20,8 +20,8 @@ import type { WodSource } from './wodSource';
  * A CrossFit session in a CrossFit challenge adds one attendance, then the
  * WODs chosen with their scores and until when they can change, read from
  * `wodSource`, and the reminder of one WOD a day; `forAdmin`, for the
- * account's session, says no deadline and speaks of its sessions. Beside
- * the form (from `lg`), it also says what happens next.
+ * account's session, says no deadline and speaks of its sessions and
+ * challenges. Beside the form (from `lg`), it also says what happens next.
  */
 export function ActivitySummary({
   control,
@@ -115,7 +115,9 @@ export function ActivitySummary({
           {t(forAdmin ? 'admin.activityForm.summary.wodNote' : 'activityForm.summary.wodNote')}
         </p>
       ) : (
-        <p className="mt-4 hidden text-muted lg:block">{t('activityForm.summary.note')}</p>
+        <p className="mt-4 hidden text-muted lg:block">
+          {t(forAdmin ? 'admin.activityForm.summary.note' : 'activityForm.summary.note')}
+        </p>
       )}
     </section>
   );
