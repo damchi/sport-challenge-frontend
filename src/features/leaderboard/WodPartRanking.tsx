@@ -78,8 +78,9 @@ export function WodPartRanking({
       </div>
     );
   }
-  // Without the WOD's leaderboard, the user's division is unknown: never a wrong one.
-  if (asked === null && overall.isError) {
+  // Without the WOD's leaderboard, the user's division is unknown: never a
+  // wrong one. A failed reload keeps the leaderboard loaded, and the ranking.
+  if (asked === null && overall.data === undefined) {
     return (
       <div className="mt-4">
         <ErrorState error={overall.error} onRetry={() => void overall.refetch()} />
