@@ -77,7 +77,14 @@ function serve(answer?: (sent: Sent) => Response | undefined) {
 
 function renderEditor(path: string, queryClient = createTestQueryClient()) {
   const auth = createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } });
-  const editor = <AdminActivityEditor now={() => NOW} deviceTimeZone="Asia/Tokyo" />;
+  let keys = 0;
+  const editor = (
+    <AdminActivityEditor
+      now={() => NOW}
+      deviceTimeZone="Asia/Tokyo"
+      newIdempotencyKey={() => `key-${++keys}`}
+    />
+  );
   const router = createMemoryRouter(
     [
       { path: '/admin/users/:userId/activities/new', element: editor },
@@ -777,6 +784,68 @@ describe('AdminActivityEditor', () => {
     } finally {
       await i18n.changeLanguage('fr');
     }
+  });
+
+  describe('the idempotency key of an addition', () => {
+    /** The key of each change sent to the admin's activity routes. */
+    function keysSent() {
+      const keys: (string | null)[] = [];
+      server.events.on('request:start', ({ request }) => {
+        if (request.method !== 'GET' && new URL(request.url).pathname.includes('/activities')) {
+          keys.push(request.headers.get('Idempotency-Key'));
+        }
+      });
+      return keys;
+    }
+
+    it('goes with the preview and the addition of the same entry', async () => {
+      serve();
+      const keys = keysSent();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fill();
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      // Back to the entry and previewed again: still the same entry.
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
+      fireEvent.click(await screen.findByRole('button', { name: "Voir l'aperçu" }));
+      await confirm("Confirmer l'ajout de l'activité", "Ajouter l'activité");
+
+      expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+      expect(keys).toEqual(['key-1', 'key-1', 'key-1']);
+    });
+
+    it('is not sent to change an activity', async () => {
+      serve();
+      const keys = keysSent();
+      renderEditor(`/admin/users/${marie.id}/activities/${locked.id}`);
+      fireEvent.click(await screen.findByRole('button', { name: "Voir l'aperçu" }));
+      await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
+
+      expect(keys).toEqual([null]);
+    });
+
+    it('is new after a refusal, the same after no clear answer', async () => {
+      const answers = [
+        HttpResponse.json(
+          { error: { code: 'activity_overlap', message: 'Overlap' } },
+          { status: 422 },
+        ),
+        undefined,
+        HttpResponse.json({ error: { code: 'internal_error', message: 'Boom' } }, { status: 500 }),
+      ];
+      serve(() => answers.shift());
+      const keys = keysSent();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fill();
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      await screen.findByRole('alert');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      const dialog = await confirm("Confirmer l'ajout de l'activité", "Ajouter l'activité");
+      await within(dialog).findByRole('alert');
+      fireEvent.click(within(dialog).getByRole('button', { name: "Ajouter l'activité" }));
+
+      expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+      expect(keys).toEqual(['key-1', 'key-2', 'key-2', 'key-2']);
+    });
   });
 
   it('says the refusal of the preview in the admin words, the entry kept', async () => {

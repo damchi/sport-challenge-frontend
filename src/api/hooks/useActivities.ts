@@ -156,6 +156,12 @@ export function useChallengeActivities(challengeId: string, size: PageSize) {
 }
 
 /**
+ * Statuses of an activity creation (`POST /activities`, or by an admin) that
+ * record nothing: the next attempt may take a new idempotency key.
+ */
+export const REFUSED_FOR_GOOD: ReadonlySet<number> = new Set([400, 404, 409, 422]);
+
+/**
  * Records an activity. The idempotency key, chosen once per entry, goes
  * with every attempt: a request sent again records nothing more. Once
  * recorded, the activities, the challenges and their leaderboards reload with

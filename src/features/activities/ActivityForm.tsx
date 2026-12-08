@@ -4,7 +4,12 @@ import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ApiError, errorMessage } from '../../api/errors';
-import { useCreateActivity, useUpdateActivity, type Activity } from '../../api/hooks/useActivities';
+import {
+  REFUSED_FOR_GOOD,
+  useCreateActivity,
+  useUpdateActivity,
+  type Activity,
+} from '../../api/hooks/useActivities';
 import type { Sport } from '../../api/hooks/useSports';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { holdsEntry, sortSportsForEntry } from '../../domain/activity';
@@ -47,8 +52,6 @@ const DURATION_UNITS = {
   minutes: 'activityForm.fields.duration.unitMinutes',
   seconds: 'activityForm.fields.duration.unitSeconds',
 } as const;
-// Statuses of POST /activities that record nothing.
-const REFUSED_FOR_GOOD = new Set([400, 404, 409, 422]);
 // Refusals of the WODs a session carries: said in « Scores de WOD ».
 const WOD_REFUSALS = new Set([
   'wod_already_entered',
