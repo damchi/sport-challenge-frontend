@@ -32,6 +32,7 @@ export type WodDivision = NonNullable<CategoryRanking['division']>;
 export type PointsBreakdown = components['schemas']['PointsBreakdown'];
 export type WOD = components['schemas']['WOD'];
 export type WODCreate = components['schemas']['WODCreate'];
+export type WODUpdate = components['schemas']['WODUpdate'];
 export type WODPart = components['schemas']['WODPart'];
 export type PointsWeek = components['schemas']['PointsWeek'];
 export type PointsCriterion = components['schemas']['PointsCriterion'];
@@ -129,7 +130,8 @@ export function useSaveWod(challengeId: string, wodId?: string) {
     queryClient.invalidateQueries({ queryKey: queryKeys.challenges.wods(challengeId) });
   return useMutation({
     meta: { handlesError: true },
-    mutationFn: async (wod: WODCreate) => {
+    // A change with its part ids (WODUpdate), a creation without (WODCreate).
+    mutationFn: async (wod: WODCreate | WODUpdate) => {
       if (wodId) {
         await client.PATCH('/api/v1/challenges/{challengeId}/wods/{wodId}', {
           params: { path: { challengeId, wodId } },

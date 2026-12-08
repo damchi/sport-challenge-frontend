@@ -698,11 +698,13 @@ export interface paths {
         /**
          * Change a WOD
          * @description Replaces every field of a WOD of a CrossFit challenge, as its creation
-         *     sets them: an omitted title is removed, the parts are matched by
-         *     position (README §2.5). Creators only, even after abandoning. Once a
-         *     part is scored, the day and the number of parts stay, and a scored
-         *     part changes its description only (Q9, Q10); once its week is locked,
-         *     nothing changes, with or without a score. It moves to today or a later
+         *     sets them: an omitted title is removed, the parts are matched by their
+         *     ids (README §2.5): one without an id is new, those left out are
+         *     removed, and reordering keeps each score on its part. Creators only,
+         *     even after abandoning. Once a part is scored, the day stays, no part
+         *     is added or removed, and a scored part changes its description only
+         *     (Q9, Q10); once its week is locked, nothing changes, with or without a
+         *     score. It moves to today or a later
          *     day only (`validation_failed` on `day`), but may keep a past day.
          */
         patch: operations["updateWod"];
@@ -2490,6 +2492,19 @@ export interface components {
             title?: string | null;
             description: components["schemas"]["WODText"];
             parts: components["schemas"]["WODPartCreate"][];
+        };
+        /** @description A WOD changed, as `WODCreate`, its parts found by their ids. */
+        WODUpdate: {
+            /**
+             * Format: date
+             * @description As in `WODCreate`.
+             */
+            day: string;
+            /** @description As in `WODCreate`. */
+            title?: string | null;
+            description: components["schemas"]["WODText"];
+            /** @description Those kept with their `id`, in their new order, a new part without one (omitted, never `null`); an `id` that is not one of a part of this WOD, or repeated, answers `validation_failed` on `parts.<index>.id`. */
+            parts: components["schemas"]["AdminWODPart"][];
         };
         WODPartCreate: {
             description: components["schemas"]["WODText"];
@@ -4876,7 +4891,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["WODCreate"];
+                "application/json": components["schemas"]["WODUpdate"];
             };
         };
         responses: {
@@ -4910,7 +4925,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Not a CrossFit challenge (`not_crossfit_challenge`), the week of the WOD or of its new day is locked (`week_locked`), or a part is scored and the day or the number of parts changes (`wod_scored`), or the score type, time cap or unit of a scored part does (`wod_part_scored`). */
+            /** @description Not a CrossFit challenge (`not_crossfit_challenge`), the week of the WOD or of its new day is locked (`week_locked`), or a part is scored and the day changes or a part is added or removed (`wod_scored`), or the score type, time cap or unit of a scored part does (`wod_part_scored`). */
             422: {
                 headers: {
                     [name: string]: unknown;

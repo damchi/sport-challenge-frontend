@@ -144,8 +144,13 @@ describe('WodEdit', () => {
         title: 'Fran 4',
         description: 'Pour le temps',
         parts: [
-          { description: '21-15-9 thrusters', score_type: 'time', time_cap_seconds: 600 },
-          { description: '50', score_type: 'calories' },
+          {
+            id: twoParts.parts[0]?.id,
+            description: '21-15-9 thrusters',
+            score_type: 'time',
+            time_cap_seconds: 600,
+          },
+          { id: twoParts.parts[1]?.id, description: '50', score_type: 'calories' },
         ],
       },
     });
@@ -171,7 +176,9 @@ describe('WodEdit', () => {
         day: '2026-12-06',
         title: 'Fran 6',
         description: 'Pour le temps',
-        parts: [{ description: '21-15-9', score_type: 'load', load_unit: 'kg' }],
+        parts: [
+          { id: load.parts[0]?.id, description: '21-15-9', score_type: 'load', load_unit: 'kg' },
+        ],
       },
     });
   });
@@ -307,8 +314,62 @@ describe('WodEdit', () => {
         day: '2026-12-03',
         title: 'Fran 1',
         description: 'Pour le temps',
-        parts: [{ description: '21-15-9', score_type: 'time', time_cap_seconds: 600 }],
+        parts: [
+          {
+            id: past.parts[0]?.id,
+            description: '21-15-9',
+            score_type: 'time',
+            time_cap_seconds: 600,
+          },
+        ],
       },
+    });
+  });
+
+  it('sends the parts kept by their ids, a part added without one, a part removed not at all', async () => {
+    const free: WOD = {
+      ...wod('6', '2026-12-06'),
+      parts: [part(true), { ...part(true), position: 2, description: '50' }],
+    };
+    const sent = open(`${programPath}/${free.id}/edit`, challenge, [...wods, free]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Retirer la partie A' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie' }));
+    const [, added] = screen.getAllByRole('region', { name: /^Partie/ });
+    if (!added) throw new Error('No part added');
+    fireEvent.change(within(added).getByRole('textbox', { name: 'Description de la partie' }), {
+      target: { value: '30 burpees' },
+    });
+    fireEvent.click(within(added).getByRole('radio', { name: 'Reps' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent).toHaveBeenCalledWith({
+      wodId: free.id,
+      body: expect.objectContaining({
+        parts: [
+          { id: free.parts[1]?.id, description: '50', score_type: 'time', time_cap_seconds: 600 },
+          { description: '30 burpees', score_type: 'reps' },
+        ],
+      }),
+    });
+  });
+
+  it('sends a part moved down with its id, in its new order', async () => {
+    const free: WOD = {
+      ...wod('6', '2026-12-06'),
+      parts: [part(true), { ...part(true), position: 2, description: '50' }],
+    };
+    const sent = open(`${programPath}/${free.id}/edit`, challenge, [...wods, free]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Descendre la partie A' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent).toHaveBeenCalledWith({
+      wodId: free.id,
+      body: expect.objectContaining({
+        parts: [
+          expect.objectContaining({ id: free.parts[1]?.id, description: '50' }),
+          expect.objectContaining({ id: free.parts[0]?.id, description: '21-15-9' }),
+        ],
+      }),
     });
   });
 
