@@ -1109,7 +1109,7 @@
     "provisional_other": "+ {{count}} pts provisional",
     "pointsRule": "A week's points are secured at 7 am on the first day of the next week, challenge time ({{zone}}). Until then, they are provisional and do not count in the rank.",
     "empty": "No one is ranked in this challenge yet.",
-    "divisions": "WOD ranking",
+    "divisions": "Leaderboard division",
     "scratch": "Scratch",
     "period": "Ranking period",
     "general": "Overall",

@@ -382,8 +382,10 @@ describe('ChallengeLeaderboard', () => {
       server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language })));
       renderAt(`/challenges/${id}?category=wod`);
 
-      // Opened on the division of the user, without a choice.
-      expect(await screen.findByRole('radio', { name: men })).toBeChecked();
+      // Opened on the division of the user, without a choice, in a group named for it.
+      const legend = /^(Division du classement|Leaderboard division)$/;
+      const divisions = within(await screen.findByRole('group', { name: legend }));
+      expect(await divisions.findByRole('radio', { name: men })).toBeChecked();
       await screen.findByText('hugo');
       const podium = within(await section('Podium')).getAllByRole('listitem');
       expect(podium).toHaveLength(3);
