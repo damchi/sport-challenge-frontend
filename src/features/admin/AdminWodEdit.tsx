@@ -15,7 +15,7 @@ import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { freeWodDays, freeWodDaysOfWeek, isChallengeId } from '../../domain/challenge';
 import { challengeStartDay } from '../../domain/format/challengeDates';
-import { wodInput, type WodValues } from '../../domain/schemas/wod';
+import { wodInput, type WodInput, type WodValues } from '../../domain/schemas/wod';
 import { WodForm } from '../challenges/program/WodForm';
 import { RecomputeFlow } from './RecomputeFlow';
 
@@ -96,9 +96,9 @@ function Flow({
   const day = challengeStartDay(wod.day, 'UTC', i18n.resolvedLanguage ?? 'fr');
   const title = t('admin.wods.edit.title', { day });
   // The entry sent for the preview: read by `send` at once, and the form's
-  // content when it comes back to the fields.
+  // content when it comes back to the fields, started then.
   const asked = useRef<WodValues | null>(null);
-  const [entry, setEntry] = useState(() => wodInput(wod));
+  const [entry, setEntry] = useState<WodInput | null>(null);
   const onlyInItsWeek = wod.parts.some((part) => !part.editable);
 
   const send = (client: ApiClient, body: CorrectionBody) => {
@@ -138,7 +138,8 @@ function Flow({
                 : freeWodDays(challenge, taken)
             }
             dayHint={onlyInItsWeek ? t('admin.wods.edit.dayInWeek') : undefined}
-            initial={entry}
+            initial={entry ?? wodInput(wod)}
+            started={entry !== null}
             submit={{
               label: t('admin.wods.edit.preview'),
               busy: t('admin.wods.edit.previewing'),
