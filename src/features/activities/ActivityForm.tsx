@@ -528,6 +528,7 @@ export function ActivityFormFields({
                 refusal={wodRefusal}
                 edited={edited}
                 chosenWods={chosenWods}
+                forAdmin={forAdmin}
               />
             </FormProvider>
           )}
@@ -613,6 +614,7 @@ export function ActivityFormFields({
             timeZone={timeZone}
             hasDistance={hasDistance}
             wodSource={wodSource}
+            forAdmin={forAdmin}
           />
         </div>
 

@@ -416,11 +416,11 @@ describe('AdminActivityEditor', () => {
       );
     });
 
-    /** A CrossFit session of an hour, Wednesday 11 November at 7:00. */
-    async function fillSession() {
+    /** A CrossFit session of an hour, on `day` (Wednesday 11 November) at `hour` (7:00). */
+    async function fillSession(day = '2026-11-11', hour = '7') {
       fireEvent.click(await screen.findByRole('radio', { name: 'CrossFit' }));
-      type(screen.getByLabelText('Date'), '2026-11-11');
-      type(textbox('Heure de début'), '7');
+      type(screen.getByLabelText('Date'), day);
+      type(textbox('Heure de début'), hour);
       type(textbox('Heures'), '1');
     }
 
@@ -436,7 +436,48 @@ describe('AdminActivityEditor', () => {
           .getAllByRole('radio')
           .map((radio) => radio.closest('label')?.textContent),
       ).toEqual(['mardi 10 nov. · Murph', 'Aucun WOD · présence seulement']);
-      expect(choices).toHaveTextContent(/lundi 9 nov\. · déjà saisi dans ta séance du/);
+      expect(choices).toHaveTextContent(/lundi 9 nov\. · déjà saisi dans sa séance du/);
+    });
+
+    it('speaks of its session that already carries a WOD that day', async () => {
+      serve();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fillSession('2026-11-09', '18');
+
+      const section = await screen.findByRole('region', { name: 'Scores de WOD' });
+      expect(
+        await within(section).findByText(/Ce compte a déjà enregistré un WOD ce jour-là/),
+      ).toHaveTextContent(
+        'Ce compte a déjà enregistré un WOD ce jour-là dans ce défi : celui du lundi 9 nov., dans sa séance de 7:30. Cette séance ne compte que pour sa présence.',
+      );
+    });
+
+    it('says its session counts for its attendance in a week without WOD', async () => {
+      server.use(
+        http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods: [] })),
+      );
+      serve();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fillSession();
+
+      expect(
+        await screen.findByText('Pas de WOD cette semaine : la séance compte pour sa présence.'),
+      ).toBeInTheDocument();
+    });
+
+    it('sums up the WOD chosen without the deadline of its scores', async () => {
+      serve();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fillSession();
+      fireEvent.click(await screen.findByRole('radio', { name: /Murph/ }));
+      type(textbox('Score de la partie A'), '50');
+
+      const summary = screen.getByRole('region', { name: 'Résumé' });
+      expect(within(summary).getByText(/50 burpees/)).toBeInTheDocument();
+      expect(summary).toHaveTextContent(
+        'les autres séances de ce compte ce jour-là y compteront pour sa présence',
+      );
+      expect(summary).not.toHaveTextContent(/Scores modifiables/);
     });
 
     it('sends the scores with the preview and the change, in a locked week', async () => {
@@ -594,6 +635,30 @@ describe('AdminActivityEditor', () => {
         expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
         expect(textbox('Score of part A')).toHaveValue('40');
         expect(screen.getByRole('radio', { name: /No WOD/ })).not.toBeChecked();
+      } finally {
+        await i18n.changeLanguage('fr');
+      }
+    });
+
+    it('speaks of its sessions in English', async () => {
+      await i18n.changeLanguage('en');
+      try {
+        serve();
+        renderEditor(`/admin/users/${marie.id}/activities/new`);
+        fireEvent.click(await screen.findByRole('radio', { name: 'CrossFit' }));
+        type(screen.getByLabelText('Date'), '2026-11-11');
+        type(textbox('Start hour'), '7');
+        type(textbox('Hours'), '1');
+
+        const choices = await screen.findByRole('group', { name: 'Défi 1' });
+        expect(choices).toHaveTextContent(/Monday, Nov 9 · already entered in its session on/);
+        type(screen.getByLabelText('Date'), '2026-11-09');
+        type(textbox('Start hour'), '18');
+        expect(
+          await screen.findByText(/This account already recorded a WOD that day/),
+        ).toHaveTextContent(
+          /in its session at 7:30 AM\. This session only counts for its attendance\.$/,
+        );
       } finally {
         await i18n.changeLanguage('fr');
       }

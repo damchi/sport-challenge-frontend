@@ -29,18 +29,22 @@ const NO_VALUES = {
  * The WODs chosen in the summary: the title, else the day ("WOD du mardi
  * 1 déc."), then each part with a valid score, its value and Rx or Scaled,
  * and until when the scores can change, read from `source`. Nothing without
- * a WOD chosen. `timeZone` is the one the `start` is entered in.
+ * a WOD chosen. `timeZone` is the one the `start` is entered in. `forAdmin`,
+ * no deadline is shown: an admin can change the scores after it (decision of
+ * 2026-12-04).
  */
 export function WodsSummary({
   control,
   source,
   start,
   timeZone,
+  forAdmin,
 }: {
   control: Control<ActivityCreateInput, unknown, ActivityCreateValues>;
   source: WodSource;
   start: Date;
   timeZone: string;
+  forAdmin: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -68,7 +72,14 @@ export function WodsSummary({
           </div>
         ))}
       </dl>
-      <ScoresDeadline source={source} challengeId={challengeId} start={start} timeZone={timeZone} />
+      {!forAdmin && (
+        <ScoresDeadline
+          source={source}
+          challengeId={challengeId}
+          start={start}
+          timeZone={timeZone}
+        />
+      )}
     </div>
   ));
 }

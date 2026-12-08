@@ -19,7 +19,8 @@ import type { WodSource } from './wodSource';
  * the API computes them once recorded (owner's decision of 2026-11-22).
  * A CrossFit session in a CrossFit challenge adds one attendance, then the
  * WODs chosen with their scores and until when they can change, read from
- * `wodSource`, and the reminder of one WOD a day. Beside
+ * `wodSource`, and the reminder of one WOD a day; `forAdmin`, for the
+ * account's session, says no deadline and speaks of its sessions. Beside
  * the form (from `lg`), it also says what happens next.
  */
 export function ActivitySummary({
@@ -27,11 +28,13 @@ export function ActivitySummary({
   timeZone,
   hasDistance,
   wodSource,
+  forAdmin = false,
 }: {
   control: Control<ActivityCreateInput, unknown, ActivityCreateValues>;
   timeZone: string;
   hasDistance: boolean;
   wodSource?: WodSource;
+  forAdmin?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -99,10 +102,18 @@ export function ActivitySummary({
       )}
       {/* With a start, so after its rows. */}
       {counts && wodSource && draft.start && (
-        <WodsSummary control={control} source={wodSource} start={draft.start} timeZone={timeZone} />
+        <WodsSummary
+          control={control}
+          source={wodSource}
+          start={draft.start}
+          timeZone={timeZone}
+          forAdmin={forAdmin}
+        />
       )}
       {choosesWod ? (
-        <p className="mt-4 text-muted">{t('activityForm.summary.wodNote')}</p>
+        <p className="mt-4 text-muted">
+          {t(forAdmin ? 'admin.activityForm.summary.wodNote' : 'activityForm.summary.wodNote')}
+        </p>
       ) : (
         <p className="mt-4 hidden text-muted lg:block">{t('activityForm.summary.note')}</p>
       )}
