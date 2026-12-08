@@ -128,7 +128,8 @@ async function reloadChallengeIfLocked(
 /**
  * Adds a WOD to a CrossFit challenge, or changes the one of `wodId` (creators
  * only; every field replaced): its program reloads, as it does when a refusal
- * says it is out of date. Its errors are shown by the form
+ * says it is out of date. A change also reloads the challenge and the
+ * activities, which show its title. Its errors are shown by the form
  * (by field), not the global banner.
  */
 export function useSaveWod(challengeId: string, wodId?: string) {
@@ -136,6 +137,12 @@ export function useSaveWod(challengeId: string, wodId?: string) {
   const queryClient = useQueryClient();
   const reload = () =>
     queryClient.invalidateQueries({ queryKey: queryKeys.challenges.wods(challengeId) });
+  // The challenge's key holds its program, its activities and its participants' ones.
+  const reloadChanged = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.challenges.detail(challengeId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.activities.all }),
+    ]);
   return useMutation({
     meta: { handlesError: true },
     // A change with its part ids (WODUpdate), a creation without (WODCreate).
@@ -152,7 +159,7 @@ export function useSaveWod(challengeId: string, wodId?: string) {
         body: wod,
       });
     },
-    onSuccess: reload,
+    onSuccess: () => (wodId ? reloadChanged() : reload()),
     onError: async (error) => {
       await reloadChallengeIfLocked(queryClient, challengeId, error);
       if (error instanceof ApiError && STALE_PROGRAM.has(error.code)) void reload();
