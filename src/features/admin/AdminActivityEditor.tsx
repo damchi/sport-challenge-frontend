@@ -15,6 +15,7 @@ import {
 } from '../../api/hooks/admin/useAdminUsers';
 import type { ApiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
+import { REFUSED_FOR_GOOD } from '../../api/hooks/useActivities';
 import { useSports, type Sport } from '../../api/hooks/useSports';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
@@ -70,14 +71,17 @@ function typedEntry({ wod_choices: choices = {}, ...input }: ActivityCreateInput
  * server refuses, with the rules of any entry); a CrossFit session takes the
  * WOD scores of the account's challenges; changed, it opens with the WODs
  * and scores it carries. Then the preview of every challenge it touches, and
- * the reason. Tests give `now` and the device's time zone.
+ * the reason. Tests give `now`, the device's time zone and the maker of
+ * idempotency keys.
  */
 export function AdminActivityEditor({
   now,
   deviceTimeZone,
+  newIdempotencyKey,
 }: {
   now?: () => Date;
   deviceTimeZone?: string;
+  newIdempotencyKey?: () => string;
 }) {
   const { t } = useTranslation();
   const { userId, activityId } = useParams();
@@ -106,6 +110,7 @@ export function AdminActivityEditor({
         activityId={activityId}
         now={now ?? (() => new Date())}
         deviceTimeZone={deviceTimeZone}
+        newIdempotencyKey={newIdempotencyKey ?? (() => crypto.randomUUID())}
       />
     );
   }
@@ -134,11 +139,13 @@ function Entry({
   activityId,
   now,
   deviceTimeZone,
+  newIdempotencyKey,
 }: {
   user: AdminUser;
   activityId: string | undefined;
   now: () => Date;
   deviceTimeZone: string | undefined;
+  newIdempotencyKey: () => string;
 }) {
   const { t } = useTranslation();
   const sports = useSports();
@@ -178,7 +185,14 @@ function Entry({
     );
   }
   return (
-    <Flow user={user} activity={activity} sports={sports.data} timeZone={zone.timeZone} now={now} />
+    <Flow
+      user={user}
+      activity={activity}
+      sports={sports.data}
+      timeZone={zone.timeZone}
+      now={now}
+      newIdempotencyKey={newIdempotencyKey}
+    />
   );
 }
 
@@ -188,12 +202,14 @@ function Flow({
   sports,
   timeZone,
   now,
+  newIdempotencyKey,
 }: {
   user: AdminUser;
   activity: AdminActivity | undefined;
   sports: readonly Sport[];
   timeZone: string;
   now: () => Date;
+  newIdempotencyKey: () => string;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -213,16 +229,37 @@ function Flow({
     activity ? activityFormValues(activity, timeZone, locale) : EMPTY_ACTIVITY_INPUT,
   );
 
-  const send = (client: ApiClient, body: CorrectionBody) => {
+  // Chosen once per entry added, as `ActivityForm` does: the preview leaves
+  // it free, and it goes with every addition sent that may have been recorded.
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
+  // A change sent with this key got no clear answer: it may have been recorded.
+  const uncertain = useRef(false);
+
+  const send = async (client: ApiClient, body: CorrectionBody) => {
     const fields = asked.current;
-    if (!fields) return Promise.resolve(undefined);
-    return sendAdminActivityChange(
-      client,
-      activity
-        ? { kind: 'edit', activityId: activity.id, activity: fields }
-        : { kind: 'add', userId: user.id, activity: fields },
-      body,
-    );
+    if (!fields) return undefined;
+    if (activity) {
+      const change = { kind: 'edit', activityId: activity.id, activity: fields } as const;
+      return sendAdminActivityChange(client, change, body);
+    }
+    try {
+      return await sendAdminActivityChange(
+        client,
+        { kind: 'add', userId: user.id, activity: fields, idempotencyKey },
+        body,
+      );
+    } catch (error) {
+      // As for an entry: refused for good, nothing was recorded and the
+      // corrected entry takes a new key, unless an uncertain change came
+      // first: only its key gives it back. A preview records nothing.
+      if (!(error instanceof ApiError && REFUSED_FOR_GOOD.has(error.status))) {
+        if (!body.dry_run) uncertain.current = true;
+      } else if (!uncertain.current || error.code === 'activity_not_found') {
+        setIdempotencyKey(newIdempotencyKey());
+        uncertain.current = false;
+      }
+      throw error;
+    }
   };
 
   // Scores left out are removed: those of a challenge whose WOD is not shown
