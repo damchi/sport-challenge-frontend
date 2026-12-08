@@ -332,7 +332,7 @@ describe('AdminChallengeSettings', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows on the duration the elimination refused at one week', async () => {
+  it('shows the refused elimination on its switch', async () => {
     const bodies = servePatch(() =>
       HttpResponse.json(
         {
@@ -349,21 +349,22 @@ describe('AdminChallengeSettings', () => {
     const weeks = await screen.findByRole('spinbutton', { name: 'Durée' });
     const elimination = screen.getByRole('switch', { name: 'Course avec élimination' });
 
+    // The server still refuses one week in a challenge whose week 1 is not judged.
     fireEvent.change(weeks, { target: { value: '1' } });
-    // The elimination the challenge has keeps its card: the server refuses it.
     expect(elimination).toBeChecked();
     fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
 
-    await waitFor(() => expect(weeks).toHaveAttribute('aria-invalid', 'true'));
-    expect(weeks).toHaveAccessibleDescription(
-      /Valeur refusée\. Vérifie-la, puis relance l'aperçu\./,
+    await waitFor(() =>
+      expect(elimination).toHaveAccessibleDescription(
+        /Valeur refusée\. Vérifie-la, puis relance l'aperçu\./,
+      ),
     );
-    expect(elimination).not.toHaveAccessibleDescription(/Valeur refusée/);
+    expect(weeks).not.toHaveAttribute('aria-invalid', 'true');
     // Only the preview was asked: nothing is saved.
     expect(bodies).toEqual([{ weeks: 1, dry_run: true }]);
   });
 
-  it('does not add the elimination to a one-week challenge', async () => {
+  it('offers the elimination to a one-week challenge', async () => {
     const detail = mockAdminChallengeDetail(first);
     server.use(
       http.get('*/api/v1/admin/challenges/:challengeId', () =>
@@ -375,12 +376,13 @@ describe('AdminChallengeSettings', () => {
     );
     renderSettings(first.id);
     const weeks = await screen.findByRole('spinbutton', { name: 'Durée' });
-    const elimination = () => screen.queryByRole('switch', { name: 'Course avec élimination' });
+    const elimination = () => screen.getByRole('switch', { name: 'Course avec élimination' });
 
     fireEvent.change(weeks, { target: { value: '1' } });
-    expect(elimination()).not.toBeInTheDocument();
-    fireEvent.change(weeks, { target: { value: '2' } });
-    expect(elimination()).not.toBeChecked();
+    fireEvent.click(elimination());
+    expect(elimination()).toBeChecked();
+    // The minimum of week 1 is not in the admin's answer: nothing is said of it.
+    expect(elimination()).not.toHaveAccessibleDescription(/semaine 1/);
   });
 
   it('asks to restore a deleted challenge first', async () => {

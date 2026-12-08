@@ -109,6 +109,9 @@ jamais en dur dans les composants.
 | `--color-ok-bar` | `#16A34A` | `#22C55E` | barre de progression complète |
 | `--color-out-bg` | `#E5E7EB` | `#2A2E36` | avatar d'un éliminé |
 | `--color-out-fg` | `#4B5563` | `#A1A6B0` | initiales d'un éliminé |
+| `--color-gold` | `#B7860B` | `#E3B341` | pastille d'une médaille d'or (classement général) |
+| `--color-silver` | `#7C848F` | `#B8BEC7` | pastille d'une médaille d'argent |
+| `--color-bronze` | `#A8602A` | `#D68A4C` | pastille d'une médaille de bronze |
 
 Palette des avatars (fond / texte), attribuée de façon stable par utilisateur
 (par exemple un hachage de son identifiant), jamais au hasard à chaque rendu.
@@ -264,6 +267,42 @@ rafraîchissement (ouverture et retour dans l'app ; ni bouton ni geste maison,
 le tirer pour rafraîchir natif du navigateur recharge la page), pas en temps
 réel.
 
+**Classement général** (maquettes `Web · Classement · Général …`) : même
+ligne, avec à droite les médailles au lieu d'une valeur, dans l'ordre or,
+argent, bronze : pastille de 10 px (`--color-gold`, `--color-silver`,
+`--color-bronze`) et nombre en gras, chiffres tabulaires ; un nombre nul en
+`--color-muted`, non gras. Sans médaille : « Aucune médaille » en
+`--color-muted`. Un lecteur d'écran lit « Médailles : 4 d'or, 0 d'argent,
+2 de bronze », jamais la couleur. Sous le podium, « Suite du classement »
+(les autres médaillés) porte à droite de son titre les en-têtes de colonnes
+« Or », « Arg. », « Br. » (12 px, gras, `--color-muted`, majuscules,
+alignés sur les médailles, masqués aux lecteurs d'écran) ; les participants
+sans médaille suivent dans leur section « Sans médaille », titrée « Tous
+les participants » quand personne n'a de médaille (podium vide), suivi de
+« · ex æquo » quand au moins deux de ses lignes partagent le rang (comme la
+marque « ex æquo » des lignes). « Général » est la première entrée du
+sélecteur de catégorie ; les abandons suivent sous « Abandons ». En haut, le
+podium (rangs 1 à 3 du serveur, ex æquo compris, que des médaillés) : mêmes
+cartes que le podium d'une catégorie, avec les médailles à la place de la
+valeur, empilées en mobile et en ligne à partir de `md`.
+Chaque ligne et chaque carte (abandons compris) est un bouton qui ouvre, comme
+le détail des points du Grand prix, le panneau « Médailles de <pseudo> »
+(« Tes médailles » pour soi) : une ligne par médaille, dans l'ordre du
+serveur (de l'or au bronze, puis dans l'ordre des catégories), bordure
+`--color-border`, rayon de ligne, 44 px de haut au moins, le nom de la
+catégorie à gauche et à droite la place écrite (« Or », « Argent »,
+« Bronze ») en gras derrière sa pastille de 10 px, décorative ; sans médaille,
+l'état vide « Aucune médaille ». En bas, pour qui peut les voir, le bouton secondaire
+« Voir les activités » du participant.
+Sans médaillé (podium du serveur vide) mais avec des participants classés,
+le podium vide : trois places en pointillés (`--color-border-dashed`,
+« 1er », « 2e », « 3e » et un rond en pointillés, en `--color-muted`,
+masquées aux lecteurs d'écran), puis la phrase « Personne n'a encore de
+médaille. Le podium se remplit dès qu'une catégorie a ses premiers
+classés. », la même dans un défi terminé (cas rare accepté, décision du
+2026-12-07) ; sans participant classé, pas de podium : l'état vide du
+classement, ou seulement « Abandons » s'il ne reste que des abandons.
+
 ### Tableau du classement (web)
 
 🟡 À partir de `lg`, la page Classement présente les participants encore en
@@ -415,7 +454,7 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      mobile, `week_count` ; décision du 2026-11-30) ; une ligne par
      catégorie : nom et rang « 4e sur 8 » ; élimination : badge de statut,
      « 18 km / 25 km » et barre, ou la distance de la semaine et « Pas
-     d'élimination en semaine 1 », ou « Éliminé en semaine N » ; Grand prix :
+     de minimum en semaine 1 », ou « Éliminé en semaine N » ; Grand prix :
      points provisoires sous le nom. Défi CrossFit (absent des maquettes) : une
      ligne par classement, « Présence », « WOD · Hommes » puis « WOD · Scratch »
      (scratch seul sans division), points provisoires sous le nom comme le Grand
@@ -439,28 +478,41 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      sur 4 » (`participant_count`, `categories`, `current_week`,
      `week_count`) et pastille « Tu participes » (participant actif) ;
      description. Plus de pastilles de statut ni de rôle.
+     ✅ « + Ajouter une activité », bouton principal (le même que « Mes
+     activités »), pour un participant actif d'un défi en cours seulement
+     (`my_status`, `status`) : à gauche d'« Inviter des amis » à partir de
+     `md`, sur sa propre ligne sous le titre en mobile (quatre boutons ne
+     tiennent pas sur une ligne avec le texte à 200 %) (décisions du
+     2026-12-07, SC-WEB-313).
    - Bandeau de clôture pleine largeur (défi en cours) : « Semaine 3 · se
      termine dimanche 29 novembre à 23:59 », dernière minute de la semaine
      (fuseau du défi, nommé s'il diffère ; décision du 2026-11-30)
      et « Classements mis à jour : … » (`computed_at`). Défi terminé : la
      ligne « Résultats définitifs » à sa place. Défi à venir : rien.
-   - « Où tu en es » (participant actif d'un défi commencé) : une carte par
-     catégorie dans leur ordre (grille en web, défilement horizontal en
+   - « Où tu en es » (participant actif d'un défi commencé) : d'abord la
+     carte « Général » (sauf CrossFit) : icône médaille, les trois médailles
+     en grand (pastille et nombre, or, argent, bronze ; un nombre nul en
+     `--color-muted`), « médailles sur 4 catégories », rang « 3e sur 8 » ;
+     puis une carte par catégorie dans leur ordre (grille en web, défilement horizontal en
      mobile) : libellé en majuscules avec icône, grand chiffre, sous-titre,
      rang « 4e sur 8 » (`ranked_count`) ; élimination : « 18 km / 25 km »,
      barre, badge de statut, bordure à risque ; Grand prix : points et
-     points provisoires. Chaque carte est un lien qui choisit la catégorie
-     du classement ; celle affichée a la bordure accent et le fond accent
-     léger.
+     points provisoires. Chaque carte est un lien qui choisit le classement ;
+     celui affiché (le général par défaut, sauf CrossFit) a la bordure accent
+     et le fond accent léger.
    - Colonne de gauche : onglets Classement / Participants / Activités ;
      carte « Classement · <catégorie> » avec la phrase de la catégorie,
      podium (3 colonnes, ex æquo compris), « Suite du classement » et
      « Éliminés ». Sans cartes (visiteur, abandon, défi à venir), un
      sélecteur à onglets choisit la catégorie.
-   - Sous les onglets, « Comment on gagne » (une carte par catégorie : règle,
-     réglages figés, « Le plus de … gagne ») ; colonne de droite, « Détails »
-     (période, durée, fuseau, visibilité, invitations, sport de référence,
-     coefficients en pastilles) ; en mobile, dans cet ordre sous le classement.
+   - Sous les onglets, « Comment on gagne » : d'abord la carte « Général »
+     (icône médaille sur `--color-surface`, fond `--color-accent-soft` sans
+     bordure visible : une médaille par place sur le podium d'une catégorie,
+     ex æquo compris, « Le plus d'or gagne, puis… »), puis une carte par
+     catégorie (règle, réglages figés, « Le plus de … gagne ») ; colonne de
+     droite, « Détails » (période, durée, fuseau, visibilité, invitations,
+     sport de référence, coefficients en pastilles) ; en mobile, dans cet
+     ordre sous le classement.
      Mêmes encarts que la page d'un défi à venir (décision du 2026-11-22).
    - Défi CrossFit : les cartes « Présence » (icône `calendar-check`) et
      « WOD » (icône `dumbbell`, barème et règles en liste) de « Comment on
@@ -614,7 +666,9 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      ouverte à la semaine 1, toutes les semaines « à venir », avec « + Ajouter
      un WOD » ; pas de maquette, SC-WEB-186), puis carte
      « Participants » (inscrits seulement : invitations par lien), « Comment
-     on gagne » (une carte par catégorie : icône, règle, « Le plus de … gagne »).
+     on gagne » (la carte « Général » d'abord, comme sur la page d'un défi
+     commencé, puis une carte par catégorie : icône, règle, « Le plus de …
+     gagne »).
      Colonne latérale : « Détails » (période, durée, fuseau, visibilité,
      invitations, sport de référence, coefficients en pastilles, la
      référence en accent) puis, pour un créateur, la carte pointillée « Tu as
@@ -678,7 +732,9 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
    et `WebAjoutActivite.png`, SC-WEB-074, décisions du 2026-11-22)
    - En-tête : flèche à gauche du titre en mobile, « ‹ Mes activités »
      au-dessus du titre à partir de `md`. Même mise en page pour « Modifier
-     l'activité ».
+     l'activité ». ✅ Ouverte depuis un défi (`?from=<id>`), la flèche
+     (« ‹ Retour au défi »), « Annuler » et le lien du résultat mènent à ce
+     défi (décisions du 2026-12-07, SC-WEB-314).
    - Sport : puces radio (3 colonnes en mobile, 5 en web), dans l'ordre de
      la maquette (Course, Vélo, Marche, Randonnée, Natation, Aviron, Roller,
      Ski de fond, Yoga, Escalade, Renforcement musculaire, « Musculation »

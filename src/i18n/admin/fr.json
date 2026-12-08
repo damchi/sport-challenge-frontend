@@ -1,4 +1,10 @@
 {
+  "profileFields": {
+    "first_name": "le prénom",
+    "last_name": "le nom",
+    "division": "la division",
+    "other": "des informations"
+  },
   "dashboard": {
     "computedAt": "Chiffres au {{date}}",
     "accounts": {
@@ -463,7 +469,8 @@
     "errors": {
       "already_participant": "Ce compte participe déjà à ce défi.",
       "participation_abandoned": "Ce compte a abandonné ce défi ou en a été exclu : réintègre-le depuis la liste des participants.",
-      "profile_incomplete": "Ce compte n'a pas encore indiqué son prénom et son nom : il ne peut rejoindre aucun défi.",
+      "profile_incomplete": "Le profil de ce compte est incomplet : il ne peut rejoindre aucun défi. Complète-le depuis la fiche du compte.",
+      "profile_incomplete_fields": "Il manque {{fields, profileFields}} au profil de ce compte : complète-le depuis la fiche du compte, puis ajoute le compte.",
       "user_not_found": "Ce compte n'existe plus.",
       "not_active_participant": "Ce compte ne participe pas à ce défi.",
       "last_creator": "C'est le dernier créateur du défi : nomme d'abord un autre créateur.",

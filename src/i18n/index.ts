@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { profileFields } from '../domain/profileFields';
 import startupEn from './startup/en.json';
 import startupFr from './startup/fr.json';
 
@@ -83,6 +84,15 @@ export async function initI18n(language: Language): Promise<void> {
     partialBundledLanguages: true,
     // React already escapes what it renders.
     interpolation: { escapeValue: false },
+  });
+  // "{{fields, profileFields}}": what a profile lacks (`params.fields`), in
+  // words; a list with nothing known says it vaguely.
+  i18n.services.formatter?.add('profileFields', (value: unknown, lng: string | undefined) => {
+    const fields = profileFields(String(value));
+    if (fields.length === 0) return i18n.t('admin.profileFields.other', { lng });
+    return new Intl.ListFormat(lng, { type: 'conjunction' }).format(
+      fields.map((field) => i18n.t(`admin.profileFields.${field}`, { lng })),
+    );
   });
   await loadLanguage(language);
 }

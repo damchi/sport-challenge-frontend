@@ -3,24 +3,29 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { ActivityContribution } from '../../api/hooks/useActivities';
+import type { BackLink } from './useEntryOrigin';
 
 /**
  * Outcome of a recorded or changed activity (`title` says which): the
  * challenges it counts in, as the server says, each leading to its
  * leaderboard. Counting in none is a success too: it will count in a
  * challenge joined later whose dates contain it. `refusal` says what
- * was not done, read with the outcome.
+ * was not done, read with the outcome. The way out leads to « Mes
+ * activités », or to `back` when given.
  */
 export function ActivitySaved({
   title,
   contributions,
   refusal,
+  back,
 }: {
   title: string;
   contributions: readonly ActivityContribution[];
   refusal?: string | undefined;
+  back?: BackLink | undefined;
 }) {
   const { t } = useTranslation();
+  const { to, label } = back ?? { to: '/activities', label: t('activityForm.back') };
   const count = contributions.length;
   const status = useRef<HTMLDivElement>(null);
   // Once, when shown: the reloads that follow must not take the focus back.
@@ -53,10 +58,10 @@ export function ActivitySaved({
         </ul>
       )}
       <Link
-        to="/activities"
+        to={to}
         className="inline-flex h-11 items-center font-semibold text-accent underline hover-link"
       >
-        {t('activityForm.back')}
+        {label}
       </Link>
     </div>
   );

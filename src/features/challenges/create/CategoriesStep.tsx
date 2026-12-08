@@ -8,7 +8,6 @@ import { LoadingState } from '../../../components/states/LoadingState';
 import {
   CROSSFIT,
   criterionOffered,
-  eliminationOffered,
   factorSports,
   rebaseFactors,
   referenceHasDistance,
@@ -20,6 +19,7 @@ import {
 import { formatFactor, formatKm } from '../../../domain/format/distance';
 import { POINTS_CRITERIA, type ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { CATEGORY_ICONS } from '../detail/categoryIcons';
+import { useCategoryExplanation } from '../detail/categoryNames';
 import { ChangedPill } from './ChangedPill';
 import { FieldError } from './FieldError';
 import { choiceCardClass, describedBy, inputClass } from './fields';
@@ -45,8 +45,18 @@ const EXAMPLE_ABOVE_MINIMUM_KM = 3;
  * reference, which follow it when it changes unless the creator set them.
  * `sportsWaiting`: Next was pressed before the sports could be shown, which
  * the step explains. `kept`: see `referenceSports`. CrossFit has its own cards.
+ * `firstWeekMinimumMeters`: the minimum of week 1 the elimination explains,
+ * when it is known (a challenge being created).
  */
-export function CategoriesStep({ sportsWaiting, kept }: { sportsWaiting: boolean; kept?: string }) {
+export function CategoriesStep({
+  sportsWaiting,
+  kept,
+  firstWeekMinimumMeters,
+}: {
+  sportsWaiting: boolean;
+  kept?: string;
+  firstWeekMinimumMeters?: number;
+}) {
   const { t } = useTranslation();
   const sports = useSports();
 
@@ -61,7 +71,11 @@ export function CategoriesStep({ sportsWaiting, kept }: { sportsWaiting: boolean
         <LoadingState />
       ) : sports.data ? (
         // A failed refresh keeps the catalogue: the global banner says so.
-        <Categories sports={sports.data} kept={kept} />
+        <Categories
+          sports={sports.data}
+          kept={kept}
+          firstWeekMinimumMeters={firstWeekMinimumMeters}
+        />
       ) : (
         <ErrorState error={sports.error} onRetry={() => void sports.refetch()} />
       )}
@@ -162,7 +176,16 @@ function CategoryCard({
   );
 }
 
-function Categories({ sports, kept }: { sports: Sports; kept: string | undefined }) {
+function Categories({
+  sports,
+  kept,
+  firstWeekMinimumMeters,
+}: {
+  sports: Sports;
+  kept: string | undefined;
+  firstWeekMinimumMeters?: number;
+}) {
+  const explanation = useCategoryExplanation();
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const sportName = useSportName();
@@ -173,10 +196,9 @@ function Categories({ sports, kept }: { sports: Sports; kept: string | undefined
     setValue,
     formState: { errors, defaultValues },
   } = useFormContext<ChallengeCreateInput>();
-  const [weeks, reference, distance, elimination, stepKm, points, criteria, elevation] = useWatch({
+  const [reference, distance, elimination, stepKm, points, criteria, elevation] = useWatch({
     control,
     name: [
-      'weeks',
       'reference_sport',
       'cumulative_distance',
       'elimination',
@@ -188,9 +210,6 @@ function Categories({ sports, kept }: { sports: Sports; kept: string | undefined
   });
   const crossfit = reference === CROSSFIT;
   const withDistance = referenceHasDistance(sports, reference);
-  // Not added to a one-week challenge; still checked (admin settings, where
-  // the server refuses it), it shows to be unchecked.
-  const withElimination = withDistance && (eliminationOffered(weeks) || elimination);
   const exampleKm = stepKm !== undefined && stepKm > 0 && stepKm <= 100 ? stepKm : EXAMPLE_STEP_KM;
   const week2DoneKm = EXAMPLE_WEEK1_KM + exampleKm + EXAMPLE_ABOVE_MINIMUM_KM;
   const examples = [
@@ -283,10 +302,6 @@ function Categories({ sports, kept }: { sports: Sports; kept: string | undefined
           {t('challengeCreate.categories.title')}
         </h3>
         {!crossfit && <p className="mt-1 text-muted">{t('challengeCreate.categories.intro')}</p>}
-        {/* Says why the elimination is missing: the duration is set a step before. */}
-        {withDistance && !withElimination && (
-          <p className="mt-1 text-muted">{t('challengeCreate.categories.oneWeek')}</p>
-        )}
 
         <ol className="mt-4 flex flex-col gap-4">
           <CategoryCard
@@ -315,12 +330,10 @@ function Categories({ sports, kept }: { sports: Sports; kept: string | undefined
             name={t('challengeDetail.categories.elimination', {
               sport: sportName(reference),
             })}
-            explanation={t('challengeCreate.categories.elimination.explanation', {
-              sport: sportName(reference),
-            })}
+            explanation={explanation('elimination', reference, firstWeekMinimumMeters)}
             toggle="elimination"
             on={elimination}
-            offered={withElimination}
+            offered={withDistance}
           >
             <div>
               <label htmlFor="elimination_step_km" className="block font-semibold">

@@ -357,7 +357,15 @@ function ParticipantRows({
  * The search of an account to add (pseudo, names or e-mail, sent in the body
  * of a POST), then the accounts found, each added through the preview.
  */
-function AddParticipant({ q, onSearch, onOpen, pending, refused, onChange }: CardProps) {
+function AddParticipant({
+  challengeId,
+  q,
+  onSearch,
+  onOpen,
+  pending,
+  refused,
+  onChange,
+}: CardProps) {
   const { t } = useTranslation();
   const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -410,6 +418,7 @@ function AddParticipant({ q, onSearch, onOpen, pending, refused, onChange }: Car
       </form>
       {q ? (
         <FoundAccounts
+          challengeId={challengeId}
           q={q}
           pending={pending}
           refused={error}
@@ -422,20 +431,25 @@ function AddParticipant({ q, onSearch, onOpen, pending, refused, onChange }: Car
   );
 }
 
-/** The accounts the search finds, ten by ten, each with its button. */
+/**
+ * The accounts the search finds outside the challenge, ten by ten, each with
+ * its button.
+ */
 function FoundAccounts({
+  challengeId,
   q,
   pending,
   refused,
   onAdd,
 }: {
+  challengeId: string;
   q: string;
   pending: boolean;
   refused: { target: Target; error: string } | null;
   onAdd: (userId: string, name: string) => void;
 }) {
   const { t } = useTranslation();
-  const users = useAdminUsers(q, '10');
+  const users = useAdminUsers(q, '10', challengeId);
   const items = users.data?.pages.flatMap((page) => page.items) ?? [];
   if (users.isPending) return <LoadingState />;
   if (!users.data) {

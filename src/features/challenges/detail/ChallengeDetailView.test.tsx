@@ -165,6 +165,36 @@ describe('ChallengeDetailView', () => {
     else expect(screen.queryByText('Tu participes')).not.toBeInTheDocument();
   });
 
+  it('offers an active participant of an ongoing challenge to add an activity', async () => {
+    // In week 1, before the end of the registrations: the user may invite too.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-05T12:00:00Z'));
+    answer({ current_week: 1, members_can_invite: true });
+    renderAt(`/challenges/${id}`);
+
+    expect(await title()).toBeInTheDocument();
+    const add = screen.getByRole('link', { name: 'Ajouter une activité' });
+    expect(add).toHaveAttribute('href', `/activities/new?from=${id}`);
+    expect(add).toHaveClass('bg-accent');
+    // One primary action: inviting stays secondary during the challenge.
+    expect(screen.getByRole('button', { name: 'Inviter des amis' })).not.toHaveClass('bg-accent');
+  });
+
+  it.each([
+    ['an upcoming challenge', { status: 'upcoming', current_week: null, week_ends_at: null }],
+    ['a finished challenge', { status: 'finished', current_week: null, week_ends_at: null }],
+    ['a visitor', { my_role: 'outsider', my_status: null }],
+    // Left or excluded: the API says abandoned for both.
+    ['a participant who left', { my_role: 'abandoned', my_status: 'abandoned' }],
+    ['a creator who does not take part', { my_role: 'creator', my_status: null }],
+  ] as const)('offers no activity to add for %s', async (_, detail) => {
+    answer(detail);
+    renderAt(`/challenges/${id}`);
+
+    expect(await title()).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ajouter une activité' })).not.toBeInTheDocument();
+  });
+
   it('says the registration is open only when the server allows joining', async () => {
     answer({ my_role: 'outsider', my_status: null, can_join: true });
     renderAt(`/challenges/${id}`);
@@ -532,10 +562,20 @@ describe('ChallengeDetailView', () => {
 
     const section = await howToWin();
     expect(categoryNames(section)).toEqual([
+      'Général',
       'Temps cumulé',
       'Distance cumulée',
       'Course avec élimination',
     ]);
+    // The overall ranking first, by medals.
+    expect(
+      within(section).getByText(/^Une médaille, c'est une place sur le podium/),
+    ).toBeInTheDocument();
+    expect(
+      within(section).getByText(
+        "Le plus d'or gagne, puis le plus d'argent, puis le plus de bronze",
+      ),
+    ).toBeInTheDocument();
     expect(
       within(section).getByText('Le plus de temps cumulé, tous sports confondus, gagne'),
     ).toBeInTheDocument();
@@ -544,6 +584,24 @@ describe('ChallengeDetailView', () => {
     expect(within(section).queryByText(/×0,3/)).not.toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Sections du défi' })).toBeInTheDocument();
   });
+
+  it.each([
+    ['an ongoing challenge', {}],
+    ['an upcoming challenge', { status: 'upcoming', current_week: null, week_ends_at: null }],
+  ] as const)(
+    'shows no overall card in %s without an overall ranking',
+    async (_situation, detail) => {
+      answer({ ...detail, has_overall: false });
+      renderAt(`/challenges/${id}`);
+
+      const section = await howToWin();
+      expect(categoryNames(section)).toEqual([
+        'Temps cumulé',
+        'Distance cumulée',
+        'Course avec élimination',
+      ]);
+    },
+  );
 
   it('shows the details of an ongoing challenge, read only, with its factors', async () => {
     answer({ visibility: 'private' });
@@ -572,7 +630,7 @@ describe('ChallengeDetailView', () => {
     renderAt(`/challenges/${id}`);
 
     const section = await howToWin();
-    expect(categoryNames(section)).toEqual(['Temps cumulé']);
+    expect(categoryNames(section)).toEqual(['Général', 'Temps cumulé']);
     expect(
       within(section).getByText(
         '1 catégorie, avec son classement et son podium. Fixée à la création.',
@@ -595,7 +653,7 @@ describe('ChallengeDetailView', () => {
     renderAt(`/challenges/${id}`);
 
     const section = await howToWin();
-    expect(categoryNames(section)).toEqual(['Temps cumulé', 'Course avec élimination']);
+    expect(categoryNames(section)).toEqual(['Général', 'Temps cumulé', 'Course avec élimination']);
     expect(within(section).getByText('Incrément X : 3 km')).toBeInTheDocument();
   });
 
@@ -765,6 +823,10 @@ describe('ChallengeDetailView', () => {
 
     const section = await howToWin('How to win');
     expect(within(section).getByText('Cycling with elimination')).toBeInTheDocument();
+    expect(categoryNames(section)[0]).toBe('Overall');
+    expect(
+      within(section).getByText('The most gold wins, then the most silver, then the most bronze'),
+    ).toBeInTheDocument();
   });
 
   it('links the three sections, the leaderboard first', async () => {

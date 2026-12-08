@@ -238,9 +238,9 @@ export interface paths {
          *     The window starts at local midnight of `start_date` in `timezone` and
          *     lasts `weeks` local weeks. Distance factors not given keep the
          *     catalogue's suggested factor brought back to `reference_sport`; all
-         *     are frozen at creation, like the reference sport. An elimination in a
-         *     one-week challenge answers 400 `validation_failed` on
-         *     `categories.elimination`.
+         *     are frozen at creation, like the reference sport, and the minimum
+         *     of week 1 of the elimination (`elimination_first_week_minimum_meters`).
+         *     A one-week challenge may have an elimination.
          */
         post: operations["createChallenge"];
         delete?: never;
@@ -398,8 +398,12 @@ export interface paths {
          *     eliminated first. `status` is `reached` once the distance of the
          *     week reaches the minimum, else `at_risk` when the end of the week is
          *     at most the configured threshold (24 h by default) away, else
-         *     `in_progress`; `eliminated` once eliminated. There is no minimum and
-         *     no status in week 1, nor outside the weeks of the challenge. A week
+         *     `in_progress`; `eliminated` once eliminated. In week 1, the minimum
+         *     is `elimination_first_week_minimum_meters` of the challenge (1 km)
+         *     for a participant there at its start; there is no minimum and no
+         *     status in week 1 for one who joined after the start, nor in a
+         *     challenge whose week 1 is not judged, nor outside the weeks of the
+         *     challenge. A week
          *     is judged when it locks, at 7 am on the first day of the next week
          *     (the day of `week_ends_at`): until
          *     then nobody is eliminated for it, and the minimum of the current
@@ -448,6 +452,14 @@ export interface paths {
          *     ranking of the category has changed since (an activity entered, a
          *     week locked…), the cursor answers 400 `cursor_invalid` and the client
          *     starts again from the first page.
+         *
+         *     `overall` is the overall ranking of the challenge, by medals: a
+         *     medal is a line of the podium of a category (rank 1 gold, 2 silver,
+         *     3 bronze, value above 0). Most golds first, then silvers, then
+         *     bronzes; the same three counts share a rank. It lists every
+         *     participant, cut like a category (`podium` of medallists only,
+         *     `entries`, `me`, `next_cursor`), and comes with the categories, or
+         *     alone with `category=overall`. A CrossFit challenge has none.
          */
         get: operations["getLeaderboard"];
         put?: never;
@@ -976,8 +988,10 @@ export interface paths {
          *     the factors of the challenge stay. `distance_factors` then replaces
          *     those it names. A new first day or time zone moves the expiry of the
          *     invitation links not revoked to the new end of week 1. One week with
-         *     an elimination, kept or added, answers 400 `validation_failed` on
-         *     `categories.elimination`, not on `weeks`.
+         *     an elimination, kept or added, in a challenge whose week 1 is not
+         *     judged (started before week 1 was judged) answers 400 `validation_failed` on
+         *     `categories.elimination`, not on `weeks`. The minimum of week 1 of
+         *     the elimination stays as frozen at creation.
          *     The challenge is then judged again as the worker would (its
          *     eliminations and frozen results erased, its locked weeks judged again,
          *     its results frozen again once its last week is locked), the change
@@ -1059,7 +1073,8 @@ export interface paths {
          * @description Admin only (404 `not_found` otherwise). Makes an account an active
          *     participant of a challenge at any time, registration closed or
          *     challenge finished (README §2.12): the account needs a complete
-         *     profile (422 `profile_incomplete`), as to join. An active participant,
+         *     profile (422 `profile_incomplete`), as to join; the refusal names
+         *     what the profile lacks. An active participant,
          *     a creator included, answers 409 `already_participant`; one who
          *     abandoned or was excluded, a creator included, answers 422
          *     `participation_abandoned` (reinstate them instead). An unknown or deleted account answers 404 `user_not_found`.
@@ -1298,6 +1313,9 @@ export interface paths {
          *     e-mail holds `q`, case insensitive (accents count); `%` and `_` are
          *     plain characters. A deleted account has none of them left, so `q`
          *     never finds one. Without `q`, or without a body, every account.
+         *     With `not_in_challenge_id`, the participants, active or not, and
+         *     the creators of that challenge are left out: to look for someone to
+         *     add to it.
          */
         post: operations["searchAdminUsers"];
         delete?: never;
@@ -1824,8 +1842,10 @@ export interface components {
              */
             start_date?: string;
             /**
-             * @description Duration in whole weeks, 1 to 52. An elimination needs 2 weeks at
-             *     least (`validation_failed` on `categories.elimination`).
+             * @description Duration in whole weeks, 1 to 52. In a challenge whose week 1
+             *     is not judged (started before week 1 was judged), an elimination needs
+             *     2 weeks at least (`validation_failed` on
+             *     `categories.elimination`).
              */
             weeks?: number;
             /**
@@ -2139,9 +2159,19 @@ export interface components {
         AdminUserSearch: {
             /** @description Part of the pseudo, first name, last name or e-mail to look for. */
             q?: string;
+            /**
+             * Format: uuid
+             * @description Leaves out the accounts already in this challenge: its
+             *     participants, active or not, and its creators. An unknown
+             *     challenge leaves no one out; a deleted one, its members still.
+             */
+            not_in_challenge_id?: string;
             /** @default 20 */
             limit: number;
-            /** @description The `next_cursor` of the previous page, as is, with the same `q`. */
+            /**
+             * @description The `next_cursor` of the previous page, as is, with the same `q`
+             *     and `not_in_challenge_id`.
+             */
             cursor?: string;
         };
         AdminUserPage: {
@@ -2465,7 +2495,7 @@ export interface components {
              */
             code: string;
             /**
-             * @description Whether an activity of this sport has a distance; `optional` for `other`.
+             * @description Whether an activity of this sport has a distance; `optional` for `other` and `hyrox`.
              * @enum {string}
              */
             distance_mode: "required" | "none" | "optional";
@@ -2591,8 +2621,10 @@ export interface components {
              */
             start_date: string;
             /**
-             * @description Duration in whole weeks, 1 to 52. An elimination needs 2 weeks at
-             *     least (`validation_failed` on `categories.elimination`).
+             * @description Duration in whole weeks, 1 to 52. In a challenge whose week 1
+             *     is not judged (started before week 1 was judged), an elimination needs
+             *     2 weeks at least (`validation_failed` on
+             *     `categories.elimination`).
              */
             weeks: number;
             categories?: components["schemas"]["CategoriesCreate"];
@@ -2707,6 +2739,16 @@ export interface components {
              * @description End of the window (excluded), in UTC.
              */
             ends_at: string;
+            /**
+             * @description The distance week 1 of the elimination needs, in meters (1000),
+             *     frozen at creation; null when week 1 is not judged (a challenge
+             *     started before this rule: nobody is eliminated in week 1). It
+             *     applies to the participants there at the start of the challenge
+             *     (or at its creation, for a challenge created on its first day);
+             *     one who joined after it is not judged in week 1. It is set even
+             *     without the elimination category, which an admin may add later.
+             */
+            elimination_first_week_minimum_meters: number | null;
             /** @description The categories of the challenge, in their order. */
             categories: components["schemas"]["Category"][];
         };
@@ -2809,6 +2851,12 @@ export interface components {
             week: components["schemas"]["LeaderboardWeek"] | null;
             /** @description The categories of the challenge, in their order. */
             categories: components["schemas"]["CategoryRanking"][];
+            /**
+             * @description The overall ranking, by medals; null in a CrossFit challenge and
+             *     when another category is asked for. Whole in the rankings of an
+             *     admin correction: `podium`, `me` and `next_cursor` null.
+             */
+            overall: components["schemas"]["OverallRanking"] | null;
         };
         LeaderboardWeek: {
             /** @description The number of the week in the challenge, from 1. */
@@ -2818,6 +2866,58 @@ export interface components {
              *     week); its points are provisional until then.
              */
             locked: boolean;
+        };
+        OverallRanking: {
+            /** @description How many participants are ranked, abandoned ones and deleted accounts left out. */
+            ranked_count: number;
+            /** @description With `limit`, the lines of ranks 1 to 3 with a medal, equal ones included; null without `limit`. */
+            podium: components["schemas"]["OverallEntry"][] | null;
+            /**
+             * @description Without `limit`, every participant; with `limit`, a page of the
+             *     lines after the podium. Medallists first, then those without a
+             *     medal, all equal; abandoned ones last.
+             */
+            entries: components["schemas"]["OverallEntry"][];
+            /** @description The line of the user (abandoned included); null when they are not a participant. */
+            me: components["schemas"]["OverallEntry"] | null;
+            /** @description The cursor of the next page, asked with `category=overall`; null at the end, and without `limit`. */
+            next_cursor: string | null;
+        };
+        OverallEntry: {
+            /** @description Null for a participant who abandoned, who has no medal either. */
+            rank: number | null;
+            user: components["schemas"]["LeaderboardUser"];
+            /**
+             * @description How many categories rank the participant 1st with a value above 0,
+             *     equal ones included (two tied 1st both have the gold).
+             */
+            gold: number;
+            /** @description How many categories rank the participant 2nd with a value above 0, equal ones included. */
+            silver: number;
+            /**
+             * @description How many categories rank the participant 3rd with a value above 0,
+             *     equal ones included (after two tied 1st, the next one is 3rd).
+             */
+            bronze: number;
+            /**
+             * @description The medals counted by `gold`, `silver` and `bronze`, one per
+             *     category that gives one: from gold to bronze, then in category
+             *     order. Empty without a medal, and for a participant who abandoned.
+             */
+            medals: components["schemas"]["OverallMedal"][];
+            abandoned: boolean;
+        };
+        OverallMedal: {
+            /**
+             * @description The category of the podium the medal comes from (a `type` of `CategoryRanking`).
+             * @enum {string}
+             */
+            category: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "attendance";
+            /**
+             * @description The place on that podium, gold for the 1st (ties included), silver for the 2nd, bronze for the 3rd.
+             * @enum {string}
+             */
+            place: "gold" | "silver" | "bronze";
         };
         CategoryRanking: {
             /** @enum {string} */
@@ -3009,13 +3109,13 @@ export interface components {
         };
         EliminationProgress: {
             /**
-             * @description Null in week 1 and outside the weeks of the challenge.
+             * @description Null outside the weeks of the challenge, and in week 1 for a participant not judged in it (joined after the start, or week 1 of the challenge not judged).
              * @enum {string|null}
              */
             status: "reached" | "at_risk" | "in_progress" | "eliminated" | null;
             /** @description The week the participant was eliminated in, judged when it locked; null if not eliminated. */
             eliminated_week: number | null;
-            /** @description The distance the current week needs; null in week 1, when eliminated, or outside the weeks. Until the week before locks, it may still rise. */
+            /** @description The distance the current week needs; null when eliminated, outside the weeks, or in week 1 for a participant not judged in it. Until the week before locks, it may still rise. */
             minimum_meters: number | null;
             /** @description The distance already covered in the reference sport in the current week; 0 when eliminated or outside the weeks. */
             distance_meters: number;
@@ -3155,8 +3255,17 @@ export interface components {
             starts_at: string;
             /** Format: date-time */
             ends_at: string;
+            /** @description As `Challenge.elimination_first_week_minimum_meters`. */
+            elimination_first_week_minimum_meters: number | null;
             /** @description The categories of the challenge, in their order. */
             categories: components["schemas"]["Category"][];
+            /**
+             * @description Whether the challenge has an overall ranking, whatever its status:
+             *     false in a CrossFit challenge (README §2.3), true otherwise. The
+             *     same as `Leaderboard.overall` being non-null in the whole
+             *     leaderboard (without `category`).
+             */
+            has_overall: boolean;
             /** @description Everyone who joined, abandoned included, deleted accounts left out. */
             participant_count: number;
             /**
@@ -4429,9 +4538,10 @@ export interface operations {
                 /**
                  * @description The category to answer alone; it must be one of the challenge
                  *     (otherwise 400 `validation_failed` on `category`). Required with
-                 *     `cursor`, and the category of the cursor.
+                 *     `cursor`, and its category. `overall`: the overall ranking alone
+                 *     (`categories` empty); CrossFit: 400 `validation_failed` on `category`.
                  */
-                category?: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "attendance" | "wod";
+                category?: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "attendance" | "wod" | "overall";
                 /**
                  * @description The ranking of the `wod` category to answer alone; without, the
                  *     three. Only with `category=wod` (otherwise 400
@@ -5550,7 +5660,10 @@ export interface operations {
             };
             /**
              * @description The account abandoned or was excluded (`participation_abandoned`),
-             *     or its profile is incomplete (`profile_incomplete`).
+             *     or its profile is incomplete (`profile_incomplete`): `params.fields`
+             *     lists what it lacks, comma-separated, in this order, among
+             *     `first_name`, `last_name` and `division` (owed by a new account,
+             *     README §2.8). Field names only, never their values.
              */
             422: {
                 headers: {

@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import type { Leaderboard, LeaderboardEntry } from '../../api/hooks/useChallenges';
+import type { Leaderboard, LeaderboardEntry, OverallEntry } from '../../api/hooks/useChallenges';
 import { Avatar } from '../../components/Avatar';
 import { displayName } from '../../domain/displayName';
 import { EliminationProgress } from './EliminationProgress';
+import { hasMedal, MEDAL_COLORS, MEDAL_COLUMN } from './medals';
 import { ProvisionalPoints } from './ProvisionalPoints';
 import { useEntryValue } from './useEntryValue';
 
@@ -96,20 +97,24 @@ function useEntryName(user: LeaderboardEntry['user'], me: boolean): string {
   return displayName(user) ?? t('challengeDetail.participants.unnamed');
 }
 
-/** A card of the podium: the rank as an ordinal ("1er"), noted when shared. */
-export function PodiumCard({
+/**
+ * A card of the podium: the rank as an ordinal ("1er"), noted when shared,
+ * the participant, then what ranks them (`children`).
+ */
+function PodiumBox({
   entry,
-  type,
   me,
   href,
   onOpen,
   tied,
-  referenceSport,
-  score,
-}: RankedProps) {
+  children,
+}: Omit<EntryProps, 'entry' | 'type'> & {
+  entry: Pick<LeaderboardEntry, 'rank' | 'user'>;
+  tied: boolean;
+  children: ReactNode;
+}) {
   const { t } = useTranslation();
   const name = useEntryName(entry.user, me);
-  const value = useEntryValue(type, entry.value, referenceSport);
   return (
     <EntryBox
       href={href}
@@ -126,12 +131,45 @@ export function PodiumCard({
       <span className="w-full truncate font-semibold" title={name}>
         {name}
       </span>
+      {children}
+    </EntryBox>
+  );
+}
+
+/**
+ * The three places of a podium nobody is on yet, in dashes: decoration only,
+ * hidden from a screen reader, which reads the sentence below it instead.
+ */
+export function EmptyPodium() {
+  const { t } = useTranslation();
+  return (
+    <ol aria-hidden="true" className="mt-2 grid grid-cols-3 gap-2">
+      {[1, 2, 3].map((place) => (
+        <li
+          key={place}
+          className="flex flex-col items-center gap-2 rounded-row border border-dashed border-border-dashed px-3 py-6 text-muted"
+        >
+          <span className="font-display text-xl font-bold">
+            {t('leaderboard.rank', { count: place, ordinal: true })}
+          </span>
+          <span className="size-6 rounded-full border border-dashed border-border-dashed" />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** A card of a category's podium, with the participant's value. */
+export function PodiumCard({ entry, type, referenceSport, score, ...props }: RankedProps) {
+  const value = useEntryValue(type, entry.value, referenceSport);
+  return (
+    <PodiumBox entry={entry} {...props}>
       {score}
       <span className="text-sm font-bold tabular-nums">
         {value}
         <ProvisionalPoints points={entry.provisional_points} />
       </span>
-    </EntryBox>
+    </PodiumBox>
   );
 }
 
@@ -179,11 +217,23 @@ export function LeaderboardRow({
   );
 }
 
+/** A line of a category, or of the overall ranking (no elimination there). */
+interface OutLine {
+  user: LeaderboardEntry['user'];
+  abandoned: boolean;
+  elimination?: LeaderboardEntry['elimination'];
+}
+
 /**
  * A participant out of the ranking, who abandoned or was eliminated from the
  * elimination: dashed and muted, without a rank nor a value (design.md).
  */
-export function OutRow({ entry, me, href, onOpen }: EntryProps) {
+export function OutRow({
+  entry,
+  me,
+  href,
+  onOpen,
+}: Omit<EntryProps, 'entry' | 'type'> & { entry: OutLine }) {
   const { t } = useTranslation();
   const name = useEntryName(entry.user, me);
   const week = entry.elimination?.eliminated_week;
@@ -233,5 +283,101 @@ export function UnscoredRow({
         </span>
       )}
     </div>
+  );
+}
+
+const MEDALS = ['gold', 'silver', 'bronze'] as const;
+
+const MEDAL_LAYOUTS = {
+  row: 'gap-3',
+  card: 'mt-1 gap-3 font-display text-3xl',
+  podium: 'flex-col gap-0.5 text-sm md:flex-row md:gap-3',
+};
+
+/**
+ * A participant's medals of the overall ranking, as the server counts them:
+ * a dot of each color and its count, a count of 0 muted, read as text by a
+ * screen reader (not by the color): in a row, large on a card of « Où tu en
+ * es », stacked on a phone's podium card.
+ */
+export function MedalCounts({
+  entry,
+  variant = 'row',
+}: {
+  entry: OverallEntry;
+  variant?: keyof typeof MEDAL_LAYOUTS;
+}) {
+  const { t } = useTranslation();
+  return (
+    <span className={`flex font-bold tabular-nums ${MEDAL_LAYOUTS[variant]}`}>
+      <span className="sr-only">
+        {t('leaderboard.overall.medals', {
+          gold: entry.gold,
+          silver: entry.silver,
+          bronze: entry.bronze,
+        })}
+      </span>
+      {MEDALS.map((medal) => (
+        <span
+          key={medal}
+          aria-hidden="true"
+          className={`flex items-center gap-1 ${variant === 'row' ? MEDAL_COLUMN : ''} ${entry[medal] === 0 ? 'font-normal text-muted' : ''}`}
+        >
+          <span
+            className={`${variant === 'card' ? 'size-4' : 'size-2.5'} rounded-full ${MEDAL_COLORS[medal]}`}
+          />
+          {entry[medal]}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** A row's medals: the counts, or « Aucune médaille » without one. */
+function Medals({ entry }: { entry: OverallEntry }) {
+  const { t } = useTranslation();
+  if (!hasMedal(entry)) {
+    return <span className="text-sm text-muted">{t('leaderboard.overall.none')}</span>;
+  }
+  return <MedalCounts entry={entry} />;
+}
+
+/** The props of an entry of the overall ranking, which opens where its medals come from. */
+interface OverallProps {
+  entry: OverallEntry;
+  me: boolean;
+  tied: boolean;
+  onOpen: (name: string) => void;
+}
+
+/** A row of the overall ranking: the server's rank as text, then the medals. */
+export function OverallRow({ entry, me, tied, onOpen }: OverallProps) {
+  const { t } = useTranslation();
+  const name = useEntryName(entry.user, me);
+  return (
+    <EntryBox
+      href={undefined}
+      onOpen={() => onOpen(name)}
+      className={`flex min-h-14 items-center gap-3 px-3 py-2 text-left ${BOX} ${me ? BOX_ON : boxOff(true)}`}
+    >
+      <span className="min-w-[22px] shrink-0 text-center font-bold text-muted tabular-nums">
+        {entry.rank}
+        {tied && <span className="sr-only"> {t('leaderboard.tied')}</span>}
+      </span>
+      <Avatar userId={entry.user.id} user={entry.user} />
+      <span className="min-w-0 flex-1 truncate font-semibold" title={name}>
+        {name}
+      </span>
+      <Medals entry={entry} />
+    </EntryBox>
+  );
+}
+
+/** A card of the overall podium, with the participant's medals. */
+export function OverallPodiumCard({ entry, ...props }: OverallProps) {
+  return (
+    <PodiumBox entry={entry} href={undefined} {...props}>
+      <MedalCounts entry={entry} variant="podium" />
+    </PodiumBox>
   );
 }

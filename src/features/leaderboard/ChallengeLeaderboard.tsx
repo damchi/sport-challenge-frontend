@@ -23,18 +23,18 @@ import { timeZoneName } from '../../domain/format/challengeDates';
 import { sharedRanks } from '../../domain/format/rank';
 import type { PageSize } from '../../domain/pageSize';
 import { usePageSize } from '../../lib/pageSize';
-import { useSportName } from '../challenges/create/useSportName';
-import { CATEGORY_EXPLANATIONS, useCategoryName } from '../challenges/detail/categoryNames';
+import { useCategoryExplanation, useCategoryName } from '../challenges/detail/categoryNames';
 import { isOut } from '../../domain/rankingChanges';
 import { WeekPicker } from '../challenges/program/WeekPicker';
 import { EliminationContext } from './EliminationProgress';
 import { LeaderboardRow, MY_ROW, OFFSCREEN_ROW, OutRow, PodiumCard } from './LeaderboardEntries';
 import { PointsBreakdownSheet, type PointsParticipant } from './PointsBreakdown';
+import { OverallLeaderboard } from './OverallLeaderboard';
 import {
   hasStandings,
   myLines,
-  shownCategory,
   shownDivision,
+  shownRanking,
   shownWeek,
   WOD_DIVISIONS,
 } from './shownCategory';
@@ -47,10 +47,11 @@ const SEGMENT_ON = 'bg-segment-active text-ink shadow-[0_1px_3px_rgba(22,24,29,.
 const SEGMENT_OFF = 'text-muted hover-ink';
 
 /**
- * Leaderboard tab of a challenge: one category at a time, among the 1 to 5
- * the challenge has (its choice lives in the address, ?category=, set by
+ * Leaderboard tab of a challenge: one ranking at a time, the overall one (by
+ * medals, see OverallLeaderboard) when the challenge has it, or one of the 1
+ * to 5 categories (the choice lives in the address, ?category=, set by
  * the cards of « Où tu en es »; without them, by a selector here, and no
- * choice with a single category), with what it ranks, its podium (ranks 1
+ * choice with a single ranking). A category shows what it ranks, its podium (ranks 1
  * to 3, ties included, always whole), then the rest of its ranking, 10, 50 or
  * every line after the podium (one choice for every category, kept on the
  * device), and, apart, the participants who abandoned or, in the
@@ -76,40 +77,42 @@ export function ChallengeLeaderboard() {
   // A hook comes before the early returns; the name is only read once the
   // challenge has loaded, so the fallback never shows.
   const categoryName = useCategoryName(challenge.data?.reference_sport ?? 'run');
-  const sportName = useSportName();
+  const explanation = useCategoryExplanation();
   const divisionName = useDivisionName();
 
   if (!challenge.data) return null;
+  // Whether the challenge has an overall ranking (not in CrossFit) is the whole
+  // leaderboard's: the default ranking waits for it.
+  if (leaderboard.isPending) return <LoadingState />;
   const { categories } = challenge.data;
-  const category = shownCategory(categories, params.get('category'));
-  if (!category) return <EmptyState message={t('leaderboard.empty')} />;
-
-  const name = categoryName(category.type);
-  // The cards of « Où tu en es », when the page shows them, choose the category.
+  const hasOverall = Boolean(leaderboard.data?.overall);
+  // The cards of « Où tu en es », when the page shows them, choose the ranking.
   // While they load, no selector: it would show, then give way to them.
   const cardsChoose =
     hasStandings(challenge.data) &&
-    (leaderboard.isPending ||
-      me.isPending ||
-      myLines(leaderboard.data?.categories ?? [], me.data?.id).length > 0);
+    (me.isPending || myLines(leaderboard.data?.categories ?? [], me.data?.id).length > 0);
+  // The overall ranking opens by default (decision of 2026-12-07).
+  const shown = shownRanking(categories, params.get('category'), hasOverall);
+  if (!shown) return <EmptyState message={t('leaderboard.empty')} />;
+  const type = shown === 'overall' ? shown : shown.type;
+  const types = [
+    ...(hasOverall ? (['overall'] as const) : []),
+    ...categories.map((item) => item.type),
+  ];
 
+  // Without a choice in the address, the whole leaderboard (loaded above) says
+  // which ranking of the WOD is the user's.
   const division =
-    category.type === 'wod'
+    type === 'wod'
       ? shownDivision(leaderboard.data?.categories ?? [], params.get('division'))
       : undefined;
 
-  // Without a choice in the address, the whole leaderboard says which ranking
-  // of the WOD is the user's: until then none is shown, so that it does not
-  // change on screen.
-  const waiting =
-    division !== undefined && division !== params.get('division') && leaderboard.isPending;
-
-  const weeks = category.type === 'wod' ? startedWeeks(challenge.data) : [];
+  const weeks = type === 'wod' ? startedWeeks(challenge.data) : [];
   const week = shownWeek(weeks, params.get('week'));
   // The one « Semaine » opens: the current week, the last once finished.
   const lastWeek = weeks.at(-1)?.number;
   // « Par WOD » reads the program: its members only (backend README §2.5, Q8).
-  const byWod = category.type === 'wod' && hasProgram(challenge.data);
+  const byWod = type === 'wod' && hasProgram(challenge.data);
   const wodsWeek = byWod && params.get('view') === 'wods' ? (week ?? lastWeek) : undefined;
   const chosenWeek = wodsWeek ?? week;
   const period = wodsWeek !== undefined ? 'wods' : week === undefined ? 'general' : 'week';
@@ -128,36 +131,42 @@ export function ChallengeLeaderboard() {
       aria-labelledby="leaderboard-title"
       className="rounded-card border border-border bg-surface p-3 md:p-4 lg:p-5"
     >
-      {categories.length > 1 && !cardsChoose && (
+      {types.length > 1 && !cardsChoose && (
         <div
           role="group"
           aria-label={t('leaderboard.categories')}
           // The categories share a line, and wrap when the text is enlarged.
           className="mb-4 flex flex-wrap rounded-row bg-segment p-1"
         >
-          {categories.map(({ type }) => (
+          {types.map((choice) => (
             <button
-              key={type}
+              key={choice}
               type="button"
-              aria-pressed={type === category.type}
-              onClick={() => choose({ category: type })}
-              className={`${SEGMENT} ${type === category.type ? SEGMENT_ON : SEGMENT_OFF}`}
+              aria-pressed={choice === type}
+              onClick={() => choose({ category: choice })}
+              className={`${SEGMENT} ${choice === type ? SEGMENT_ON : SEGMENT_OFF}`}
             >
-              {categoryName(type)}
+              {choice === 'overall' ? t('leaderboard.overall.name') : categoryName(choice)}
             </button>
           ))}
         </div>
       )}
       <h2 id="leaderboard-title" className="font-display text-lg font-bold">
-        {t('leaderboard.title', { category: name })}
+        {t('leaderboard.title', {
+          category: type === 'overall' ? t('leaderboard.overall.name') : categoryName(type),
+        })}
       </h2>
       <p className="mt-1 text-sm text-muted">
-        {t(CATEGORY_EXPLANATIONS[category.type], {
-          sport: sportName(challenge.data.reference_sport),
-        })}
+        {type === 'overall'
+          ? t('leaderboard.overall.explanation')
+          : explanation(
+              type,
+              challenge.data.reference_sport,
+              challenge.data.elimination_first_week_minimum_meters,
+            )}
       </p>
 
-      {division && !waiting && (
+      {division && (
         // Side by side on the web, the weeks under the period they belong to.
         <div className="mt-4 grid grid-cols-1 items-start gap-3 md:grid-cols-2">
           {lastWeek !== undefined && (
@@ -203,16 +212,23 @@ export function ChallengeLeaderboard() {
           )}
         </div>
       )}
-      {waiting ? (
-        <LoadingState />
+      {type === 'overall' ? (
+        <OverallLeaderboard
+          challengeId={challenge.data.id}
+          referenceSport={challenge.data.reference_sport}
+          linked={canSeeParticipantActivities(challenge.data.my_role)}
+          myId={me.data?.id}
+          size={size}
+          onSize={setSize}
+        />
       ) : wodsWeek !== undefined ? (
         <WeekWods challenge={challenge.data} week={wodsWeek} />
       ) : (
         <CategoryLeaderboard
           // Its own state (the participant detailed) belongs to one ranking.
-          key={division ?? category.type}
+          key={division ?? type}
           challenge={challenge.data}
-          type={category.type}
+          type={type}
           division={division}
           week={week}
           myId={me.data?.id}

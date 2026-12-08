@@ -116,6 +116,8 @@ async function confirm(dialogTitle: string, confirmLabel: string) {
   return dialog;
 }
 
+afterEach(() => server.events.removeAllListeners());
+
 describe('AdminChallengeParticipants', () => {
   it('lists the participants: role, status and day of registration', async () => {
     renderSheet(challenge.id);
@@ -285,6 +287,32 @@ describe('AdminChallengeParticipants', () => {
     expect(screen.queryByText(/^La division sert/)).toBeNull();
   });
 
+  it.each([
+    [{ fields: 'division' }, 'Il manque la division au profil de ce compte'],
+    [{ fields: 'first_name,last_name' }, 'Il manque le prénom et le nom au profil de ce compte'],
+    [
+      { fields: 'first_name,last_name,division' },
+      'Il manque le prénom, le nom et la division au profil de ce compte : complète-le depuis la fiche du compte',
+    ],
+    [{}, 'Le profil de ce compte est incomplet : il ne peut rejoindre aucun défi. Complète-le'],
+  ])('says what the profile lacks when adding is refused: %j', async (params, message) => {
+    serveChanges(() =>
+      HttpResponse.json(
+        { error: { code: 'profile_incomplete', message: 'Raw', params } },
+        { status: 422 },
+      ),
+    );
+    renderSheet(challenge.id);
+
+    await participantsTable();
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter un participant' }));
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'ami_5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter ami_5 au défi' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
+
   it('adds an account found by the search', async () => {
     const sent = serveChanges();
     renderSheet(challenge.id);
@@ -346,5 +374,62 @@ describe('AdminChallengeParticipants', () => {
     found = within(await screen.findByRole('list', { name: 'Comptes trouvés' }));
     expect(found.getByText('ami5@example.com')).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toHaveValue('ami_');
+  });
+
+  it('searches outside the challenge, on the first page and the next', async () => {
+    const searches: unknown[] = [];
+    server.events.on('request:start', ({ request }) => {
+      if (new URL(request.url).pathname !== '/api/v1/admin/users/search') return;
+      void request
+        .clone()
+        .json()
+        .then((body: unknown) => searches.push(body));
+    });
+    renderSheet(challenge.id);
+
+    await participantsTable();
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter un participant' }));
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'ami_' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }));
+    const adding = within(screen.getByRole('region', { name: 'Ajouter un participant' }));
+    fireEvent.click(await adding.findByRole('button', { name: 'Charger plus' }));
+
+    const search = { q: 'ami_', not_in_challenge_id: challenge.id, limit: 10 };
+    await waitFor(() => expect(searches).toEqual([search, { ...search, cursor: '10' }]));
+  });
+
+  it('no longer finds the account once added', async () => {
+    let addedId: string | undefined;
+    serveChanges(({ body }) => {
+      if (body.dry_run === false) addedId = body.user_id;
+      return undefined;
+    });
+    // As the API does: the members of the challenge are left out.
+    server.use(
+      http.post('*/api/v1/admin/users/search', () =>
+        HttpResponse.json({
+          items: mockAdminUsers.filter((user) => user.id === account.id && user.id !== addedId),
+          next_cursor: null,
+        }),
+      ),
+    );
+    renderSheet(challenge.id);
+
+    const searchAccount = async () => {
+      await participantsTable();
+      fireEvent.click(screen.getByRole('button', { name: 'Ajouter un participant' }));
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'ami_5' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }));
+    };
+    await searchAccount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter ami_5 au défi' }));
+    await confirm("Confirmer l'ajout du participant", 'Ajouter au défi');
+    await screen.findByText('ami_5 a été ajouté au défi.');
+
+    await searchAccount();
+    expect(
+      await screen.findByText('Aucun compte ne correspond à cette recherche.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ajouter ami_5 au défi' })).toBeNull();
   });
 });

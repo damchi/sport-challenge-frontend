@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useSports } from '../../../api/hooks/useSports';
 import {
   CROSSFIT,
-  eliminationOffered,
+  ELIMINATION_FIRST_WEEK_MINIMUM_METERS,
   factorSports,
   referenceHasDistance,
   sortSportsByName,
@@ -226,7 +226,7 @@ export function RecapStep({
         />
         <Row
           label={t('challengeDetail.categories.eliminationGeneric')}
-          offered={withDistance && eliminationOffered(values.weeks)}
+          offered={withDistance}
           value={
             values.elimination && eliminationStep
               ? t('challengeCreate.recap.stepPerWeek', { step: eliminationStep })
@@ -234,7 +234,10 @@ export function RecapStep({
           }
           detail={
             values.elimination &&
-            t('challengeCreate.recap.eliminationDetail', { sport: sportName(reference) })
+            t('challengeCreate.recap.eliminationDetail', {
+              sport: sportName(reference),
+              minimum: formatKm(ELIMINATION_FIRST_WEEK_MINIMUM_METERS / 1000, locale),
+            })
           }
         />
         <Row

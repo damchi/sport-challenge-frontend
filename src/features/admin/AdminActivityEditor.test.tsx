@@ -37,6 +37,7 @@ function correction(dryRun: boolean): AdminCorrection {
     computed_at: '2026-11-24T12:00:00Z',
     week: null,
     categories: [],
+    overall: null,
   };
   return {
     dry_run: dryRun,

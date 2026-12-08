@@ -46,6 +46,7 @@ function correction(dryRun: boolean): AdminCorrection {
         next_cursor: null,
       },
     ],
+    overall: null,
   });
   return {
     dry_run: dryRun,

@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { StatusPill } from '../../../components/StatusPill';
-import { CROSSFIT, eliminationOffered } from '../../../domain/challengeCreate';
+import { CROSSFIT } from '../../../domain/challengeCreate';
 import { isTimeZone } from '../../../domain/challengeWindow';
 import type { ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { otherTimeZoneName } from '../../../domain/format/challengeDates';
@@ -58,7 +58,7 @@ export function CreationPreview({ now }: { now: Date }) {
       ? [t('challengeDetail.categories.attendance.name'), t('challengeDetail.categories.wod.name')]
       : [t('challengeCreate.categories.time.name')]),
     ...(distance ? [t('challengeCreate.categories.distance.name')] : []),
-    ...(elimination && eliminationOffered(weeks)
+    ...(elimination
       ? [t('challengeDetail.categories.elimination', { sport: sportName(reference) })]
       : []),
     ...(points ? [t('challengeDetail.categories.points')] : []),

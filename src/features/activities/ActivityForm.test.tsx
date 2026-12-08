@@ -12,6 +12,7 @@ import { failure, refreshAll } from '../../test/refresh';
 import { createTestQueryClient } from '../../test/render';
 import { partLetter } from '../../domain/challenge';
 import { ActivityForm } from './ActivityForm';
+import type { BackLink } from './useEntryOrigin';
 
 type ChallengePage = components['schemas']['ChallengePage'];
 type ActivityPage = components['schemas']['ActivityPage'];
@@ -39,7 +40,12 @@ function keyMaker() {
 function renderForm({
   deviceTimeZone = 'America/Montreal',
   queryClient = createTestQueryClient(),
-}: { deviceTimeZone?: string; queryClient?: ReturnType<typeof createTestQueryClient> } = {}) {
+  back,
+}: {
+  deviceTimeZone?: string;
+  queryClient?: ReturnType<typeof createTestQueryClient>;
+  back?: BackLink;
+} = {}) {
   const router = createMemoryRouter(
     [
       {
@@ -49,10 +55,12 @@ function renderForm({
             now={() => NOW}
             deviceTimeZone={deviceTimeZone}
             newIdempotencyKey={keyMaker()}
+            back={back}
           />
         ),
       },
       { path: '/', element: <p>Page d'accueil</p> },
+      { path: '/challenges/c1', element: <p>Page du défi</p> },
       { path: '/activities', element: <p>Mes activités (page)</p> },
     ],
     { initialEntries: ['/activities/new'] },
@@ -255,6 +263,38 @@ describe('ActivityForm', () => {
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Quitter' }),
     );
     expect(await screen.findByText('Mes activités (page)')).toBeInTheDocument();
+  });
+
+  describe('opened from a challenge', () => {
+    const back = { to: '/challenges/c1', label: 'Retour au défi' };
+
+    it('asks before going back to it with a changed entry', async () => {
+      renderForm({ back });
+      await pick('Course');
+      fireEvent.click(screen.getByRole('link', { name: 'Annuler' }));
+
+      fireEvent.click(
+        within(await screen.findByRole('dialog')).getByRole('button', { name: 'Quitter' }),
+      );
+      expect(await screen.findByText('Page du défi')).toBeInTheDocument();
+    });
+
+    it('leads back to it once recorded, still listing where it counts', async () => {
+      recordWith(() => recorded([contribution('c2', 'Course du midi')]));
+      renderForm({ back });
+      await fill();
+      fireEvent.click(save());
+
+      expect(await screen.findByRole('link', { name: 'Retour au défi' })).toHaveAttribute(
+        'href',
+        '/challenges/c1',
+      );
+      expect(screen.queryByRole('link', { name: 'Retour à mes activités' })).toBeNull();
+      expect(screen.getByRole('link', { name: /Course du midi/ })).toHaveAttribute(
+        'href',
+        '/challenges/c2',
+      );
+    });
   });
 
   /** The user's ongoing challenges, in these time zones. */
@@ -570,13 +610,32 @@ describe('ActivityForm', () => {
     await pick('CrossFit');
     expect(distance()).not.toBeInTheDocument();
 
-    for (const sport of ['Hyrox', 'Parapente']) {
+    const tags = { Hyrox: 'facultative', Parapente: 'obligatoire pour ce sport' };
+    for (const [sport, tag] of Object.entries(tags)) {
       await pick(sport);
-      expect(screen.getByText('obligatoire pour ce sport')).toBeInTheDocument();
+      expect(screen.getByText(tag)).toBeInTheDocument();
       type(distanceField(), '10');
       // No elevation gain, whatever the distance.
       expect(elevation()).not.toBeInTheDocument();
     }
+  });
+
+  it('records a session of Hyrox without distance, and asks for no sport name', async () => {
+    const sent = recordWith(() => recorded());
+    renderForm();
+    await fill({ sport: 'Hyrox', km: '' });
+    expect(distanceField()).toHaveAccessibleDescription(
+      "facultative Si tu l'indiques, l'activité compte aussi pour la distance.",
+    );
+    expect(screen.queryByRole('textbox', { name: 'Quel sport ?' })).not.toBeInTheDocument();
+    fireEvent.click(save());
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.body).toEqual({
+      sport_code: 'hyrox',
+      started_at: STARTED_AT,
+      duration_seconds: 2700,
+    });
   });
 
   it('names CrossFit, Hyrox and paragliding in English', async () => {

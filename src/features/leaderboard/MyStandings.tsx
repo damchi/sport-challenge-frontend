@@ -1,3 +1,4 @@
+import { Medal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useMatch, useSearchParams } from 'react-router';
 import {
@@ -5,6 +6,7 @@ import {
   type ChallengeDetail,
   type Leaderboard,
   type LeaderboardEntry,
+  type OverallEntry,
 } from '../../api/hooks/useChallenges';
 import { useMe } from '../../api/hooks/useMe';
 import { formatKm, formatMeters } from '../../domain/format/distance';
@@ -14,7 +16,8 @@ import { useCategoryName } from '../challenges/detail/categoryNames';
 import { useSportName } from '../challenges/create/useSportName';
 import { EliminationStatusPill } from './EliminationProgress';
 import { minimumShare, STATUS_BARS } from './eliminationWeek';
-import { hasStandings, myLines, shownCategory, shownDivision } from './shownCategory';
+import { MedalCounts } from './LeaderboardEntries';
+import { hasStandings, myLines, shownDivision, shownRanking } from './shownCategory';
 import { useDivisionName } from './useDivisionName';
 import { useEliminationAmount } from './useEntryValue';
 
@@ -24,15 +27,18 @@ const CARD = 'flex h-full min-h-40 flex-col gap-1 rounded-card p-4';
 const CARD_ON = 'border-2 border-accent bg-accent-soft';
 const CARD_RISK = 'border-2 border-risk-border bg-surface';
 const CARD_OFF = 'border border-border bg-surface hover-border';
+const ITEM = 'w-[80%] max-w-72 flex-none snap-start md:w-auto md:max-w-none';
 
 /**
- * « Où tu en es »: the user's line in each category of a challenge, in their
+ * « Où tu en es »: the user's place in the overall ranking (none in
+ * CrossFit), then their line in each category of a challenge, in their
  * order, for an active participant of a started challenge (hasStandings);
  * the WOD has a card per ranking, the user's division then the scratch.
- * Each card is a link to the leaderboard of its category; the one the
- * leaderboard shows stands out (aria-current). Every figure is the
- * server's: value, rank among the ranked ones, the elimination's week and
- * status, the provisional points. A phone scrolls the cards sideways.
+ * Each card is a link to the leaderboard of its ranking; the one the
+ * leaderboard shows stands out (aria-current), the overall one by default
+ * (decision of 2026-12-07). Every figure is the server's: value, rank among
+ * the ranked ones, the elimination's week and status, the provisional
+ * points. A phone scrolls the cards sideways.
  */
 export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
   const { t } = useTranslation();
@@ -45,7 +51,11 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
   // Loading or failed: the leaderboard below says so.
   if (!hasStandings(challenge) || !leaderboard.data || !me.data) return null;
   const { categories } = leaderboard.data;
-  const shown = onLeaderboard ? shownCategory(categories, params.get('category'))?.type : undefined;
+  const overall = leaderboard.data.overall;
+  const ranking = onLeaderboard
+    ? shownRanking(categories, params.get('category'), Boolean(overall))
+    : undefined;
+  const shown = ranking === 'overall' ? ranking : ranking?.type;
   const division = shownDivision(categories, params.get('division'));
   const isShown = (category: CategoryRanking) =>
     category.type === shown && (category.type !== 'wod' || category.division === division);
@@ -59,11 +69,24 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
       </h2>
       {/* The padding keeps the focus ring whole inside the scrolling row. */}
       <ul className="-mx-5 mt-3 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 py-1 md:mx-0 md:grid md:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] md:overflow-visible md:px-0">
+        {/* The user's overall line, as the server gives it (none in CrossFit). */}
+        {overall?.me && (
+          <li className={ITEM}>
+            <Link
+              to={`/challenges/${challenge.id}?category=overall`}
+              aria-current={shown === 'overall' ? 'true' : undefined}
+              className={`${CARD} ${shown === 'overall' ? CARD_ON : CARD_OFF}`}
+            >
+              <OverallCard
+                entry={overall.me}
+                rankedCount={overall.ranked_count}
+                categoryCount={categories.length}
+              />
+            </Link>
+          </li>
+        )}
         {cards.map(({ category, entry }) => (
-          <li
-            key={`${category.type}-${category.division}`}
-            className="w-[80%] max-w-72 flex-none snap-start md:w-auto md:max-w-none"
-          >
+          <li key={`${category.type}-${category.division}`} className={ITEM}>
             <Link
               to={`/challenges/${challenge.id}?category=${category.type}${
                 category.division ? `&division=${category.division}` : ''
@@ -87,6 +110,39 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+/**
+ * The user's place in the overall ranking: their medals (a count of 0
+ * shown too) and the server's rank among the ranked ones.
+ */
+function OverallCard({
+  entry,
+  rankedCount,
+  categoryCount,
+}: {
+  entry: OverallEntry;
+  rankedCount: number;
+  categoryCount: number;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <span className="flex items-center gap-2 text-xs font-bold tracking-wide text-muted uppercase">
+        <Medal aria-hidden="true" size={16} strokeWidth={2} className="flex-none" />
+        {t('leaderboard.overall.name')}
+      </span>
+      <MedalCounts entry={entry} variant="card" />
+      <span className="text-sm text-muted">{t('standings.overall', { count: categoryCount })}</span>
+      <span className="mt-auto pt-3 font-bold">
+        {entry.rank !== null &&
+          t('challenges.rank', {
+            rank: t('leaderboard.rank', { count: entry.rank, ordinal: true }),
+            count: rankedCount,
+          })}
+      </span>
+    </>
   );
 }
 

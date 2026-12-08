@@ -557,7 +557,8 @@
       "leaderboard": "Voir le classement",
       "correctionRefused": "Elle avait déjà été enregistrée avec d'autres valeurs : ta correction n'a pas été appliquée. {{reason}}"
     },
-    "back": "Retour à mes activités"
+    "back": "Retour à mes activités",
+    "backToChallenge": "Retour au défi"
   },
   "activityEdit": {
     "title": "Modifier l'activité",
@@ -652,7 +653,7 @@
       "ended": "Terminé le {{date}}",
       "bestResult": "{{rank}} en {{category}}",
       "bestResultNote": "ton meilleur résultat",
-      "noEliminationWeek1": "Pas d'élimination en semaine 1"
+      "noMinimumWeek1": "Pas de minimum en semaine 1"
     }
   },
   "wizard": {
@@ -786,7 +787,6 @@
     },
     "categories": {
       "intro": "Chaque catégorie a son propre classement et son podium.",
-      "oneWeek": "Défi d'une semaine : pas d'élimination, qui compare chaque semaine à la précédente.",
       "waiting": "Les sports doivent s'afficher avant de continuer : patiente ou réessaie.",
       "time": {
         "name": "Temps cumulé",
@@ -802,7 +802,9 @@
         "explanation": "Les km de toutes les activités à distance, ramenés au sport de référence avec les coefficients plus bas."
       },
       "elimination": {
-        "explanation": "{{sport}} seulement, en distance réelle. Chaque semaine, il faut au moins égaler la semaine précédente plus une hausse, sinon on est éliminé de cette catégorie. Pas d'élimination en semaine 1.",
+        "explanation": "{{sport}} seulement, en distance réelle. Chaque semaine, il faut au moins égaler la semaine précédente plus une hausse, sinon on est éliminé de cette catégorie.",
+        "firstWeekMinimum": "En semaine 1, il faut au moins {{minimum}}, sauf si l'on arrive après le début du défi.",
+        "firstWeekFree": "Pas d'élimination en semaine 1.",
         "example": "{{done}} en semaine {{week}} → au moins <b>{{needed}}</b> en semaine {{next}}",
         "exampleTitle": "Exemple"
       },
@@ -842,7 +844,7 @@
       "excludedFeminine": "Non incluse",
       "timeDetail": "Tous sports confondus",
       "distanceDetail": "Ramenée au sport de référence",
-      "eliminationDetail": "{{sport}} seulement, pas d'élimination en semaine 1",
+      "eliminationDetail": "{{sport}} seulement, au moins {{minimum}} en semaine 1",
       "elevationDetail": "Tous sports, en mètres réels",
       "podium_5": "Top 5 · 10 à 2 points",
       "podium_10": "Top 10 · 25 à 1 point",
@@ -1069,7 +1071,9 @@
         "intro_one": "{{count}} catégorie, avec son classement et son podium. Fixée à la création.",
         "intro_many": "{{count}} catégories, chacune avec son classement et son podium. Fixées à la création.",
         "intro_other": "{{count}} catégories, chacune avec son classement et son podium. Fixées à la création.",
+        "overall": "Une médaille, c'est une place sur le podium d'une catégorie : or pour le 1er, argent pour le 2e, bronze pour le 3e, ex æquo compris.",
         "wins": {
+          "overall": "Le plus d'or gagne, puis le plus d'argent, puis le plus de bronze",
           "cumulative_time": "Le plus de temps cumulé, tous sports confondus, gagne",
           "cumulative_distance": "Le plus de km équivalents gagne",
           "elimination": "Le plus de km cumulés, parmi ceux encore en lice, gagne",
@@ -1147,13 +1151,37 @@
       "in_progress": "En cours",
       "at_risk": "À risque",
       "progress": "{{done}} sur {{minimum}} cette semaine",
-      "firstWeek": "Pas d'élimination en semaine 1 : le premier minimum s'applique en semaine 2.",
+      "firstWeek": "Le premier minimum s'applique en semaine 2.",
       "rule": "Le minimum de la semaine suivante = ta distance de cette semaine + {{step}}. Si tu fais plus que le minimum, ta distance devient la nouvelle base."
+    },
+    "overall": {
+      "name": "Général",
+      "explanation": "Tous les participants, classés par médailles : le plus d'or, puis d'argent, puis de bronze. Une médaille est une place sur le podium d'une catégorie.",
+      "medals": "Médailles : {{gold}} d'or, {{silver}} d'argent, {{bronze}} de bronze",
+      "none": "Aucune médaille",
+      "emptyPodium": "Personne n'a encore de médaille. Le podium se remplit dès qu'une catégorie a ses premiers classés.",
+      "noMedal": "Sans médaille",
+      "noMedalTied": "Sans médaille · ex æquo",
+      "everyone": "Tous les participants",
+      "everyoneTied": "Tous les participants · ex æquo",
+      "gold": "Or",
+      "silver": "Arg.",
+      "bronze": "Br.",
+      "out": "Abandons"
     },
     "elevation": "{{elevation}} D+"
   },
   "sheet": {
     "close": "Fermer"
+  },
+  "medalsBreakdown": {
+    "title": "Médailles de {{name}}",
+    "titleMine": "Tes médailles",
+    "places": {
+      "gold": "Or",
+      "silver": "Argent",
+      "bronze": "Bronze"
+    }
   },
   "pointsBreakdown": {
     "title": "Points de {{name}}",
@@ -1184,7 +1212,10 @@
     "elimination": "en {{sport}}",
     "eliminationWeek": "en {{sport}}, cette semaine",
     "eliminationValue": "{{done}} / {{minimum}}",
-    "elevation": "de dénivelé positif, tous sports"
+    "elevation": "de dénivelé positif, tous sports",
+    "overall_one": "médailles sur {{count}} catégorie",
+    "overall_many": "médailles sur {{count}} catégories",
+    "overall_other": "médailles sur {{count}} catégories"
   },
   "invitations": {
     "button": "Inviter des amis",

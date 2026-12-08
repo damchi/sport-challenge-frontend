@@ -546,7 +546,8 @@
       "leaderboard": "See the leaderboard",
       "correctionRefused": "It had already been recorded with other values: your correction was not applied. {{reason}}"
     },
-    "back": "Back to my activities"
+    "back": "Back to my activities",
+    "backToChallenge": "Back to the challenge"
   },
   "activityEdit": {
     "title": "Edit activity",
@@ -638,7 +639,7 @@
       "ended": "Ended {{date}}",
       "bestResult": "{{rank}} in {{category}}",
       "bestResultNote": "your best result",
-      "noEliminationWeek1": "No elimination in week 1"
+      "noMinimumWeek1": "No minimum in week 1"
     }
   },
   "wizard": {
@@ -770,7 +771,6 @@
     },
     "categories": {
       "intro": "Each category has its own ranking and podium.",
-      "oneWeek": "One-week challenge: no elimination, which compares each week with the previous one.",
       "waiting": "The sports must show before you go on: wait or try again.",
       "time": {
         "name": "Total time",
@@ -786,7 +786,9 @@
         "explanation": "The km of all distance activities, brought back to the reference sport with the factors below."
       },
       "elimination": {
-        "explanation": "{{sport}} only, in real distance. Each week, you must at least match the previous week plus an increase, or you are eliminated from this category. No elimination in week 1.",
+        "explanation": "{{sport}} only, in real distance. Each week, you must at least match the previous week plus an increase, or you are eliminated from this category.",
+        "firstWeekMinimum": "In week 1, you need at least {{minimum}}, unless you join after the challenge starts.",
+        "firstWeekFree": "No elimination in week 1.",
         "example": "{{done}} in week {{week}} → at least <b>{{needed}}</b> in week {{next}}",
         "exampleTitle": "Example"
       },
@@ -826,7 +828,7 @@
       "excludedFeminine": "Not included",
       "timeDetail": "Every sport included",
       "distanceDetail": "Brought back to the reference sport",
-      "eliminationDetail": "{{sport}} only, no elimination in week 1",
+      "eliminationDetail": "{{sport}} only, at least {{minimum}} in week 1",
       "elevationDetail": "Every sport, in real meters",
       "podium_5": "Top 5 · 10 to 2 points",
       "podium_10": "Top 10 · 25 to 1 point",
@@ -1046,7 +1048,9 @@
         "title": "How to win",
         "intro_one": "{{count}} category, with its leaderboard and its podium. Set at creation.",
         "intro_other": "{{count}} categories, each with its leaderboard and its podium. Set at creation.",
+        "overall": "A medal is a place on the podium of a category: gold for 1st, silver for 2nd, bronze for 3rd, ties included.",
         "wins": {
+          "overall": "The most gold wins, then the most silver, then the most bronze",
           "cumulative_time": "The most total time, all sports together, wins",
           "cumulative_distance": "The most equivalent km wins",
           "elimination": "The most km among those still in wins",
@@ -1123,13 +1127,37 @@
       "in_progress": "In progress",
       "at_risk": "At risk",
       "progress": "{{done}} of {{minimum}} this week",
-      "firstWeek": "No elimination in week 1: the first minimum applies in week 2.",
+      "firstWeek": "The first minimum applies in week 2.",
       "rule": "Next week's minimum = your distance this week + {{step}}. Go beyond the minimum and your distance becomes the new base."
+    },
+    "overall": {
+      "name": "Overall",
+      "explanation": "Every participant, ranked by medals: most gold, then silver, then bronze. A medal is a place on the podium of a category.",
+      "medals": "Medals: {{gold}} gold, {{silver}} silver, {{bronze}} bronze",
+      "none": "No medal",
+      "emptyPodium": "Nobody has a medal yet. The podium fills up as soon as a category has its first ranked participants.",
+      "noMedal": "No medal",
+      "noMedalTied": "No medal · tied",
+      "everyone": "Every participant",
+      "everyoneTied": "Every participant · tied",
+      "gold": "Gold",
+      "silver": "Silv.",
+      "bronze": "Br.",
+      "out": "Abandoned"
     },
     "elevation": "{{elevation}} climbed"
   },
   "sheet": {
     "close": "Close"
+  },
+  "medalsBreakdown": {
+    "title": "{{name}}'s medals",
+    "titleMine": "Your medals",
+    "places": {
+      "gold": "Gold",
+      "silver": "Silver",
+      "bronze": "Bronze"
+    }
   },
   "pointsBreakdown": {
     "title": "{{name}}'s points",
@@ -1158,7 +1186,9 @@
     "elimination": "{{sport}} only",
     "eliminationWeek": "{{sport}} only, this week",
     "eliminationValue": "{{done}} / {{minimum}}",
-    "elevation": "of elevation gain, every sport"
+    "elevation": "of elevation gain, every sport",
+    "overall_one": "medals across {{count}} category",
+    "overall_other": "medals across {{count}} categories"
   },
   "invitations": {
     "button": "Invite friends",

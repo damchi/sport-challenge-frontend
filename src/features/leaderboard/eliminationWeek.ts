@@ -24,13 +24,13 @@ export type EliminationLine =
   | { kind: 'eliminated'; week: number }
   /** A survivor's week against its minimum: status, meters and the bar's share. */
   | { kind: 'live'; status: LiveStatus; done: number; minimum: number; share: number }
-  /** No minimum (week 1): the meters of the week alone. */
+  /** No minimum (not judged in week 1): the meters of the week alone. */
   | { kind: 'distance'; done: number };
 
 /**
  * The line of the elimination for a participant: eliminated (the server's
  * eliminated_week), a live week (a status and a minimum), else the amount
- * of the week, the minimum being null in week 1. In meters, as the server
+ * of the week, the minimum being null for who is not judged in week 1. In meters, as the server
  * gives them.
  */
 export function eliminationLine(progress: Progress): EliminationLine {

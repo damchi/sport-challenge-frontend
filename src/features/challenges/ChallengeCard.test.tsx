@@ -150,7 +150,7 @@ describe('ChallengeCard', () => {
     ]);
   });
 
-  it('shows the distance alone in week 1 of the elimination, no rank', () => {
+  it('shows the distance alone in a week 1 without minimum, no rank', () => {
     const card = renderCard(
       ongoing(1, [
         {
@@ -169,8 +169,30 @@ describe('ChallengeCard', () => {
     expect(card).not.toHaveClass('border-risk-border');
     expect(within(card).queryByText('À risque')).not.toBeInTheDocument();
     const [elimination] = within(card).getAllByRole('listitem');
-    expect(elimination).toHaveTextContent("12 kmPas d'élimination en semaine 1");
+    expect(elimination).toHaveTextContent('12 kmPas de minimum en semaine 1');
     expect(elimination).not.toHaveTextContent('1er sur 2');
+  });
+
+  it('shows the minimum and the status of a judged week 1', () => {
+    const card = renderCard(
+      ongoing(1, [
+        {
+          ...rank('elimination', 1, 2),
+          elimination: {
+            status: 'reached',
+            eliminated_week: null,
+            minimum_meters: 1_000,
+            distance_meters: 1_200,
+            week_ends_at: '2026-11-28T05:00:00Z',
+          },
+        },
+      ]),
+    );
+
+    const [elimination] = within(card).getAllByRole('listitem');
+    expect(elimination).toHaveTextContent('Objectif atteint');
+    expect(elimination).toHaveTextContent('1,2 km / 1 km');
+    expect(elimination).not.toHaveTextContent('Pas de minimum en semaine 1');
   });
 
   it('shares a rank between tied participants, as the server gives it', () => {

@@ -18,6 +18,13 @@ export interface CatalogueSport {
  */
 export const DEFAULT_MIN_SESSION_MINUTES = 20;
 
+/**
+ * Minimum of week 1 of the elimination of a challenge created now, in meters
+ * (README backend §2.3): the server freezes it on the challenge, which gives
+ * it back as `elimination_first_week_minimum_meters`.
+ */
+export const ELIMINATION_FIRST_WEEK_MINIMUM_METERS = 1000;
+
 /** The sport whose distances every other is brought back to, by default. */
 export const DEFAULT_REFERENCE_SPORT = 'run';
 
@@ -55,21 +62,6 @@ const DISTANCE_CRITERIA: readonly string[] = [
  */
 export function referenceHasDistance(sports: readonly CatalogueSport[], code: string): boolean {
   return sports.find((sport) => sport.code === code)?.distance_mode !== 'none';
-}
-
-/**
- * Shortest challenge the elimination takes, in weeks: it compares a week to
- * the one before, so a one-week challenge cannot have it (API contract,
- * `categories.elimination`).
- */
-const ELIMINATION_MIN_WEEKS = 2;
-
-/**
- * Whether the elimination is offered for a challenge of `weeks` weeks. A
- * duration being typed (NaN) keeps it: not `weeks >= 2`, which would not.
- */
-export function eliminationOffered(weeks: number): boolean {
-  return !(weeks < ELIMINATION_MIN_WEEKS);
 }
 
 /** Whether a criterion of the points is offered, given the reference sport. */
@@ -201,8 +193,7 @@ export type CategoryChoices = Pick<
 /**
  * The optional categories of a request (the cumulative time is always
  * there): only those chosen, X in meters (the elimination only when
- * `withElimination`: a reference sport with a distance and, at creation, two
- * weeks at least), the minimum session
+ * `withElimination`: a reference sport with a distance), the minimum session
  * entered with the number of sessions alone (the default otherwise).
  */
 export function challengeCategories(values: CategoryChoices, withElimination: boolean) {
@@ -248,7 +239,7 @@ export function challengeCreateRequest(
     : [];
   const categories = challengeCategories(
     values,
-    referenceHasDistance(sports, values.reference_sport) && eliminationOffered(values.weeks),
+    referenceHasDistance(sports, values.reference_sport),
   );
   return {
     title: values.title,
@@ -279,12 +270,8 @@ const POINTS_FIELDS: Record<string, string> = {
  * factor, "distance_factors" the factors as a whole; the cumulative distance and
  * the elimination are refused as a whole too. Undefined for a field
  * the form lacks.
- *
- * `weeks` is the duration entered: when it is too short for the elimination,
- * the elimination refused is the duration's error.
  */
-export function formFieldOf(serverField: string, weeks: number): string | undefined {
-  if (serverField === 'categories.elimination' && !eliminationOffered(weeks)) return 'weeks';
+export function formFieldOf(serverField: string): string | undefined {
   if (serverField === 'categories.elimination.step_meters') return 'elimination_step_km';
   // A category refused as a whole, under a reference sport without distance.
   const category = /^categories\.(cumulative_distance|elimination|cumulative_elevation)$/.exec(

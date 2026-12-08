@@ -29,6 +29,7 @@ import { ActivitySummary } from './ActivitySummary';
 import { SessionWods, type ChosenWods, type EditedSession } from './SessionWods';
 import { useActivityFormData } from './useActivityFormData';
 import { myWodSource, type WodSource } from './wodSource';
+import type { BackLink } from './useEntryOrigin';
 
 const DURATION_PARTS = ['hours', 'minutes', 'seconds'] as const;
 // The start's time of day: an hour and minutes, on 24 hours.
@@ -69,16 +70,19 @@ const sportChipClass =
  * challenges are loaded: the start is read in the device's time zone, with
  * its equivalent in the one they share when it differs. Tests give `now`, the device's time
  * zone and the maker of idempotency keys. Once recorded, the outcome stays
- * whatever the queries reloading afterwards do.
+ * whatever the queries reloading afterwards do. Cancelling and the outcome
+ * lead to `back` when given (the challenge it was opened from).
  */
 export function ActivityForm({
   now,
   deviceTimeZone,
   newIdempotencyKey,
+  back,
 }: {
   now?: () => Date;
   deviceTimeZone?: string;
   newIdempotencyKey?: () => string;
+  back?: BackLink | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const makeKey = newIdempotencyKey ?? (() => crypto.randomUUID());
@@ -104,6 +108,7 @@ export function ActivityForm({
           correctionRefused &&
           t('activityForm.saved.correctionRefused', { reason: correctionRefused })
         }
+        back={back}
       />
     );
   }
@@ -169,6 +174,7 @@ export function ActivityForm({
       busy={createActivity.isPending || updateActivity.isPending}
       save={record}
       wodSource={myWodSource}
+      cancelTo={back?.to}
     />
   );
 }

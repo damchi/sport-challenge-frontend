@@ -100,6 +100,7 @@ function open(
       HttpResponse.json<Leaderboard>({
         computed_at: '2026-12-02T12:00:00Z',
         week: null,
+        overall: null,
         categories: [],
       }),
     ),
@@ -111,6 +112,7 @@ function open(
         return HttpResponse.json<Leaderboard>({
           computed_at: computedAt,
           week: null,
+          overall: null,
           categories: [
             ranking('men', `marc_${letter}`),
             ranking('women', `julie_${letter}`),

@@ -29,7 +29,7 @@ describe('eliminationLine', () => {
     ).toMatchObject({ kind: 'live', share: 1 });
   });
 
-  it('gives the distance of the week alone without a minimum (week 1)', () => {
+  it('gives the distance of the week alone without a minimum (not judged in week 1)', () => {
     expect(eliminationLine(progress({ distance_meters: 12_000 }))).toEqual({
       kind: 'distance',
       done: 12_000,

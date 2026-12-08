@@ -31,6 +31,29 @@ test('a user records an activity with an idempotency key', async ({ page }) => {
   await expect(page.getByText('Activité enregistrée.')).toBeVisible();
 });
 
+test('an activity added from a challenge leads back to it', async ({ page }) => {
+  const challengePath = '/challenges/00000000-0000-4000-8000-000000000005';
+  await signInAt(page, challengePath);
+  await page.getByRole('link', { name: 'Ajouter une activité' }).click();
+  await expect(page).toHaveURL(/\/activities\/new\?from=/);
+
+  await page
+    .locator('label')
+    .filter({ hasText: /^Course$/ })
+    .click();
+  await page.getByLabel('Date', { exact: true }).fill('2026-11-19');
+  await page.getByRole('textbox', { name: 'Heure de début' }).fill('7');
+  await page.getByRole('textbox', { name: 'Minutes de début' }).fill('30');
+  await page.getByRole('textbox', { name: 'Minutes', exact: true }).fill('45');
+  await page.getByRole('textbox', { name: 'Distance en kilomètres' }).fill('8,2');
+  await page.getByRole('button', { name: "Enregistrer l'activité" }).click();
+  await expect(page.getByText('Activité enregistrée.')).toBeVisible();
+
+  // The link of the outcome; the header's arrow has the same words.
+  await page.getByRole('link', { name: 'Retour au défi' }).last().click();
+  await expect(page).toHaveURL(challengePath);
+});
+
 test('the lock of a judged week keeps its size, as the menu of the others', async ({ page }) => {
   // Run at 360 px (mobile project), where the lock shows alone, and on desktop.
   await signInAt(page, '/activities');

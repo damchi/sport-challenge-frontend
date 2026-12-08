@@ -13,8 +13,9 @@ type MyRanking = MyWeek['rankings'][number];
  * The user's line in each category of an ongoing challenge, on its card:
  * the category, then the rank among the ranked ones ("4e sur 8"); the
  * elimination shows the week's distance against its minimum, with its status and
- * a bar, or the amount alone in week 1; the points add the provisional ones;
- * the WOD has a line per ranking, the user's division then the scratch.
+ * a bar, or the amount alone without a minimum in week 1; the points add the
+ * provisional ones; the WOD has a line per ranking, the user's division then
+ * the scratch.
  * Every value is the server's (my_week).
  */
 export function MyWeekRows({ week, referenceSport }: { week: MyWeek; referenceSport: string }) {
@@ -61,7 +62,7 @@ function RankingRow({ ranking, name }: { ranking: MyRanking; name: string }) {
     });
   } else if (line?.kind === 'distance') {
     value = amount(line.done);
-    detail = t('challenges.card.noEliminationWeek1');
+    detail = t('challenges.card.noMinimumWeek1');
   }
 
   return (

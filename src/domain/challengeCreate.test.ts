@@ -1,6 +1,5 @@
 import {
   challengeCreateRequest,
-  eliminationOffered,
   factorSports,
   formFieldOf,
   rebaseFactors,
@@ -333,8 +332,24 @@ describe('challengeCreateRequest', () => {
     });
   });
 
-  it('sends no elimination in a one-week challenge', () => {
+  it('sends the elimination of a one-week challenge', () => {
     const { categories } = challengeCreateRequest({ ...VALUES, weeks: 1 }, SPORTS);
+    expect(categories?.elimination).toEqual({ step_meters: 2500 });
+  });
+
+  it('sends no elimination in a one-week challenge under a sport without distance', () => {
+    const { categories } = challengeCreateRequest(
+      { ...VALUES, weeks: 1, reference_sport: 'yoga', cumulative_distance: false },
+      SPORTS,
+    );
+    expect(categories?.elimination).toBeUndefined();
+  });
+
+  it('sends no elimination in a one-week challenge when unchecked', () => {
+    const { categories } = challengeCreateRequest(
+      { ...VALUES, weeks: 1, elimination: false },
+      SPORTS,
+    );
     expect(categories).not.toHaveProperty('elimination');
   });
 
@@ -362,17 +377,6 @@ describe('formFieldOf', () => {
     ['categories.elimination', 'elimination'],
     ['categories', undefined],
   ])('maps %s to %s', (server, form) => {
-    expect(formFieldOf(server, 4)).toBe(form);
+    expect(formFieldOf(server)).toBe(form);
   });
-
-  it.each([
-    [1, 'weeks'],
-    [2, 'elimination'],
-  ])('maps the elimination refused at %d week(s) to %s', (weeks, form) => {
-    expect(formFieldOf('categories.elimination', weeks)).toBe(form);
-  });
-});
-
-it('offers the elimination from 2 weeks, and while the duration is typed', () => {
-  expect([1, 2, 52, Number.NaN].map(eliminationOffered)).toEqual([false, true, true, true]);
 });

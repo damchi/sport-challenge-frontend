@@ -1,5 +1,5 @@
 import type { CategoryRanking, LeaderboardEntry } from '../../api/hooks/useChallenges';
-import { shownDivision, shownWeek } from './shownCategory';
+import { shownDivision, shownRanking, shownWeek } from './shownCategory';
 
 // Of someone who abandoned: still in their division.
 const line: LeaderboardEntry = {
@@ -41,5 +41,25 @@ describe('shownWeek', () => {
     const started = [{ number: 1 }, { number: 2 }];
     expect([shownWeek(started, '2'), shownWeek(started, '3')]).toEqual([2, undefined]);
     expect([shownWeek(started, '02'), shownWeek(started, null)]).toEqual([undefined, undefined]);
+  });
+});
+
+const categories = [{ type: 'cumulative_time' }, { type: 'cumulative_distance' }];
+
+describe('shownRanking', () => {
+  it('opens the overall ranking by default, or for a category the challenge lacks', () => {
+    expect(shownRanking(categories, null, true)).toBe('overall');
+    expect(shownRanking(categories, 'elimination', true)).toBe('overall');
+    expect(shownRanking(categories, 'overall', true)).toBe('overall');
+  });
+
+  it('opens the category of the address', () => {
+    expect(shownRanking(categories, 'cumulative_distance', true)).toBe(categories[1]);
+  });
+
+  it('opens the first category of a challenge without an overall ranking (CrossFit)', () => {
+    expect(shownRanking(categories, null, false)).toBe(categories[0]);
+    expect(shownRanking(categories, 'elimination', false)).toBe(categories[0]);
+    expect(shownRanking(categories, 'overall', false)).toBe(categories[0]);
   });
 });

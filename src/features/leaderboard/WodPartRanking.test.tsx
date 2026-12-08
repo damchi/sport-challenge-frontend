@@ -63,6 +63,7 @@ function answer(
       HttpResponse.json<Leaderboard>({
         computed_at: '2026-12-02T12:00:00Z',
         week: null,
+        overall: null,
         categories: overall,
       }),
     ),
@@ -86,7 +87,7 @@ function answer(
         unscored,
       };
       return HttpResponse.json<Leaderboard>(
-        { computed_at: '2026-12-02T12:00:00Z', week: null, categories: [ranking] },
+        { computed_at: '2026-12-02T12:00:00Z', week: null, categories: [ranking], overall: null },
         { status },
       );
     }),

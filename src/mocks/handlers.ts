@@ -296,7 +296,10 @@ export function mockChallengeDetail(summary: ChallengeSummary): ChallengeDetail 
     timezone: summary.timezone,
     starts_at: summary.starts_at,
     ends_at: summary.ends_at,
+    elimination_first_week_minimum_meters: 1000,
     ...mockCategories(summary.id),
+    // No CrossFit challenge in these mocks.
+    has_overall: true,
     participant_count: summary.participant_count,
     my_role: summary.my_role,
     my_status: summary.my_status,
@@ -654,8 +657,16 @@ export const handlers = [
       const { reference_sport, categories } = mockCategories(summary.id);
       const types = new Set<string>(categories.map((category) => category.type));
       const before = mockLeaderboard.categories.filter((category) => types.has(category.type));
-      const whole = (rankings: readonly FullRanking[]) =>
-        answerLeaderboard(mockLeaderboard.computedAt, rankings, new URLSearchParams(), mockMe.id);
+      // No overall ranking in the rankings of a correction.
+      const whole = (rankings: readonly FullRanking[]) => ({
+        ...answerLeaderboard(
+          mockLeaderboard.computedAt,
+          rankings,
+          new URLSearchParams(),
+          mockMe.id,
+        ),
+        overall: null,
+      });
       return HttpResponse.json<AdminCorrection>({
         dry_run: dry_run === true,
         challenges: [
@@ -676,17 +687,19 @@ export const handlers = [
     },
   ),
   // Newest first in the API; the mocks keep their order. `q` is looked for
-  // in the pseudo, the names and the e-mail.
+  // in the pseudo, the names and the e-mail. The first account is in every
+  // challenge: `not_in_challenge_id` leaves it out.
   http.post('*/api/v1/admin/users/search', async ({ request }) => {
     const text = await request.text();
     const search = (text ? JSON.parse(text) : {}) as AdminUserSearch;
     const q = search.q?.toLocaleLowerCase();
     const found = mockAdminUsers.filter(
-      (user) =>
-        !q ||
-        [user.pseudo, user.first_name, user.last_name, user.email].some((field) =>
-          field?.toLocaleLowerCase().includes(q),
-        ),
+      (user, index) =>
+        !(search.not_in_challenge_id && index === 0) &&
+        (!q ||
+          [user.pseudo, user.first_name, user.last_name, user.email].some((field) =>
+            field?.toLocaleLowerCase().includes(q),
+          )),
     );
     return HttpResponse.json<AdminUserPage>(mockPage(found, search.cursor, search.limit ?? null));
   }),
@@ -1029,7 +1042,7 @@ export const handlers = [
           elevation_allowed: false,
         },
         { code: 'hike', distance_mode: 'required', suggested_factor: 1, elevation_allowed: true },
-        { code: 'hyrox', distance_mode: 'required', suggested_factor: 1, elevation_allowed: false },
+        { code: 'hyrox', distance_mode: 'optional', suggested_factor: 1, elevation_allowed: false },
         { code: 'other', distance_mode: 'optional', suggested_factor: 1, elevation_allowed: true },
         {
           code: 'paragliding',
@@ -1177,12 +1190,9 @@ export const handlers = [
   // The created challenge as the server answers it, from the request.
   http.post('*/api/v1/challenges', async ({ request }) => {
     const body = (await request.json()) as ChallengeCreate;
-    // The contract's bounds, and the elimination from 2 weeks.
+    // The contract's bounds.
     if (!Number.isInteger(body.weeks) || body.weeks < 1 || body.weeks > 52) {
       return validationFailed('weeks');
-    }
-    if (body.weeks < 2 && body.categories?.elimination) {
-      return validationFailed('categories.elimination');
     }
     const { startsAt, endsAt } = challengeWindow(body.start_date, body.weeks, body.timezone);
     return HttpResponse.json<Challenge>(
@@ -1195,6 +1205,7 @@ export const handlers = [
         timezone: body.timezone,
         starts_at: startsAt.toISOString(),
         ends_at: endsAt.toISOString(),
+        elimination_first_week_minimum_meters: 1000,
         reference_sport: body.reference_sport ?? 'run',
         categories: [
           { type: 'cumulative_time', position: 1, params: {} },

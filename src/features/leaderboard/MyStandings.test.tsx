@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { ChallengeDetail, Leaderboard, LeaderboardEntry } from '../../api/hooks/useChallenges';
@@ -128,17 +129,29 @@ async function cards() {
 }
 
 describe('MyStandings', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
   it('shows a card per category, in their order, with the user’s figures and rank', async () => {
     answer();
     leaderboard(fourRankings);
     renderAt(`/challenges/${id}`);
 
-    const [time, distance, elimination, points] = (await cards()) as [
+    const [overall, time, distance, elimination, points] = (await cards()) as [
+      HTMLElement,
       HTMLElement,
       HTMLElement,
       HTMLElement,
       HTMLElement,
     ];
+    // First, the overall ranking: a silver medal in the distance and in the points.
+    expect(overall).toHaveTextContent('Général');
+    expect(overall).toHaveTextContent("Médailles : 0 d'or, 2 d'argent, 0 de bronze");
+    expect(overall).toHaveTextContent('médailles sur 4 catégories');
+    expect(overall).toHaveTextContent('2e sur 2');
+    expect(overall).toHaveAttribute('href', `/challenges/${id}?category=overall`);
+
     expect(time).toHaveTextContent('Temps cumulé');
     expect(time).toHaveTextContent('4:12');
     expect(time).toHaveTextContent('tous sports confondus');
@@ -184,7 +197,7 @@ describe('MyStandings', () => {
     ]);
     renderAt(`/challenges/${id}`);
 
-    const [, elevation] = (await cards()) as [HTMLElement, HTMLElement];
+    const [, , elevation] = (await cards()) as [HTMLElement, HTMLElement, HTMLElement];
     expect(elevation).toHaveTextContent('D+ cumulé');
     expect(elevation).toHaveTextContent('1 250 m');
     expect(elevation).toHaveTextContent('de dénivelé positif, tous sports');
@@ -206,7 +219,7 @@ describe('MyStandings', () => {
     ]);
     renderAt(`/challenges/${id}`);
 
-    const [, elevation] = (await cards()) as [HTMLElement, HTMLElement];
+    const [, , elevation] = (await cards()) as [HTMLElement, HTMLElement, HTMLElement];
     expect(elevation).toHaveTextContent('0 m');
     expect(elevation).toHaveTextContent('2e sur 2');
   });
@@ -303,15 +316,19 @@ describe('MyStandings', () => {
     });
   });
 
-  it('marks the category shown by the leaderboard, and a card chooses it', async () => {
+  it('marks the ranking shown by the leaderboard, and a card chooses it', async () => {
     answer();
     leaderboard(fourRankings);
     const router = renderAt(`/challenges/${id}`);
 
-    const [time, distance] = (await cards()) as [HTMLElement, HTMLElement];
-    // The first one at first.
-    expect(time).toHaveAttribute('aria-current', 'true');
-    expect(time).toHaveClass('border-accent');
+    const [overall, time, distance] = (await cards()) as [HTMLElement, HTMLElement, HTMLElement];
+    // The overall ranking by default.
+    expect(overall).toHaveAttribute('aria-current', 'true');
+    expect(overall).toHaveClass('border-accent');
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Classement · Général' }),
+    ).toBeInTheDocument();
+    expect(time).not.toHaveAttribute('aria-current');
     expect(distance).not.toHaveAttribute('aria-current');
     // No other selector: the cards choose.
     expect(
@@ -323,8 +340,23 @@ describe('MyStandings', () => {
       await screen.findByRole('heading', { level: 2, name: 'Classement · Distance cumulée' }),
     ).toBeInTheDocument();
     expect(router.state.location.search).toBe('?category=cumulative_distance');
-    const [, chosen] = await cards();
+    const [back, , chosen] = (await cards()) as [HTMLElement, HTMLElement, HTMLElement];
     expect(chosen).toHaveAttribute('aria-current', 'true');
+
+    fireEvent.click(back);
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Classement · Général' }),
+    ).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?category=overall');
+  });
+
+  it('marks the overall card for a category the challenge lacks', async () => {
+    answer();
+    leaderboard(fourRankings);
+    renderAt(`/challenges/${id}?category=cumulative_elevation`);
+
+    const [overall] = (await cards()) as [HTMLElement];
+    expect(overall).toHaveAttribute('aria-current', 'true');
   });
 
   it('leads back to the leaderboard from another section, marking none there', async () => {
@@ -334,7 +366,7 @@ describe('MyStandings', () => {
 
     const links = await cards();
     for (const link of links) expect(link).not.toHaveAttribute('aria-current');
-    fireEvent.click(links[2] as HTMLElement);
+    fireEvent.click(links[3] as HTMLElement);
     // Once the code of the leaderboard has loaded.
     await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/challenges/${id}`));
     expect(router.state.location.search).toBe('?category=elimination');
@@ -362,7 +394,7 @@ describe('MyStandings', () => {
     ]);
     renderAt(`/challenges/${id}`);
 
-    const [, elimination] = (await cards()) as [HTMLElement, HTMLElement];
+    const [, , elimination] = (await cards()) as [HTMLElement, HTMLElement, HTMLElement];
     expect(elimination).toHaveTextContent('Éliminé en semaine 2');
     // The distance ranked, not the week's (0).
     expect(elimination).toHaveTextContent('18 km');
@@ -371,12 +403,59 @@ describe('MyStandings', () => {
     expect(elimination).not.toHaveTextContent('À risque');
   });
 
-  it('shows a single card for a challenge with the cumulative time only', async () => {
+  it('shows the overall card and a single category for the cumulative time only', async () => {
     answer({ categories: [{ type: 'cumulative_time', position: 1, params: {} }] });
     leaderboard([fourRankings[0] as FullRanking]);
     renderAt(`/challenges/${id}`);
 
-    expect(await cards()).toHaveLength(1);
+    expect(await cards()).toHaveLength(2);
+  });
+
+  it('shows the overall rank shared with a tie, without any medal', async () => {
+    answer({ categories: [{ type: 'cumulative_time', position: 1, params: {} }] });
+    leaderboard([
+      {
+        type: 'cumulative_time',
+        ranked_count: 5,
+        entries: [line(1, 300), line(2, 200), line(3, 100), line(4, 50), line(4, 50, true)],
+      },
+    ]);
+    renderAt(`/challenges/${id}`);
+
+    const [overall] = (await cards()) as [HTMLElement];
+    expect(overall).toHaveTextContent("Médailles : 0 d'or, 0 d'argent, 0 de bronze");
+    expect(overall).toHaveTextContent('médailles sur 1 catégorie');
+    expect(overall).toHaveTextContent('4e sur 5');
+  });
+
+  it('shows no overall card in a challenge without an overall ranking (CrossFit)', async () => {
+    answer();
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) =>
+        HttpResponse.json<Leaderboard>({ ...served(request, fourRankings), overall: null }),
+      ),
+    );
+    renderAt(`/challenges/${id}`);
+
+    const links = await cards();
+    expect(links).toHaveLength(4);
+    expect(within(await standings()).queryByText('Général')).not.toBeInTheDocument();
+    // The first category by default.
+    expect(links[0]).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('speaks English', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+    answer();
+    leaderboard(fourRankings);
+    renderAt(`/challenges/${id}`);
+
+    const standing = await screen.findByRole('region', { name: 'Where you stand' });
+    const [overall] = within(standing).getAllByRole('link') as [HTMLElement];
+    expect(overall).toHaveTextContent('Overall');
+    expect(overall).toHaveTextContent('Medals: 0 gold, 2 silver, 0 bronze');
+    expect(overall).toHaveTextContent('medals across 4 categories');
+    expect(overall).toHaveTextContent('2nd of 2');
   });
 
   it.each([
@@ -417,7 +496,7 @@ describe('MyStandings', () => {
     ]);
     renderAt(`/challenges/${id}`);
 
-    const [elimination] = (await cards()) as [HTMLElement];
+    const [, elimination] = (await cards()) as [HTMLElement, HTMLElement];
     expect(elimination).toHaveTextContent('18 km');
     expect(elimination).toHaveTextContent('5e sur 6');
     expect(elimination).not.toHaveTextContent('cette semaine');
