@@ -168,6 +168,40 @@ describe('AdminWodEdit', () => {
     expect(await screen.findByRole('textbox', { name: /Nom du WOD/ })).toHaveValue('Fran modifié');
   });
 
+  const leaveDialog = () => screen.queryByRole('dialog', { name: /^Quitter la saisie du WOD/ });
+  const leaving = {
+    cancel: () => fireEvent.click(screen.getByRole('link', { name: 'Annuler' })),
+    'back link': () => fireEvent.click(screen.getByRole('link', { name: challenge.title })),
+    navigation: (router: ReturnType<typeof open>['router']) => void router.navigate(sheet),
+  };
+
+  it.each(Object.entries(leaving))(
+    'asks before leaving by %s an entry back from the preview, untouched since',
+    async (_way, leave) => {
+      const { router } = open();
+      await screen.findByRole('textbox', { name: /Nom du WOD/ });
+      fireEvent.click(previewButton());
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
+      await screen.findByRole('textbox', { name: /Nom du WOD/ });
+      leave(router);
+      expect(
+        await screen.findByRole('dialog', { name: /^Quitter la saisie du WOD/ }),
+      ).toBeInTheDocument();
+      expect(router.state.location.pathname).not.toBe(sheet);
+    },
+  );
+
+  it.each(Object.entries(leaving))(
+    'leaves by %s with nothing changed, without asking',
+    async (_way, leave) => {
+      const { router } = open();
+      await screen.findByRole('textbox', { name: /Nom du WOD/ });
+      leave(router);
+      await waitFor(() => expect(router.state.location.pathname).toBe(sheet));
+      expect(leaveDialog()).not.toBeInTheDocument();
+    },
+  );
+
   it('says why a WOD scored meanwhile does not move to another week', async () => {
     open(cindy.id, () =>
       HttpResponse.json(
