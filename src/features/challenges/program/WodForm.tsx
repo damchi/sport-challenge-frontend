@@ -121,10 +121,15 @@ export function WodForm({
   }, [focusedPart]);
   // As opened: a score sent meanwhile is refused by the server (wod_scored,
   // wod_part_scored), the fields left free to undo the change. A scored part
-  // changes its description only; once one is, the parts stay at their
-  // places: none is added or removed.
-  const [lockedParts] = useState(() => wod?.parts.map(({ editable }) => !editable) ?? []);
-  const scored = lockedParts.includes(true);
+  // changes its description only, found by its id so its lock follows it when
+  // moved; once one is, none is added or removed (README backend §2.5).
+  const [lockedIds] = useState(
+    () =>
+      new Set<string | undefined>(
+        wod?.parts.filter(({ editable }) => !editable).map(({ id }) => id),
+      ),
+  );
+  const scored = lockedIds.size > 0;
   const otherWods = wod ? wods.filter(({ id }) => id !== wod.id) : wods;
   const daysToOffer = () => {
     const free = freeDays(otherWods);
@@ -286,7 +291,7 @@ export function WodForm({
             }
             last={index === partFields.length - 1}
             onMove={
-              partFields.length > 1 && !scored
+              partFields.length > 1
                 ? (button) => {
                     const target = button === 'up' ? index - 1 : index + 1;
                     move(index, target);
@@ -299,7 +304,7 @@ export function WodForm({
             control={control}
             register={register}
             scoreType={parts[index]?.score_type}
-            locked={lockedParts[index] ?? false}
+            locked={lockedIds.has(parts[index]?.id)}
             errors={
               isSubmitted
                 ? errors.parts?.[index]
