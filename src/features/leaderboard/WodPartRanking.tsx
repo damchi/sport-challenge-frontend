@@ -25,7 +25,7 @@ import type { PageSize } from '../../domain/pageSize';
 import { deviceTimeZone } from '../../domain/timeZones';
 import { usePageSize } from '../../lib/pageSize';
 import { RxBadge } from '../activities/WodScores';
-import { wodScoreValue } from '../activities/wodScoreValue';
+import { spokenWodScoreValue, wodScoreValue } from '../activities/wodScoreValue';
 import {
   LeaderboardRow,
   MY_ROW,
@@ -166,18 +166,7 @@ function PartRanking({
     me: entry.user.id === me.data?.id,
     href: undefined,
     tied: ties.has(entry.rank ?? 0),
-    score: entry.score && (
-      // A long score wraps in a podium card, three across at 360 px.
-      <span
-        className={`flex flex-col gap-1 ${podium ? 'max-w-full min-w-0 items-center text-sm break-words' : 'shrink-0 items-end'}`}
-      >
-        <span className="font-bold tabular-nums">
-          <span className="sr-only">{t('wodRanking.score')} </span>
-          {wodScoreValue(part, entry.score, t, locale)}
-        </span>
-        <RxBadge rx={entry.score.rx} />
-      </span>
-    ),
+    score: entry.score && <PartScore part={part} score={entry.score} podium={podium} />,
   });
 
   return (
@@ -278,5 +267,35 @@ function PartRanking({
         </section>
       )}
     </>
+  );
+}
+
+/** A score of the ranking, with Rx or Scaled, read out as on an activity card. */
+function PartScore({
+  part,
+  score,
+  podium,
+}: {
+  part: Part;
+  score: NonNullable<LeaderboardEntry['score']>;
+  podium: boolean;
+}) {
+  const { t, i18n } = useTranslation();
+  const spoken = spokenWodScoreValue(part, score, t);
+  return (
+    // A long score wraps in a podium card, three across at 360 px.
+    <span
+      className={`flex flex-col gap-1 ${podium ? 'max-w-full min-w-0 items-center text-sm break-words' : 'shrink-0 items-end'}`}
+    >
+      <span className="font-bold tabular-nums">
+        <span className="sr-only">{t('wodRanking.score')} </span>
+        {/* The written value, hidden when a phrase reads it out instead. */}
+        <span aria-hidden={spoken !== undefined || undefined}>
+          {wodScoreValue(part, score, t, i18n.resolvedLanguage ?? 'fr')}
+        </span>
+        {spoken !== undefined && <span className="sr-only">{spoken}</span>}
+      </span>
+      <RxBadge rx={score.rx} />
+    </span>
   );
 }

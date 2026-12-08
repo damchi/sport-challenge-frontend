@@ -170,11 +170,14 @@ describe('WodPartRanking', () => {
 
     // The podium, ties included, with the score and Rx or Scaled.
     expect(await rows()).toEqual([
-      '1erex æquoJUjulieScore : 11:42Rx25 pts',
-      '1erex æquoMAToiScore : 11:42Rx25 pts',
-      '3eSOsofiaScore : 9:51Scaled15 pts',
+      '1erex æquoJUjulieScore : 11:4211 minutes 42 secondesRx25 pts',
+      '1erex æquoMAToiScore : 11:4211 minutes 42 secondesRx25 pts',
+      '3eSOsofiaScore : 9:519 minutes 51 secondesScaled15 pts',
     ]);
-    expect(screen.getByRole('radio', { name: 'Femmes' })).toBeChecked();
+    // A time read out as a duration, as on an activity card, its written form hidden.
+    expect(screen.getAllByText('11:42')[0]).toHaveAttribute('aria-hidden', 'true');
+    const divisions = screen.getByRole('group', { name: 'Division du classement' });
+    expect(within(divisions).getByRole('radio', { name: 'Femmes' })).toBeChecked();
     // Not a member: the server gives the rank and the points alone.
     fireEvent.click(screen.getByRole('radio', { name: 'Hommes' }));
     expect(await rows()).toEqual(['1erMAmarc25 pts']);
@@ -234,6 +237,16 @@ describe('WodPartRanking', () => {
     expect(screen.getByRole('radio', { name: 'Scratch' })).toBeChecked();
     await i18n.changeLanguage('en');
     expect(await screen.findByText('52.5 kg')).toBeInTheDocument();
+  });
+
+  it('reads out a time not finished at the cap without its middle dot', async () => {
+    answer({ scratch: [line('marc', 1, score(true, { reps: 92 }))] });
+    open();
+
+    expect(await rows()).toEqual([
+      '1erMAmarcScore : Cap · 92\u00a0repsCap atteint, 92\u00a0repsRx25 pts',
+    ]);
+    expect(screen.getByText('Cap · 92 reps')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('offers to try again when the ranking fails', async () => {
