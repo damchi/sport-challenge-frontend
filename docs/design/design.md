@@ -586,8 +586,8 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      création, en haut à droite de chaque WOD, zone de 44 px, nommé « Modifier
      le WOD du … » ; pour les créateurs, tant que chaque partie du WOD est
      modifiable (`editable` : ni score ni semaine figée), ou, une partie
-     saisie, tant que sa semaine n'est pas avant la semaine en cours
-     (SC-WEB-234).
+     saisie, jusqu'au verrouillage de sa semaine (`locks_at`, 7 h le premier
+     jour de la semaine suivante, SC-WEB-234, SC-WEB-342).
      Page « Modifier le WOD » (SC-WEB-239) : celle d'« Ajouter un WOD », remplie,
      avec « Enregistrer » ; le jour du WOD reste dans la liste même passé. Un
      WOD disparu ou devenu non modifiable laisse le titre et une phrase.

@@ -106,6 +106,16 @@ describe('WodEdit', () => {
     expect(links[1]).toHaveTextContent('Modifier');
   });
 
+  it('keeps a scored WOD of last week changeable until its week locks, at 7 a.m.', async () => {
+    // Monday 1 a.m. in Montréal: week 1 is over, not locked yet.
+    vi.setSystemTime(new Date('2026-11-30T06:00:00Z'));
+    open(programPath);
+    await screen.findByText('Fran 1');
+    fireEvent.click(screen.getByRole('button', { name: 'S1' }));
+    fireEvent.click(await screen.findByRole('link', { name: /^Modifier le WOD du mercredi 25/ }));
+    expect(await screen.findByLabelText('Jour')).toBeDisabled();
+  });
+
   it('locks the day, the parts and the settings of a scored part of a WOD', async () => {
     const sent = open(`${programPath}/${twoParts.id}/edit`);
     const day = await screen.findByLabelText('Jour');
@@ -265,15 +275,17 @@ describe('WodEdit', () => {
         ),
         http.get('*/api/v1/challenges/:challengeId', async () => {
           await released;
-          return HttpResponse.json({ ...challenge, current_week: 3 });
+          return HttpResponse.json(challenge);
         }),
       );
+      // Its week locks (Monday 7 a.m. in Montréal) while the page is open.
+      vi.setSystemTime(new Date('2026-12-07T12:01:00Z'));
       fireEvent.click(button);
       if (method === 'delete') {
         const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
         fireEvent.click(within(dialog).getByRole('button', { name: buttonName }));
       }
-      // Until the challenge is back, its program never reads as scored.
+      // Its week locked, the WOD never reads as scored, challenge back or not.
       await expect(
         screen.findByText(/Une partie a déjà un score/, {}, { timeout: 300 }),
       ).rejects.toThrow();

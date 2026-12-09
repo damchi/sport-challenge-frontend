@@ -136,36 +136,63 @@ describe('weekOfDay', () => {
 });
 
 describe('isWodChangeable', () => {
-  // Week 1 from Monday October 26, week 2 from November 2, in Montréal.
-  const challenge = (currentWeek: number | null) => ({
+  // Week 1 from Monday October 26, week 2 (the last) from November 2, in
+  // Montréal; each locks at 7 a.m. on the Monday after it.
+  const challenge = {
     timezone: 'America/Montreal',
-    current_week: currentWeek,
     weeks: [
-      { number: 1, starts_at: '2026-10-26T04:00:00Z', ends_at: '2026-11-02T05:00:00Z' },
-      { number: 2, starts_at: '2026-11-02T05:00:00Z', ends_at: '2026-11-09T05:00:00Z' },
+      {
+        number: 1,
+        starts_at: '2026-10-26T04:00:00Z',
+        ends_at: '2026-11-02T05:00:00Z',
+        locks_at: '2026-11-02T12:00:00Z',
+      },
+      {
+        number: 2,
+        starts_at: '2026-11-02T05:00:00Z',
+        ends_at: '2026-11-09T05:00:00Z',
+        locks_at: '2026-11-09T12:00:00Z',
+      },
     ],
-  });
+  };
   const wod = (day: string, ...editable: boolean[]) => ({
     day,
     parts: editable.map((value) => ({ editable: value })),
   });
 
   it('follows the server while every part is editable', () => {
-    expect(isWodChangeable(wod('2026-10-26', true), challenge(2))).toBe(true);
-    expect(isWodChangeable(wod('2026-10-26', true, true), challenge(null))).toBe(true);
+    const late = new Date('2026-11-20T12:00:00Z');
+    expect(isWodChangeable(wod('2026-10-26', true), challenge, late)).toBe(true);
+    expect(isWodChangeable(wod('2026-10-26', true, true), challenge, late)).toBe(true);
   });
 
-  it('keeps a scored WOD changeable while its week is not before the current one', () => {
-    expect(isWodChangeable(wod('2026-11-01', true, false), challenge(1))).toBe(true);
-    expect(isWodChangeable(wod('2026-11-02', false), challenge(1))).toBe(true);
-    expect(isWodChangeable(wod('2026-11-01', false), challenge(2))).toBe(false);
-    // Over: every week locked, or about to be.
-    expect(isWodChangeable(wod('2026-11-08', false), challenge(null))).toBe(false);
-    expect(isWodChangeable(wod('2026-11-09', false), challenge(2))).toBe(false);
+  it('keeps a scored WOD changeable until its week locks', () => {
+    // Monday 0:30 in Montréal: week 1 is over but not locked yet.
+    const afterMidnight = new Date('2026-11-02T05:30:00Z');
+    expect(isWodChangeable(wod('2026-11-01', true, false), challenge, afterMidnight)).toBe(true);
+    expect(isWodChangeable(wod('2026-11-02', false), challenge, afterMidnight)).toBe(true);
+    // Monday 7:01: week 1 locked.
+    const afterLock = new Date('2026-11-02T12:01:00Z');
+    expect(isWodChangeable(wod('2026-11-01', false), challenge, afterLock)).toBe(false);
+    expect(isWodChangeable(wod('2026-11-02', false), challenge, afterLock)).toBe(true);
     // Day outside every week: nothing to compare, so not changeable.
-    expect(isWodChangeable(wod('2026-10-25', false), challenge(1))).toBe(false);
-    // Week equal to the current one.
-    expect(isWodChangeable(wod('2026-11-08', false), challenge(2))).toBe(true);
+    expect(isWodChangeable(wod('2026-10-25', false), challenge, afterMidnight)).toBe(false);
+  });
+
+  it('keeps a scored WOD of the last week changeable until 7 a.m. after the challenge', () => {
+    const over = new Date('2026-11-09T11:59:00Z');
+    expect(isWodChangeable(wod('2026-11-08', false), challenge, over)).toBe(true);
+    const locked = new Date('2026-11-09T12:00:00Z');
+    expect(isWodChangeable(wod('2026-11-08', false), challenge, locked)).toBe(false);
+  });
+
+  it('locks a scored WOD at the exact locks_at instant, and ignores days after the last week', () => {
+    const exactLock = new Date('2026-11-02T12:00:00Z');
+    const justBefore = new Date('2026-11-02T11:59:59.999Z');
+    // 2026-11-01 is the day the clocks go back in Montréal, still in week 1.
+    expect(isWodChangeable(wod('2026-11-01', false), challenge, justBefore)).toBe(true);
+    expect(isWodChangeable(wod('2026-11-01', false), challenge, exactLock)).toBe(false);
+    expect(isWodChangeable(wod('2026-11-09', false), challenge, justBefore)).toBe(false);
   });
 });
 

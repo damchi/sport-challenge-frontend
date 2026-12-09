@@ -18,7 +18,7 @@ Ce skill dit **comment** les afficher.
 
 ## Le serveur décide, l'interface reflète
 
-- Une action, une échéance ou un statut ne s'affiche que d'après les champs de l'API : `can_join`, `locked`, `week_ends_at`, `locks_at` (verrouillage d'une semaine : points provisoires, dernier moment pour saisir ou corriger des scores de WOD), statut de l'élimination (`reached`, `at_risk`, `in_progress`, `eliminated`), minimum de la semaine, `has_overall` (le défi a un podium général), `editable` d'une partie de WOD. Jamais de formule recopiée côté client (seule exception : un WOD déjà saisi se modifie tant que sa semaine n'est pas avant `current_week`, comparaison faite sur les champs du serveur, décision du 2026-12-03 ; à retirer dès que l'API renvoie un champ qui tranche).
+- Une action, une échéance ou un statut ne s'affiche que d'après les champs de l'API : `can_join`, `locked`, `week_ends_at`, `locks_at` (verrouillage d'une semaine : points provisoires, dernier moment pour saisir ou corriger des scores de WOD), statut de l'élimination (`reached`, `at_risk`, `in_progress`, `eliminated`), minimum de la semaine, `has_overall` (le défi a un podium général), `editable` d'une partie de WOD. Jamais de formule recopiée côté client (seule exception : un WOD déjà saisi se modifie jusqu'au `locks_at` de sa semaine, comparaison faite sur les champs du serveur, décision du 2026-12-09 ; à retirer dès que l'API renvoie un champ qui tranche).
 - Quand une action n'est plus possible (rejoindre après la semaine 1, ajouter une activité après le verrouillage de sa semaine, inviter après la fermeture des inscriptions), son bouton disparaît et un texte dit pourquoi : jamais d'impasse. Les actions de créateur (ajouter un créateur, exclure, supprimer) ne s'affichent qu'aux créateurs.
 - Champ manquant : skill `api-client-sync`, section « Si le contrat ne suffit pas ».
 
@@ -39,7 +39,7 @@ Ce skill dit **comment** les afficher.
 ## Défi CrossFit : programme et WOD
 
 - **Programme** (onglet des membres une fois le défi commencé ; avant le départ, carte de la page du défi à venir, créateurs seuls) : les jours d'une semaine, chacun avec son WOD ou « Pas de WOD », le jour en cours marqué dans le fuseau du défi. Semaines visibles et règles : README §2, catégorie WOD.
-- **Ajouter ou modifier un WOD** (créateurs) : 1 à 10 parties dans l'ordre (A, B…). Un WOD se supprime tant que chacune de ses parties est `editable` ; il se modifie de même, ou, une partie saisie, tant que sa semaine n'est pas avant `current_week` (README §2, catégorie WOD) : il garde alors son jour et son nombre de parties, les réglages de ses parties saisies grisés avec une phrase qui dit pourquoi. Quitter une saisie commencée demande confirmation.
+- **Ajouter ou modifier un WOD** (créateurs) : 1 à 10 parties dans l'ordre (A, B…). Un WOD se supprime tant que chacune de ses parties est `editable` ; il se modifie de même, ou, une partie saisie, jusqu'au `locks_at` de sa semaine (README §2, catégorie WOD) : il garde alors son jour et son nombre de parties, les réglages de ses parties saisies grisés avec une phrase qui dit pourquoi. Quitter une saisie commencée demande confirmation.
 - **Scores de WOD** : saisis avec l'activité CrossFit, dans la section « Scores de WOD » ; un refus du serveur s'affiche sous le champ concerné, ou dans la section quand il porte sur le WOD. Détail : README §2, Activités.
 
 ## Formulaires

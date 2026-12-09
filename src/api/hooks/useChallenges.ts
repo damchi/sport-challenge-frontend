@@ -110,9 +110,8 @@ const STALE_PROGRAM = new Set([
   'wod_not_found',
 ]);
 
-// A week locked meanwhile: the challenge's current week has moved on, so the
-// challenge reloads too (alone), before its program: reloaded first, the
-// program would read as scored for a moment.
+// A week locked meanwhile: the challenge (its weeks, its current one) may have
+// moved on, so it reloads too (alone), before its program.
 async function reloadChallengeIfLocked(
   queryClient: QueryClient,
   challengeId: string,
