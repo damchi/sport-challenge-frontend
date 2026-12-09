@@ -12,10 +12,10 @@ import {
 } from './schemas/challenge';
 
 const sports: CatalogueSport[] = [
-  { code: 'run', distance_mode: 'required', suggested_factor: 1 },
-  { code: 'ride', distance_mode: 'required', suggested_factor: 0.3 },
-  { code: 'rowing', distance_mode: 'required', suggested_factor: 0.5 },
-  { code: 'yoga', distance_mode: 'none', suggested_factor: null },
+  { code: 'run', distance_mode: 'required' },
+  { code: 'ride', distance_mode: 'required' },
+  { code: 'rowing', distance_mode: 'required' },
+  { code: 'yoga', distance_mode: 'none' },
 ];
 
 const challenge: ChallengeSettings = {
@@ -30,7 +30,7 @@ const challenge: ChallengeSettings = {
   weeks: [1, 2, 3, 4],
   categories: [
     { type: 'cumulative_time', params: {} },
-    { type: 'cumulative_distance', params: { factors: { run: 1, ride: 0.25, rowing: 0.5 } } },
+    { type: 'cumulative_distance', params: {} },
     { type: 'elimination', params: { step_meters: 3000 } },
     {
       type: 'points',
@@ -86,8 +86,6 @@ describe('settingsFormValues', () => {
       points_podium: '5',
       points_min_session_minutes: 30,
       cumulative_elevation: false,
-      // The reference counts ×1: it has no field.
-      factors: { ride: 0.25, rowing: 0.5 },
     });
   });
 
@@ -105,29 +103,18 @@ describe('settingsFormValues', () => {
       points_criteria: [],
       points_podium: null,
       points_min_session_minutes: 20,
-      factors: {},
     });
   });
 
-  it('takes the factors of the points when the cumulative distance is off', () => {
-    const values = settingsFormValues({
-      ...challenge,
-      categories: [
-        {
-          type: 'points',
-          params: { criteria: ['longest_distance'], podium: 10, factors: { run: 1, ride: 0.4 } },
-        },
-      ],
-    });
-
-    expect(values.factors).toEqual({ ride: 0.4 });
-    expect(values.points_podium).toBe('10');
+  it('reads a podium of 10', () => {
+    const categories = [{ type: 'points', params: { podium: 10 as const } }];
+    expect(settingsFormValues({ ...challenge, categories }).points_podium).toBe('10');
   });
 });
 
 describe('changedSettings', () => {
   it('names nothing while the form keeps the settings', () => {
-    expect(changedSettings(initial, { ...initial }, sports)).toEqual([]);
+    expect(changedSettings(initial, { ...initial })).toEqual([]);
   });
 
   it('names each setting that changes, in the form order', () => {
@@ -138,16 +125,14 @@ describe('changedSettings', () => {
       elimination_step_km: 2,
       points_podium: '10',
       cumulative_elevation: true,
-      factors: { ride: 0.3, rowing: 0.5 },
     };
 
-    expect(changedSettings(initial, values, sports)).toEqual([
+    expect(changedSettings(initial, values)).toEqual([
       'title',
       'weeks',
       'elimination_step_km',
       'points_podium',
       'cumulative_elevation',
-      'factors.ride',
     ]);
   });
 
@@ -158,32 +143,19 @@ describe('changedSettings', () => {
       points_criteria: ['session_count' as const, 'longest_duration' as const],
     };
 
-    expect(changedSettings(initial, values, sports)).toEqual([]);
+    expect(changedSettings(initial, values)).toEqual([]);
   });
 
   it('names a category switched off, not its settings', () => {
     const values = { ...initial, elimination: false, elimination_step_km: 5 };
 
-    expect(changedSettings(initial, values, sports)).toEqual(['elimination']);
+    expect(changedSettings(initial, values)).toEqual(['elimination']);
   });
 
   it('names an emptied number, which the form holds as NaN', () => {
     const values = { ...initial, weeks: Number.NaN };
 
-    expect(changedSettings(initial, values, sports)).toEqual(['weeks']);
-  });
-
-  it('reads the factors against the suggestion when the challenge had none', () => {
-    const timeOnly = settingsFormValues({
-      ...challenge,
-      categories: [{ type: 'cumulative_time', params: {} }],
-    });
-    const values = { ...timeOnly, cumulative_distance: true, factors: { ride: 0.3, rowing: 0.4 } };
-
-    expect(changedSettings(timeOnly, values, sports)).toEqual([
-      'cumulative_distance',
-      'factors.rowing',
-    ]);
+    expect(changedSettings(initial, values)).toEqual(['weeks']);
   });
 });
 
@@ -240,34 +212,10 @@ describe('settingsUpdate', () => {
     expect(settingsUpdate(initial, values, sports)).toEqual({ categories: {} });
   });
 
-  it('sends the factors that differ from those of the challenge', () => {
-    const values = checked({ ...initial, factors: { ride: 0.25, rowing: 0.7 } });
+  it('sends a new reference alone while the categories stay', () => {
+    const values = checked({ ...initial, reference_sport: 'ride' });
 
-    expect(settingsUpdate(initial, values, sports)).toEqual({ distance_factors: { rowing: 0.7 } });
-  });
-
-  it('with a new reference, sends the factors that differ from its suggestions', () => {
-    // Brought back to the ride (0.3): the run 1, the rowing 1 (at most 1).
-    const values = checked({
-      ...initial,
-      reference_sport: 'ride',
-      factors: { run: 1, rowing: 0.8 },
-    });
-
-    expect(settingsUpdate(initial, values, sports)).toEqual({
-      reference_sport: 'ride',
-      distance_factors: { rowing: 0.8 },
-    });
-  });
-
-  it('sends no factor when no category uses them', () => {
-    const values = checked({
-      ...initial,
-      cumulative_distance: false,
-      factors: { ride: 0.9, rowing: 0.5 },
-    });
-
-    expect(settingsUpdate(initial, values, sports)).not.toHaveProperty('distance_factors');
+    expect(settingsUpdate(initial, values, sports)).toEqual({ reference_sport: 'ride' });
   });
 });
 

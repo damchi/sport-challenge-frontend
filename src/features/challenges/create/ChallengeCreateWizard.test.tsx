@@ -90,19 +90,6 @@ async function fillDurationStep() {
 
 const stepKm = () =>
   screen.getByRole('spinbutton', { name: "Hausse minimale d'une semaine à l'autre (en km)" });
-/** Opens the factors' fields if they are still pills. */
-function customize() {
-  const button = screen.queryByRole('button', { name: 'Personnaliser' });
-  if (button) fireEvent.click(button);
-}
-const factor = (sport: string) => {
-  customize();
-  return screen.getByRole('spinbutton', { name: sport });
-};
-const findFactor = async (sport: string) => {
-  await screen.findByRole('region', { name: 'Coefficients de distance' });
-  return factor(sport);
-};
 const reference = () => screen.getByRole('combobox', { name: 'Sport de référence' });
 const addDistance = async () =>
   fireEvent.click(await screen.findByRole('switch', { name: 'Distance cumulée' }));
@@ -641,18 +628,18 @@ describe('ChallengeCreateWizard', () => {
       expect(screen.queryByRole('switch', { name: 'Temps cumulé' })).not.toBeInTheDocument();
       expect(screen.getByRole('switch', { name: 'Distance cumulée' })).not.toBeChecked();
       expect(screen.getByRole('switch', { name: 'Distance cumulée' })).toHaveAccessibleDescription(
-        'Les km de toutes les activités à distance, ramenés au sport de référence avec les coefficients plus bas.',
+        'Les km de toutes les activités à distance, tous sports confondus : chaque km compte pour 1 km.',
       );
       expect(screen.getByRole('switch', { name: 'Course avec élimination' })).not.toBeChecked();
       expect(screen.getByRole('switch', { name: 'Grand prix' })).not.toBeChecked();
       expect(screen.getByRole('switch', { name: 'D+ cumulé' })).not.toBeChecked();
       expect(screen.getByRole('switch', { name: 'D+ cumulé' })).toHaveAccessibleDescription(
-        'Le dénivelé positif de toutes les activités qui en ont un, tous sports confondus, en mètres réels, sans coefficient.',
+        'Le dénivelé positif de toutes les activités qui en ont un, tous sports confondus, en mètres réels.',
       );
       expect(screen.queryAllByRole('spinbutton')).toHaveLength(0);
     });
 
-    it('adds the total elevation gain without settings or factors', async () => {
+    it('adds the total elevation gain without settings', async () => {
       renderWizard();
       await fillInfoStep();
       await fillDurationStep();
@@ -661,9 +648,6 @@ describe('ChallengeCreateWizard', () => {
 
       expect(screen.getByRole('switch', { name: 'D+ cumulé' })).toBeChecked();
       expect(screen.queryAllByRole('spinbutton')).toHaveLength(0);
-      expect(
-        screen.queryByRole('region', { name: 'Coefficients de distance' }),
-      ).not.toBeInTheDocument();
     });
 
     it('names the total elevation gain in English', async () => {
@@ -683,7 +667,7 @@ describe('ChallengeCreateWizard', () => {
         expect(
           await screen.findByRole('switch', { name: 'Total elevation gain' }),
         ).toHaveAccessibleDescription(
-          'The elevation gain of every activity that has one, every sport included, in real meters, without factor.',
+          'The elevation gain of every activity that has one, every sport included, in real meters.',
         );
         expect(
           within(screen.getByRole('complementary')).getByRole('region', { name: 'Good to know' }),
@@ -693,56 +677,16 @@ describe('ChallengeCreateWizard', () => {
       }
     });
 
-    it('shows the suggested factors once the total distance is added', async () => {
+    it('adds the total distance without settings: every km counts as one', async () => {
       renderWizard();
       await fillInfoStep();
       await fillDurationStep();
 
       await addDistance();
 
-      // Pills first, the reference in front.
-      const pills = within(
-        await screen.findByRole('region', { name: 'Coefficients de distance' }),
-      ).getAllByRole('listitem');
-      expect(pills.map((pill) => pill.textContent)).toEqual([
-        'Course ×1 (référence)',
-        'Aviron ×0,5',
-        'Hyrox ×1',
-        'Marche ×1',
-        'Natation ×1',
-        'Parapente ×0,3',
-        'Randonnée ×1',
-        'Roller ×0,5',
-        'Ski de fond ×0,5',
-        'Vélo ×0,3',
-        'Autre ×1',
-      ]);
+      expect(screen.getByRole('switch', { name: 'Distance cumulée' })).toBeChecked();
       expect(screen.queryAllByRole('spinbutton')).toHaveLength(0);
-
-      expect(await findFactor('Vélo')).toHaveValue(0.3);
       expect(screen.queryByRole('button', { name: 'Personnaliser' })).not.toBeInTheDocument();
-      expect(factor('Aviron')).toHaveValue(0.5);
-      expect(factor('Vélo')).toHaveAccessibleDescription('Proposé : ×0,3');
-      // The reference counts ×1, without a field.
-      expect(screen.getByText('Course ×1 (référence)')).toBeInTheDocument();
-      expect(screen.queryByRole('spinbutton', { name: 'Course' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('spinbutton', { name: 'Yoga' })).not.toBeInTheDocument();
-      // By name, the free sport last.
-      expect(screen.getAllByRole('spinbutton').map((field) => field.getAttribute('id'))).toEqual([
-        'factor-rowing',
-        'factor-hyrox',
-        'factor-walk',
-        'factor-swim',
-        'factor-paragliding',
-        'factor-hike',
-        'factor-roller',
-        'factor-xc_ski',
-        'factor-ride',
-        'factor-other',
-      ]);
-
-      await addDistance();
-      expect(screen.queryAllByRole('spinbutton')).toHaveLength(0);
     });
 
     it('sets the points: criteria, scale, and the minimum session with the number of sessions', async () => {
@@ -758,7 +702,7 @@ describe('ChallengeCreateWizard', () => {
 
       for (const name of [
         'Séance la plus longue en temps',
-        'Séance la plus longue en distance équivalente',
+        'Séance la plus longue en distance',
         'Nombre de séances',
         'D+ de la semaine',
       ]) {
@@ -792,7 +736,7 @@ describe('ChallengeCreateWizard', () => {
       await fillDurationStep();
       await addPoints();
       const explanation =
-        'Le D+ de la semaine se cumule sur tous les sports qui en ont un, en mètres réels, sans coefficient';
+        'Le D+ de la semaine se cumule sur tous les sports qui en ont un, en mètres réels';
       expect(screen.queryByText(explanation)).not.toBeInTheDocument();
 
       fireEvent.click(criterion('D+ de la semaine'));
@@ -820,7 +764,7 @@ describe('ChallengeCreateWizard', () => {
       expect(bodies[0]).not.toHaveProperty('distance_factors');
     });
 
-    it('explains the fastest run once ticked, and sends it without factors', async () => {
+    it('explains the fastest run once ticked, and sends it', async () => {
       const bodies = answerCreation();
       renderWizard();
       await fillInfoStep();
@@ -831,7 +775,7 @@ describe('ChallengeCreateWizard', () => {
       expect(
         screen.getByRole('group', { name: 'Critères de la semaine' }),
       ).toHaveAccessibleDescription(
-        "La sortie course la plus rapide retient la meilleure allure d'une seule séance de course, en distance réelle, sans coefficient, quel que soit le sport de référence",
+        "La sortie course la plus rapide retient la meilleure allure d'une seule séance de course, en distance réelle, quel que soit le sport de référence",
       );
       fireEvent.click(screen.getByRole('radio', { name: /^Top 5/ }));
       next();
@@ -879,73 +823,6 @@ describe('ChallengeCreateWizard', () => {
       expect(screen.queryByText('Choisis un barème.')).not.toBeInTheDocument();
     });
 
-    it('shows the factors for the total distance or the longest session by distance', async () => {
-      renderWizard();
-      await fillInfoStep();
-      await fillDurationStep();
-      await addPoints();
-      const factors = () => screen.queryByRole('region', { name: 'Coefficients de distance' });
-
-      expect(factors()).not.toBeInTheDocument();
-      fireEvent.click(criterion('Séance la plus longue en temps'));
-      expect(factors()).not.toBeInTheDocument();
-
-      fireEvent.click(criterion('Séance la plus longue en distance équivalente'));
-      expect(factors()).toBeInTheDocument();
-      expect(factor('Vélo')).toHaveValue(0.3);
-
-      await addDistance();
-      fireEvent.click(criterion('Séance la plus longue en distance équivalente'));
-      expect(factors()).toBeInTheDocument();
-      await addDistance();
-      expect(factors()).not.toBeInTheDocument();
-
-      // The criterion counts with the points only.
-      fireEvent.click(criterion('Séance la plus longue en distance équivalente'));
-      await addPoints();
-      expect(factors()).not.toBeInTheDocument();
-    });
-
-    it('brings the suggestions back to a new reference, the changed factors staying', async () => {
-      renderWizard();
-      await fillInfoStep();
-      await fillDurationStep();
-      await addDistance();
-      type(await findFactor('Natation'), '0.8');
-
-      fireEvent.change(reference(), { target: { value: 'rowing' } });
-
-      expect(
-        await screen.findByRole('heading', { level: 3, name: 'Aviron avec élimination' }),
-      ).toBeInTheDocument();
-      expect(screen.getByText('Aviron ×1 (référence)')).toBeInTheDocument();
-      expect(screen.queryByRole('spinbutton', { name: 'Aviron' })).not.toBeInTheDocument();
-      expect(factor('Vélo')).toHaveValue(0.6);
-      expect(factor('Vélo')).toHaveAccessibleDescription('Proposé : ×0,6');
-      expect(factor('Course')).toHaveValue(1);
-      expect(factor('Natation')).toHaveValue(0.8);
-
-      fireEvent.change(reference(), { target: { value: 'run' } });
-      await waitFor(() => expect(factor('Vélo')).toHaveValue(0.3));
-      expect(factor('Aviron')).toHaveValue(0.5);
-    });
-
-    it('shows the new suggestions when the total distance is added after a change of reference', async () => {
-      renderWizard();
-      await fillInfoStep();
-      await fillDurationStep();
-      await addDistance();
-      await findFactor('Vélo');
-      await addDistance();
-
-      fireEvent.change(reference(), { target: { value: 'rowing' } });
-      await addDistance();
-
-      expect(await findFactor('Vélo')).toHaveValue(0.6);
-      expect(factor('Vélo')).toHaveAccessibleDescription('Proposé : ×0,6');
-      expect(factor('Course')).toHaveValue(1);
-    });
-
     it('gives a worked example of X, in the reference sport', async () => {
       renderWizard();
       await fillInfoStep();
@@ -988,45 +865,6 @@ describe('ChallengeCreateWizard', () => {
       expect(screen.getByText(/^Étape 3 sur 4/)).toBeInTheDocument();
     });
 
-    it('keeps a changed factor across the steps, shown in the pills', async () => {
-      const bodies = answerCreation();
-      renderWizard();
-      await fillInfoStep();
-      await fillDurationStep();
-      await addDistance();
-      type(await findFactor('Vélo'), '0.4');
-      next();
-      await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
-      fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
-
-      // Pills again, with the factor entered.
-      const factors = await screen.findByRole('region', { name: 'Coefficients de distance' });
-      expect(within(factors).getByText('Vélo ×0,4')).toBeInTheDocument();
-      next();
-      await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
-      send();
-
-      await screen.findByText('Défi c42');
-      expect(bodies[0]?.distance_factors).toEqual({ ride: 0.4 });
-    });
-
-    it('refuses a factor out of range', async () => {
-      renderWizard();
-      await fillInfoStep();
-      await fillDurationStep();
-      await addDistance();
-
-      type(await findFactor('Vélo'), '3');
-      next();
-
-      expect(
-        await screen.findByText(
-          'Le coefficient doit être entre 0,1 et 2, avec deux décimales au plus.',
-        ),
-      ).toBeInTheDocument();
-      expect(factor('Vélo')).toHaveAttribute('aria-invalid', 'true');
-    });
-
     it('offers a retry when the sports do not load', async () => {
       let fail = true;
       server.use(
@@ -1035,8 +873,8 @@ describe('ChallengeCreateWizard', () => {
             ? HttpResponse.json({ error: { code: 'internal_error' } }, { status: 500 })
             : HttpResponse.json({
                 sports: [
-                  { code: 'ride', distance_mode: 'required', suggested_factor: 0.3 },
-                  { code: 'run', distance_mode: 'required', suggested_factor: 1 },
+                  { code: 'ride', distance_mode: 'required' },
+                  { code: 'run', distance_mode: 'required' },
                 ],
               }),
         ),
@@ -1152,15 +990,13 @@ describe('ChallengeCreateWizard', () => {
       );
       expect(row('Sport de référence')).toHaveTextContent('Course');
       expect(row('Temps cumulé')).toHaveTextContent('InclusTous sports confondus');
-      expect(row('Distance cumulée')).toHaveTextContent('IncluseRamenée au sport de référence');
+      expect(row('Distance cumulée')).toHaveTextContent('IncluseTous sports, en km réels');
       expect(row('Élimination')).toHaveTextContent(
         '+2,5 km par semaineCourse seulement, au moins 1 km en semaine 1',
       );
       expect(row('Grand prix')).toHaveTextContent('Non inclus');
       expect(row('D+ cumulé')).toHaveTextContent('Non inclus');
-      expect(row('Coefficients')).toHaveTextContent(
-        'Valeurs proposéesAviron ×0,5 · Hyrox ×1 · Marche ×1 · Natation ×1 · Parapente ×0,3 · Randonnée ×1 · Roller ×0,5 · Ski de fond ×0,5 · Vélo ×0,3 · Autre ×1',
-      );
+      expect(step().queryByText('Coefficients')).not.toBeInTheDocument();
       expect(
         screen.getByText(
           'Après la création, seuls le titre et la description pourront être modifiés : catégories, sport de référence, réglages, dates et visibilité seront figés.',
@@ -1283,28 +1119,26 @@ describe('ChallengeCreateWizard', () => {
       );
     });
 
-    it('sums up and sends the points, with the factors of the longest session by distance', async () => {
+    it('sums up and sends the points of the longest session by distance', async () => {
       const bodies = answerCreation();
       renderWizard();
       await fillInfoStep();
       await fillDurationStep();
       await addPoints();
-      fireEvent.click(criterion('Séance la plus longue en distance équivalente'));
+      fireEvent.click(criterion('Séance la plus longue en distance'));
       fireEvent.click(criterion('Nombre de séances'));
       const field = minSession();
       if (!field) throw new Error('no minimum session');
       type(field, '30');
       fireEvent.click(top10());
-      type(factor('Vélo'), '0.25');
       next();
       await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
 
       expect(row('Grand prix')).toHaveTextContent(
-        'Top 10 · 25 à 1 pointCritères : séance la plus longue en distance équivalente, nombre de séancesUne séance compte à partir de 30 min',
+        'Top 10 · 25 à 1 pointCritères : séance la plus longue en distance, nombre de séancesUne séance compte à partir de 30 min',
       );
       expect(row('Distance cumulée')).toHaveTextContent('Non incluse');
-      expect(row('Coefficients')).toHaveTextContent('Valeurs personnalisées');
-      expect(row('Coefficients')).toHaveTextContent('Vélo ×0,25');
+      expect(step().queryByText('Coefficients')).not.toBeInTheDocument();
 
       send();
 
@@ -1316,7 +1150,7 @@ describe('ChallengeCreateWizard', () => {
           min_session_minutes: 30,
         },
       });
-      expect(bodies[0]?.distance_factors).toEqual({ ride: 0.25 });
+      expect(bodies[0]).not.toHaveProperty('distance_factors');
     });
 
     it('sums up the points without a minimum session when the sessions are not counted', async () => {
@@ -1387,27 +1221,24 @@ describe('ChallengeCreateWizard', () => {
       expect(minSession()).toHaveAttribute('aria-invalid', 'true');
     });
 
-    it('sends the factors changed from the suggestions of the reference chosen', async () => {
+    it('sends the total distance under another reference, every km counting as one', async () => {
       const bodies = answerCreation();
       renderWizard();
       await fillInfoStep();
       await fillDurationStep();
       await addDistance();
-      type(await findFactor('Natation'), '0.8');
       fireEvent.change(reference(), { target: { value: 'ride' } });
-      await findFactor('Course');
       next();
       await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
       expect(row('Sport de référence')).toHaveTextContent('Vélo');
-      expect(row('Coefficients')).toHaveTextContent('Valeurs personnalisées');
-      expect(row('Coefficients')).toHaveTextContent('Natation ×0,8');
+      expect(step().queryByText('Coefficients')).not.toBeInTheDocument();
 
       send();
 
       await screen.findByText('Défi c42');
       expect(bodies[0]?.reference_sport).toBe('ride');
       expect(bodies[0]?.categories).toEqual({ cumulative_distance: {} });
-      expect(bodies[0]?.distance_factors).toEqual({ swim: 0.8 });
+      expect(bodies[0]).not.toHaveProperty('distance_factors');
     });
 
     it('hides the choices that need a distance without one, and sends none', async () => {
@@ -1420,7 +1251,7 @@ describe('ChallengeCreateWizard', () => {
       await addElevation();
       await addPoints();
       fireEvent.click(criterion('Séance la plus longue en temps'));
-      fireEvent.click(criterion('Séance la plus longue en distance équivalente'));
+      fireEvent.click(criterion('Séance la plus longue en distance'));
       fireEvent.click(top10());
       const hidden = () => [
         screen.queryByRole('switch', { name: 'Distance cumulée' }),
@@ -1428,23 +1259,20 @@ describe('ChallengeCreateWizard', () => {
         screen.queryByRole('switch', { name: 'D+ cumulé' }),
         screen.queryByRole('checkbox', { name: 'D+ de la semaine' }),
         screen.queryByRole('checkbox', { name: 'Sortie course la plus rapide' }),
-        screen.queryByRole('checkbox', { name: 'Séance la plus longue en distance équivalente' }),
+        screen.queryByRole('checkbox', { name: 'Séance la plus longue en distance' }),
       ];
 
       fireEvent.change(reference(), { target: { value: 'strength' } });
       expect(await screen.findByText(/^Sport sans distance/)).toBeInTheDocument();
       expect(hidden().every((element) => element === null)).toBe(true);
       expect(criterion('Séance la plus longue en temps')).toBeChecked();
-      expect(
-        screen.queryByRole('region', { name: 'Coefficients de distance' }),
-      ).not.toBeInTheDocument();
 
       // Offered again, unchecked.
       fireEvent.change(reference(), { target: { value: 'run' } });
       expect(screen.getByRole('switch', { name: 'Distance cumulée' })).not.toBeChecked();
       expect(screen.getByRole('switch', { name: 'Course avec élimination' })).not.toBeChecked();
       expect(screen.getByRole('switch', { name: 'D+ cumulé' })).not.toBeChecked();
-      expect(criterion('Séance la plus longue en distance équivalente')).not.toBeChecked();
+      expect(criterion('Séance la plus longue en distance')).not.toBeChecked();
 
       fireEvent.change(reference(), { target: { value: 'yoga' } });
       expect(hidden().every((element) => element === null)).toBe(true);
@@ -1489,22 +1317,6 @@ describe('ChallengeCreateWizard', () => {
       expect(bodies[0]?.categories).toHaveProperty('elimination');
     });
 
-    it('sends only the factors the creator changed', async () => {
-      const bodies = answerCreation();
-      renderWizard();
-      await fillInfoStep();
-      await fillDurationStep();
-      await addDistance();
-      type(await findFactor('Vélo'), '0.25');
-      next();
-      await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
-
-      send();
-
-      await screen.findByText('Défi c42');
-      expect(bodies[0]?.distance_factors).toEqual({ ride: 0.25 });
-    });
-
     it('sends once on a double click, the button showing it is busy', async () => {
       let answer: () => void = () => undefined;
       const bodies = answerCreation(async () => {
@@ -1530,7 +1342,7 @@ describe('ChallengeCreateWizard', () => {
       answerCreation(() =>
         HttpResponse.json(
           {
-            error: { code: 'validation_failed', params: { fields: 'title,distance_factors.ride' } },
+            error: { code: 'validation_failed', params: { fields: 'title' } },
           },
           { status: 400 },
         ),
@@ -1541,7 +1353,7 @@ describe('ChallengeCreateWizard', () => {
 
       expect(
         await screen.findByText(
-          'Certaines informations ont été refusées : Titre, Vélo. Corrige-les, puis réessaie.',
+          'Certaines informations ont été refusées : Titre. Corrige-les, puis réessaie.',
         ),
       ).toBeInTheDocument();
       for (let step = 0; step < 3; step += 1) {
@@ -1585,13 +1397,13 @@ describe('ChallengeCreateWizard', () => {
       ).toHaveAttribute('aria-invalid', 'true');
     });
 
-    it('shows a refused reference and refused factors on their fields', async () => {
+    it('shows a refused reference on its field', async () => {
       answerCreation(() =>
         HttpResponse.json(
           {
             error: {
               code: 'validation_failed',
-              params: { fields: 'reference_sport,distance_factors' },
+              params: { fields: 'reference_sport' },
             },
           },
           { status: 400 },
@@ -1603,18 +1415,13 @@ describe('ChallengeCreateWizard', () => {
 
       expect(
         await screen.findByText(
-          'Certaines informations ont été refusées : Sport de référence, Coefficients de distance. Corrige-les, puis réessaie.',
+          'Certaines informations ont été refusées : Sport de référence. Corrige-les, puis réessaie.',
         ),
       ).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
       expect(await screen.findByRole('combobox', { name: 'Sport de référence' })).toHaveAttribute(
         'aria-invalid',
         'true',
-      );
-      expect(
-        screen.getByRole('group', { name: 'Coefficients de distance' }),
-      ).toHaveAccessibleDescription(
-        expect.stringContaining('Valeur refusée. Vérifie-la, puis renvoie le défi.'),
       );
     });
 

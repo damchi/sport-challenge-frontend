@@ -58,7 +58,7 @@
       "win": "Le plus de temps gagne."
     },
     "distance": {
-      "text": "Les km de chaque sport sont ramenés au sport de référence : 10 km de vélo valent 3 km de course.",
+      "text": "Chaque km compte pour 1 km, quel que soit le sport : 10 km de vélo valent 10 km de course.",
       "win": "Le plus de km gagne."
     },
     "elimination": {
@@ -79,10 +79,11 @@
   "sports": {
     "eyebrow": "Tous les sports",
     "title": "Du yoga à l'aviron, tout compte",
-    "lede": "Chaque minute compte pour le temps cumulé. Pour la distance, les sports plus rapides que le sport de référence sont ramenés à lui par un coefficient.",
-    "listLabel": "Coefficients de distance par sport",
+    "lede": "Chaque minute compte pour le temps cumulé, et chaque km compte pour 1 km dans la distance cumulée, quel que soit le sport.",
+    "listLabel": "Ce que compte chaque sport",
+    "km": "km",
     "timeOnly": "temps",
-    "note": "Coefficients par rapport à la course, suggérés et ajustables à la création du défi. Ton sport n'est pas dans la liste ? Choisis « Autre » et donne-lui un nom.",
+    "note": "Ton sport n'est pas dans la liste ? Choisis « Autre » et donne-lui un nom.",
     "manualTitle": "Tu saisis tes séances à la main, une seule fois.",
     "manualText": "Chacune compte dans tous les défis où tu participes."
   },

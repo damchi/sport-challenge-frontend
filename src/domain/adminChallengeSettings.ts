@@ -1,9 +1,7 @@
 import {
   challengeCategories,
   DEFAULT_MIN_SESSION_MINUTES,
-  factorSports,
   referenceHasDistance,
-  usesDistanceFactors,
   type CatalogueSport,
 } from './challengeCreate';
 import { localDate } from './challengeWindow';
@@ -35,7 +33,6 @@ export interface ChallengeSettings {
   categories: readonly {
     type: string;
     params: {
-      factors?: Record<string, number>;
       step_meters?: number;
       criteria?: readonly string[];
       podium?: 5 | 10;
@@ -50,8 +47,7 @@ function isCriterion(criterion: string): criterion is PointsCriterion {
 
 /**
  * The form filled with the challenge's settings: its first day in its time
- * zone, X in km, the minimum session in minutes, and the factors of the
- * category that uses them (the reference's left out: it counts ×1).
+ * zone, X in km and the minimum session in minutes.
  */
 export function settingsFormValues(challenge: ChallengeSettings): ChallengeCreateInput {
   const params = (type: string) =>
@@ -59,11 +55,6 @@ export function settingsFormValues(challenge: ChallengeSettings): ChallengeCreat
   const distance = params('cumulative_distance');
   const elimination = params('elimination');
   const points = params('points');
-  const factors = Object.fromEntries(
-    Object.entries(distance?.factors ?? points?.factors ?? {}).filter(
-      ([code]) => code !== challenge.reference_sport,
-    ),
-  );
   const minSession = points?.min_session_seconds;
   return {
     title: challenge.title,
@@ -84,11 +75,10 @@ export function settingsFormValues(challenge: ChallengeSettings): ChallengeCreat
     points_min_session_minutes:
       minSession === undefined ? DEFAULT_MIN_SESSION_MINUTES : Math.round(minSession / 60),
     cumulative_elevation: params('cumulative_elevation') !== undefined,
-    factors,
   };
 }
 
-/** A setting the form may change, a factor being named by its sport. */
+/** A setting the form may change. */
 export type SettingField =
   | 'title'
   | 'description'
@@ -105,8 +95,7 @@ export type SettingField =
   | 'points_criteria'
   | 'points_podium'
   | 'points_min_session_minutes'
-  | 'cumulative_elevation'
-  | `factors.${string}`;
+  | 'cumulative_elevation';
 
 // Two numbers as the form holds them: NaN (an empty field) equals itself.
 const sameNumber = (a: number | undefined, b: number | undefined) => Object.is(a, b);
@@ -117,13 +106,11 @@ const sameSet = (a: readonly string[], b: readonly string[]) =>
 /**
  * The settings the form changes, in its order. A category's settings count
  * while it is on before and after (switched on or off, the category itself
- * is named); a factor, while a category uses them, against the challenge's
- * (its suggestion when it had none).
+ * is named).
  */
 export function changedSettings(
   initial: ChallengeCreateInput,
   values: ChallengeCreateInput,
-  sports: readonly CatalogueSport[],
 ): SettingField[] {
   const changed: SettingField[] = [];
   const add = (field: SettingField, different: boolean) => {
@@ -156,15 +143,6 @@ export function changedSettings(
       !sameNumber(initial.points_min_session_minutes, values.points_min_session_minutes),
   );
   add('cumulative_elevation', initial.cumulative_elevation !== values.cumulative_elevation);
-  if (usesDistanceFactors(values)) {
-    for (const { code, suggested } of factorSports(sports, values.reference_sport)) {
-      const factor = values.factors[code];
-      add(
-        `factors.${code}`,
-        factor !== undefined && !sameNumber(factor, initial.factors[code] ?? suggested),
-      );
-    }
-  }
   return changed;
 }
 
@@ -194,16 +172,12 @@ export interface SettingsUpdate {
   weeks?: number;
   reference_sport?: string;
   categories?: Categories;
-  distance_factors?: Record<string, number>;
 }
 
 /**
  * The change's request (API contract, AdminChallengeUpdate): only the fields
  * that change, a field left out keeping its value. The categories go as a
  * whole once one of them or a setting changes (those left out are removed).
- * A new reference starts again from the suggested factors brought back to
- * it, the challenge's otherwise: the factors the form holds that differ from
- * those are sent, while a category uses them.
  */
 export function settingsUpdate(
   initial: ChallengeCreateInput,
@@ -220,8 +194,9 @@ export function settingsUpdate(
   if (values.timezone !== initial.timezone) update.timezone = values.timezone;
   if (values.start_date !== initial.start_date) update.start_date = values.start_date;
   if (values.weeks !== initial.weeks) update.weeks = values.weeks;
-  const newReference = values.reference_sport !== initial.reference_sport;
-  if (newReference) update.reference_sport = values.reference_sport;
+  if (values.reference_sport !== initial.reference_sport) {
+    update.reference_sport = values.reference_sport;
+  }
   const categories = challengeCategories(
     values,
     referenceHasDistance(sports, values.reference_sport),
@@ -232,14 +207,6 @@ export function settingsUpdate(
   );
   if (!sameCategories(categories, before)) {
     update.categories = categories;
-  }
-  if (usesDistanceFactors(values)) {
-    const changed = factorSports(sports, values.reference_sport).flatMap(({ code, suggested }) => {
-      const factor = values.factors[code];
-      const kept = newReference ? suggested : (initial.factors[code] ?? suggested);
-      return factor === undefined || factor === kept ? [] : [[code, factor] as const];
-    });
-    if (changed.length > 0) update.distance_factors = Object.fromEntries(changed);
   }
   return update;
 }

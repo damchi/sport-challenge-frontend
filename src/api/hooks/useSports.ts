@@ -5,7 +5,7 @@ import { queryKeys } from '../queryKeys';
 
 export type Sport = components['schemas']['Sport'];
 
-/** Catalogue of sports, with the suggested distance factors (rarely changes). */
+/** Catalogue of sports (rarely changes). */
 export function useSports() {
   const client = useApiClient();
   return useQuery({

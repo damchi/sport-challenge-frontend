@@ -23,7 +23,6 @@ const valid = {
   points_podium: '10',
   points_min_session_minutes: 20,
   cumulative_elevation: true,
-  factors: { ride: 0.3 },
 };
 
 function firstMessage(input: Record<string, unknown>): string | undefined {
@@ -57,11 +56,10 @@ describe('challengeCreateSchema', () => {
       points_podium: '10',
       points_min_session_minutes: 20,
       cumulative_elevation: true,
-      factors: { ride: 0.3 },
     });
   });
 
-  it('accepts the cumulative time alone, without X nor factors to check', () => {
+  it('accepts the cumulative time alone, without X to check', () => {
     expect(
       firstMessage({
         cumulative_distance: false,
@@ -71,7 +69,6 @@ describe('challengeCreateSchema', () => {
         points_criteria: [],
         points_podium: null,
         points_min_session_minutes: Number.NaN,
-        factors: { ride: Number.NaN },
       }),
     ).toBeUndefined();
     expect(firstMessage({ elimination: false, elimination_step_km: undefined })).toBeUndefined();
@@ -202,45 +199,6 @@ describe('challengeCreateSchema', () => {
     });
   });
 
-  describe('distance factors', () => {
-    it.each([0.1, 0.25, 2])('accepts %d', (factor) => {
-      expect(firstMessage({ factors: { ride: factor } })).toBeUndefined();
-    });
-
-    it.each([0, 0.05, 2.01, 0.333, Number.NaN])('refuses %d, under its sport', (factor) => {
-      const result = schema.safeParse({ ...valid, factors: { ride: 0.3, rowing: factor } });
-      expect(result.error?.issues.map(({ message, path }) => [message, path])).toEqual([
-        ['challengeCreate.fields.factors.range', ['factors', 'rowing']],
-      ]);
-    });
-
-    it('checks them for the longest session by distance, without the total distance', () => {
-      const factors = { ride: 3 };
-      expect(
-        firstMessage({
-          cumulative_distance: false,
-          points_criteria: ['longest_distance'],
-          factors,
-        }),
-      ).toBe('challengeCreate.fields.factors.range');
-      expect(firstMessage({ cumulative_distance: false, factors })).toBeUndefined();
-      expect(
-        firstMessage({
-          cumulative_distance: false,
-          points: false,
-          points_criteria: ['longest_distance'],
-          factors,
-        }),
-      ).toBeUndefined();
-    });
-
-    it('leaves out the reference, which keeps no field', () => {
-      expect(
-        firstMessage({ reference_sport: 'ride', factors: { ride: Number.NaN, run: 1 } }),
-      ).toBeUndefined();
-    });
-  });
-
   describe('points', () => {
     it('asks for at least one criterion', () => {
       expect(firstMessage({ points_criteria: [] })).toBe(
@@ -290,7 +248,7 @@ describe('challengeCreateSchema', () => {
       { title: 'ab', description: 'a'.repeat(2001), visibility: undefined, weeks: 0 },
       { title: 'a\nb\nc', description: '\u200b', start_date: '', timezone: '' },
       { start_date: '2020-01-01' },
-      { elimination_step_km: 0, factors: { ride: 3 } },
+      { elimination_step_km: 0 },
       { reference_sport: '' },
       { points_criteria: ['session_count'], points_podium: null, points_min_session_minutes: 0 },
       { points_criteria: [] },
@@ -308,7 +266,7 @@ describe('challengeCreateSchema', () => {
           texts,
         );
 
-    expect(new Set(messages).size).toBe(15);
+    expect(new Set(messages).size).toBe(14);
     for (const message of messages) {
       expect(typeof lookup(fr, message), message).toBe('string');
       expect(typeof lookup(en, message), message).toBe('string');

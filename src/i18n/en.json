@@ -511,7 +511,7 @@
       },
       "referenceSport": {
         "label": "Reference sport",
-        "hint": "The distances of the other sports are brought back to it, and the elimination is played in this sport.",
+        "hint": "The elimination is played in this sport.",
         "required": "Choose the reference sport.",
         "withoutDistance": "Sport without distance: no total distance, total elevation gain or elimination, and no distance, elevation or run criterion in the Grand Prix."
       },
@@ -521,14 +521,6 @@
         "range": "The increase must be from 0.1 to 100 km, with one decimal at most.",
         "unit": "km",
         "unitLong": "(in km)"
-      },
-      "factors": {
-        "label": "Distance factors",
-        "hint": "From 0.1 to 2, two decimals at most.",
-        "suggested": "Suggested: {{factor}}",
-        "range": "The factor must be from 0.1 to 2, with two decimals at most.",
-        "intro": "They bring the km of the other sports back to the reference sport: at ×0.5, 1 km counts for 0.5 km. They are used for the total distance and the longest session by distance.",
-        "customize": "Customize"
       },
       "serverInvalid": "Value refused. Check it, then send the challenge again.",
       "pointsCriteria": {
@@ -566,7 +558,7 @@
       },
       "distance": {
         "name": "Total distance",
-        "explanation": "The km of all distance activities, brought back to the reference sport with the factors below."
+        "explanation": "The km of all distance activities, every sport included: every km counts as one."
       },
       "elimination": {
         "explanation": "{{sport}} only, in real distance. Each week, you must at least match the previous week plus an increase, or you are eliminated from this category.",
@@ -580,7 +572,7 @@
       },
       "elevation": {
         "name": "Total elevation gain",
-        "explanation": "The elevation gain of every activity that has one, every sport included, in real meters, without factor."
+        "explanation": "The elevation gain of every activity that has one, every sport included, in real meters."
       },
       "title": "Categories"
     },
@@ -592,7 +584,6 @@
       "period": "Period",
       "step": "Increment X: {{step}}",
       "final": "Once the challenge is created, only the title and description can be changed: categories, reference sport, settings, dates and visibility are fixed.",
-      "referenceFactor": "{{sport}} {{factor}} (reference)",
       "sections": {
         "info": "Details",
         "dates": "Dates",
@@ -610,21 +601,18 @@
       "excluded": "Not included",
       "excludedFeminine": "Not included",
       "timeDetail": "Every sport included",
-      "distanceDetail": "Brought back to the reference sport",
+      "distanceDetail": "Every sport, in real km",
       "eliminationDetail": "{{sport}} only, at least {{minimum}} in week 1",
       "elevationDetail": "Every sport, in real meters",
       "podium_5": "Top 5 · 10 to 2 points",
       "podium_10": "Top 10 · 25 to 1 point",
       "criteria": "Criteria: {{criteria}}",
-      "factors": "Factors",
-      "factorsSuggested": "Suggested values",
-      "factorsCustom": "Custom values",
       "stepPerWeek": "+{{step}} per week",
       "allInvite": "All participants",
       "creatorsOnly": "Creators only",
       "criteriaNames": {
         "longest_duration": "longest session by time",
-        "longest_distance": "longest session by equivalent distance",
+        "longest_distance": "longest session by distance",
         "session_count": "number of sessions",
         "weekly_elevation": "elevation gain of the week",
         "fastest_run": "fastest run"
@@ -682,7 +670,6 @@
     "registrationOpen": "Registration open until {{date}}.",
     "registrationOpen_zone": "Registration open until {{date}}, {{zone}}.",
     "categories": {
-      "reference": "Reference: {{sport}} ({{factor}}).",
       "elimination": "{{sport}} with elimination",
       "points": "Grand Prix",
       "attendance": {
@@ -692,7 +679,7 @@
       "pointsParams": {
         "criteria": {
           "longest_duration": "Longest session by time",
-          "longest_distance": "Longest session by equivalent distance",
+          "longest_distance": "Longest session by distance",
           "session_count": "Number of sessions",
           "weekly_elevation": "Elevation gain of the week",
           "fastest_run": "Fastest run"
@@ -700,8 +687,8 @@
         "podium_5": "Top 5 of each week and criterion: 10, 8, 6, 4 and 2 points",
         "podium_10": "Top 10 of each week and criterion: 25, 18, 15, 12, 10, 8, 6, 4, 2 and 1 point",
         "minSession": "A session counts from {{minutes}} min",
-        "weeklyElevation": "The elevation gain of the week adds up every sport that has one, in real meters, without factor",
-        "fastestRun": "The fastest run keeps the best pace of a single run, in real distance, without factor, whatever the reference sport"
+        "weeklyElevation": "The elevation gain of the week adds up every sport that has one, in real meters",
+        "fastestRun": "The fastest run keeps the best pace of a single run, in real distance, whatever the reference sport"
       },
       "elevationInSentence": "total elevation gain"
     },
@@ -825,7 +812,7 @@
         "wins": {
           "overall": "The most gold wins, then the most silver, then the most bronze",
           "cumulative_time": "The most total time, all sports together, wins",
-          "cumulative_distance": "The most equivalent km wins",
+          "cumulative_distance": "The most km wins",
           "elimination": "The most km among those still in wins",
           "points": "The most points wins",
           "cumulative_elevation": "The most meters of elevation gain wins"
@@ -837,8 +824,7 @@
         "weeks_one": "{{count}} week",
         "weeks_other": "{{count}} weeks",
         "zone": "Time zone",
-        "reference": "Reference sport",
-        "factors": "Distance factors"
+        "reference": "Reference sport"
       }
     }
   },
@@ -873,7 +859,6 @@
     "eliminated": "Eliminated in week {{week}}",
     "you": "You",
     "tied": "tied",
-    "equivalent": "{{distance}} {{sport}} equiv.",
     "points_one": "{{count}} pt",
     "points_other": "{{count}} pts",
     "provisional_one": "+ {{count}} pt provisional",
@@ -944,7 +929,7 @@
   "standings": {
     "title": "Where you stand",
     "time": "all sports together",
-    "distance": "in {{sport}} equivalent",
+    "distance": "all sports together",
     "elimination": "{{sport}} only",
     "eliminationWeek": "{{sport}} only, this week",
     "eliminationValue": "{{done}} / {{minimum}}",

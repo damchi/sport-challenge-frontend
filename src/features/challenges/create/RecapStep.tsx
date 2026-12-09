@@ -5,13 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { useSports } from '../../../api/hooks/useSports';
 import {
   ELIMINATION_FIRST_WEEK_MINIMUM_METERS,
-  factorSports,
   referenceHasDistance,
-  sortSportsByName,
-  usesDistanceFactors,
 } from '../../../domain/challengeCreate';
 import { timeZoneName } from '../../../domain/format/challengeDates';
-import { formatFactor, formatKm } from '../../../domain/format/distance';
+import { formatKm } from '../../../domain/format/distance';
 import type { ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { timeZoneCity } from '../../../domain/timeZones';
 import { useSportName } from './useSportName';
@@ -107,14 +104,6 @@ export function RecapStep({
   const withDistance = referenceHasDistance(sports.data ?? [], reference);
   const eliminationStep =
     values.elimination_step_km !== undefined && formatKm(values.elimination_step_km, locale);
-  const factors = sortSportsByName(
-    factorSports(sports.data ?? [], reference),
-    sportName,
-    locale,
-  ).map(({ code, suggested }) => ({
-    text: `${sportName(code)} ${formatFactor(values.factors[code] ?? suggested, locale)}`,
-    changed: values.factors[code] !== undefined && values.factors[code] !== suggested,
-  }));
   const zone = timeZoneName(values.timezone, locale);
   const criteria = values.points_criteria
     .map((criterion) => t(`challengeCreate.recap.criteriaNames.${criterion}`))
@@ -257,18 +246,6 @@ export function RecapStep({
           )}
           detail={values.cumulative_elevation && t('challengeCreate.recap.elevationDetail')}
         />
-        {usesDistanceFactors(values) && (
-          <Row
-            label={t('challengeCreate.recap.factors')}
-            value={t(
-              factors.some(({ changed }) => changed)
-                ? 'challengeCreate.recap.factorsCustom'
-                : 'challengeCreate.recap.factorsSuggested',
-            )}
-            // The reference, ×1, is named just above.
-            detail={factors.map(({ text }) => text).join(' · ')}
-          />
-        )}
       </Section>
 
       <p

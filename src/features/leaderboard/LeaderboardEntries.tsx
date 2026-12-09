@@ -28,8 +28,6 @@ interface EntryProps {
 interface RankedProps extends EntryProps {
   /** Another participant holds the same rank. */
   tied: boolean;
-  /** The sport the cumulative distance is brought back to. */
-  referenceSport: string;
 }
 
 // A long ranking (no cap on participants) stays fast: the browser skips the
@@ -155,8 +153,8 @@ export function EmptyPodium() {
 }
 
 /** A card of a category's podium, with the participant's value. */
-export function PodiumCard({ entry, type, referenceSport, ...props }: RankedProps) {
-  const value = useEntryValue(type, entry.value, referenceSport);
+export function PodiumCard({ entry, type, ...props }: RankedProps) {
+  const value = useEntryValue(type, entry.value);
   return (
     <PodiumBox entry={entry} {...props}>
       <span className="text-sm font-bold tabular-nums">
@@ -171,18 +169,10 @@ export function PodiumCard({ entry, type, referenceSport, ...props }: RankedProp
  * A row of the full ranking: the rank written as text (1, 1, 3), as the
  * server gives it, and in the elimination the week of the participant.
  */
-export function LeaderboardRow({
-  entry,
-  type,
-  me,
-  href,
-  onOpen,
-  tied,
-  referenceSport,
-}: RankedProps) {
+export function LeaderboardRow({ entry, type, me, href, onOpen, tied }: RankedProps) {
   const { t } = useTranslation();
   const name = useEntryName(entry, me);
-  const value = useEntryValue(type, entry.value, referenceSport);
+  const value = useEntryValue(type, entry.value);
   const atRisk = entry.elimination?.status === 'at_risk';
   return (
     <EntryBox

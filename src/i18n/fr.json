@@ -523,7 +523,7 @@
       },
       "referenceSport": {
         "label": "Sport de référence",
-        "hint": "Les distances des autres sports y sont ramenées, et l'élimination se joue dans ce sport.",
+        "hint": "L'élimination se joue dans ce sport.",
         "required": "Choisis le sport de référence.",
         "withoutDistance": "Sport sans distance : pas de distance cumulée, de D+ cumulé ni d'élimination, et pas de critère de distance, de D+ ou de sortie course au Grand prix."
       },
@@ -533,14 +533,6 @@
         "range": "La hausse doit être entre 0,1 et 100 km, avec une décimale au plus.",
         "unit": "km",
         "unitLong": "(en km)"
-      },
-      "factors": {
-        "label": "Coefficients de distance",
-        "hint": "De 0,1 à 2, deux décimales au plus.",
-        "suggested": "Proposé : {{factor}}",
-        "range": "Le coefficient doit être entre 0,1 et 2, avec deux décimales au plus.",
-        "intro": "Ils ramènent les km des autres sports au sport de référence : à ×0,5, 1 km compte pour 0,5 km. Ils servent à la distance cumulée et à la séance la plus longue en distance.",
-        "customize": "Personnaliser"
       },
       "serverInvalid": "Valeur refusée. Vérifie-la, puis renvoie le défi.",
       "pointsCriteria": {
@@ -579,7 +571,7 @@
       },
       "distance": {
         "name": "Distance cumulée",
-        "explanation": "Les km de toutes les activités à distance, ramenés au sport de référence avec les coefficients plus bas."
+        "explanation": "Les km de toutes les activités à distance, tous sports confondus : chaque km compte pour 1 km."
       },
       "elimination": {
         "explanation": "{{sport}} seulement, en distance réelle. Chaque semaine, il faut au moins égaler la semaine précédente plus une hausse, sinon on est éliminé de cette catégorie.",
@@ -593,7 +585,7 @@
       },
       "elevation": {
         "name": "D+ cumulé",
-        "explanation": "Le dénivelé positif de toutes les activités qui en ont un, tous sports confondus, en mètres réels, sans coefficient."
+        "explanation": "Le dénivelé positif de toutes les activités qui en ont un, tous sports confondus, en mètres réels."
       },
       "title": "Catégories"
     },
@@ -605,7 +597,6 @@
       "period": "Période",
       "step": "Incrément X : {{step}}",
       "final": "Après la création, seuls le titre et la description pourront être modifiés : catégories, sport de référence, réglages, dates et visibilité seront figés.",
-      "referenceFactor": "{{sport}} {{factor}} (référence)",
       "sections": {
         "info": "Infos",
         "dates": "Dates",
@@ -623,21 +614,18 @@
       "excluded": "Non inclus",
       "excludedFeminine": "Non incluse",
       "timeDetail": "Tous sports confondus",
-      "distanceDetail": "Ramenée au sport de référence",
+      "distanceDetail": "Tous sports, en km réels",
       "eliminationDetail": "{{sport}} seulement, au moins {{minimum}} en semaine 1",
       "elevationDetail": "Tous sports, en mètres réels",
       "podium_5": "Top 5 · 10 à 2 points",
       "podium_10": "Top 10 · 25 à 1 point",
       "criteria": "Critères : {{criteria}}",
-      "factors": "Coefficients",
-      "factorsSuggested": "Valeurs proposées",
-      "factorsCustom": "Valeurs personnalisées",
       "stepPerWeek": "+{{step}} par semaine",
       "allInvite": "Tous les participants",
       "creatorsOnly": "Seuls les créateurs",
       "criteriaNames": {
         "longest_duration": "séance la plus longue en temps",
-        "longest_distance": "séance la plus longue en distance équivalente",
+        "longest_distance": "séance la plus longue en distance",
         "session_count": "nombre de séances",
         "weekly_elevation": "D+ de la semaine",
         "fastest_run": "sortie course la plus rapide"
@@ -696,7 +684,6 @@
     "registrationOpen": "Inscriptions ouvertes jusqu'au {{date}}.",
     "registrationOpen_zone": "Inscriptions ouvertes jusqu'au {{date}}, {{zone}}.",
     "categories": {
-      "reference": "Référence : {{sport}} ({{factor}}).",
       "elimination": "{{sport}} avec élimination",
       "points": "Grand prix",
       "attendance": {
@@ -706,7 +693,7 @@
       "pointsParams": {
         "criteria": {
           "longest_duration": "Séance la plus longue en temps",
-          "longest_distance": "Séance la plus longue en distance équivalente",
+          "longest_distance": "Séance la plus longue en distance",
           "session_count": "Nombre de séances",
           "weekly_elevation": "D+ de la semaine",
           "fastest_run": "Sortie course la plus rapide"
@@ -714,8 +701,8 @@
         "podium_5": "Top 5 de chaque semaine et critère : 10, 8, 6, 4 et 2 points",
         "podium_10": "Top 10 de chaque semaine et critère : 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point",
         "minSession": "Une séance compte à partir de {{minutes}} min",
-        "weeklyElevation": "Le D+ de la semaine se cumule sur tous les sports qui en ont un, en mètres réels, sans coefficient",
-        "fastestRun": "La sortie course la plus rapide retient la meilleure allure d'une seule séance de course, en distance réelle, sans coefficient, quel que soit le sport de référence"
+        "weeklyElevation": "Le D+ de la semaine se cumule sur tous les sports qui en ont un, en mètres réels",
+        "fastestRun": "La sortie course la plus rapide retient la meilleure allure d'une seule séance de course, en distance réelle, quel que soit le sport de référence"
       },
       "elevationInSentence": "D+ cumulé"
     },
@@ -845,7 +832,7 @@
         "wins": {
           "overall": "Le plus d'or gagne, puis le plus d'argent, puis le plus de bronze",
           "cumulative_time": "Le plus de temps cumulé, tous sports confondus, gagne",
-          "cumulative_distance": "Le plus de km équivalents gagne",
+          "cumulative_distance": "Le plus de km gagne",
           "elimination": "Le plus de km cumulés, parmi ceux encore en lice, gagne",
           "points": "Le plus de points gagne",
           "cumulative_elevation": "Le plus de mètres de dénivelé positif gagne"
@@ -858,8 +845,7 @@
         "weeks_many": "{{count}} semaines",
         "weeks_other": "{{count}} semaines",
         "zone": "Fuseau",
-        "reference": "Sport de référence",
-        "factors": "Coefficients de distance"
+        "reference": "Sport de référence"
       }
     }
   },
@@ -892,7 +878,6 @@
     "eliminated": "Éliminé en semaine {{week}}",
     "you": "Toi",
     "tied": "ex æquo",
-    "equivalent": "{{distance}} éq. {{sport}}",
     "points_one": "{{count}} pt",
     "points_many": "{{count}} pts",
     "points_other": "{{count}} pts",
@@ -967,7 +952,7 @@
   "standings": {
     "title": "Où tu en es",
     "time": "tous sports confondus",
-    "distance": "en équivalent {{sport}}",
+    "distance": "tous sports confondus",
     "elimination": "en {{sport}}",
     "eliminationWeek": "en {{sport}}, cette semaine",
     "eliminationValue": "{{done}} / {{minimum}}",

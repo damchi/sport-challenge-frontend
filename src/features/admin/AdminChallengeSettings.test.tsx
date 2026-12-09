@@ -11,7 +11,7 @@ import { failure, refreshAll } from '../../test/refresh';
 import { createTestQueryClient } from '../../test/render';
 import { AdminChallengeSettings } from './AdminChallengeSettings';
 
-// Défi 1: upcoming, run, cumulative distance (ride ×0.3) and elimination (X = 2 km).
+// Défi 1: upcoming, run, cumulative distance and elimination (X = 2 km).
 const first = mockAdminChallenges[0];
 const deleted = mockAdminChallenges.at(-1);
 if (!first || !deleted) throw new Error('No mock challenges');
@@ -91,9 +91,18 @@ describe('AdminChallengeSettings', () => {
     );
     expect(screen.getByRole('heading', { level: 3, name: '0 changement' })).toBeInTheDocument();
     expect(screen.getByRole('note')).toHaveTextContent(
-      'Les bornes ne changent pas : 1 à 52 semaines, coefficients de 0,1 à 2.',
+      'Les bornes ne changent pas : 1 à 52 semaines.',
     );
     expect(screen.queryByText(/^Modifié/)).not.toBeInTheDocument();
+  });
+
+  it('shows no distance factor: every km counts as one', async () => {
+    renderSettings(first.id);
+    await stepField();
+
+    expect(screen.getByRole('switch', { name: 'Distance cumulée' })).toBeChecked();
+    expect(screen.queryByRole('button', { name: 'Personnaliser' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('spinbutton', { name: 'Vélo' })).not.toBeInTheDocument();
   });
 
   it('shows the calendar of a challenge whose first day is past', async () => {
