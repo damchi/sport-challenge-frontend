@@ -29,6 +29,8 @@ import type { WodChallenge, WodSource } from './wodSource';
  * without such a challenge, nor while they first load: those already found
  * show while the next pages load. Hidden while the start is incomplete: it
  * keeps the last complete one, so the choices stay while the week does.
+ * While `held`, the start is being typed: it keeps its week too, the values
+ * it passes through not yet chosen.
  * `timeZone` is the one the start is entered in. `refusal`, the translation
  * key and values of the server's refusal of the WODs sent, is said under the hint and
  * takes the focus. The `edited` session's WODs are not already entered.
@@ -44,6 +46,7 @@ export function SessionWods({
   edited,
   chosenWods,
   forAdmin = false,
+  held = false,
 }: {
   source: WodSource;
   start: Date | undefined;
@@ -52,12 +55,13 @@ export function SessionWods({
   edited?: EditedSession;
   chosenWods?: ChosenWods;
   forAdmin?: boolean;
+  held?: boolean;
 }) {
   const { t } = useTranslation();
   const [lastStart, setLastStart] = useState(start);
   const [retried, setRetried] = useState(false);
   const mine = source.useChallenges();
-  if (start && start.getTime() !== lastStart?.getTime()) setLastStart(start);
+  if (start && !held && start.getTime() !== lastStart?.getTime()) setLastStart(start);
   // Retried until a first page comes, or the attempt ends: the next pages,
   // and any later load, show as the first time.
   if (retried && (mine.challenges.length > 0 || !mine.isPending)) setRetried(false);

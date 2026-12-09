@@ -1497,6 +1497,50 @@ describe('ActivityForm', () => {
         expect(level('A', 'Scaled')).toBeChecked();
       });
 
+      it('keeps them while the day is typed again at the keyboard, in the same week', async () => {
+        await chooseFran();
+        type(value('A'), '124');
+        fireEvent.click(level('A', 'Rx'));
+        // 19 typed again as 18 goes through the 1st, in another week.
+        const retype = (day: string) => fireEvent.change(startDate(), { target: { value: day } });
+        fireEvent.keyDown(startDate(), { key: '1' });
+        retype('2026-11-01');
+        retype('2026-11-18');
+        fireEvent.blur(startDate());
+        expect(radio(crossfit.title, /Fran/)).toBeChecked();
+        expect(value('A')).toHaveValue('124');
+        expect(level('A', 'Rx')).toBeChecked();
+        // Left in another week, then back: no choice left.
+        fireEvent.keyDown(startDate(), { key: '2' });
+        retype('2026-11-12');
+        expect(value('A')).toHaveValue('124');
+        fireEvent.blur(startDate());
+        expect(screen.queryByRole('radio', { name: /Fran/ })).not.toBeInTheDocument();
+        type(startDate(), '2026-11-19');
+        expect(await screen.findByRole('radio', { name: /^Aucun WOD/ })).toBeChecked();
+        // Typed, then picked in the calendar: followed at once.
+        fireEvent.click(radio(crossfit.title, /Fran/));
+        fireEvent.keyDown(startDate(), { key: '1' });
+        fireEvent.pointerDown(startDate());
+        retype('2026-11-12');
+        expect(screen.queryByRole('radio', { name: /Fran/ })).not.toBeInTheDocument();
+      });
+
+      it('sends none of them when Enter sends a day typed in another week', async () => {
+        await chooseFran();
+        const sent = recordWith(() => recorded());
+        type(minutes(), '45');
+        type(value('A'), '124');
+        fireEvent.keyDown(startDate(), { key: '1' });
+        fireEvent.change(startDate(), { target: { value: '2026-11-12' } });
+        // Enter lets the WODs follow the day before the form is sent.
+        fireEvent.keyDown(startDate(), { key: 'Enter' });
+        fireEvent.submit(startDate());
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body.started_at).toMatch(/^2026-11-12/);
+        expect(sent[0]?.body.scores).toBeUndefined();
+      });
+
       it('sends the scores typed, each by its rules, an empty part left out', async () => {
         await chooseFran();
         const sent = recordWith(() => recorded());

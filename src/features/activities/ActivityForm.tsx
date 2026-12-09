@@ -43,6 +43,9 @@ const CLOCK_LABELS = {
   start_hour: 'activityForm.fields.startedAt.hour',
   start_minute: 'activityForm.fields.startedAt.minute',
 } as const;
+// The keys that type a day in the date field: the others (Enter that sends,
+// Space or Alt that open the calendar, a shortcut) let the WODs follow it.
+const DAY_TYPING_KEY = /^(\d|Arrow\w+|Backspace|Delete)$/;
 const CLOCK_UNITS = {
   start_hour: 'activityForm.fields.duration.unitHours',
   start_minute: 'activityForm.fields.duration.unitMinutes',
@@ -280,6 +283,10 @@ export function ActivityFormFields({
     setRefusalFor(refusedEntry);
     setWodRefusal(undefined);
   }
+  // Typed at the keyboard, the day passes through others (12, 1, 13): the
+  // WODs keep their week until the field is left or clicked, or another key.
+  const [dayTyped, setDayTyped] = useState(false);
+  const startDateField = register('start_date', { deps: [...CLOCK_PARTS] });
   const entryStart = startOf(
     { start_date: startDate, start_hour: startHour, start_minute: startMinute },
     timeZone,
@@ -432,7 +439,20 @@ export function ActivityFormFields({
                   aria-invalid={startError ? true : undefined}
                   aria-describedby={startDescribedBy}
                   className={`${inputClass} h-13 w-full`}
-                  {...register('start_date', { deps: [...CLOCK_PARTS] })}
+                  {...startDateField}
+                  onKeyDown={(event) =>
+                    setDayTyped(
+                      !event.altKey &&
+                        !event.ctrlKey &&
+                        !event.metaKey &&
+                        DAY_TYPING_KEY.test(event.key),
+                    )
+                  }
+                  onPointerDown={() => setDayTyped(false)}
+                  onBlur={(event) => {
+                    setDayTyped(false);
+                    return startDateField.onBlur(event);
+                  }}
                 />
               </div>
               {/* Wider than the date: on a phone it goes under it, and it
@@ -538,6 +558,7 @@ export function ActivityFormFields({
                 edited={edited}
                 chosenWods={chosenWods}
                 forAdmin={forAdmin}
+                held={dayTyped}
               />
             </FormProvider>
           )}
