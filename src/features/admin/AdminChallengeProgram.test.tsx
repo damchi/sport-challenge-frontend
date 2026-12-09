@@ -20,6 +20,7 @@ const fran: WOD = {
   title: 'Fran',
   description: '21-15-9 thrusters et tractions',
   parts: [],
+  editable: false,
 };
 
 /** Serves a challenge of `sport`, deleted or not, and its program: `wods`, counted by `list`. */

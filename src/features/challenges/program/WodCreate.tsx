@@ -17,7 +17,6 @@ import { LoadingState } from '../../../components/states/LoadingState';
 import {
   hasProgram,
   isChallengeId,
-  isWodChangeable,
   readProgramWeek,
   weekOfDay,
   wodDays,
@@ -153,10 +152,8 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
     return <Refused challenge={challenge} message={t('wodForm.notFound')} />;
   }
   // A week locked meanwhile ends the entry once the server refuses (week_locked)
-  // and the program reloads: nothing renders again at locks_at itself. The time
-  // is read at each render, not with useNow (set at mount), so that reload is
-  // judged at its own instant.
-  if (wod && !isWodChangeable(wod, challenge, new Date())) {
+  // and the program reloads with the WOD no longer `editable`.
+  if (wod && !wod.editable) {
     return <Refused challenge={challenge} message={t('wodForm.locked')} />;
   }
   return (

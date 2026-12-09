@@ -22,6 +22,7 @@ const fran: WOD = {
   title: 'Fran',
   description: 'Pour le temps',
   parts: [],
+  editable: false,
 };
 
 /** Serves a challenge of `sport` with Fran, and the WOD added, answered by `answer`; gives the bodies sent. */

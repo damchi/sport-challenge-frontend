@@ -130,7 +130,8 @@ type PublishedWod = {
   parts: readonly {
     id?: string;
     description: string;
-    score_type: (typeof SCORE_TYPES)[number];
+    // Null for a part of a typed WOD, which only describes it (README backend §2.5).
+    score_type: (typeof SCORE_TYPES)[number] | null;
     time_cap_seconds?: number | null;
     load_unit?: string | null;
   }[];
@@ -148,7 +149,8 @@ export function wodInput({ day, title, description, parts }: PublishedWod): WodI
     parts: parts.map(({ time_cap_seconds: cap = null, ...part }) => ({
       id: part.id,
       description: part.description,
-      score_type: part.score_type,
+      // A part without one opens with none chosen, as a new part (NEW_PART).
+      score_type: part.score_type ?? (undefined as unknown as (typeof SCORE_TYPES)[number]),
       cap_minutes: cap === null ? '' : capText(Math.floor(cap / 60)),
       cap_seconds: cap === null ? '' : capText(cap % 60),
       load_unit: part.load_unit,
