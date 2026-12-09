@@ -25,9 +25,7 @@ import { isChallengeId } from '../../domain/challenge';
 import { formFieldOf, type CatalogueSport } from '../../domain/challengeCreate';
 import {
   challengeCreateSchema,
-  MAX_FACTOR,
   MAX_WEEKS,
-  MIN_FACTOR,
   MIN_WEEKS,
   type ChallengeCreateInput,
   type ChallengeCreateValues,
@@ -127,9 +125,8 @@ function SettingsForm({
   now?: Date;
   timeZones?: readonly string[];
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
-  const number = new Intl.NumberFormat(i18n.resolvedLanguage ?? 'fr');
   // "Today" is the page's opening day: the server checks the date again.
   const [now] = useState(() => givenNow ?? new Date());
   // Read once: the picker's labels cost one Intl format per zone.
@@ -150,8 +147,8 @@ function SettingsForm({
   });
   // Every field, as entered: what changes is read at each keystroke.
   const values = useWatch({ control: form.control, compute: (all) => all });
-  const changed = changedSettings(initial, values, sports);
-  const { changes, previous } = useSettingsChanges(initial, values, changed, sports);
+  const changed = changedSettings(initial, values);
+  const { changes, previous } = useSettingsChanges(initial, values, changed);
   // The request, set once the fields are valid, read when it is sent.
   const update = useRef<AdminChallengeSettingsUpdate>({});
   // A field was refused on "See the preview", until the next try.
@@ -236,12 +233,7 @@ function SettingsForm({
                     i18nKey={`admin.settings.warning.${challenge.status}`}
                     components={{ b: <strong /> }}
                   />{' '}
-                  {t('admin.settings.bounds', {
-                    minWeeks: MIN_WEEKS,
-                    maxWeeks: MAX_WEEKS,
-                    minFactor: number.format(MIN_FACTOR),
-                    maxFactor: number.format(MAX_FACTOR),
-                  })}
+                  {t('admin.settings.bounds', { minWeeks: MIN_WEEKS, maxWeeks: MAX_WEEKS })}
                 </span>
               </p>
               <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">

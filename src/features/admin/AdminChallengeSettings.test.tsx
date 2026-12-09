@@ -91,9 +91,22 @@ describe('AdminChallengeSettings', () => {
     );
     expect(screen.getByRole('heading', { level: 3, name: '0 changement' })).toBeInTheDocument();
     expect(screen.getByRole('note')).toHaveTextContent(
-      'Les bornes ne changent pas : 1 à 52 semaines, coefficients de 0,1 à 2.',
+      'Les bornes ne changent pas : 1 à 52 semaines.',
     );
     expect(screen.queryByText(/^Modifié/)).not.toBeInTheDocument();
+  });
+
+  it('names no distance factor among the changes: every km counts as one', async () => {
+    renderSettings(first.id);
+    await stepField();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Personnaliser' }));
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Vélo' }), {
+      target: { value: '0.8' },
+    });
+
+    expect(screen.getByRole('heading', { level: 3, name: '0 changement' })).toBeInTheDocument();
+    expect(screen.queryByText(/Coefficient :/)).not.toBeInTheDocument();
   });
 
   it('shows the calendar of a challenge whose first day is past', async () => {
