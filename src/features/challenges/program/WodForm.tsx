@@ -2,12 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState, type Ref } from 'react';
 import { useFieldArray, useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
-import type {
-  Control,
-  FieldErrors,
-  FieldNamesMarkedBoolean,
-  UseFormRegister,
-} from 'react-hook-form';
+import type { FieldErrors, FieldNamesMarkedBoolean, UseFormRegister } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ApiError, errorMessage } from '../../../api/errors';
@@ -20,7 +15,6 @@ import {
   MAX_PARTS,
   NEW_PART,
   newWodInput,
-  SCORE_TYPES,
   wodCreateSchema,
   wodInput,
 } from '../../../domain/schemas/wod';
@@ -31,13 +25,12 @@ import { describedBy, inputClass } from '../create/fields';
 import { useLeaveWarning } from '../create/useLeaveWarning';
 import { WodAside } from './WodAside';
 import { WodDelete } from './WodDelete';
-import { WodPartSettings } from './WodPartSettings';
+import { WodFormatField } from './WodFormatField';
 
-// The fields, named as the server names them in validation_failed (but the
-// time cap, typed in two), in the order of the screen: the first one refused
-// takes the focus.
-const WOD_FIELDS = ['day', 'title', 'description'] as const;
-const PART_FIELDS = ['description', 'score_type', 'cap_minutes', 'load_unit'] as const;
+// The fields, named as the server names them in validation_failed, in the
+// order of the screen: the first one refused takes the focus.
+const WOD_FIELDS = ['format', 'day', 'title', 'description'] as const;
+const PART_FIELDS = ['description'] as const;
 // The refusals of the day itself, shown under it; null: in the words of the
 // caller's `errorScope` (an admin's move parting scores from their sessions).
 const DAY_REFUSALS = new Map<string, string | null>([
@@ -45,13 +38,6 @@ const DAY_REFUSALS = new Map<string, string | null>([
   ['week_locked', 'wodForm.day.locked'],
   ['wod_session_separated', null],
 ]);
-
-// A score type to pick: accent once chosen, the ring adding the second pixel.
-// Locked, the others greyed, without hover.
-const CHIP_FRAME =
-  'relative flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-bold has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent';
-const CHIP = `${CHIP_FRAME} cursor-pointer bg-surface hover-choice`;
-const CHIP_LOCKED = `${CHIP_FRAME} cursor-not-allowed bg-segment text-muted`;
 
 /**
  * The entry of a WOD of 1 to 10 parts, each field checked once left: a new one,
@@ -177,9 +163,7 @@ export function WodForm({
       }
       const refused =
         error instanceof ApiError && error.code === 'validation_failed'
-          ? (error.params.fields ?? '')
-              .split(',')
-              .map((field) => field.trim().replace(/time_cap_seconds$/, 'cap_minutes'))
+          ? (error.params.fields ?? '').split(',').map((field) => field.trim())
           : [];
       const fields = [
         ...WOD_FIELDS,
@@ -227,6 +211,12 @@ export function WodForm({
       onSubmit={(event) => void submit(event)}
       className="flex min-w-0 flex-[999_1_560px] flex-col gap-6 md:max-w-page lg:max-w-none lg:rounded-card lg:border lg:border-border lg:bg-surface lg:p-8"
     >
+      {/* A WOD of the model before typed WODs has none to keep: its creators choose one. */}
+      <WodFormatField
+        register={register}
+        error={errors.format?.message}
+        locked={scored && Boolean(wod?.format)}
+      />
       <div>
         <label htmlFor="day" className="block font-semibold">
           {t('wodForm.day.label')}
@@ -308,9 +298,7 @@ export function WodForm({
                   }
                 : undefined
             }
-            control={control}
             register={register}
-            scoreType={parts[index]?.score_type}
             locked={lockedIds.has(parts[index]?.id)}
             errors={
               isSubmitted
@@ -397,8 +385,8 @@ const CARD_BUTTON =
   'inline-flex size-11 flex-none items-center justify-center rounded-full hover-fill aria-disabled:text-muted aria-disabled:opacity-60';
 
 /**
- * The part at `index`: its letter, description and score type, its moves and
- * removal. Once `locked` (scored), its description only changes.
+ * The part at `index`: its letter and description, its moves and removal.
+ * Once `locked` (scored), its description only changes.
  */
 function PartFields({
   index,
@@ -406,9 +394,7 @@ function PartFields({
   onRemove,
   last,
   onMove,
-  control,
   register,
-  scoreType,
   locked,
   errors,
 }: {
@@ -417,9 +403,7 @@ function PartFields({
   onRemove: (() => void) | undefined;
   last: boolean;
   onMove: ((button: Move) => void) | undefined;
-  control: Control<WodInput, unknown, WodValues>;
   register: UseFormRegister<WodInput>;
-  scoreType: WodInput['parts'][number]['score_type'] | undefined;
   locked: boolean;
   errors: FieldErrors<WodInput['parts'][number]> | undefined;
 }) {
@@ -476,51 +460,7 @@ function PartFields({
         error={errors?.description?.message}
         field={register(`parts.${index}.description`)}
       />
-      {locked && (
-        <p id={`${id}-scored`} className="-mt-2 text-sm text-muted">
-          {t('wodForm.part.scored')}
-        </p>
-      )}
-      {/* The hint: who wins, once a type is chosen (WodPartSettings). */}
-      <fieldset
-        aria-describedby={
-          [
-            locked && `${id}-scored`,
-            scoreType && `${id}-hint`,
-            errors?.score_type && `${id}-score-type-error`,
-          ]
-            .filter(Boolean)
-            .join(' ') || undefined
-        }
-      >
-        <legend className="font-semibold">{t('wodForm.scoreType.label')}</legend>
-        {/* Remounted at a new index: renamed in place, a moved radio would join
-            the group of the part it takes the place of, and uncheck its choice. */}
-        <div key={index} className="mt-2 flex flex-wrap gap-2">
-          {SCORE_TYPES.map((type) => (
-            <label key={type} className={locked ? CHIP_LOCKED : CHIP}>
-              <input
-                type="radio"
-                value={type}
-                // The attribute, not register's option: the type is still sent.
-                disabled={locked}
-                className="sr-only"
-                {...register(`parts.${index}.score_type`)}
-              />
-              {t(`challengeProgram.score.${type}`)}
-            </label>
-          ))}
-        </div>
-        <FieldError id={`${id}-score-type-error`} message={errors?.score_type?.message} />
-      </fieldset>
-      <WodPartSettings
-        index={index}
-        control={control}
-        register={register}
-        locked={locked}
-        capError={errors?.cap_minutes?.message}
-        unitError={errors?.load_unit?.message}
-      />
+      {locked && <p className="-mt-2 text-sm text-muted">{t('wodForm.part.scored')}</p>}
     </section>
   );
 }
@@ -529,7 +469,7 @@ type Part = WodInput['parts'][number];
 
 /**
  * Adding a part checks them all (useFieldArray): before sending, a part shows
- * the errors of the fields left only, the cap's once its minutes or seconds are.
+ * the errors of the fields left only.
  */
 function leftErrors(
   errors: FieldErrors<Part> | undefined,
@@ -537,9 +477,6 @@ function leftErrors(
 ) {
   return {
     description: left.description ? errors?.description : undefined,
-    score_type: left.score_type ? errors?.score_type : undefined,
-    cap_minutes: left.cap_minutes || left.cap_seconds ? errors?.cap_minutes : undefined,
-    load_unit: left.load_unit ? errors?.load_unit : undefined,
   };
 }
 

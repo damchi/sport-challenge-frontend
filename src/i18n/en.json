@@ -341,19 +341,27 @@
       "up": "Move part {{letter}} up",
       "down": "Move part {{letter}} down"
     },
-    "scoreType": { "label": "Score type", "required": "Choose a score type." },
-    "timeCap": {
-      "label": "Time cap",
-      "range": "Enter a time cap from 1 s to 240 min, or leave it empty."
-    },
-    "loadUnit": { "label": "Unit", "kg": "kg", "lbs": "lb", "required": "Choose kg or lb." },
-    "wins": {
-      "time": "The fastest wins. Anyone who hasn't finished by the cap enters their reps and ranks behind those who did. Rx always ranks ahead of Scaled.",
-      "rounds_reps": "The most rounds wins, then the most reps.",
-      "reps": "The most reps wins.",
-      "calories": "The most calories wins.",
-      "load": "The heaviest wins.",
-      "height_distance": "The greatest height or distance wins."
+    "format": {
+      "label": "WOD type",
+      "required": "Choose the WOD type.",
+      "rx": "Rx always ranks ahead of Scaled.",
+      "scored": "The WOD already has a score: its type can no longer change.",
+      "amrap": {
+        "name": "AMRAP",
+        "text": "As many rounds as possible in the time given. Enter your full rounds, then the reps of the round you started (e.g. 5 + 25). The most rounds wins, then the most reps."
+      },
+      "for_time": {
+        "name": "For Time",
+        "text": "Finish the whole WOD as fast as you can. Enter your time. Not done before the time cap? Enter your reps: you rank behind those who finished."
+      },
+      "emom": {
+        "name": "EMOM",
+        "text": "Set work at the start of every minute, for the whole length of the WOD."
+      },
+      "tabata": {
+        "name": "Tabata",
+        "text": "8 intervals of 20 s of work and 10 s of rest."
+      }
     },
     "parts": {
       "title": "Parts",

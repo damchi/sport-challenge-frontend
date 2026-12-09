@@ -715,20 +715,20 @@ export interface paths {
         /**
          * Change a WOD
          * @description Replaces every field of a WOD of a CrossFit challenge, as its creation
-         *     sets them: an omitted title is removed, the parts are matched by their
-         *     ids (README §2.5): one without an id is new, those left out are
+         *     sets them: an omitted title or description is removed, the parts are
+         *     matched by their ids (README §2.5): one without an id is new, those left out are
          *     removed, and reordering keeps each score on its part. Creators only,
          *     even after abandoning. Once a score of a part counts (its author
          *     ranked in the week of the WOD: an active participant, or one who left
-         *     at or after that week locked), the day stays, no part is added or
-         *     removed, and such a part changes its description only (Q9, Q10);
-         *     scores that no longer count go with a new score type, a time cap they
-         *     do not fit or a day in another week, and stay with a new unit. Once
-         *     its week is locked, nothing changes, with or without a score. It moves
-         *     to today or a later day only, but may keep a past day: a new past day
-         *     of a week not locked answers `validation_failed` (`params.fields` =
-         *     `day`), or `wod_scored` once a score counts; one of a locked week, 422
-         *     `week_locked`.
+         *     at or after that week locked), it moves within its week only, keeping
+         *     its scores (a day in another week answers `wod_scored`, Q-H), no part
+         *     is added or removed, and such a part changes its description only
+         *     (Q9, Q10); scores that no longer count go with a new score type, a
+         *     time cap they do not fit or a day in another week, and stay with a new
+         *     unit. Once its week is locked, nothing changes, with or without a
+         *     score. It moves to today or a later day only, but may keep a past day:
+         *     a new past day of a week not locked answers `validation_failed`
+         *     (`params.fields` = `day`); one of a locked week, 422 `week_locked`.
          *
          *     Refusals, in this order: a body that does not match the schema (400),
          *     the rights (404 `challenge_not_found`, 403 `forbidden`, 422
@@ -736,7 +736,7 @@ export interface paths {
          *     deletion), the body (400 `validation_failed`, 422 `week_locked` for a
          *     day of a locked week), then the locks (400 `validation_failed` for an
          *     unknown or repeated part id, 422 `week_locked`, then, once a score
-         *     counts, `wod_scored` and `wod_part_scored`, else 400
+         *     counts, `wod_scored` and `wod_part_scored`, then 400
          *     `validation_failed` for a new past day) and the day (409
          *     `wod_day_taken`).
          */
@@ -1282,7 +1282,7 @@ export interface paths {
          * Change a WOD of a CrossFit challenge, for an admin
          * @description Admin only (404 `not_found` otherwise). Replaces every field of a WOD
          *     at any time, scored or in a locked week included (README §2.12): an
-         *     omitted title is removed. A part with the `id` of a part of the WOD is
+         *     omitted title or description is removed. A part with the `id` of a part of the WOD is
          *     that part and keeps its scores, unless its score type changes or, for
          *     the scores that no longer count only, a new time cap makes them
          *     invalid; one without is new; those left out are removed. The scores
@@ -2008,7 +2008,14 @@ export interface components {
             day: string;
             /** @description As in `WODCreate`. */
             title?: string | null;
-            description: components["schemas"]["WODText"];
+            /** @description Optional, absent or `null` for none; when present, as `WODText`. */
+            description?: string | null;
+            format?: components["schemas"]["WODFormat"];
+            variant?: components["schemas"]["WODVariant"];
+            /** @description As in `WODCreate`. */
+            duration_seconds?: number;
+            /** @description As in `WODCreate`. */
+            time_cap_seconds?: number;
             parts: components["schemas"]["WODPartCreate"][];
         };
         /** @description A WOD changed by an admin, as `AdminWODCreate`, its parts found by their ids. */
@@ -2024,7 +2031,14 @@ export interface components {
             day: string;
             /** @description As in `WODCreate`. */
             title?: string | null;
-            description: components["schemas"]["WODText"];
+            /** @description Optional, absent or `null` for none; when present, as `WODText`. */
+            description?: string | null;
+            format?: components["schemas"]["WODFormat"];
+            variant?: components["schemas"]["WODVariant"];
+            /** @description As in `WODCreate`. */
+            duration_seconds?: number;
+            /** @description As in `WODCreate`. */
+            time_cap_seconds?: number;
             /** @description Those kept with their `id`; the scores of those left out are deleted. */
             parts: components["schemas"]["AdminWODPart"][];
         };
@@ -2544,7 +2558,14 @@ export interface components {
             day: string;
             /** @description Optional, 80 characters at most once trimmed (checked by the service). */
             title?: string | null;
-            description: components["schemas"]["WODText"];
+            /** @description Optional, absent or `null` for none; when present, as `WODText`. */
+            description?: string | null;
+            format?: components["schemas"]["WODFormat"];
+            variant?: components["schemas"]["WODVariant"];
+            /** @description The time given of an `amrap` (60 to 14400, to the second) or of an `emom` (whole minutes, 60 to 14400), required for them and refused otherwise (README §2.5, Q-I). */
+            duration_seconds?: number;
+            /** @description Optional time cap of a `for_time`, 1 to 14400, refused otherwise (README §2.5, Q-D, Q-I). */
+            time_cap_seconds?: number;
             parts: components["schemas"]["WODPartCreate"][];
         };
         /** @description A WOD changed, as `WODCreate`, its parts found by their ids. */
@@ -2556,14 +2577,22 @@ export interface components {
             day: string;
             /** @description As in `WODCreate`. */
             title?: string | null;
-            description: components["schemas"]["WODText"];
+            /** @description Optional, absent or `null` for none; when present, as `WODText`. */
+            description?: string | null;
+            format?: components["schemas"]["WODFormat"];
+            variant?: components["schemas"]["WODVariant"];
+            /** @description As in `WODCreate`. */
+            duration_seconds?: number;
+            /** @description As in `WODCreate`. */
+            time_cap_seconds?: number;
             /** @description Those kept with their `id`, in their new order, a new part without one (omitted, never `null`); an `id` that is not one of a part of this WOD, or repeated, answers `validation_failed` on `parts.<index>.id`. */
             parts: components["schemas"]["AdminWODPart"][];
         };
         /**
-         * @description A part scored by its `score_type`, or, without one, a part that only
-         *     describes the exercises of the WOD (README §2.5, Q-A), with its
-         *     description alone and no score per part. Each field is checked by the
+         * @description A part of a WOD without a `format`, scored by its `score_type`
+         *     (required there), or a part of a typed WOD, which only describes its
+         *     exercises (README §2.5, Q-A): its description alone, no score type
+         *     and no score per part. Each field is checked by the
          *     service: an invalid one, or one set on a part without a score type,
          *     answers `validation_failed` on `parts.<index>.<field>`.
          */
@@ -2574,6 +2603,21 @@ export interface components {
             time_cap_seconds?: number;
             load_unit?: components["schemas"]["LoadUnit"];
         };
+        /**
+         * @description The format of the WOD, for all of it (README §2.3, Q-A); its parts then only describe the exercises. Absent, a WOD of the model before typed WODs, each part with a `score_type` (README §5.4), until the format becomes required.
+         * @enum {string}
+         */
+        WODFormat: "amrap" | "for_time" | "emom" | "tabata";
+        /**
+         * @description Required for an `emom` (`max_reps`, `death_by` or `cumulative_time`); for a `tabata`, `total` (the default when absent) or `lowest_interval`; refused otherwise (README §2.5, Q-B).
+         * @enum {string}
+         */
+        WODVariant: "max_reps" | "death_by" | "cumulative_time" | "total" | "lowest_interval";
+        /**
+         * @description The way a WOD counts (README §2.3, Q-C).
+         * @enum {string}
+         */
+        WODScoring: "time" | "rounds_reps" | "reps";
         /** @description Something visible, 2000 characters at most, no hidden character but line breaks and tabs (checked by the service). */
         WODText: string;
         /** @enum {string} */
@@ -2589,7 +2633,18 @@ export interface components {
             /** Format: date */
             day: string;
             title: string | null;
-            description: string;
+            /** @description `null` for a WOD without one. */
+            description: string | null;
+            /** @description Null for a WOD of the model before typed WODs, its parts with a score type. */
+            format: (string & components["schemas"]["WODFormat"]) | null;
+            /** @description That of an `emom` or a `tabata`; null for the other formats and without a format. */
+            variant: (string & components["schemas"]["WODVariant"]) | null;
+            /** @description The time given of an `amrap` or an `emom`; null otherwise. */
+            duration_seconds: number | null;
+            /** @description The time cap of a `for_time`; null without one, and for the other formats. */
+            time_cap_seconds: number | null;
+            /** @description What a participant enters and how the WOD ranks, from its format and variant (README §2.3, Q-C); null without a format. */
+            scoring: (string & components["schemas"]["WODScoring"]) | null;
             parts: components["schemas"]["WODPart"][];
             /**
              * @description Whether its creators may still change its title, its descriptions
@@ -2599,7 +2654,7 @@ export interface components {
              *     without a score; false from then on (README §2.5, SC-API-288, Q-H).
              *
              *     It does not cover what a score that counts freezes before that
-             *     lock: its day, the list of its parts and its deletion (422
+             *     lock: its week, the list of its parts and its deletion (422
              *     `wod_scored`), and the score type, time cap and unit of a part
              *     (that part's `editable`).
              */
@@ -5081,7 +5136,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Not a CrossFit challenge (`not_crossfit_challenge`), the week of the WOD or of its new day is locked (`week_locked`), or a score of a part counts and the day changes or a part is added or removed (`wod_scored`), or the score type, time cap or unit of such a part does (`wod_part_scored`). */
+            /** @description Not a CrossFit challenge (`not_crossfit_challenge`), the week of the WOD or of its new day is locked (`week_locked`), or a score of a part counts and the day leaves its week or a part is added or removed (`wod_scored`), or the score type, time cap or unit of such a part does (`wod_part_scored`). */
             422: {
                 headers: {
                     [name: string]: unknown;

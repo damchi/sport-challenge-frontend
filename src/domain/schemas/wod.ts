@@ -11,15 +11,9 @@ import {
 // form holds text, as typed; the schema gives the request. Error messages are
 // translation keys, so the schema stays free of any language.
 
-export const SCORE_TYPES = [
-  'time',
-  'rounds_reps',
-  'reps',
-  'calories',
-  'load',
-  'height_distance',
-] as const;
-export const LOAD_UNITS = ['kg', 'lbs'] as const;
+// The format of the WOD, for all of it (README backend §2.3, Q-A).
+export const WOD_FORMATS = ['amrap', 'for_time', 'emom', 'tabata'] as const;
+type WodFormat = (typeof WOD_FORMATS)[number];
 
 const TITLE_MAX_LENGTH = 80;
 const DESCRIPTION_MAX_LENGTH = 2000;
@@ -63,43 +57,14 @@ export function timeSeconds(minutes: string, seconds: string): number | null | u
   return total >= 1 && total <= MAX_TIME_MINUTES * 60 ? total : undefined;
 }
 
-function loadUnit(value: string | null | undefined) {
-  return LOAD_UNITS.find((unit) => unit === value);
-}
-
-// The cap goes with a time only and the unit with a load only: left from
-// another score type, they are neither checked nor sent.
-const part = z
-  .object({
-    // The published part it is (AdminWODPart.id), kept through the form so a
-    // change, a creator's or an admin's, keeps its scores; a part added has none.
-    id: z.string().optional(),
-    description,
-    score_type: z.enum(SCORE_TYPES, 'wodForm.scoreType.required'),
-    cap_minutes: z.string(),
-    cap_seconds: z.string(),
-    // A radio's value: no default, the creator chooses it.
-    load_unit: z.string().nullish(),
-  })
-  .superRefine(({ score_type, cap_minutes, cap_seconds, load_unit }, context) => {
-    if (score_type === 'load' && !loadUnit(load_unit)) {
-      context.addIssue({
-        code: 'custom',
-        path: ['load_unit'],
-        message: 'wodForm.loadUnit.required',
-      });
-    }
-    if (score_type === 'time' && timeSeconds(cap_minutes, cap_seconds) === undefined) {
-      // The cap's one error goes on its first field.
-      context.addIssue({ code: 'custom', path: ['cap_minutes'], message: 'wodForm.timeCap.range' });
-    }
-  })
-  .transform(({ cap_minutes, cap_seconds, load_unit, ...request }) => {
-    const unit = request.score_type === 'load' && loadUnit(load_unit);
-    if (unit) return { ...request, load_unit: unit };
-    const cap = request.score_type === 'time' && timeSeconds(cap_minutes, cap_seconds);
-    return cap ? { ...request, time_cap_seconds: cap } : request;
-  });
+// The parts of a typed WOD only describe its exercises (README backend §2.5):
+// no score type, cap or unit.
+const part = z.object({
+  // The published part it is (AdminWODPart.id), kept through the form so a
+  // change, a creator's or an admin's, keeps its scores; a part added has none.
+  id: z.string().optional(),
+  description,
+});
 
 type WodSchema = ReturnType<typeof wodCreateSchema>;
 /** The entry of a WOD as the form holds it. */
@@ -114,6 +79,7 @@ export type WodValues = z.output<WodSchema>;
 export function wodCreateSchema(days: () => readonly string[]) {
   return z
     .object({
+      format: z.enum(WOD_FORMATS, 'wodForm.format.required'),
       day: z.string().refine((day) => days().includes(day), 'wodForm.day.required'),
       title,
       description,
@@ -126,49 +92,33 @@ export function wodCreateSchema(days: () => readonly string[]) {
 type PublishedWod = {
   day: string;
   title?: string | null;
-  description: string;
-  parts: readonly {
-    id?: string;
-    description: string;
-    // Null for a part of a typed WOD, which only describes it (README backend §2.5).
-    score_type: (typeof SCORE_TYPES)[number] | null;
-    time_cap_seconds?: number | null;
-    load_unit?: string | null;
-  }[];
+  description: string | null;
+  // Null for a WOD of the model before typed WODs.
+  format: WodFormat | null;
+  parts: readonly { id?: string; description: string }[];
 };
 
-// A part of the cap, left empty at zero.
-const capText = (value: number) => (value === 0 ? '' : String(value));
+// No format at first: the creator chooses it, the schema asks for it. Cast,
+// since the form's type holds the format chosen.
+const NO_FORMAT = undefined as unknown as WodFormat;
 
 /** The entry of a published or sent WOD, as the form holds it. */
-export function wodInput({ day, title, description, parts }: PublishedWod): WodInput {
+export function wodInput({ day, title, description, format, parts }: PublishedWod): WodInput {
   return {
+    // One without opens with none chosen, as a new WOD.
+    format: format ?? NO_FORMAT,
     day,
     title: title ?? '',
-    description,
-    parts: parts.map(({ time_cap_seconds: cap = null, ...part }) => ({
-      id: part.id,
-      description: part.description,
-      // A part without one opens with none chosen, as a new part (NEW_PART).
-      score_type: part.score_type ?? (undefined as unknown as (typeof SCORE_TYPES)[number]),
-      cap_minutes: cap === null ? '' : capText(Math.floor(cap / 60)),
-      cap_seconds: cap === null ? '' : capText(cap % 60),
-      load_unit: part.load_unit,
-    })),
+    description: description ?? '',
+    parts: parts.map(({ id, description: text }) => ({ id, description: text })),
   };
 }
 
-// No score type at first: the creator chooses it, the schema asks for it. Cast,
-// since the form's type holds the type chosen, as `append` asks.
-export const NEW_PART = {
-  description: '',
-  cap_minutes: '',
-  cap_seconds: '',
-} as WodInput['parts'][number];
+export const NEW_PART: WodInput['parts'][number] = { description: '' };
 
 /** The entry of a new WOD on `day`, with one empty part. */
 export function newWodInput(day: string): WodInput {
-  return { day, title: '', description: '', parts: [NEW_PART] };
+  return { format: NO_FORMAT, day, title: '', description: '', parts: [NEW_PART] };
 }
 
 /**

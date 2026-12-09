@@ -50,19 +50,17 @@ test('a creator adds a WOD to the program', async ({ page }) => {
   await page.getByLabel('Jour').selectOption('2026-11-20');
   await page.getByRole('textbox', { name: 'Description du WOD' }).fill('Pour le temps.');
   await page.getByRole('textbox', { name: 'Description de la partie' }).fill('5 rounds : 400 m');
-  await page
-    .locator('label')
-    .filter({ hasText: /^Temps$/ })
-    .click();
+  await page.getByRole('radio', { name: 'For Time' }).check();
   const publishing = page.waitForRequest(
     (request) => request.method() === 'POST' && request.url().endsWith('/wods'),
   );
   await page.getByRole('button', { name: 'Publier le WOD' }).click();
 
   expect((await publishing).postDataJSON()).toMatchObject({
+    format: 'for_time',
     day: '2026-11-20',
     description: 'Pour le temps.',
-    parts: [{ description: '5 rounds : 400 m', score_type: 'time' }],
+    parts: [{ description: '5 rounds : 400 m' }],
   });
   // Back to the program, at the week of the WOD.
   await expect(page).toHaveURL(programPath);

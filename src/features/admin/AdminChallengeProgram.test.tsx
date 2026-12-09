@@ -19,6 +19,11 @@ const fran: WOD = {
   day: '2026-11-02',
   title: 'Fran',
   description: '21-15-9 thrusters et tractions',
+  format: 'for_time',
+  variant: null,
+  duration_seconds: null,
+  time_cap_seconds: null,
+  scoring: 'time',
   parts: [],
   editable: false,
 };

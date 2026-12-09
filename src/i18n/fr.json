@@ -349,19 +349,27 @@
       "up": "Monter la partie {{letter}}",
       "down": "Descendre la partie {{letter}}"
     },
-    "scoreType": { "label": "Type de score", "required": "Choisis un type de score." },
-    "timeCap": {
-      "label": "Time cap",
-      "range": "Indique un time cap de 1 s à 240 min, ou laisse-le vide."
-    },
-    "loadUnit": { "label": "Unité", "kg": "kg", "lbs": "lb", "required": "Choisis kg ou lb." },
-    "wins": {
-      "time": "Le plus rapide gagne. Qui n'a pas fini au cap saisit ses reps et passe derrière ceux qui ont fini. Rx passe toujours devant Scaled.",
-      "rounds_reps": "Le plus de rounds gagne, puis le plus de reps.",
-      "reps": "Le plus de reps gagne.",
-      "calories": "Le plus de calories gagne.",
-      "load": "La plus lourde gagne.",
-      "height_distance": "La plus grande hauteur ou distance gagne."
+    "format": {
+      "label": "Type du WOD",
+      "required": "Choisis le type du WOD.",
+      "rx": "Rx passe toujours devant Scaled.",
+      "scored": "Le WOD a déjà un score : son type ne change plus.",
+      "amrap": {
+        "name": "AMRAP",
+        "text": "Le plus de tours possible dans le temps imparti. Saisis tes tours complets, puis les reps du tour entamé (ex. 5 + 25). Le plus de tours gagne, puis le plus de reps."
+      },
+      "for_time": {
+        "name": "For Time",
+        "text": "Termine tout le WOD le plus vite possible. Saisis ton temps. Pas fini avant le time cap ? Saisis tes reps : tu passes derrière ceux qui ont fini."
+      },
+      "emom": {
+        "name": "EMOM",
+        "text": "Au début de chaque minute, un travail imposé, pendant toute la durée du WOD."
+      },
+      "tabata": {
+        "name": "Tabata",
+        "text": "8 intervalles de 20 s d'effort et 10 s de repos."
+      }
     },
     "parts": {
       "title": "Parties",
