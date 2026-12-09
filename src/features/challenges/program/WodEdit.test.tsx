@@ -220,6 +220,26 @@ describe('WodEdit', () => {
     });
   });
 
+  it('locks the variant of a scored EMOM, still sent', async () => {
+    const emom: WOD = {
+      ...wod('6', '2026-12-06', false),
+      format: 'emom',
+      variant: 'cumulative_time',
+      duration_seconds: 1200,
+    };
+    const sent = open(`${programPath}/${emom.id}/edit`, challenge, [...wods, emom]);
+    const variants = within(await screen.findByRole('group', { name: 'Variante' }));
+    const chosen = variants.getByRole('radio', { name: 'Temps cumulé' });
+    expect(chosen).toBeChecked();
+    expect(chosen).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent).toHaveBeenCalledWith({
+      wodId: emom.id,
+      body: expect.objectContaining({ format: 'emom', variant: 'cumulative_time' }),
+    });
+  });
+
   it('deletes a WOD once confirmed, then opens its week without it nor a leave warning', async () => {
     open(`${programPath}/${later.id}/edit`);
     const removed = vi.fn();

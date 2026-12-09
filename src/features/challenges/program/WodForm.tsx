@@ -33,6 +33,7 @@ import { WodFormatSettings } from './WodFormatSettings';
 // format's settings (formField).
 const WOD_FIELDS = [
   'format',
+  'emom_variant',
   'duration_minutes',
   'cap_minutes',
   'day',
@@ -392,9 +393,13 @@ export function WodForm({
   );
 }
 
-/** The field of the form a field of the request refused by the server is: a time, its minutes. */
+/**
+ * The field of the form a field of the request refused by the server is: a
+ * time, its minutes; the variant, an EMOM's.
+ */
 function formField(field: string): string {
   if (field === 'duration_seconds') return 'duration_minutes';
+  if (field === 'variant') return 'emom_variant';
   return field === 'time_cap_seconds' ? 'cap_minutes' : field;
 }
 

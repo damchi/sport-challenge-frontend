@@ -544,6 +544,26 @@ describe('WodCreate', () => {
       await waitFor(() => expect(sent).toHaveBeenLastCalledWith(capped));
     });
 
+    it('sends an EMOM with its variant, none chosen at first, each with its text', async () => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
+      open(detail);
+      await fill(wod.day, 'EMOM');
+      const group = screen.getByRole('group', { name: 'Variante' });
+      const variants = ['Max reps', 'Death by', 'Temps cumulé'].map((name) =>
+        within(group).getByRole('radio', { name }),
+      );
+      expect(within(group).getAllByRole('radio')).toEqual(variants);
+      variants.forEach((variant) => expect(variant).not.toBeChecked());
+      expect(variants[1]).toHaveAccessibleDescription(/^Minute 1 : 1 rep, minute 2 : 2 reps/);
+      publish();
+      await waitFor(() => expect(group).toHaveAccessibleDescription('Choisis la variante.'));
+      expect(variants[0]).toHaveFocus();
+      fireEvent.click(within(group).getByRole('radio', { name: 'Death by' }));
+      publish();
+      const emom = { ...wod, format: 'emom', variant: 'death_by' };
+      await waitFor(() => expect(sent.mock.calls).toEqual([[emom]]));
+    });
+
     it('sends nothing without a format, nor for a day now past', async () => {
       const sent = onPublish(() => HttpResponse.json({}, { status: 201 }));
       open(detail);
@@ -636,6 +656,17 @@ describe('WodCreate', () => {
       const invalid = 'Valeur refusée. Vérifie-la, puis réessaie.';
       await waitFor(() => expect(cap).toHaveAccessibleDescription(invalid));
       expect(within(cap).getByRole('textbox', { name: 'Minutes' })).toHaveFocus();
+    });
+
+    it('shows a variant refused by the server under it', async () => {
+      open({});
+      await refuse('2026-12-04', 400, 'validation_failed', 'variant', 'EMOM', () =>
+        fireEvent.click(screen.getByRole('radio', { name: 'Max reps' })),
+      );
+      const variants = screen.getByRole('group', { name: 'Variante' });
+      const invalid = 'Valeur refusée. Vérifie-la, puis réessaie.';
+      await waitFor(() => expect(variants).toHaveAccessibleDescription(invalid));
+      expect(within(variants).getByRole('radio', { name: 'Max reps' })).toHaveFocus();
     });
 
     it('shows a name refused by the server under it', async () => {

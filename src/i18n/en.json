@@ -323,6 +323,22 @@
       "required": "Enter the time given.",
       "amrapRange": "Enter a time given from 1 min to 4 h, seconds from 0 to 59."
     },
+    "variant": {
+      "label": "Variant",
+      "required": "Choose the variant.",
+      "max_reps": {
+        "name": "Max reps",
+        "text": "At the start of every minute, do the set work, then max reps of the second movement until the next minute. Enter your total reps of the second movement. The most wins."
+      },
+      "death_by": {
+        "name": "Death by",
+        "text": "Minute 1: 1 rep, minute 2: 2 reps, and so on, until you can't finish within the minute. Enter your minutes completed, then the reps of the minute you missed. The most minutes wins, then the most reps."
+      },
+      "cumulative_time": {
+        "name": "Cumulative time",
+        "text": "Every minute, time your work. Enter the total of your work times. The smallest total wins."
+      }
+    },
     "timeCap": {
       "label": "Time cap",
       "range": "Enter a time cap from 1 s to 4 h, seconds from 0 to 59, or leave it empty."

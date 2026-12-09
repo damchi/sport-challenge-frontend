@@ -57,8 +57,8 @@ export function WodChoiceCards({
   error,
   locked,
 }: {
-  name: 'format';
-  group: 'format';
+  name: 'format' | 'emom_variant';
+  group: 'format' | 'variant';
   options: readonly string[];
   legend: string;
   hint?: ReactNode;
