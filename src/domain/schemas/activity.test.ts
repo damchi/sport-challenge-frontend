@@ -374,6 +374,20 @@ describe('WOD scores', () => {
     ]);
     expect(typedWodScores(fran, undefined)).toEqual([]);
   });
+  it('ignores a part without a score type, typed or not', () => {
+    const [partA] = fran.parts;
+    if (!partA) throw new Error('No part');
+    const typedWod: ChosenWod = {
+      ...fran,
+      parts: [{ ...partA, id: 'x', score_type: null }, partA],
+    };
+    const scores = { x: { value: '5', rx: false }, a: { value: '7', rx: false } };
+    expect(typedWodScores(typedWod, scores).map(({ part }) => part.id)).toEqual(['a']);
+    expect(
+      schema.parse({ ...valid, wod_choices: { box: typedWod }, wod_scores: { fran: scores } })
+        .scores,
+    ).toEqual([{ part_id: 'a', rx: false, reps: 7 }]);
+  });
 });
 
 describe('takesElevation', () => {

@@ -123,26 +123,6 @@ export function weekOfDay(
   return weekContaining(challenge, day)?.number;
 }
 
-/**
- * Whether its creators may still change a WOD at `now`: while every part is
- * `editable`, which the server sets to false once a part is scored or once the
- * week of the WOD is locked. `editable` does not tell them apart: a scored WOD
- * keeps its descriptions until its week locks (`locks_at`, decision of
- * 2026-12-09).
- */
-export function isWodChangeable(
-  wod: { day: string; parts: readonly { editable: boolean }[] },
-  challenge: {
-    weeks: { starts_at: string; ends_at: string; locks_at: string }[];
-    timezone: string;
-  },
-  now: Date,
-): boolean {
-  if (wod.parts.every((part) => part.editable)) return true;
-  const week = weekContaining(challenge, wod.day);
-  return week !== undefined && now < new Date(week.locks_at);
-}
-
 type ChallengeDays = { weeks: { starts_at: string; ends_at: string }[]; timezone: string };
 
 /**

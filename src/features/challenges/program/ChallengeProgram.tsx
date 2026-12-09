@@ -9,7 +9,6 @@ import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
 import {
   hasProgram,
-  isWodChangeable,
   programWeeks,
   readProgramWeek,
   startedWeeks,
@@ -32,7 +31,7 @@ import { WodDetails } from './WodDetails';
  * before the start, the last once finished), each with its WOD or none, today
  * marked in the challenge's time zone. Its creators get the link to add a WOD
  * while a day is left for one (wodDays), and to change a WOD while it can
- * be (isWodChangeable), scored or not. Without a program (hasProgram), nothing is sent.
+ * be, scored or not, as the server says (`editable`). Without a program (hasProgram), nothing is sent.
  * The page above has loaded the challenge.
  */
 export function ChallengeProgram() {
@@ -126,7 +125,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
               key={day}
               className={`rounded-card p-4 ${isToday ? 'border-2 border-accent' : 'border border-border'}`}
             >
-              {creator && isWodChangeable(wod, challenge, now) && (
+              {creator && wod.editable && (
                 <Link
                   to={`/challenges/${challenge.id}/program/${wod.id}/edit`}
                   aria-label={t('challengeProgram.editLabel', { day: name })}

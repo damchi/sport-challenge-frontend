@@ -43,12 +43,13 @@ const part = (editable: boolean): WOD['parts'][number] => ({
   load_unit: null,
   editable,
 });
-const wod = (id: string, day: string, editable = true): WOD => ({
+const wod = (id: string, day: string, partEditable = true): WOD => ({
   id: `00000000-0000-4000-8000-00000000000${id}`,
   day,
   title: `Fran ${id}`,
   description: 'Pour le temps',
-  parts: [part(editable)],
+  parts: [part(partEditable)],
+  editable: true,
 });
 // Of this week: a past day, a later one, one scored, one whose part A only is
 // scored; and one scored of the first week, locked.
@@ -64,7 +65,8 @@ const wods = [
   wod('2', '2026-12-04'),
   wod('3', '2026-12-05', false),
   twoParts,
-  wod('5', '2026-11-25', false),
+  // Its week locked: the server says it no longer changes.
+  { ...wod('5', '2026-11-25', false), editable: false },
 ];
 const [past, later, scored, , locked] = wods;
 if (!past || !later || !scored || !locked) throw new Error('No mock WOD');
@@ -106,10 +108,17 @@ describe('WodEdit', () => {
     expect(links[1]).toHaveTextContent('Modifier');
   });
 
-  it('keeps a scored WOD of last week changeable until its week locks, at 7 a.m.', async () => {
-    // Monday 1 a.m. in Montréal: week 1 is over, not locked yet.
+  it('links no change to a WOD the server says no longer changes, whatever the time', async () => {
+    // Of this week, before its locks_at: the server alone decides.
+    open(programPath, challenge, [past, { ...later, editable: false }, scored, twoParts, locked]);
+    expect(await screen.findAllByRole('link', { name: /^Modifier le WOD du/ })).toHaveLength(3);
+    expect(screen.queryByRole('link', { name: /^Modifier.* 4 déc/ })).not.toBeInTheDocument();
+  });
+
+  it('keeps a scored WOD of last week changeable while the server says so', async () => {
+    // Monday 1 a.m. in Montréal: week 1 is over, not locked yet (`editable`).
     vi.setSystemTime(new Date('2026-11-30T06:00:00Z'));
-    open(programPath);
+    open(programPath, challenge, [...wods.slice(0, 4), { ...locked, editable: true }]);
     await screen.findByText('Fran 1');
     fireEvent.click(screen.getByRole('button', { name: 'S1' }));
     fireEvent.click(await screen.findByRole('link', { name: /^Modifier le WOD du mercredi 25/ }));
@@ -263,7 +272,9 @@ describe('WodEdit', () => {
     async (method, buttonName) => {
       open(`${programPath}/${later.id}/edit`);
       const button = await screen.findByRole('button', { name: buttonName });
-      const reloaded = wods.map((entry) => (entry === later ? wod('2', later.day, false) : entry));
+      const reloaded = wods.map((entry) =>
+        entry === later ? { ...wod('2', later.day, false), editable: false } : entry,
+      );
       let release = () => {};
       const released = new Promise<void>((resolve) => (release = resolve));
       server.use(

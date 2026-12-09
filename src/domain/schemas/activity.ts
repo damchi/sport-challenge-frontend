@@ -61,8 +61,10 @@ export interface ChosenWod {
   id: string;
   day: string;
   title: string | null;
+  // A part without a score type (a typed WOD's, README backend §2.5) has no
+  // score of its own.
   parts: readonly (Omit<OneValuePart, 'score_type'> & {
-    score_type: OneValuePart['score_type'] | 'time' | 'rounds_reps';
+    score_type: OneValuePart['score_type'] | 'time' | 'rounds_reps' | null;
     time_cap_seconds: number | null;
     position: number;
     description: string;
@@ -85,16 +87,22 @@ const typedScore = z
 type TypedScores = Record<string, z.infer<typeof typedScore>> | undefined;
 
 // The rules of the score of `part`, by its type.
-function scoreSchema({ score_type: type, ...part }: ChosenWod['parts'][number]) {
+function scoreSchema({ score_type: type, ...part }: ScoredPart) {
   if (type === 'time') return timeScoreSchema(part);
   if (type === 'rounds_reps') return roundsScoreSchema(part);
   return wodScoreSchema({ ...part, score_type: type });
 }
 
+type ScoredPart = ChosenWod['parts'][number] & {
+  score_type: NonNullable<ChosenWod['parts'][number]['score_type']>;
+};
+
+const isScored = (part: ChosenWod['parts'][number]): part is ScoredPart => part.score_type !== null;
+
 // The scores typed for `wod`, part by part, each read by its rules; an empty
-// part has none.
+// part, or one without a score type, has none.
 function partScores(wod: ChosenWod, typed: TypedScores) {
-  return wod.parts.flatMap((part) => {
+  return wod.parts.filter(isScored).flatMap((part) => {
     const input = typed?.[part.id];
     return input ? [{ part, result: scoreSchema(part).safeParse(input) }] : [];
   });
@@ -367,7 +375,7 @@ export function activityDraft(input: ActivityCreateInput, timeZone: string): Act
 /** A recorded WOD score, with its WOD and its part's type. */
 interface RecordedWodScore extends RecordedScore {
   wod_id: string;
-  score_type: ChosenWod['parts'][number]['score_type'];
+  score_type: ScoredPart['score_type'];
   load_unit: 'kg' | 'lbs' | null;
 }
 

@@ -32,6 +32,7 @@ const fran: WOD = {
   title: 'Fran',
   description: 'Pour le temps',
   parts: [part('A', 1), part('B', 2, true)],
+  editable: false,
 };
 const other: WOD = {
   ...fran,
@@ -45,6 +46,7 @@ const cindy: WOD = {
   id: '00000000-0000-4000-8000-000000000003',
   day: '2026-11-17',
   parts: [part('A', 1, true)],
+  editable: true,
 };
 
 /**

@@ -367,9 +367,12 @@ function WodChoice({
           {/* Another WOD chosen, these fields go, and what they held. */}
           {chosenWod && id === chosenWod.id && (
             <ol className="px-4 pb-4">
-              {chosenWod.parts.map((part) => (
-                <WodPartScore key={part.id} wodId={id} part={part} />
-              ))}
+              {/* A part without a score type has no score of its own. */}
+              {chosenWod.parts
+                .filter((part) => part.score_type !== null)
+                .map((part) => (
+                  <WodPartScore key={part.id} wodId={id} part={part} />
+                ))}
             </ol>
           )}
         </div>

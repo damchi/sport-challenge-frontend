@@ -636,10 +636,10 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      « Modifier » (SC-WEB-240, pas de maquette, décision du 2026-12-03) : lien
      texte en `--color-accent`, souligné, comme ceux du récapitulatif de
      création, en haut à droite de chaque WOD, zone de 44 px, nommé « Modifier
-     le WOD du … » ; pour les créateurs, tant que chaque partie du WOD est
-     modifiable (`editable` : ni score ni semaine figée), ou, une partie
-     saisie, jusqu'au verrouillage de sa semaine (`locks_at`, 7 h le premier
-     jour de la semaine suivante, SC-WEB-234, SC-WEB-342).
+     le WOD du … » ; pour les créateurs, tant que le WOD est modifiable
+     (`editable` du WOD : jusqu'au verrouillage de sa semaine, 7 h le premier
+     jour de la semaine suivante, avec ou sans score ; SC-WEB-234, SC-WEB-342,
+     SC-WEB-368).
      Page « Modifier le WOD » (SC-WEB-239) : celle d'« Ajouter un WOD », remplie,
      avec « Enregistrer » ; le jour du WOD reste dans la liste même passé. Un
      WOD disparu ou devenu non modifiable laisse le titre et une phrase.

@@ -179,6 +179,7 @@ export const mockWods: Wod[] = [
         editable: true,
       },
     ],
+    editable: true,
   },
 ];
 
@@ -978,11 +979,12 @@ export const handlers = [
           id: `00000000-0000-4000-8000-0000000000d${index}`,
           position: index + 1,
           description: part.description,
-          score_type: part.score_type,
+          score_type: part.score_type ?? null,
           time_cap_seconds: part.time_cap_seconds ?? null,
           load_unit: part.load_unit ?? null,
           editable: true,
         })),
+        editable: true,
       },
       { status: 201 },
     );

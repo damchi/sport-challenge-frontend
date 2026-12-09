@@ -49,6 +49,7 @@ const fran: WOD = {
   title: 'Fran',
   description: 'Pour le temps',
   parts: [part(1), part(2)],
+  editable: true,
 };
 const untitled: WOD = {
   ...fran,

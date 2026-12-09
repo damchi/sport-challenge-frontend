@@ -169,6 +169,16 @@ describe('wodInput', () => {
     expect(wodInput({ ...published, title: 'Fran' }).title).toBe('Fran');
   });
 
+  it('opens a part without a score type with none chosen', () => {
+    const { parts } = wodInput({
+      day: '2026-12-03',
+      title: null,
+      description: 'Typé',
+      parts: [{ id: 'p', description: 'A', score_type: null }],
+    });
+    expect(parts[0]?.score_type).toBeUndefined();
+  });
+
   it('gives back the entry of a request sent, to go back to it', () => {
     const sent = schema.parse({
       ...valid,
