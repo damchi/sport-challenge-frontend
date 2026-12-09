@@ -540,8 +540,8 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      l'adresse) et la page « Classement d'un WOD » affichent une erreur avec
      « Réessayer » à la place du choix de la division, jamais une division
      devinée ; dans l'onglet, une division donnée par l'adresse s'affiche quand
-     même, comme la liste « Par WOD » demandée par l'adresse (décision du
-     2026-12-08, SC-WEB-338).
+     même, comme la liste « Par WOD » demandée par l'adresse, sans division
+     (décision du 2026-12-08, SC-WEB-338).
      « Où tu en es » : une carte par classement du WOD, « WOD · Hommes » puis
      « WOD · Scratch » (absente des maquettes), avec points, « + 33 pts
      provisoires » comme le Grand prix et « 2e sur 5 », sans « cette semaine » ni
