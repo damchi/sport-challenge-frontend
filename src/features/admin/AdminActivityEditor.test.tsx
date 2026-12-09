@@ -711,6 +711,50 @@ describe('AdminActivityEditor', () => {
       ]);
     });
 
+    it('sends a changed one by the parts its WOD has once the program reloads', async () => {
+      const sent = serve();
+      const queryClient = createTestQueryClient();
+      renderEditor(`/admin/users/${marie.id}/activities/${session.id}`, queryClient);
+      expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
+      type(textbox('Score de la partie A'), '45');
+      // Meanwhile Fran gets a part B.
+      const added = { ...part, id: 'part-b', position: 2, description: '30 pompes' };
+      server.use(
+        http.get('*/api/v1/challenges/:challengeId/wods', () =>
+          HttpResponse.json({ wods: [{ ...wods[0], parts: [part, added] }, wods[1]] }),
+        ),
+      );
+      await refreshAll(queryClient);
+      type(textbox('Score de la partie B'), '12');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+
+      await waitFor(() => expect(sent).toHaveLength(1));
+      expect(sent[0]?.body.scores).toEqual([
+        { part_id: 'part-a', rx: false, reps: 45 },
+        { part_id: 'part-b', rx: false, reps: 12 },
+      ]);
+    });
+
+    it('drops the score of a part its WOD no longer has once the program reloads', async () => {
+      const sent = serve();
+      const queryClient = createTestQueryClient();
+      renderEditor(`/admin/users/${marie.id}/activities/${session.id}`, queryClient);
+      expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
+      // Meanwhile Fran's part A is replaced by a part B.
+      const other = { ...part, id: 'part-b', description: '30 pompes' };
+      server.use(
+        http.get('*/api/v1/challenges/:challengeId/wods', () =>
+          HttpResponse.json({ wods: [{ ...wods[0], parts: [other] }, wods[1]] }),
+        ),
+      );
+      await refreshAll(queryClient);
+      type(textbox('Score de la partie A'), '12');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+
+      await waitFor(() => expect(sent).toHaveLength(1));
+      expect(sent[0]?.body.scores).toEqual([{ part_id: 'part-b', rx: false, reps: 12 }]);
+    });
+
     it('sends no score once its WOD is taken away', async () => {
       const sent = serve();
       renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);

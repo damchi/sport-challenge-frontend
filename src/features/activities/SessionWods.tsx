@@ -283,11 +283,19 @@ function WodChoice({
   const error = useFormState<ActivityCreateInput>({ name: choice.field.name }).errors.wod_choices?.[
     challengeId
   ];
-  const chosen = choice.field.value?.id ?? '';
+  const { setValue } = useFormContext<ActivityCreateInput>();
+  const held = choice.field.value ?? null;
+  const chosen = held?.id ?? '';
+  // A WOD deleted or carried meanwhile is no longer chosen.
+  const chosenWod = wods.find((wod) => wod.id === chosen && !carried.has(wod.id)) ?? null;
+  // The program reloaded: what is checked, sent and summed up is the WOD shown,
+  // its parts as they are now. The form holds a copy: compared by content.
+  const outdated = JSON.stringify(held) !== JSON.stringify(chosenWod);
+  useEffect(() => {
+    if (outdated) setValue(choice.field.name, chosenWod);
+  }, [outdated, chosenWod, choice.field.name, setValue]);
   if (wods.length === 0)
     return <p className="mt-2 text-sm text-muted">{t(sessionsKey('empty', forAdmin))}</p>;
-  // A WOD deleted meanwhile is no longer chosen.
-  const chosenWod = wods.find((wod) => wod.id === chosen && !carried.has(wod.id));
   const carriedIn = (wodId: string) => {
     const start = carried.get(wodId);
     return start === undefined
@@ -320,7 +328,7 @@ function WodChoice({
               <input
                 type="radio"
                 name={name}
-                // None checked once the chosen one is gone: « Aucun WOD » can be chosen.
+                // « Aucun WOD » checked once the chosen one is gone, as sent.
                 checked={id === chosen}
                 onChange={() => choice.field.onChange(wods.find((wod) => wod.id === id) ?? null)}
                 // A WOD chosen without a score takes the focus.
