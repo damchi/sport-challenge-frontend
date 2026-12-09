@@ -126,7 +126,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
               key={day}
               className={`rounded-card p-4 ${isToday ? 'border-2 border-accent' : 'border border-border'}`}
             >
-              {creator && isWodChangeable(wod, challenge) && (
+              {creator && isWodChangeable(wod, challenge, now) && (
                 <Link
                   to={`/challenges/${challenge.id}/program/${wod.id}/edit`}
                   aria-label={t('challengeProgram.editLabel', { day: name })}

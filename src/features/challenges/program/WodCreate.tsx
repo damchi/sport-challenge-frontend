@@ -152,8 +152,11 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
     if (deleteWod.isPending || deleteWod.isSuccess) return null; // Deleted here.
     return <Refused challenge={challenge} message={t('wodForm.notFound')} />;
   }
-  // A week locked meanwhile (the program reloaded) ends the entry.
-  if (wod && !isWodChangeable(wod, challenge)) {
+  // A week locked meanwhile ends the entry once the server refuses (week_locked)
+  // and the program reloads: nothing renders again at locks_at itself. The time
+  // is read at each render, not with useNow (set at mount), so that reload is
+  // judged at its own instant.
+  if (wod && !isWodChangeable(wod, challenge, new Date())) {
     return <Refused challenge={challenge} message={t('wodForm.locked')} />;
   }
   return (

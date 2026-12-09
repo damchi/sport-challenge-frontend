@@ -106,29 +106,41 @@ export function readWodDay(state: unknown, key: 'changedWod' | 'addedWod'): stri
   return typeof day === 'string' && isCalendarDate(day) ? day : undefined;
 }
 
+/** The week a calendar day of the challenge is in, in its time zone. */
+function weekContaining<Week extends { starts_at: string; ends_at: string }>(
+  challenge: { weeks: readonly Week[]; timezone: string },
+  day: string,
+): Week | undefined {
+  const { weeks, timezone } = challenge;
+  return weeks.find((week) => weekDays(week, timezone).includes(day));
+}
+
 /** The number of the week a calendar day of the challenge is in, in its time zone. */
 export function weekOfDay(
   challenge: { weeks: { number: number; starts_at: string; ends_at: string }[]; timezone: string },
   day: string,
 ): number | undefined {
-  const { weeks, timezone } = challenge;
-  return weeks.find((week) => weekDays(week, timezone).includes(day))?.number;
+  return weekContaining(challenge, day)?.number;
 }
 
 /**
- * Whether its creators may still change a WOD: while every part is `editable`,
- * which the server sets to false once a part is scored or once the week of the
- * WOD is locked. `editable` does not tell them apart: a scored WOD keeps its
- * descriptions while its week is not before the current one (decision of
- * 2026-12-03), so never once the challenge is over (`current_week` null).
+ * Whether its creators may still change a WOD at `now`: while every part is
+ * `editable`, which the server sets to false once a part is scored or once the
+ * week of the WOD is locked. `editable` does not tell them apart: a scored WOD
+ * keeps its descriptions until its week locks (`locks_at`, decision of
+ * 2026-12-09).
  */
 export function isWodChangeable(
   wod: { day: string; parts: readonly { editable: boolean }[] },
-  challenge: Parameters<typeof weekOfDay>[0] & { current_week: number | null },
+  challenge: {
+    weeks: { starts_at: string; ends_at: string; locks_at: string }[];
+    timezone: string;
+  },
+  now: Date,
 ): boolean {
   if (wod.parts.every((part) => part.editable)) return true;
-  const week = weekOfDay(challenge, wod.day);
-  return challenge.current_week !== null && week !== undefined && week >= challenge.current_week;
+  const week = weekContaining(challenge, wod.day);
+  return week !== undefined && now < new Date(week.locks_at);
 }
 
 type ChallengeDays = { weeks: { starts_at: string; ends_at: string }[]; timezone: string };
