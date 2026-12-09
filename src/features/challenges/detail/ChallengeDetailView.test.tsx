@@ -337,7 +337,7 @@ describe('ChallengeDetailView', () => {
         'Les inscriptions à ce défi sont closes depuis la fin de la semaine 1.',
       ],
       [422, 'participation_abandoned', 'Tu as abandonné ce défi : tu ne peux plus le rejoindre.'],
-      [422, 'profile_incomplete', "Indique d'abord ton prénom et ton nom dans ton profil."],
+      [422, 'profile_incomplete', "Complète d'abord ton profil : prénom, nom et division."],
     ] as const)('translates a refusal %i %s', async (status, code, message) => {
       joinAnswers(() => HttpResponse.json({ error: { code, message: 'Raw' } }, { status }));
       const dialog = await openConfirmation();

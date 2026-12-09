@@ -29,9 +29,10 @@
     "last_creator": "Tu es le dernier créateur d'un défi en cours. Ajoute un autre créateur ou supprime ce défi.",
     "network_error": "Connexion impossible. Vérifie ta connexion internet, puis réessaie.",
     "not_active_participant": "Seul un participant actif peut devenir créateur.",
+    "not_crossfit_challenge": "Ce défi n'est pas un défi CrossFit : il n'a pas de WOD.",
     "not_found": "Cet élément n'existe pas ou plus.",
     "participation_abandoned": "Tu as abandonné ce défi : tu ne peux plus le rejoindre.",
-    "profile_incomplete": "Indique d'abord ton prénom et ton nom dans ton profil.",
+    "profile_incomplete": "Complète d'abord ton profil : prénom, nom et division.",
     "rate_limited": "Trop de requêtes. Réessaie dans un instant.",
     "rate_limited_delay": "Trop de requêtes. Réessaie dans {{retry_after}} s.",
     "registration_closed": "Les inscriptions à ce défi sont closes depuis la fin de la semaine 1.",
@@ -898,7 +899,7 @@
       "info": "Un défi privé n'apparaît que pour les personnes invitées. Tu pourras inviter dès qu'il est créé.",
       "duration": "Chaque semaine est jugée le lendemain de sa fin, à 7 h, heure du défi. Jusque-là, chacun peut encore ajouter ou corriger ses activités.",
       "categories": "Pense à ajouter une catégorie en plus du temps : la distance récompense le volume, l'élimination la progression, le Grand prix les meilleures semaines, le D+ cumulé les grimpeurs.",
-      "crossfit": "Tu ajouteras les WODs après la création, au fil du défi, depuis sa page.\nChaque participant est classé dans la division de son profil au moment où il rejoint le défi, hommes ou femmes, et au scratch, avec tout le monde. Sans division, au scratch seulement.",
+      "crossfit": "Tu ajouteras les WOD après la création, au fil du défi, depuis sa page.\nChaque participant est classé dans la division de son profil au moment où il rejoint le défi, hommes ou femmes, et au scratch, avec tout le monde. Sans division, au scratch seulement.",
       "recap": "Tout est figé à la création, sauf le titre et la description : ils se modifient depuis la page du défi."
     }
   },

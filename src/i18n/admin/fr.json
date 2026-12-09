@@ -508,7 +508,7 @@
     },
     "errors": {
       "activity_overlap": "Cette activité chevauche une autre activité de ce compte. Vérifie le début et la durée.",
-      "profile_incomplete": "Ce compte n'a pas encore indiqué son prénom et son nom : on ne peut pas lui ajouter d'activité.",
+      "profile_incomplete": "Ce compte n'a pas encore complété son profil (prénom, nom et division) : on ne peut pas lui ajouter d'activité.",
       "user_not_found": "Ce compte n'existe plus.",
       "activity_not_found": "Cette activité n'existe plus : elle a peut-être été supprimée entre-temps.",
       "wod_day_already_entered": "Ce compte a déjà un WOD ce jour-là dans ce défi : un seul par jour. Vérifie la date de début.",
@@ -599,7 +599,7 @@
       "wod_day_taken": "Ce jour a maintenant un WOD : reviens à la saisie et choisis un autre jour.",
       "not_crossfit_challenge": "Ce défi n'est pas un défi CrossFit : il n'a pas de WOD.",
       "wod_session_separated": "Ce WOD a déjà des scores : il ne change de jour que dans la semaine de ces scores. Choisis un jour de cette semaine.",
-      "wod_part_scored": "Un score dépasse le time cap d'une partie : allonge le time cap, ou corrige d'abord ce score.",
+      "wod_part_scored": "Un score d'une partie ne va plus avec son time cap : un temps dépasse le nouveau cap, ou un score « pas fini avant le cap » resterait sans cap. Allonge le time cap sans le retirer, ou corrige d'abord ce score.",
       "challenge_not_found": "Ce défi n'existe plus ou a été supprimé."
     }
   },
