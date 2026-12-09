@@ -40,6 +40,35 @@ describe('wodCreateSchema', () => {
     });
   });
 
+  it('sends no description when it is left empty or blank', () => {
+    const wod = { format: 'for_time', day: '2026-12-03', parts: [part] };
+    for (const blank of ['', ' ', '\n', '\t', ' \t\n ']) {
+      expect(schema.parse({ ...valid, description: blank })).toEqual(wod);
+    }
+  });
+
+  it('accepts a description of 2000 characters, refuses 2001 and a forbidden character', () => {
+    expect(schema.parse({ ...valid, description: 'a'.repeat(2000) }).description).toHaveLength(
+      2000,
+    );
+    expect(errors({ description: 'a'.repeat(2001) })).toEqual([
+      'description: challengeCreate.fields.description.length',
+    ]);
+    for (const refused of ['a\u0000b', '\u200d']) {
+      expect(errors({ description: refused })).toEqual([
+        'description: challengeCreate.fields.description.characters',
+      ]);
+    }
+  });
+
+  it('still requires the description of a part, whatever its blanks', () => {
+    for (const blank of ['', ' ', '\t', ' \t\n ']) {
+      expect(partErrors({ description: blank })).toEqual([
+        'parts.0.description: wodForm.description.required',
+      ]);
+    }
+  });
+
   it('checks the day against the days of the moment', () => {
     let days = ['2026-12-02'];
     const moving = wodCreateSchema(() => days);
@@ -54,9 +83,6 @@ describe('wodCreateSchema', () => {
     expect(errors({ title: '\u200d' })).toEqual(['title: wodForm.title.length']);
     expect(errors({ title: 'a'.repeat(81) })).toEqual(['title: wodForm.title.length']);
     expect(errors({ title: 'a\nb' })).toEqual(['title: wodForm.title.characters']);
-    const required = 'description: wodForm.description.required';
-    expect(errors({ description: ' \n' })).toEqual([required]);
-    expect(partErrors({ description: '' })).toEqual([`parts.0.${required}`]);
     expect(partErrors({ description: 'a'.repeat(2001) })).toEqual([
       'parts.0.description: challengeCreate.fields.description.length',
     ]);
@@ -186,8 +212,8 @@ describe('wodCreateSchema', () => {
   });
 
   it('gives the error of the time given with those of the other fields', () => {
-    expect(errors({ format: 'amrap', description: '' })).toEqual([
-      'description: wodForm.description.required',
+    expect(errors({ format: 'amrap', parts: [{ description: '' }] })).toEqual([
+      'parts.0.description: wodForm.description.required',
       'duration_minutes: wodForm.duration.required',
     ]);
   });
@@ -259,11 +285,21 @@ describe('wodInput', () => {
     expect(input.description).toBe('');
   });
 
+  it('opens a WOD without a description, absent or null, and sends it back without', () => {
+    const withoutDescription = { ...published, description: undefined };
+    for (const wod of [withoutDescription, { ...published, description: null }]) {
+      const input = wodInput(wod);
+      expect(input.description).toBe('');
+      expect(schema.parse(input)).not.toHaveProperty('description');
+    }
+  });
+
   it('gives back the entry of a request sent, to go back to it', () => {
     const sent = schema.parse({ ...valid, title: 'Fran', parts: [{ ...part, id: 'part-1' }] });
     expect(schema.parse(wodInput(sent))).toEqual(sent);
-    const untitled = schema.parse(valid);
+    const untitled = schema.parse({ ...valid, description: '' });
     expect(untitled).not.toHaveProperty('title');
+    expect(untitled).not.toHaveProperty('description');
     expect(schema.parse(wodInput(untitled))).toEqual(untitled);
   });
 });

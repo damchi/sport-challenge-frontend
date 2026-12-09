@@ -64,4 +64,13 @@ describe('WodDetails', () => {
     expect(screen.getByText('Fran').previousSibling).toBeNull();
     expect(screen.queryByText(/AMRAP|For Time|EMOM|Tabata/)).not.toBeInTheDocument();
   });
+
+  it('shows a WOD without a description, its title then its parts', () => {
+    const part = { position: 1, description: 'Pull-ups', time_cap_seconds: null, load_unit: null };
+    renderDetails({
+      description: null,
+      parts: [{ ...part, id: 'p1', score_type: null, editable: true }],
+    });
+    expect(screen.getByText('Fran').nextElementSibling).toHaveTextContent(/^APull-ups$/);
+  });
 });

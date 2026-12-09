@@ -425,6 +425,19 @@ describe('WodEdit', () => {
     });
   });
 
+  it('removes the description once emptied, by sending none', async () => {
+    const sent = open(`${programPath}/${later.id}/edit`);
+    const description = await screen.findByRole('textbox', {
+      name: 'Description du WOD (facultative)',
+    });
+    expect(description).toHaveValue('Pour le temps');
+    fireEvent.change(description, { target: { value: ' ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent.mock.calls[0]?.[0]).toMatchObject({ wodId: later.id, body: { title: 'Fran 2' } });
+    expect(sent.mock.calls[0]?.[0]).not.toHaveProperty('body.description');
+  });
+
   it('sends a part moved down with its id, in its new order', async () => {
     const free: WOD = {
       ...wod('6', '2026-12-06'),

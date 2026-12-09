@@ -41,7 +41,6 @@ const title = z
 const description = z
   .string()
   .trim()
-  .refine((text) => visibleCount(text) > 0, 'wodForm.description.required')
   .refine(
     (text) => characterCount(text) <= DESCRIPTION_MAX_LENGTH,
     'challengeCreate.fields.description.length',
@@ -50,6 +49,19 @@ const description = z
     (text) => hasOnlyAllowedCharacters(text, LINE_BREAKS_AND_TAB),
     'challengeCreate.fields.description.characters',
   );
+
+// Of the WOD, optional (Q-K): empty, it has none; written, it shows
+// something, as the server checks.
+const wodDescription = description.refine(
+  (text) => text === '' || visibleCount(text) > 0,
+  'challengeCreate.fields.description.characters',
+);
+
+// Of each part, required.
+const partDescription = description.refine(
+  (text) => visibleCount(text) > 0,
+  'wodForm.description.required',
+);
 
 /**
  * Seconds of a time, a score or a cap, typed in minutes and seconds, 4 h at
@@ -70,7 +82,7 @@ const part = z.object({
   // The published part it is (AdminWODPart.id), kept through the form so a
   // change, a creator's or an admin's, keeps its scores; a part added has none.
   id: z.string().optional(),
-  description,
+  description: partDescription,
 });
 
 // What the format asks for, as typed; the fields of another format stay
@@ -168,7 +180,7 @@ export function wodCreateSchema(days: () => readonly string[]) {
       format: z.enum(WOD_FORMATS, 'wodForm.format.required'),
       day: z.string().refine((day) => days().includes(day), 'wodForm.day.required'),
       title,
-      description,
+      description: wodDescription,
       parts: z.array(part).min(1, 'wodForm.parts.count').max(MAX_PARTS, 'wodForm.parts.count'),
       ...settings.shape,
     })
@@ -181,7 +193,7 @@ export function wodCreateSchema(days: () => readonly string[]) {
       format,
       day,
       ...(name === '' ? {} : { title: name }),
-      description: text,
+      ...(text === '' ? {} : { description: text }),
       parts,
       ...formatSettings(format, typed).request,
     }));
@@ -191,7 +203,7 @@ export function wodCreateSchema(days: () => readonly string[]) {
 type PublishedWod = {
   day: string;
   title?: string | null;
-  description: string | null;
+  description?: string | null;
   // Null for a WOD of the model before typed WODs.
   format: WodFormat | null;
   variant?: string | null;

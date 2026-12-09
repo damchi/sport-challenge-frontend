@@ -373,7 +373,11 @@
       "length": "Write a name of 80 characters at most, or leave it empty.",
       "characters": "The name contains a character that is not allowed (line break, tab or invisible character)."
     },
-    "description": { "label": "WOD description", "required": "Write a description." },
+    "description": {
+      "label": "WOD description",
+      "required": "Write a description.",
+      "optional": "(optional)"
+    },
     "part": {
       "scored": "This part already has a score: only its description can change.",
       "title": "Part {{letter}}",

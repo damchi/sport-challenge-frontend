@@ -381,7 +381,11 @@
       "length": "Écris un nom de 80 caractères au plus, ou laisse-le vide.",
       "characters": "Le nom contient un caractère non autorisé (retour à la ligne, tabulation ou caractère invisible)."
     },
-    "description": { "label": "Description du WOD", "required": "Écris une description." },
+    "description": {
+      "label": "Description du WOD",
+      "required": "Écris une description.",
+      "optional": "(facultative)"
+    },
     "part": {
       "scored": "Cette partie a déjà un score : seule sa description se modifie.",
       "title": "Partie {{letter}}",
