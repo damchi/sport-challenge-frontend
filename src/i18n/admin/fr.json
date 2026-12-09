@@ -362,9 +362,8 @@
     "weeks_other": "{{count}} semaines",
     "minutes": "{{count}} min",
     "minSession": "Durée minimale d'une séance",
-    "factor": "Coefficient : {{sport}}",
     "serverInvalid": "Valeur refusée. Vérifie-la, puis relance l'aperçu.",
-    "bounds": "Les bornes ne changent pas : {{minWeeks}} à {{maxWeeks}} semaines, coefficients de {{minFactor}} à {{maxFactor}}.",
+    "bounds": "Les bornes ne changent pas : {{minWeeks}} à {{maxWeeks}} semaines.",
     "invalid": "Un champ est refusé : corrige-le, puis relance l'aperçu."
   },
   "participants": {

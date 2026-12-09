@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { SettingField } from '../../domain/adminChallengeSettings';
-import { factorSports, type CatalogueSport } from '../../domain/challengeCreate';
 import { isCalendarDate, isTimeZone } from '../../domain/challengeWindow';
 import { weekMonday } from '../../domain/format/activityDates';
-import { formatFactor, formatKm } from '../../domain/format/distance';
+import { formatKm } from '../../domain/format/distance';
 import type { ChallengeCreateInput } from '../../domain/schemas/challenge';
 import { timeZoneCity } from '../../domain/timeZones';
 import type { PreviousValue } from '../challenges/create/ChangedPill';
@@ -28,12 +27,8 @@ const FEMININE: Record<Toggle, boolean> = {
   cumulative_elevation: false,
 };
 
-type FactorField = `factors.${string}`;
-
-const isFactor = (field: SettingField): field is FactorField => field.startsWith('factors.');
-
-// Every setting but the factors and the elimination, named after a sport.
-const LABELS: Record<Exclude<SettingField, FactorField | 'elimination'>, string> = {
+// Every setting but the elimination, named after a sport.
+const LABELS: Record<Exclude<SettingField, 'elimination'>, string> = {
   title: 'challengeCreate.fields.title.label',
   description: 'challengeCreate.recap.description',
   visibility: 'challengeCreate.recap.visibility',
@@ -54,13 +49,12 @@ const LABELS: Record<Exclude<SettingField, FactorField | 'elimination'>, string>
 /**
  * The settings the form changes (`changed`), each with its label and its
  * values before and after as read; and, for the pills beside the fields,
- * the former value of each (`previous`), the factors as a whole included.
+ * the former value of each (`previous`).
  */
 export function useSettingsChanges(
   initial: ChallengeCreateInput,
   values: ChallengeCreateInput,
   changed: readonly SettingField[],
-  sports: readonly CatalogueSport[],
 ): { changes: SettingChange[]; previous: PreviousValue } {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -71,13 +65,6 @@ export function useSettingsChanges(
 
   // A setting's value in `input`, as read; null for the description.
   const read = (field: SettingField, input: ChallengeCreateInput): string | null => {
-    if (field.startsWith('factors.')) {
-      const code = field.slice('factors.'.length);
-      const suggested = factorSports(sports, input.reference_sport).find(
-        (sport) => sport.code === code,
-      )?.suggested;
-      return number(input.factors[code] ?? suggested, (factor) => formatFactor(factor, locale));
-    }
     switch (field) {
       case 'title':
         return input.title.trim();
@@ -143,9 +130,6 @@ export function useSettingsChanges(
   };
 
   const label = (field: SettingField) => {
-    if (isFactor(field)) {
-      return t('admin.settings.factor', { sport: sportName(field.slice('factors.'.length)) });
-    }
     if (field === 'elimination') {
       return t('challengeDetail.categories.elimination', {
         sport: sportName(values.reference_sport),
@@ -161,9 +145,6 @@ export function useSettingsChanges(
     after: read(field, values),
   }));
   const previous: PreviousValue = (field) => {
-    if (field === 'factors') {
-      return changed.some((one) => one.startsWith('factors.')) ? null : undefined;
-    }
     const change = changes.find((one) => one.field === field);
     return change ? change.before : undefined;
   };
