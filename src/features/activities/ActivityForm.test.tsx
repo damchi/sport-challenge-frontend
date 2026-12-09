@@ -38,10 +38,12 @@ function keyMaker() {
 }
 
 function renderForm({
+  now = NOW,
   deviceTimeZone = 'America/Montreal',
   queryClient = createTestQueryClient(),
   back,
 }: {
+  now?: Date;
   deviceTimeZone?: string;
   queryClient?: ReturnType<typeof createTestQueryClient>;
   back?: BackLink;
@@ -52,7 +54,7 @@ function renderForm({
         path: '/activities/new',
         element: (
           <ActivityForm
-            now={() => NOW}
+            now={() => now}
             deviceTimeZone={deviceTimeZone}
             newIdempotencyKey={keyMaker()}
             back={back}
@@ -1049,6 +1051,8 @@ describe('ActivityForm', () => {
       starts_at: '2026-11-01T15:00:00Z',
       ends_at: '2026-11-29T15:00:00Z',
     };
+    // Sunday 15 November, noon in Montréal: its week of 9 November still open.
+    const SUNDAY = new Date('2026-11-15T17:00:00Z');
 
     const wod = { id: 'fran', day: '2026-11-16', title: 'Fran', description: '21-15-9', parts: [] };
     const wods = [
@@ -1058,7 +1062,8 @@ describe('ActivityForm', () => {
     ];
     const listWods = vi.fn(() => HttpResponse.json({ wods }));
     beforeEach(() => {
-      listWods.mockClear();
+      // Back to the WODs above: some tests answer others.
+      listWods.mockReset();
       server.use(http.get('*/api/v1/challenges/:challengeId/wods', listWods));
     });
     const radio = (challengeTitle: string, label: RegExp) =>
@@ -1146,7 +1151,7 @@ describe('ActivityForm', () => {
     it('says until when the scores of each challenge with a WOD can change', async () => {
       mine(() => page([crossfit, tokyo]));
       details([crossfit, tokyo]);
-      renderForm();
+      renderForm({ now: SUNDAY });
       await pick('CrossFit');
       // Sunday in Montréal, already Monday in Tokyo.
       typeStart('2026-11-15', '11:00');
@@ -1195,7 +1200,7 @@ describe('ActivityForm', () => {
     it('offers the WODs of the week of each challenge, one choice in each', async () => {
       mine(() => page([crossfit, tokyo]));
       details([crossfit, tokyo]);
-      renderForm();
+      renderForm({ now: SUNDAY });
       await pick('CrossFit');
       // Sunday in Montréal, already Monday in Tokyo.
       typeStart('2026-11-15', '11:00');
@@ -1886,13 +1891,57 @@ describe('ActivityForm', () => {
       listWods.mockImplementationOnce(() => failure(500));
       mine(() => page([crossfit]));
       details([crossfit]);
-      renderForm();
+      // Its week of 2 November still open.
+      renderForm({ now: new Date('2026-11-06T17:00:00Z') });
       await pick('CrossFit');
       typeStart('2026-11-05', '07:30');
       fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
       expect(await screen.findByText(/^Pas de WOD cette semaine/)).toBeInTheDocument();
       expect(screen.queryByRole('group', { name: crossfit.title })).not.toBeInTheDocument();
       expect(attendance()).toBe('+1 séance');
+    });
+
+    describe('a week the server locked', () => {
+      // The week of 9 November in Montréal locks on Monday 16 at 7:00.
+      const LOCKS_AT = Date.parse('2026-11-16T12:00:00Z');
+      const locked = /^(La semaine de cette date|This date's week)/;
+
+      it('offers its WODs until it locks', async () => {
+        mine(() => page([crossfit]));
+        details([crossfit]);
+        renderForm({ now: new Date(LOCKS_AT - 1) });
+        await pick('CrossFit');
+        typeStart('2026-11-12', '07:30');
+        await waitFor(() => expect(choices(crossfit.title)).toHaveLength(2));
+        expect(screen.queryByText(locked)).not.toBeInTheDocument();
+      });
+
+      it('says so in place of its WODs, with neither deadline nor attendance', async () => {
+        mine(() => page([crossfit]));
+        details([crossfit]);
+        renderForm({ now: new Date(LOCKS_AT) });
+        await pick('CrossFit');
+        // A WOD chosen in the open week, then the start moved to the locked one.
+        typeStart('2026-11-19', '07:30');
+        fireEvent.click(await screen.findByRole('radio', { name: /Fran/ }));
+        const summary = within(screen.getByRole('region', { name: 'Résumé' }));
+        expect(summary.getByText(/^Scores modifiables/)).toBeInTheDocument();
+        typeStart('2026-11-12', '07:30');
+        expect(await screen.findByText(locked)).toHaveTextContent(
+          'La semaine de cette date est terminée dans ce défi : la séance ne peut plus y être ' +
+            'enregistrée. Vérifie la date de début.',
+        );
+        expect(screen.queryByRole('radio', { name: /^Aucun WOD/ })).not.toBeInTheDocument();
+        expect(summary.queryByText('Fran')).not.toBeInTheDocument();
+        expect(summary.queryByText(/^Scores modifiables/)).not.toBeInTheDocument();
+        expect(attendance()).toBeUndefined();
+        await act(() => i18n.changeLanguage('en'));
+        expect(screen.getByText(locked)).toHaveTextContent(
+          "This date's week is over in this challenge: the session can no longer be recorded " +
+            'in it. Check the start date.',
+        );
+        await act(() => i18n.changeLanguage('fr'));
+      });
     });
 
     it('loads the week of each challenge, and retries only the failed one', async () => {

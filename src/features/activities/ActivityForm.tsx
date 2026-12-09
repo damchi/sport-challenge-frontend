@@ -554,6 +554,7 @@ export function ActivityFormFields({
                 source={wodSource}
                 start={entryStart}
                 timeZone={timeZone}
+                now={now}
                 refusal={wodRefusal}
                 edited={edited}
                 chosenWods={chosenWods}

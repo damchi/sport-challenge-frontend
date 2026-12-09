@@ -37,11 +37,13 @@ import type { WodChallenge, WodSource } from './wodSource';
  * `chosenWods`, the WOD id chosen in a challenge (null: none), is chosen at
  * first there, in place of the `edited` one's.
  * `forAdmin` speaks of the account's sessions, not of the reader's.
+ * `now` tells the weeks already locked.
  */
 export function SessionWods({
   source,
   start,
   timeZone,
+  now,
   refusal,
   edited,
   chosenWods,
@@ -51,6 +53,7 @@ export function SessionWods({
   source: WodSource;
   start: Date | undefined;
   timeZone: string;
+  now: () => Date;
   refusal?: { key: string; values: Record<string, string> };
   edited?: EditedSession;
   chosenWods?: ChosenWods;
@@ -95,6 +98,7 @@ export function SessionWods({
               challenge={challenge}
               start={lastStart}
               timeZone={timeZone}
+              now={now}
               edited={edited}
               chosenWods={chosenWods}
               forAdmin={forAdmin}
@@ -133,13 +137,16 @@ const sessionsKey = (key: string, forAdmin: boolean) =>
  * One challenge: its week, from the server, in its own time zone, named when
  * it is not `timeZone`, and the WODs of that week, those another session
  * than the `edited` one already carries closed, none when one of the same
- * day already carries one (README backend §2.5, Q3).
+ * day already carries one (README backend §2.5, Q3). Once the week is locked
+ * at `now`, said in place of the WODs, except to an admin, who corrects it
+ * (README backend §2.12).
  */
 function SessionChallenge({
   source,
   challenge,
   start,
   timeZone,
+  now,
   edited,
   chosenWods,
   forAdmin,
@@ -148,6 +155,7 @@ function SessionChallenge({
   challenge: WodChallenge;
   start: Date;
   timeZone: string;
+  now: () => Date;
   edited?: EditedSession;
   chosenWods?: ChosenWods;
   forAdmin: boolean;
@@ -158,6 +166,8 @@ function SessionChallenge({
   const detail = source.useChallenge(challenge.id);
   const wods = source.useWods(challenge.id);
   const week = detail.data && weekAt(detail.data.weeks, start);
+  // When the server locks it, not computed here.
+  const locked = !forAdmin && !!week && Date.parse(week.locks_at) <= now().getTime();
   const sessions = source.useSessionsBetween(week?.starts_at, week?.ends_at);
   const days = week ? weekDays(week, challenge.timezone) : [];
   const zone = otherTimeZoneName(challenge.timezone, timeZone, locale);
@@ -188,7 +198,13 @@ function SessionChallenge({
           onRetry={() => failed.forEach((query) => void query.refetch())}
         />
       )}
-      {week && wods.data && carried && dayWod && (
+      {locked && (
+        <p className="mt-3 flex gap-3 rounded-row bg-segment p-4">
+          <Lock aria-hidden="true" className="mt-0.5 size-5 flex-none text-muted" />
+          <span className="min-w-0 [overflow-wrap:anywhere]">{t('sessionWods.weekLocked')}</span>
+        </p>
+      )}
+      {!locked && week && wods.data && carried && dayWod && (
         <DayTaken
           challengeId={challenge.id}
           dayWod={dayWod}
@@ -196,7 +212,7 @@ function SessionChallenge({
           forAdmin={forAdmin}
         />
       )}
-      {week && wods.data && carried && !dayWod && (
+      {!locked && week && wods.data && carried && !dayWod && (
         // Another week: another choice, none at first.
         <WodChoice
           key={week.number}

@@ -409,6 +409,7 @@
     "carried": "déjà saisi dans ta séance du {{start}}",
     "dayTaken": "Tu as déjà enregistré un WOD ce jour-là dans ce défi : celui du <b>{{day}}</b>, dans ta séance de {{time}}.",
     "attendanceOnly": "Cette séance compte pour ta présence.",
+    "weekLocked": "La semaine de cette date est terminée dans ce défi : la séance ne peut plus y être enregistrée. Vérifie la date de début.",
     "value": "Score de la partie {{letter}}",
     "level": "Partie {{letter}} : Rx ou Scaled",
     "notFinished": "Pas fini avant le cap",
