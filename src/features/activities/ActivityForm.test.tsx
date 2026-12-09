@@ -1522,6 +1522,83 @@ describe('ActivityForm', () => {
         ]);
       });
 
+      describe('once the program reloads', () => {
+        /**
+         * Fran chosen with the parts `before`, `typed` in its part A, then the
+         * program reloaded with Fran's parts `after` (Fran gone when null).
+         */
+        async function reloadFran(before: typeof parts, typed: string, after: typeof parts | null) {
+          const queryClient = createTestQueryClient();
+          listWods.mockImplementation(() =>
+            HttpResponse.json({ wods: [{ ...wod, parts: before }, wods[2]] }),
+          );
+          mine(() => page([crossfit]));
+          details([crossfit]);
+          renderForm({ queryClient });
+          await pick('CrossFit');
+          typeStart('2026-11-19', '07:30');
+          type(minutes(), '45');
+          fireEvent.click(await screen.findByRole('radio', { name: /Fran/ }));
+          type(value('A'), typed);
+          listWods.mockImplementation(() =>
+            HttpResponse.json({ wods: after ? [{ ...wod, parts: after }, wods[2]] : [wods[2]] }),
+          );
+          await refreshAll(queryClient);
+        }
+        // The part of `parts` at `index`, as Fran's part A.
+        const partA = (index: number) =>
+          parts.slice(index, index + 1).map((part) => ({ ...part, id: 'part-0', position: 1 }));
+        const [repsPart, lbsPart, kgPart, timePart] = [partA(0), partA(2), partA(3), partA(5)];
+        const summary = () => screen.getByRole('region', { name: 'Résumé' });
+
+        it('sends and sums up a part added meanwhile', async () => {
+          await reloadFran(repsPart, '100', parts.slice(0, 2));
+          const sent = recordWith(() => recorded());
+          type(value('B'), '12');
+          expect(summary()).toHaveTextContent('B. Part 2');
+          fireEvent.click(save());
+          await waitFor(() => expect(sent).toHaveLength(1));
+          expect(sent[0]?.body.scores).toEqual([
+            { part_id: 'part-0', rx: false, reps: 100 },
+            { part_id: 'part-1', rx: false, calories: 12 },
+          ]);
+        });
+
+        it('checks a part by its new score type', async () => {
+          await reloadFran(repsPart, '100', timePart);
+          const sent = recordWith(() => recorded());
+          type(field('Minutes de la partie A'), '7');
+          type(field('Secondes de la partie A'), '5');
+          fireEvent.click(save());
+          await waitFor(() => expect(sent).toHaveLength(1));
+          expect(sent[0]?.body.scores).toEqual([
+            { part_id: 'part-0', rx: false, time_seconds: 425 },
+          ]);
+        });
+
+        it('checks a load by its new unit, saying so', async () => {
+          await reloadFran(kgPart, '40,125', lbsPart);
+          const sent = recordWith(() => recorded());
+          fireEvent.click(save());
+          expect(
+            await screen.findByText(
+              'Indique une charge en lb, de 0,01 à 1 102,31, avec 2 décimales au plus.',
+            ),
+          ).toBeInTheDocument();
+          expect(sent).toHaveLength(0);
+        });
+
+        it('leaves out a WOD no longer offered', async () => {
+          await reloadFran(repsPart, '100', null);
+          expect(summary()).not.toHaveTextContent('Fran');
+          expect(radio(crossfit.title, /Aucun WOD/)).toBeChecked();
+          const sent = recordWith(() => recorded());
+          fireEvent.click(save());
+          await waitFor(() => expect(sent).toHaveLength(1));
+          expect(sent[0]?.body.scores).toBeUndefined();
+        });
+      });
+
       describe('sent again after an attempt that got no clear answer', () => {
         /**
          * The first attempt fails as if unanswered; the next ones get back
