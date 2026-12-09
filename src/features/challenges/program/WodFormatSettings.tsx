@@ -141,7 +141,7 @@ function MinutesField({
       <label htmlFor="emom-duration" className="block font-semibold">
         {t('wodForm.duration.emom')}
       </label>
-      <div className="relative mt-2 md:max-w-44">
+      <div className="relative mt-2 md:max-w-90">
         <input
           id="emom-duration"
           inputMode="numeric"

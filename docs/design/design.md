@@ -678,7 +678,7 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      champs, tous deux en erreur (SC-WEB-377) ; sous un For Time, de même,
      « Time cap (facultatif) », 1 s à 4 h (SC-WEB-378) ; sous un EMOM, « Variante », trois
      cartes comme celles du type, chacune avec son texte, aucune choisie au départ
-     (SC-WEB-379), puis « Durée », un champ « min », 176 px au plus en web,
+     (SC-WEB-379), puis « Durée », un champ « min », 360 px au plus en web,
      de 1 à 240 minutes entières (SC-WEB-382) ; tous grisés avec le type ; puis le jour (liste des
      jours libres ; le jour choisi y reste, refusé, s'il passe pendant la
      saisie), nom du WOD « (facultatif) », sans l'aide ni l'exemple des maquettes
