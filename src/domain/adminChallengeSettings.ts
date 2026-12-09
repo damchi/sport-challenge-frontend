@@ -47,8 +47,7 @@ function isCriterion(criterion: string): criterion is PointsCriterion {
 
 /**
  * The form filled with the challenge's settings: its first day in its time
- * zone, X in km and the minimum session in minutes. Every km counts as one
- * (README §2): the form starts with no factor.
+ * zone, X in km and the minimum session in minutes.
  */
 export function settingsFormValues(challenge: ChallengeSettings): ChallengeCreateInput {
   const params = (type: string) =>
@@ -76,7 +75,6 @@ export function settingsFormValues(challenge: ChallengeSettings): ChallengeCreat
     points_min_session_minutes:
       minSession === undefined ? DEFAULT_MIN_SESSION_MINUTES : Math.round(minSession / 60),
     cumulative_elevation: params('cumulative_elevation') !== undefined,
-    factors: {},
   };
 }
 
@@ -180,7 +178,6 @@ export interface SettingsUpdate {
  * The change's request (API contract, AdminChallengeUpdate): only the fields
  * that change, a field left out keeping its value. The categories go as a
  * whole once one of them or a setting changes (those left out are removed).
- * No distance factor is sent: every km counts as one (README §2).
  */
 export function settingsUpdate(
   initial: ChallengeCreateInput,

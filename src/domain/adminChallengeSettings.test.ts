@@ -12,10 +12,10 @@ import {
 } from './schemas/challenge';
 
 const sports: CatalogueSport[] = [
-  { code: 'run', distance_mode: 'required', suggested_factor: 1 },
-  { code: 'ride', distance_mode: 'required', suggested_factor: 0.3 },
-  { code: 'rowing', distance_mode: 'required', suggested_factor: 0.5 },
-  { code: 'yoga', distance_mode: 'none', suggested_factor: null },
+  { code: 'run', distance_mode: 'required' },
+  { code: 'ride', distance_mode: 'required' },
+  { code: 'rowing', distance_mode: 'required' },
+  { code: 'yoga', distance_mode: 'none' },
 ];
 
 const challenge: ChallengeSettings = {
@@ -86,7 +86,6 @@ describe('settingsFormValues', () => {
       points_podium: '5',
       points_min_session_minutes: 30,
       cumulative_elevation: false,
-      factors: {},
     });
   });
 
@@ -104,18 +103,7 @@ describe('settingsFormValues', () => {
       points_criteria: [],
       points_podium: null,
       points_min_session_minutes: 20,
-      factors: {},
     });
-  });
-
-  it('leaves out the factors the API still gives: every km counts as one', () => {
-    // The API sends `params.factors` until the backend drops them.
-    const categories = [
-      { type: 'cumulative_distance', params: { factors: { run: 1, ride: 0.25 } } },
-      { type: 'points', params: { criteria: ['longest_distance'], factors: { ride: 0.4 } } },
-    ];
-
-    expect(settingsFormValues({ ...challenge, categories }).factors).toEqual({});
   });
 
   it('reads a podium of 10', () => {
@@ -168,12 +156,6 @@ describe('changedSettings', () => {
     const values = { ...initial, weeks: Number.NaN };
 
     expect(changedSettings(initial, values)).toEqual(['weeks']);
-  });
-
-  it('names no factor, whatever the form holds', () => {
-    const values = { ...initial, factors: { ride: 0.3, rowing: 0.4 } };
-
-    expect(changedSettings(initial, values)).toEqual([]);
   });
 });
 
@@ -230,27 +212,10 @@ describe('settingsUpdate', () => {
     expect(settingsUpdate(initial, values, sports)).toEqual({ categories: {} });
   });
 
-  it('sends no distance factor while the distance categories stay', () => {
-    const values = checked({ ...initial, factors: { ride: 0.25, rowing: 0.7 } });
-
-    expect(settingsUpdate(initial, values, sports)).toEqual({});
-  });
-
-  it('sends no distance factor with a new reference either', () => {
-    const values = checked({ ...initial, reference_sport: 'ride', factors: { rowing: 0.8 } });
+  it('sends a new reference alone while the categories stay', () => {
+    const values = checked({ ...initial, reference_sport: 'ride' });
 
     expect(settingsUpdate(initial, values, sports)).toEqual({ reference_sport: 'ride' });
-  });
-
-  it('sends no distance factor with the longest distance alone and a new reference', () => {
-    const base = {
-      ...initial,
-      cumulative_distance: false,
-      points_criteria: ['longest_distance' as const],
-    };
-    const values = checked({ ...base, reference_sport: 'ride', factors: { rowing: 0.8 } });
-
-    expect(settingsUpdate(base, values, sports)).not.toHaveProperty('distance_factors');
   });
 });
 
