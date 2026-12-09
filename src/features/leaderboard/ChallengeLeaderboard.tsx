@@ -31,6 +31,7 @@ import { LeaderboardRow, MY_ROW, OFFSCREEN_ROW, OutRow, PodiumCard } from './Lea
 import { PointsBreakdownSheet, type PointsParticipant } from './PointsBreakdown';
 import { OverallLeaderboard } from './OverallLeaderboard';
 import {
+  askedDivision,
   hasStandings,
   myLines,
   shownDivision,
@@ -81,11 +82,10 @@ export function ChallengeLeaderboard() {
   const divisionName = useDivisionName();
 
   if (!challenge.data) return null;
-  // Whether the challenge has an overall ranking (not in CrossFit) is the whole
-  // leaderboard's: the default ranking waits for it.
+  // The cards of « Où tu en es » and the user's division of the WOD are the
+  // whole leaderboard's: the ranking shown waits for it.
   if (leaderboard.isPending) return <LoadingState />;
-  const { categories } = challenge.data;
-  const hasOverall = Boolean(leaderboard.data?.overall);
+  const { categories, has_overall: hasOverall } = challenge.data;
   // The cards of « Où tu en es », when the page shows them, choose the ranking.
   const cardsChoose =
     hasStandings(challenge.data) && myLines(leaderboard.data?.categories ?? []).length > 0;
@@ -98,13 +98,6 @@ export function ChallengeLeaderboard() {
     ...categories.map((item) => item.type),
   ];
 
-  // Without a choice in the address, the whole leaderboard (loaded above) says
-  // which ranking of the WOD is the user's.
-  const division =
-    type === 'wod'
-      ? shownDivision(leaderboard.data?.categories ?? [], params.get('division'))
-      : undefined;
-
   const weeks = type === 'wod' ? startedWeeks(challenge.data) : [];
   const week = shownWeek(weeks, params.get('week'));
   // The one « Semaine » opens: the current week, the last once finished.
@@ -114,6 +107,20 @@ export function ChallengeLeaderboard() {
   const wodsWeek = byWod && params.get('view') === 'wods' ? (week ?? lastWeek) : undefined;
   const chosenWeek = wodsWeek ?? week;
   const period = wodsWeek !== undefined ? 'wods' : week === undefined ? 'general' : 'week';
+
+  // Without a choice in the address, the whole leaderboard (loaded above) says
+  // which ranking of the WOD is the user's; when it failed, an error, never a
+  // wrong division (decision of 2026-12-08, as the ranking of a WOD's part).
+  // « Par WOD » shows no division.
+  const divisionUnknown =
+    type === 'wod' &&
+    wodsWeek === undefined &&
+    askedDivision(params.get('division')) === undefined &&
+    leaderboard.data === undefined;
+  const division =
+    type === 'wod' && !divisionUnknown
+      ? shownDivision(leaderboard.data?.categories ?? [], params.get('division'))
+      : undefined;
 
   const choose = (changes: Partial<Record<'category' | 'division' | 'week' | 'view', string>>) => {
     const next = new URLSearchParams(params);
@@ -210,7 +217,11 @@ export function ChallengeLeaderboard() {
           )}
         </div>
       )}
-      {type === 'overall' ? (
+      {divisionUnknown ? (
+        <div className="mt-4">
+          <ErrorState error={leaderboard.error} onRetry={() => void leaderboard.refetch()} />
+        </div>
+      ) : type === 'overall' ? (
         <OverallLeaderboard
           challengeId={challenge.data.id}
           referenceSport={challenge.data.reference_sport}

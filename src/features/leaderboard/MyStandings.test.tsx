@@ -232,6 +232,7 @@ describe('MyStandings', () => {
     answer({
       reference_sport: 'crossfit',
       categories: [{ type: 'attendance', position: 6, params: {} }],
+      has_overall: false,
     });
     leaderboard([
       { type: 'attendance', ranked_count: 8, entries: [line(1, 20), line(3, sessions, true)] },
@@ -252,6 +253,7 @@ describe('MyStandings', () => {
         { type: 'attendance', position: 6, params: {} },
         { type: 'wod', position: 7, params: {} },
       ],
+      has_overall: false,
     };
     const attendance = (): FullRanking => ({
       type: 'attendance',
@@ -429,7 +431,7 @@ describe('MyStandings', () => {
   });
 
   it('shows no overall card in a challenge without an overall ranking (CrossFit)', async () => {
-    answer();
+    answer({ has_overall: false });
     server.use(
       http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) =>
         HttpResponse.json<Leaderboard>({ ...served(request, fourRankings), overall: null }),

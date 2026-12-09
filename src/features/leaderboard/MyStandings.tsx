@@ -51,7 +51,7 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
   const { categories } = leaderboard.data;
   const overall = leaderboard.data.overall;
   const ranking = onLeaderboard
-    ? shownRanking(categories, params.get('category'), Boolean(overall))
+    ? shownRanking(categories, params.get('category'), challenge.has_overall)
     : undefined;
   const shown = ranking === 'overall' ? ranking : ranking?.type;
   const division = shownDivision(categories, params.get('division'));
@@ -68,7 +68,7 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
       {/* The padding keeps the focus ring whole inside the scrolling row. */}
       <ul className="-mx-5 mt-3 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 py-1 md:mx-0 md:grid md:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] md:overflow-visible md:px-0">
         {/* The user's overall line, as the server gives it (none in CrossFit). */}
-        {overall?.me && (
+        {challenge.has_overall && overall?.me && (
           <li className={ITEM}>
             <Link
               to={`/challenges/${challenge.id}?category=overall`}
