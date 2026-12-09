@@ -166,7 +166,7 @@ function SessionChallenge({
   const detail = source.useChallenge(challenge.id);
   const wods = source.useWods(challenge.id);
   const week = detail.data && weekAt(detail.data.weeks, start);
-  // When the server locks it, not computed here.
+  // A typing aid: the instant is the server's, its clock judges (week_locked).
   const locked = !forAdmin && !!week && Date.parse(week.locks_at) <= now().getTime();
   const sessions = source.useSessionsBetween(week?.starts_at, week?.ends_at);
   const days = week ? weekDays(week, challenge.timezone) : [];
