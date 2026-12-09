@@ -24,11 +24,6 @@ export function formatEnteredKm(km: number, locale: string): string {
   }).format(km);
 }
 
-/** A distance factor ("×0,3" / "×0.3"), two decimals at most. */
-export function formatFactor(factor: number, locale: string): string {
-  return `×${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(factor)}`;
-}
-
 /** A speed the API gives in meters per second, written in km/h with one decimal. */
 export function formatSpeed(metersPerSecond: number, locale: string): string {
   return new Intl.NumberFormat(locale, {

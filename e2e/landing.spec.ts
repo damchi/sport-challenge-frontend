@@ -77,8 +77,7 @@ test('the landing page switches to English', async ({ page }) => {
   await expect(
     page.getByRole('heading', { level: 1, name: 'Challenge your friends, week after week.' }),
   ).toBeVisible();
-  // Cycling and paragliding.
-  await expect(page.getByText('×0.3')).toHaveCount(2);
+  await expect(page.getByText(/^Every km counts as 1 km, whatever the sport/)).toBeVisible();
 });
 
 test('the landing page fits a 360 px phone', async ({ page }) => {
