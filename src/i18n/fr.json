@@ -331,6 +331,22 @@
       "required": "Indique le temps imparti.",
       "amrapRange": "Indique un temps imparti de 1 min à 4 h, secondes de 0 à 59."
     },
+    "variant": {
+      "label": "Variante",
+      "required": "Choisis la variante.",
+      "max_reps": {
+        "name": "Max reps",
+        "text": "Au début de chaque minute, fais le travail imposé, puis un max de reps du second mouvement jusqu'à la minute suivante. Saisis le total de reps du second mouvement. Le plus gagne."
+      },
+      "death_by": {
+        "name": "Death by",
+        "text": "Minute 1 : 1 rep, minute 2 : 2 reps, et ainsi de suite, jusqu'à ne plus finir dans la minute. Saisis tes minutes réussies, puis les reps de la minute ratée. Le plus de minutes gagne, puis le plus de reps."
+      },
+      "cumulative_time": {
+        "name": "Temps cumulé",
+        "text": "Chaque minute, chronomètre ton travail. Saisis le total de tes temps de travail. Le plus petit total gagne."
+      }
+    },
     "timeCap": {
       "label": "Time cap",
       "range": "Indique un time cap de 1 s à 4 h, secondes de 0 à 59, ou laisse-le vide."

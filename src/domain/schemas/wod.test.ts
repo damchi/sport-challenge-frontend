@@ -15,8 +15,9 @@ const valid = {
 };
 // The settings sent for a WOD of `format`, from those typed.
 const request = (format: string, typed: Record<string, unknown> = {}) => {
-  const { duration_seconds, time_cap_seconds } = schema.parse({ ...valid, format, ...typed });
-  const settings = { duration_seconds, time_cap_seconds };
+  const parsed = schema.parse({ ...valid, format, ...typed });
+  const { variant, duration_seconds, time_cap_seconds } = parsed;
+  const settings = { variant, duration_seconds, time_cap_seconds };
   return Object.fromEntries(Object.entries(settings).filter(([, value]) => value !== undefined));
 };
 
@@ -74,7 +75,9 @@ describe('wodCreateSchema', () => {
   });
 
   it('asks for a format of the contract', () => {
-    for (const format of ['for_time', 'emom', 'tabata']) expect(errors({ format })).toEqual([]);
+    for (const format of ['for_time', 'emom', 'tabata']) {
+      expect(errors({ format, emom_variant: 'max_reps' })).toEqual([]);
+    }
     expect(errors({ format: undefined })).toEqual(['format: wodForm.format.required']);
     expect(errors({ format: 'chipper' })).toEqual(['format: wodForm.format.required']);
   });
@@ -99,6 +102,16 @@ describe('wodCreateSchema', () => {
     expect(request('amrap', { duration_minutes: '1' })).toEqual({ duration_seconds: 60 });
   });
 
+  it('asks an EMOM for one of its variants', () => {
+    const required = ['emom_variant: wodForm.variant.required'];
+    expect(errors({ format: 'emom' })).toEqual(required);
+    expect(errors({ format: 'emom', emom_variant: null })).toEqual(required);
+    expect(errors({ format: 'emom', emom_variant: 'total' })).toEqual(required);
+    for (const variant of ['max_reps', 'death_by', 'cumulative_time']) {
+      expect(request('emom', { emom_variant: variant })).toEqual({ variant });
+    }
+  });
+
   it('sends the optional time cap of a For Time, 1 s to 4 h', () => {
     expect(request('for_time')).toEqual({});
     expect(request('for_time', { cap_seconds: '1' })).toEqual({ time_cap_seconds: 1 });
@@ -116,7 +129,12 @@ describe('wodCreateSchema', () => {
   });
 
   it('neither checks nor sends the settings of another format', () => {
-    const leftover = { duration_minutes: 'x', duration_seconds: '99', cap_minutes: 'x' };
+    const leftover = {
+      emom_variant: 'death_by',
+      duration_minutes: 'x',
+      duration_seconds: '99',
+      cap_minutes: 'x',
+    };
     expect(errors({ format: 'for_time', duration_minutes: 'x' })).toEqual([]);
     expect(request('for_time', { ...leftover, cap_minutes: '5' })).toEqual({
       time_cap_seconds: 300,
@@ -167,6 +185,13 @@ describe('wodInput', () => {
     const capped = wodInput({ ...published, time_cap_seconds: 45 });
     expect(capped).toMatchObject({ cap_minutes: '', cap_seconds: '45' });
     expect(schema.parse(capped)).toMatchObject({ time_cap_seconds: 45 });
+  });
+
+  it('opens the variant of an EMOM only, and sends it back', () => {
+    const emom = wodInput({ ...published, format: 'emom', variant: 'death_by' });
+    expect(emom.emom_variant).toBe('death_by');
+    expect(schema.parse(emom)).toMatchObject({ format: 'emom', variant: 'death_by' });
+    expect(wodInput({ ...published, variant: 'total' }).emom_variant).toBeUndefined();
   });
 
   it('opens a WOD without a format or a description with neither', () => {

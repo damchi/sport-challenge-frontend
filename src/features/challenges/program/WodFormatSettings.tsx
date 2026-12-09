@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import type { WodInput } from '../../../domain/schemas/wod';
+import { EMOM_VARIANTS, type WodInput } from '../../../domain/schemas/wod';
 import { FieldError } from '../create/FieldError';
 import { inputClass, unitClass } from '../create/fields';
+import { WodChoiceCards } from './WodFormatField';
 
 const TIME_PARTS = ['minutes', 'seconds'] as const;
 const TIME_UNITS = {
@@ -12,9 +13,10 @@ const TIME_UNITS = {
 } as const;
 
 /**
- * What the chosen format asks for (README backend §2.5, Q-I): an AMRAP's
- * time given, a For Time's optional time cap. `locked` with the format (Q-H):
- * greyed, still sent. `errors` hold translation keys.
+ * What the chosen format asks for (README backend §2.5, Q-B, Q-I): an
+ * AMRAP's time given, an EMOM's variant, a For Time's optional time cap.
+ * `locked` with the format (Q-H): greyed, still sent. `errors` hold
+ * translation keys.
  */
 export function WodFormatSettings({
   format,
@@ -36,6 +38,18 @@ export function WodFormatSettings({
         name="duration"
         legend={t('wodForm.duration.amrap')}
         error={errors.duration_minutes?.message}
+      />
+    );
+  }
+  if (format === 'emom') {
+    return (
+      <WodChoiceCards
+        {...field}
+        name="emom_variant"
+        group="variant"
+        options={EMOM_VARIANTS}
+        legend={t('wodForm.variant.label')}
+        error={errors.emom_variant?.message}
       />
     );
   }

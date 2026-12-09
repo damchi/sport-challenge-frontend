@@ -14,6 +14,9 @@ import {
 // The format of the WOD, for all of it (README backend §2.3, Q-A).
 export const WOD_FORMATS = ['amrap', 'for_time', 'emom', 'tabata'] as const;
 type WodFormat = (typeof WOD_FORMATS)[number];
+// The variants of an EMOM (README backend §2.5, Q-B).
+export const EMOM_VARIANTS = ['max_reps', 'death_by', 'cumulative_time'] as const;
+type EmomVariant = (typeof EMOM_VARIANTS)[number];
 
 const TITLE_MAX_LENGTH = 80;
 const DESCRIPTION_MAX_LENGTH = 2000;
@@ -71,6 +74,8 @@ const part = z.object({
 // What the format asks for, as typed; the fields of another format stay
 // there, neither checked nor sent.
 const settings = z.object({
+  // An EMOM's, a radio's value: none at first, the creator chooses it.
+  emom_variant: z.string().nullish(),
   // An AMRAP's time given and a For Time's optional cap, in minutes and seconds.
   duration_minutes: z.string(),
   duration_seconds: z.string(),
@@ -78,13 +83,17 @@ const settings = z.object({
   cap_seconds: z.string(),
 });
 type Settings = z.infer<typeof settings>;
-type SettingsRequest = { duration_seconds?: number; time_cap_seconds?: number };
+type SettingsRequest = {
+  variant?: EmomVariant;
+  duration_seconds?: number;
+  time_cap_seconds?: number;
+};
 type Refusal = { field: keyof Settings; message: string };
 
 /**
- * The settings `format` sends (README backend §2.5, Q-I), and the fields
- * refused: an AMRAP's time given, 1 min to 4 h, to the second; a For Time's
- * optional time cap, 1 s to 4 h.
+ * The settings `format` sends (README backend §2.5, Q-B, Q-I), and the fields
+ * refused: an AMRAP's time given, 1 min to 4 h, to the second; an EMOM's
+ * variant; a For Time's optional time cap, 1 s to 4 h.
  */
 function formatSettings(format: WodFormat, input: Settings) {
   const refusals: Refusal[] = [];
@@ -96,6 +105,12 @@ function formatSettings(format: WodFormat, input: Settings) {
     } else if (duration === undefined || duration < MIN_DURATION_SECONDS) {
       refusals.push({ field: 'duration_minutes', message: 'wodForm.duration.amrapRange' });
     } else request.duration_seconds = duration;
+  }
+  if (format === 'emom') {
+    request.variant = EMOM_VARIANTS.find((variant) => variant === input.emom_variant);
+    if (!request.variant) {
+      refusals.push({ field: 'emom_variant', message: 'wodForm.variant.required' });
+    }
   }
   if (format === 'for_time') {
     const cap = timeSeconds(input.cap_minutes, input.cap_seconds);
@@ -149,6 +164,7 @@ type PublishedWod = {
   description: string | null;
   // Null for a WOD of the model before typed WODs.
   format: WodFormat | null;
+  variant?: string | null;
   duration_seconds?: number | null;
   time_cap_seconds?: number | null;
   parts: readonly { id?: string; description: string }[];
@@ -167,7 +183,7 @@ const NO_FORMAT = undefined as unknown as WodFormat;
 
 /** The entry of a published or sent WOD, as the form holds it. */
 export function wodInput(wod: PublishedWod): WodInput {
-  const { day, title, description, format, parts } = wod;
+  const { day, title, description, format, variant, parts } = wod;
   const [durationMinutes, durationSeconds] = timeText(wod.duration_seconds);
   const [capMinutes, capSeconds] = timeText(wod.time_cap_seconds);
   return {
@@ -177,6 +193,7 @@ export function wodInput(wod: PublishedWod): WodInput {
     title: title ?? '',
     description: description ?? '',
     parts: parts.map(({ id, description: text }) => ({ id, description: text })),
+    emom_variant: format === 'emom' ? variant : undefined,
     duration_minutes: durationMinutes,
     duration_seconds: durationSeconds,
     cap_minutes: capMinutes,
