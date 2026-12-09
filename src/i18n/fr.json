@@ -348,6 +348,14 @@
       "cumulative_time": {
         "name": "Temps cumulé",
         "text": "Chaque minute, chronomètre ton travail. Saisis le total de tes temps de travail. Le plus petit total gagne."
+      },
+      "total": {
+        "name": "Total",
+        "text": "8 intervalles de 20 s d'effort et 10 s de repos. Saisis le total de tes reps sur les 8 intervalles. Le plus gagne."
+      },
+      "lowest_interval": {
+        "name": "Pire intervalle",
+        "text": "8 intervalles de 20 s d'effort et 10 s de repos. Saisis les reps de ta plus petite série. Le plus gagne : garde un rythme régulier."
       }
     },
     "timeCap": {

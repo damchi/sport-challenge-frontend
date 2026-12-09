@@ -241,6 +241,26 @@ describe('WodEdit', () => {
     expect(sent).toHaveBeenCalledWith({ wodId: emom.id, body: expect.objectContaining(settings) });
   });
 
+  it('locks the variant of a scored Tabata, still sent', async () => {
+    const tabata: WOD = {
+      ...wod('6', '2026-12-06', false),
+      format: 'tabata',
+      variant: 'lowest_interval',
+    };
+    const sent = open(`${programPath}/${tabata.id}/edit`, challenge, [...wods, tabata]);
+    const variants = within(await screen.findByRole('group', { name: 'Variante' }));
+    const chosen = variants.getByRole('radio', { name: 'Pire intervalle' });
+    expect(chosen).toBeChecked();
+    expect(chosen).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    const settings = { format: 'tabata', variant: 'lowest_interval' };
+    expect(sent).toHaveBeenCalledWith({
+      wodId: tabata.id,
+      body: expect.objectContaining(settings),
+    });
+  });
+
   it('deletes a WOD once confirmed, then opens its week without it nor a leave warning', async () => {
     open(`${programPath}/${later.id}/edit`);
     const removed = vi.fn();

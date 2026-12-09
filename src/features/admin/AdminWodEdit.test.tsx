@@ -204,6 +204,18 @@ describe('AdminWodEdit', () => {
     expect(sent[0]).toMatchObject(settings);
   });
 
+  it('previews a scored WOD made a Tabata, its variant free', async () => {
+    const { sent } = open();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Tabata' }));
+    // Fran is scored: still free for an admin.
+    const variant = screen.getByRole('radio', { name: 'Pire intervalle' });
+    expect(variant).toBeEnabled();
+    fireEvent.click(variant);
+    fireEvent.click(previewButton());
+    await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
+    expect(sent[0]).toMatchObject({ format: 'tabata', variant: 'lowest_interval' });
+  });
+
   it('opens the form again with the entry sent, back from the preview', async () => {
     open();
     const title = await screen.findByRole('textbox', { name: /Nom du WOD/ });

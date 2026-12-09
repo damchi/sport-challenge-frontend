@@ -57,7 +57,7 @@ export function WodChoiceCards({
   error,
   locked,
 }: {
-  name: 'format' | 'emom_variant';
+  name: 'format' | 'emom_variant' | 'tabata_variant';
   group: 'format' | 'variant';
   options: readonly string[];
   legend: string;

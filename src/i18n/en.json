@@ -340,6 +340,14 @@
       "cumulative_time": {
         "name": "Cumulative time",
         "text": "Every minute, time your work. Enter the total of your work times. The smallest total wins."
+      },
+      "total": {
+        "name": "Total",
+        "text": "8 intervals of 20 s of work and 10 s of rest. Enter your total reps over the 8 intervals. The most wins."
+      },
+      "lowest_interval": {
+        "name": "Lowest interval",
+        "text": "8 intervals of 20 s of work and 10 s of rest. Enter the reps of your smallest set. The most wins: keep a steady pace."
       }
     },
     "timeCap": {
