@@ -163,6 +163,7 @@ compteurs.
 |---|---|---|---|
 | Titre de page (h1) | Space Grotesk | 28–30 px / 700 ; 36 px à partir de `lg` | `letter-spacing: -0.5px` |
 | Grand chiffre (carte) | Space Grotesk | 34 px / 700 | `letter-spacing: -1px` |
+| 🟡 Type d'un WOD (carte « affiche ») | Space Grotesk | 34 px / 700 ; 30 px en mobile | majuscules, `letter-spacing: -1px`, `line-height: 1` |
 | Grand chiffre (bloc « Ta semaine ») | Space Grotesk | 48 px / 700 | `letter-spacing: -1.5px`, `line-height: 1` |
 | Titre de carte ou de section (h2) | Space Grotesk | 17–18 px / 700 | |
 | Nom de l'application (barre web) | Space Grotesk | 20 px / 700 | |
@@ -384,6 +385,49 @@ Onglet actif : fond `--color-segment-active`, ombre légère en clair seulement,
 texte `--color-ink` ; inactif : transparent, texte `--color-muted`.
 `aria-pressed` sur chaque bouton. En web, il se place à droite du titre de sa
 carte (largeur minimale 240 px).
+
+### Carte de WOD « affiche »
+
+🟡 Proposition de SC-WEB-363, construite par SC-WEB-365 (maquettes
+`Mobile · Carte de WOD affiche · Programme@2x.png` et `· Saisie@2x.png`, leurs
+versions `Mobile sombre` et `Web`) : un WOD lu comme l'affiche d'une box, avec
+les seuls jetons de l'app, sans photo ni illustration de personne. Même carte
+dans le programme, l'aperçu du formulaire (`WodAside`) et la saisie.
+
+- **En-tête** : jour, titre du WOD en gras, puis le **type en grand** (style
+  « Type d'un WOD » du tableau de typographie) :
+  « AMRAP 20 MIN », « EMOM 12 MIN », « FOR TIME », « TABATA » ; dessous, en
+  `--color-muted` 14 px / 600, ce qui le règle : icône `timer` et « Time cap
+  30 min » (For Time avec cap), icône `repeat` et la variante (« Max reps »,
+  « Pire intervalle · 8 × 20 s / 10 s »). Puis la description du WOD en
+  `--color-muted` et un filet `--color-border`.
+- **Partie complète** : bandeau de nature sur toute la largeur (fond
+  `--color-segment`, rayon 10 px) avec la lettre (Space Grotesk 15 px / 700)
+  et la nature en libellé de section (« STRENGTH / SKILL », « METCON »,
+  « AUTRE ») ; le nom (« Puis 5 tours », Space Grotesk 18 px / 700) ; la
+  description, retours à la ligne gardés ; l'encadré « Coach » (fond
+  `--color-bg`, bordure `--color-border`, rayon 14 px, icône
+  `message-square`, libellé « COACH » en `--color-muted`), absent sans note.
+  Un champ vide ne laisse ni bandeau ni titre vide.
+- **Partie sans ces champs** : l'affichage actuel, lettre en gras puis
+  description (onglet « Programme », section « Écrans de référence »).
+- **Saisie** : la carte radio du WOD choisi s'ouvre sur la même carte (sans
+  le jour, déjà dans la carte radio), puis le texte explicatif du type
+  (icône `info`, fond `--color-segment`, rayon 14 px), les champs du score
+  selon le type, l'unité dans le champ : AMRAP, « Tours » et « Reps du tour
+  entamé » ; EMOM Death by, « Minutes réussies » et « Reps de la minute
+  ratée » ; For Time et EMOM Temps cumulé, min et s (For Time avec cap :
+  case « Pas fini avant le cap », qui les remplace par les reps) ; EMOM Max
+  reps et Tabata, un champ de reps nommé d'après la variante (« Reps du
+  second mouvement », « Total des 8 intervalles », « Ta plus petite
+  série ») ; puis Rx / Scaled en sélecteur à onglets et « Rx passe toujours
+  devant Scaled. » en `--color-muted`. Le résumé reprend le type (« AMRAP
+  20 min ») et le score en grand chiffre (« 14 + 22 », pastille Rx).
+- **Accessibilité** : titres dans l'ordre, sous le titre de la page : le
+  type du WOD, puis le nom de chaque partie un niveau en dessous ; en
+  saisie, seule la ligne du jour est le libellé du bouton radio, la carte
+  ouverte et ses champs viennent après lui, hors du libellé ; le type lu en entier (« AMRAP 20 min », pas l'abréviation seule), icônes
+  décoratives `aria-hidden`.
 
 ### Bandeau d'erreur
 
