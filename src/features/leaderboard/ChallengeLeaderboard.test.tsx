@@ -359,7 +359,7 @@ describe('ChallengeLeaderboard', () => {
     // The challenge's page names the categories too: the leaderboard's own words.
     expect(
       within(await section('Classement · D+ cumulé')).getByText(
-        'Le dénivelé positif de toutes les activités qui en ont un, tous sports confondus, en mètres réels, sans coefficient.',
+        'Le dénivelé positif de toutes les activités qui en ont un, tous sports confondus, en mètres réels.',
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'D+ cumulé' })).toHaveAttribute(

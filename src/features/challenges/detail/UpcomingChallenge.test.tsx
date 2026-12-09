@@ -271,7 +271,7 @@ describe('UpcomingChallenge', () => {
     const card = within(howToWin).getByRole('heading', { level: 3, name: 'D+ cumulé' })
       .parentElement as HTMLElement;
     expect(card).toHaveTextContent(
-      'D+ cumuléLe dénivelé positif de toutes les activités qui en ont un, tous sports confondus, en mètres réels, sans coefficient.Le plus de mètres de dénivelé positif gagne',
+      'D+ cumuléLe dénivelé positif de toutes les activités qui en ont un, tous sports confondus, en mètres réels.Le plus de mètres de dénivelé positif gagne',
     );
   });
 

@@ -24,8 +24,6 @@ test('a user creates a challenge and lands on its page', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 2, name: 'Comment on gagne' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Sport de référence' }).selectOption('ride');
   await page.getByRole('switch', { name: 'Distance cumulée' }).check();
-  await page.getByRole('button', { name: 'Personnaliser' }).click();
-  await expect(page.getByRole('spinbutton', { name: 'Course' })).toHaveValue('1');
   await page.getByRole('switch', { name: 'Vélo avec élimination' }).check();
   await page
     .getByRole('spinbutton', { name: "Hausse minimale d'une semaine à l'autre (en km)" })
@@ -38,7 +36,8 @@ test('a user creates a challenge and lands on its page', async ({ page }) => {
   );
   await page.getByRole('button', { name: 'Créer le défi' }).click();
 
-  expect((await creation).postDataJSON()).toMatchObject({
+  const body: unknown = (await creation).postDataJSON();
+  expect(body).toMatchObject({
     title: 'Défi de décembre',
     visibility: 'private',
     weeks: 4,
@@ -47,6 +46,8 @@ test('a user creates a challenge and lands on its page', async ({ page }) => {
     reference_sport: 'ride',
     categories: { cumulative_distance: {}, elimination: { step_meters: 2000 } },
   });
+  // Every km counts as one: no distance factor is sent.
+  expect(body).not.toHaveProperty('distance_factors');
   // The mocks answer the creation with the id of their first challenge.
   await expect(page).toHaveURL('/challenges/00000000-0000-4000-8000-000000000001');
   await expect(page.getByRole('heading', { level: 1, name: 'Défi 1' })).toBeVisible();

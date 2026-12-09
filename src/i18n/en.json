@@ -511,7 +511,7 @@
       },
       "referenceSport": {
         "label": "Reference sport",
-        "hint": "The distances of the other sports are brought back to it, and the elimination is played in this sport.",
+        "hint": "The elimination is played in this sport.",
         "required": "Choose the reference sport.",
         "withoutDistance": "Sport without distance: no total distance, total elevation gain or elimination, and no distance, elevation or run criterion in the Grand Prix."
       },
@@ -521,14 +521,6 @@
         "range": "The increase must be from 0.1 to 100 km, with one decimal at most.",
         "unit": "km",
         "unitLong": "(in km)"
-      },
-      "factors": {
-        "label": "Distance factors",
-        "hint": "From 0.1 to 2, two decimals at most.",
-        "suggested": "Suggested: {{factor}}",
-        "range": "The factor must be from 0.1 to 2, with two decimals at most.",
-        "intro": "They bring the km of the other sports back to the reference sport: at ×0.5, 1 km counts for 0.5 km. They are used for the total distance and the longest session by distance.",
-        "customize": "Customize"
       },
       "serverInvalid": "Value refused. Check it, then send the challenge again.",
       "pointsCriteria": {
@@ -566,7 +558,7 @@
       },
       "distance": {
         "name": "Total distance",
-        "explanation": "The km of all distance activities, brought back to the reference sport with the factors below."
+        "explanation": "The km of all distance activities, every sport included: every km counts as one."
       },
       "elimination": {
         "explanation": "{{sport}} only, in real distance. Each week, you must at least match the previous week plus an increase, or you are eliminated from this category.",
@@ -580,7 +572,7 @@
       },
       "elevation": {
         "name": "Total elevation gain",
-        "explanation": "The elevation gain of every activity that has one, every sport included, in real meters, without factor."
+        "explanation": "The elevation gain of every activity that has one, every sport included, in real meters."
       },
       "title": "Categories"
     },
@@ -592,7 +584,6 @@
       "period": "Period",
       "step": "Increment X: {{step}}",
       "final": "Once the challenge is created, only the title and description can be changed: categories, reference sport, settings, dates and visibility are fixed.",
-      "referenceFactor": "{{sport}} {{factor}} (reference)",
       "sections": {
         "info": "Details",
         "dates": "Dates",
@@ -610,21 +601,18 @@
       "excluded": "Not included",
       "excludedFeminine": "Not included",
       "timeDetail": "Every sport included",
-      "distanceDetail": "Brought back to the reference sport",
+      "distanceDetail": "Every sport, in real km",
       "eliminationDetail": "{{sport}} only, at least {{minimum}} in week 1",
       "elevationDetail": "Every sport, in real meters",
       "podium_5": "Top 5 · 10 to 2 points",
       "podium_10": "Top 10 · 25 to 1 point",
       "criteria": "Criteria: {{criteria}}",
-      "factors": "Factors",
-      "factorsSuggested": "Suggested values",
-      "factorsCustom": "Custom values",
       "stepPerWeek": "+{{step}} per week",
       "allInvite": "All participants",
       "creatorsOnly": "Creators only",
       "criteriaNames": {
         "longest_duration": "longest session by time",
-        "longest_distance": "longest session by equivalent distance",
+        "longest_distance": "longest session by distance",
         "session_count": "number of sessions",
         "weekly_elevation": "elevation gain of the week",
         "fastest_run": "fastest run"
