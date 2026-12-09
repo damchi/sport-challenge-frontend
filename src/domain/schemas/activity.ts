@@ -474,10 +474,20 @@ type ScoreFormField = `wod_scores.${string}.${string}.${'value' | 'minutes' | 'r
 // A score of the request: `scores.<index>`, then its field, if named.
 const SCORE_FIELD = /^scores\.(\d+)(?:\.(\w+))?$/;
 
-// The form field of a score's field, by the type of its part: a time is typed
-// in minutes and seconds, or as the reps done at its cap.
-function scoreFieldOf(type: ChosenWod['parts'][number]['score_type'], serverField?: string) {
-  if (type === 'time') return serverField === 'reps' ? 'reps' : 'minutes';
+interface SentScore {
+  part_id: string;
+  time_seconds?: number;
+}
+
+// The form field of a score's field, by the type of its part: a time shows
+// its minutes and seconds, or, sent without one (not finished at its cap),
+// the reps done.
+function scoreFieldOf(
+  type: ChosenWod['parts'][number]['score_type'],
+  score: SentScore,
+  serverField?: string,
+) {
+  if (type === 'time') return score.time_seconds === undefined ? 'reps' : 'minutes';
   if (type === 'rounds_reps') return serverField === 'reps' ? 'reps' : 'rounds';
   return 'value';
 }
@@ -489,17 +499,17 @@ function scoreFieldOf(type: ChosenWod['parts'][number]['score_type'], serverFiel
  */
 export function activityFormFieldOf(
   serverField: string,
-  sent?: { scores?: readonly { part_id: string }[]; wods: readonly (ChosenWod | null)[] },
+  sent?: { scores?: readonly SentScore[]; wods: readonly (ChosenWod | null)[] },
 ): ActivityFormField | ScoreFormField | undefined {
   if (Object.hasOwn(FORM_FIELDS, serverField)) {
     return FORM_FIELDS[serverField as keyof typeof FORM_FIELDS];
   }
   const [, index, field] = SCORE_FIELD.exec(serverField) ?? [];
-  const partId = index === undefined ? undefined : sent?.scores?.[Number(index)]?.part_id;
+  const score = index === undefined ? undefined : sent?.scores?.[Number(index)];
   for (const wod of sent?.wods ?? []) {
-    const part = wod?.parts.find((candidate) => candidate.id === partId);
-    if (wod && part)
-      return `wod_scores.${wod.id}.${part.id}.${scoreFieldOf(part.score_type, field)}`;
+    const part = wod?.parts.find((candidate) => candidate.id === score?.part_id);
+    if (wod && part && score)
+      return `wod_scores.${wod.id}.${part.id}.${scoreFieldOf(part.score_type, score, field)}`;
   }
   return undefined;
 }

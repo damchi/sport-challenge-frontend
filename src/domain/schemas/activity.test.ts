@@ -294,15 +294,28 @@ describe('WOD scores', () => {
 
   it('finds the form field of a refused score, by the part sent at its index', () => {
     const sent = {
-      scores: ['a', 'c', 'e', 'f'].map((part_id) => ({ part_id })),
+      scores: [
+        ...['a', 'c'].map((part_id) => ({ part_id })),
+        { part_id: 'e', time_seconds: 300 },
+        { part_id: 'f' },
+      ],
       wods: [null, fran],
     };
     const fieldOf = (serverField: string) => activityFormFieldOf(serverField, sent);
     expect(fieldOf('scores.0.reps')).toBe('wod_scores.fran.a.value');
     expect(fieldOf('scores.1.load')).toBe('wod_scores.fran.c.value');
-    // A time is typed in minutes and seconds, or as the reps done at its cap.
+    // A time shows its minutes; not finished at its cap, sent without a time,
+    // the reps done, its only field shown.
     expect(fieldOf('scores.2.time_seconds')).toBe('wod_scores.fran.e.minutes');
-    expect(fieldOf('scores.2.reps')).toBe('wod_scores.fran.e.reps');
+    expect(fieldOf('scores.2')).toBe('wod_scores.fran.e.minutes');
+    // Finished, even at 0 s: the minutes, whichever field the server names.
+    const finishedAtZero = { ...sent, scores: [{ part_id: 'e', time_seconds: 0 }] };
+    expect(activityFormFieldOf('scores.0.reps', finishedAtZero)).toBe('wod_scores.fran.e.minutes');
+    expect(activityFormFieldOf('scores.0', finishedAtZero)).toBe('wod_scores.fran.e.minutes');
+    const unfinished = { ...sent, scores: [{ part_id: 'e' }] };
+    expect(activityFormFieldOf('scores.0', unfinished)).toBe('wod_scores.fran.e.reps');
+    expect(activityFormFieldOf('scores.0.reps', unfinished)).toBe('wod_scores.fran.e.reps');
+    expect(activityFormFieldOf('scores.0.time_seconds', unfinished)).toBe('wod_scores.fran.e.reps');
     expect(fieldOf('scores.3.rounds')).toBe('wod_scores.fran.f.rounds');
     expect(fieldOf('scores.3.reps')).toBe('wod_scores.fran.f.reps');
     // The score itself: its first field.

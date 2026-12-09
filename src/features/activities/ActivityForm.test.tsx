@@ -1766,6 +1766,20 @@ describe('ActivityForm', () => {
         expect(screen.getByText(/Certaines informations sont invalides/)).toBeInTheDocument();
       });
 
+      it('marks a refused score not finished at its cap on its reps, which take the focus', async () => {
+        await chooseFran();
+        refuse('validation_failed', 400, { fields: 'scores.0' });
+        type(minutes(), '45');
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Pas fini avant le cap' }));
+        type(field('Reps de la partie F'), '92');
+        fireEvent.click(save());
+        await waitFor(() => expect(field('Reps de la partie F')).toHaveFocus());
+        expect(field('Reps de la partie F')).toBeInvalid();
+        expect(field('Reps de la partie F')).toHaveAccessibleDescription(
+          /Valeur refusée\. Vérifie-la\.$/,
+        );
+      });
+
       it.each([
         ['wod_already_entered', 422, 'Tu as déjà saisi ce WOD dans une autre activité'],
         ['score_already_entered', 409, 'Tu as déjà saisi ce WOD dans une autre activité'],
