@@ -188,6 +188,22 @@ describe('AdminWodEdit', () => {
     expect(sent[1]?.parts).toEqual(sent[0]?.parts);
   });
 
+  it('previews a scored WOD made an EMOM, its variant and duration free', async () => {
+    const { sent } = open();
+    fireEvent.click(await screen.findByRole('radio', { name: 'EMOM' }));
+    // Fran is scored: still free for an admin.
+    const variant = screen.getByRole('radio', { name: 'Death by' });
+    expect(variant).toBeEnabled();
+    const duration = screen.getByRole('textbox', { name: 'Durée' });
+    expect(duration).toBeEnabled();
+    fireEvent.click(variant);
+    fireEvent.change(duration, { target: { value: '12' } });
+    fireEvent.click(previewButton());
+    await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
+    const settings = { format: 'emom', variant: 'death_by', duration_seconds: 720 };
+    expect(sent[0]).toMatchObject(settings);
+  });
+
   it('opens the form again with the entry sent, back from the preview', async () => {
     open();
     const title = await screen.findByRole('textbox', { name: /Nom du WOD/ });

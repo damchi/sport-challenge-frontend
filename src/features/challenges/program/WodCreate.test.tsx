@@ -544,7 +544,7 @@ describe('WodCreate', () => {
       await waitFor(() => expect(sent).toHaveBeenLastCalledWith(capped));
     });
 
-    it('sends an EMOM with its variant, none chosen at first, each with its text', async () => {
+    it('sends an EMOM with its variant, none chosen at first, and its duration', async () => {
       const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
       open(detail);
       await fill(wod.day, 'EMOM');
@@ -558,9 +558,16 @@ describe('WodCreate', () => {
       publish();
       await waitFor(() => expect(group).toHaveAccessibleDescription('Choisis la variante.'));
       expect(variants[0]).toHaveFocus();
+      const duration = screen.getByRole('textbox', { name: 'Durée' });
+      expect(duration).toHaveAccessibleDescription('Indique la durée.');
       fireEvent.click(within(group).getByRole('radio', { name: 'Death by' }));
+      fireEvent.change(duration, { target: { value: '241' } });
       publish();
-      const emom = { ...wod, format: 'emom', variant: 'death_by' };
+      await waitFor(() => expect(duration).toHaveFocus());
+      expect(duration).toHaveAccessibleDescription(/^Indique une durée de 1 à 240 minutes/);
+      fireEvent.change(duration, { target: { value: '20' } });
+      publish();
+      const emom = { ...wod, format: 'emom', variant: 'death_by', duration_seconds: 1200 };
       await waitFor(() => expect(sent.mock.calls).toEqual([[emom]]));
     });
 
@@ -658,15 +665,28 @@ describe('WodCreate', () => {
       expect(within(cap).getByRole('textbox', { name: 'Minutes' })).toHaveFocus();
     });
 
+    // An EMOM's settings, once chosen.
+    function settleEmom() {
+      fireEvent.click(screen.getByRole('radio', { name: 'Max reps' }));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Durée' }), { target: { value: '20' } });
+    }
+
     it('shows a variant refused by the server under it', async () => {
       open({});
-      await refuse('2026-12-04', 400, 'validation_failed', 'variant', 'EMOM', () =>
-        fireEvent.click(screen.getByRole('radio', { name: 'Max reps' })),
-      );
+      await refuse('2026-12-04', 400, 'validation_failed', 'variant', 'EMOM', settleEmom);
       const variants = screen.getByRole('group', { name: 'Variante' });
       const invalid = 'Valeur refusée. Vérifie-la, puis réessaie.';
       await waitFor(() => expect(variants).toHaveAccessibleDescription(invalid));
       expect(within(variants).getByRole('radio', { name: 'Max reps' })).toHaveFocus();
+    });
+
+    it('shows the duration of an EMOM refused by the server under it', async () => {
+      open({});
+      await refuse('2026-12-04', 400, 'validation_failed', 'duration_seconds', 'EMOM', settleEmom);
+      const duration = screen.getByRole('textbox', { name: 'Durée' });
+      const invalid = 'Valeur refusée. Vérifie-la, puis réessaie.';
+      await waitFor(() => expect(duration).toHaveAccessibleDescription(invalid));
+      expect(duration).toHaveFocus();
     });
 
     it('shows a name refused by the server under it', async () => {

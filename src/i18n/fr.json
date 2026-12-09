@@ -329,7 +329,10 @@
     "duration": {
       "amrap": "Temps imparti",
       "required": "Indique le temps imparti.",
-      "amrapRange": "Indique un temps imparti de 1 min à 4 h, secondes de 0 à 59."
+      "amrapRange": "Indique un temps imparti de 1 min à 4 h, secondes de 0 à 59.",
+      "emom": "Durée",
+      "emomRequired": "Indique la durée.",
+      "emomRange": "Indique une durée de 1 à 240 minutes entières."
     },
     "variant": {
       "label": "Variante",

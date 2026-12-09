@@ -220,7 +220,7 @@ describe('WodEdit', () => {
     });
   });
 
-  it('locks the variant of a scored EMOM, still sent', async () => {
+  it('locks the variant and duration of a scored EMOM, still sent', async () => {
     const emom: WOD = {
       ...wod('6', '2026-12-06', false),
       format: 'emom',
@@ -232,12 +232,13 @@ describe('WodEdit', () => {
     const chosen = variants.getByRole('radio', { name: 'Temps cumulé' });
     expect(chosen).toBeChecked();
     expect(chosen).toBeDisabled();
+    const duration = screen.getByRole('textbox', { name: 'Durée' });
+    expect(duration).toBeDisabled();
+    expect(duration).toHaveValue('20');
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(sent).toHaveBeenCalled());
-    expect(sent).toHaveBeenCalledWith({
-      wodId: emom.id,
-      body: expect.objectContaining({ format: 'emom', variant: 'cumulative_time' }),
-    });
+    const settings = { format: 'emom', variant: 'cumulative_time', duration_seconds: 1200 };
+    expect(sent).toHaveBeenCalledWith({ wodId: emom.id, body: expect.objectContaining(settings) });
   });
 
   it('deletes a WOD once confirmed, then opens its week without it nor a leave warning', async () => {

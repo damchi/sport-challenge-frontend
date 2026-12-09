@@ -76,7 +76,8 @@ const part = z.object({
 const settings = z.object({
   // An EMOM's, a radio's value: none at first, the creator chooses it.
   emom_variant: z.string().nullish(),
-  // An AMRAP's time given and a For Time's optional cap, in minutes and seconds.
+  // An AMRAP's time given in minutes and seconds, an EMOM's duration in whole
+  // minutes; a For Time's optional cap in minutes and seconds.
   duration_minutes: z.string(),
   duration_seconds: z.string(),
   cap_minutes: z.string(),
@@ -93,7 +94,8 @@ type Refusal = { field: keyof Settings; message: string };
 /**
  * The settings `format` sends (README backend §2.5, Q-B, Q-I), and the fields
  * refused: an AMRAP's time given, 1 min to 4 h, to the second; an EMOM's
- * variant; a For Time's optional time cap, 1 s to 4 h.
+ * variant and duration, 1 to 240 whole minutes; a For Time's optional time
+ * cap, 1 s to 4 h.
  */
 function formatSettings(format: WodFormat, input: Settings) {
   const refusals: Refusal[] = [];
@@ -111,6 +113,14 @@ function formatSettings(format: WodFormat, input: Settings) {
     if (!request.variant) {
       refusals.push({ field: 'emom_variant', message: 'wodForm.variant.required' });
     }
+    // In whole minutes: an AMRAP's seconds left there are not read.
+    const minutes = input.duration_minutes.trim();
+    const duration = durationPart(minutes, MAX_TIME_MINUTES);
+    if (minutes === '') {
+      refusals.push({ field: 'duration_minutes', message: 'wodForm.duration.emomRequired' });
+    } else if (!duration) {
+      refusals.push({ field: 'duration_minutes', message: 'wodForm.duration.emomRange' });
+    } else request.duration_seconds = duration * 60;
   }
   if (format === 'for_time') {
     const cap = timeSeconds(input.cap_minutes, input.cap_seconds);
