@@ -498,7 +498,8 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      rang « 4e sur 8 » (`ranked_count`) ; élimination : « 18 km / 25 km »,
      barre, badge de statut, bordure à risque ; Grand prix : points et
      points provisoires. Chaque carte est un lien qui choisit le classement ;
-     celui affiché (le général par défaut, sauf CrossFit) a la bordure accent
+     celui affiché (✅ le général par défaut quand le défi en a un, `has_overall`,
+     jamais en CrossFit ; décisions du 2026-12-07 et du 2026-12-08) a la bordure accent
      et le fond accent léger.
    - Colonne de gauche : onglets Classement / Participants / Activités ;
      carte « Classement · <catégorie> » avec la phrase de la catégorie,
@@ -534,7 +535,13 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      semaine par jour (jour, titre dessous), chacun ouvrant son classement, sans
      sélecteur Hommes/Femmes/Scratch (SC-WEB-245) ; points et points provisoires
      comme le Grand prix, avec la phrase qui dit quand ils sont acquis. Ouvert
-     sur la division de la personne, sinon sur le scratch (SC-WEB-212).
+     sur la division de la personne, sinon sur le scratch (SC-WEB-212). ✅ Si
+     le classement entier ne charge pas, cet onglet (sans division dans
+     l'adresse) et la page « Classement d'un WOD » affichent une erreur avec
+     « Réessayer » à la place du choix de la division, jamais une division
+     devinée ; dans l'onglet, une division donnée par l'adresse s'affiche quand
+     même, comme la liste « Par WOD » demandée par l'adresse (décision du
+     2026-12-08, SC-WEB-338).
      « Où tu en es » : une carte par classement du WOD, « WOD · Hommes » puis
      « WOD · Scratch » (absente des maquettes), avec points, « + 33 pts
      provisoires » comme le Grand prix et « 2e sur 5 », sans « cette semaine » ni

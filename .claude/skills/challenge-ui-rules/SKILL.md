@@ -24,8 +24,9 @@ Ce skill dit **comment** les afficher.
 
 ## Catégories et classement
 
-- Un classement à la fois. « Général » (podium par médailles, présent quand le serveur le renvoie, jamais en CrossFit) s'ouvre par défaut, sinon la première catégorie ; le classement choisi vit dans l'adresse (`?category=`), posé par les cartes de « Où tu en es » ou, sans elles, par un sélecteur.
+- Un classement à la fois. « Général » (podium par médailles, présent quand le défi en a un, `has_overall`, jamais en CrossFit) s'ouvre par défaut (décisions du 2026-12-07 et du 2026-12-08), sinon la première catégorie ; le classement choisi vit dans l'adresse (`?category=`), posé par les cartes de « Où tu en es » ou, sans elles, par un sélecteur.
 - Affiche les catégories que le serveur renvoie, **dans son ordre**, sans supposer leur nombre, chacune avec son podium. Les noms viennent des clés de traduction, jamais des identifiants techniques. Le contenu du classement du WOD suit le README §2 (catégorie WOD), en cours de réécriture : ne le décris pas ici.
+- Division du WOD inconnue : quand le classement entier ne charge pas, l'onglet Classement (sans division dans l'adresse) et la page du classement d'un WOD affichent une erreur avec « Réessayer » à la place du choix de la division, jamais une division devinée ; dans l'onglet, une division donnée par l'adresse s'affiche quand même, comme la liste « Par WOD » demandée par l'adresse (décision du 2026-12-08, SC-WEB-338).
 - Podium des 3 premiers rangs ; ex aequo au même rang ; la ligne de l'utilisateur est mise en évidence et reste visible ; heure de dernière mise à jour affichée. Ces choix d'affichage ne sont écrits qu'ici.
 - Un participant parti (abandon ou exclusion) est affiché « A abandonné », sans mention « exclu », hors podium (README du backend §2.2, `docs/design/design.md`).
 - Challenge terminé : résultats en lecture seule.
