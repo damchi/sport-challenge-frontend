@@ -318,6 +318,11 @@
     "notFound": "This WOD no longer exists.",
     "locked": "This WOD can't be edited anymore: its week is over.",
     "cancel": "Cancel",
+    "duration": {
+      "amrap": "Time given",
+      "required": "Enter the time given.",
+      "amrapRange": "Enter a time given from 1 min to 4 h, seconds from 0 to 59."
+    },
     "day": {
       "label": "Day",
       "hint": "Each WOD is done on any day of its week. Only one WOD per day.",

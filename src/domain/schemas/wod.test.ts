@@ -8,6 +8,13 @@ const valid = {
   title: '',
   description: '21-15-9',
   parts: [part],
+  duration_minutes: '',
+  duration_seconds: '',
+};
+// The settings sent for a WOD of `format`, from those typed.
+const request = (format: string, typed: Record<string, unknown> = {}) => {
+  const { duration_seconds } = schema.parse({ ...valid, format, ...typed });
+  return duration_seconds === undefined ? {} : { duration_seconds };
 };
 
 // The errors of an entry, as "path: message".
@@ -64,11 +71,42 @@ describe('wodCreateSchema', () => {
   });
 
   it('asks for a format of the contract', () => {
-    for (const format of ['amrap', 'for_time', 'emom', 'tabata']) {
-      expect(errors({ format })).toEqual([]);
-    }
+    for (const format of ['for_time', 'emom', 'tabata']) expect(errors({ format })).toEqual([]);
     expect(errors({ format: undefined })).toEqual(['format: wodForm.format.required']);
     expect(errors({ format: 'chipper' })).toEqual(['format: wodForm.format.required']);
+  });
+
+  it('asks an AMRAP for its time given, 1 min to 4 h, to the second', () => {
+    const amrap = (duration_minutes: string, duration_seconds = '') =>
+      errors({ format: 'amrap', duration_minutes, duration_seconds });
+    expect(amrap('')).toEqual(['duration_minutes: wodForm.duration.required']);
+    for (const [minutes, seconds] of [
+      ['0', '59'],
+      ['240', '1'],
+      ['1,5', ''],
+      ['', '60'],
+    ]) {
+      expect(amrap(minutes ?? '', seconds)).toEqual([
+        'duration_minutes: wodForm.duration.amrapRange',
+      ]);
+    }
+    const typed = { duration_minutes: '20', duration_seconds: '30' };
+    expect(request('amrap', typed)).toEqual({ duration_seconds: 1230 });
+    expect(request('amrap', { duration_minutes: '240' })).toEqual({ duration_seconds: 14400 });
+    expect(request('amrap', { duration_minutes: '1' })).toEqual({ duration_seconds: 60 });
+  });
+
+  it('neither checks nor sends the time given of another format', () => {
+    const leftover = { duration_minutes: 'x', duration_seconds: '99' };
+    expect(errors({ format: 'for_time', ...leftover })).toEqual([]);
+    expect(request('for_time', leftover)).toEqual({});
+  });
+
+  it('gives the error of the time given with those of the other fields', () => {
+    expect(errors({ format: 'amrap', description: '' })).toEqual([
+      'description: wodForm.description.required',
+      'duration_minutes: wodForm.duration.required',
+    ]);
   });
 
   it('sends a part with its description only, whatever is left on it', () => {
@@ -93,6 +131,14 @@ describe('wodInput', () => {
     const { day, description, format, parts } = published;
     expect(schema.parse(wodInput(published))).toEqual({ day, description, format, parts });
     expect(wodInput({ ...published, title: 'Fran' }).title).toBe('Fran');
+  });
+
+  it('opens the time given of an AMRAP, and sends it back', () => {
+    const amrap = wodInput({ ...published, format: 'amrap', duration_seconds: 1230 });
+    expect(amrap).toMatchObject({ duration_minutes: '20', duration_seconds: '30' });
+    expect(schema.parse(amrap)).toMatchObject({ format: 'amrap', duration_seconds: 1230 });
+    const whole = wodInput({ ...published, format: 'amrap', duration_seconds: 600 });
+    expect(whole).toMatchObject({ duration_minutes: '10', duration_seconds: '' });
   });
 
   it('opens a WOD without a format or a description with neither', () => {

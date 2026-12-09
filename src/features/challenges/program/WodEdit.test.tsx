@@ -184,6 +184,27 @@ describe('WodEdit', () => {
     expect(formats).toHaveAccessibleDescription('Rx passe toujours devant Scaled.');
   });
 
+  it('locks the time given of a scored AMRAP, still sent', async () => {
+    const amrap: WOD = {
+      ...wod('6', '2026-12-06', false),
+      format: 'amrap',
+      duration_seconds: 1230,
+      scoring: 'rounds_reps',
+    };
+    const sent = open(`${programPath}/${amrap.id}/edit`, challenge, [...wods, amrap]);
+    const given = within(await screen.findByRole('group', { name: 'Temps imparti' }));
+    const minutes = given.getByRole('textbox', { name: 'Minutes' });
+    expect(minutes).toBeDisabled();
+    expect(minutes).toHaveValue('20');
+    expect(given.getByRole('textbox', { name: 'Secondes' })).toHaveValue('30');
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent).toHaveBeenCalledWith({
+      wodId: amrap.id,
+      body: expect.objectContaining({ format: 'amrap', duration_seconds: 1230 }),
+    });
+  });
+
   it('deletes a WOD once confirmed, then opens its week without it nor a leave warning', async () => {
     open(`${programPath}/${later.id}/edit`);
     const removed = vi.fn();
@@ -441,12 +462,12 @@ describe('WodEdit', () => {
         HttpResponse.json({ error: { code: 'wod_part_scored', message: '' } }, { status: 422 }),
       ),
     );
-    fireEvent.click(await screen.findByRole('radio', { name: 'AMRAP' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Tabata' }));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Une partie de ce WOD a déjà un score : seule sa description peut encore changer.',
     );
-    expect(screen.getByRole('radio', { name: 'AMRAP' })).toBeEnabled();
+    expect(screen.getByRole('radio', { name: 'Tabata' })).toBeEnabled();
   });
 
   it('says the WOD deleted meanwhile is gone, then leaves without a warning', async () => {
