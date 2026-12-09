@@ -158,7 +158,7 @@ describe('MyStandings', () => {
 
     expect(distance).toHaveTextContent('Distance cumulée');
     expect(distance).toHaveTextContent('41,8 km');
-    expect(distance).toHaveTextContent('en équivalent course');
+    expect(distance).toHaveTextContent('tous sports confondus');
     expect(distance).toHaveTextContent('2e sur 8');
 
     expect(elimination).toHaveTextContent('Course avec élimination');
@@ -358,7 +358,8 @@ describe('MyStandings', () => {
     renderAt(`/challenges/${id}`);
 
     const standing = await screen.findByRole('region', { name: 'Where you stand' });
-    const [overall] = within(standing).getAllByRole('link') as [HTMLElement];
+    const [overall, , distance] = within(standing).getAllByRole('link') as HTMLElement[];
+    expect(distance).toHaveTextContent('41.8 kmall sports together');
     expect(overall).toHaveTextContent('Overall');
     expect(overall).toHaveTextContent('Medals: 0 gold, 2 silver, 0 bronze');
     expect(overall).toHaveTextContent('medals across 4 categories');

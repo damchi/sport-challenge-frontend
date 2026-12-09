@@ -878,7 +878,6 @@
     "eliminated": "Éliminé en semaine {{week}}",
     "you": "Toi",
     "tied": "ex æquo",
-    "equivalent": "{{distance}} éq. {{sport}}",
     "points_one": "{{count}} pt",
     "points_many": "{{count}} pts",
     "points_other": "{{count}} pts",
@@ -953,7 +952,7 @@
   "standings": {
     "title": "Où tu en es",
     "time": "tous sports confondus",
-    "distance": "en équivalent {{sport}}",
+    "distance": "tous sports confondus",
     "elimination": "en {{sport}}",
     "eliminationWeek": "en {{sport}}, cette semaine",
     "eliminationValue": "{{done}} / {{minimum}}",

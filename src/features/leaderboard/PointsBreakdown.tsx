@@ -14,7 +14,6 @@ import { LoadingState } from '../../components/states/LoadingState';
 import { challengePeriod, otherTimeZoneName } from '../../domain/format/challengeDates';
 import { formatKm, formatMeters } from '../../domain/format/distance';
 import { formatDuration, formatPace } from '../../domain/format/duration';
-import { useSportName } from '../challenges/create/useSportName';
 import { deviceTimeZone } from '../../domain/timeZones';
 
 /** The participant whose points are detailed, as the leaderboard names them. */
@@ -183,7 +182,7 @@ function Week({ week, challenge }: { week: PointsWeek; challenge: ChallengeDetai
       <ul className="mt-1 flex flex-col">
         {week.criteria.map((criterion) => (
           <li key={criterion.criterion} className="py-2">
-            <Criterion criterion={criterion} referenceSport={challenge.reference_sport} />
+            <Criterion criterion={criterion} />
           </li>
         ))}
       </ul>
@@ -191,15 +190,9 @@ function Week({ week, challenge }: { week: PointsWeek; challenge: ChallengeDetai
   );
 }
 
-function Criterion({
-  criterion,
-  referenceSport,
-}: {
-  criterion: PointsCriterion;
-  referenceSport: string;
-}) {
+function Criterion({ criterion }: { criterion: PointsCriterion }) {
   const { t } = useTranslation();
-  const value = useCriterionValue(criterion, referenceSport);
+  const value = useCriterionValue(criterion);
   // A value of 0 does not score: no rank in the week's ranking.
   const rank =
     criterion.rank === null
@@ -225,14 +218,12 @@ function Criterion({
 }
 
 /**
- * The value of a criterion: h:mm, km equivalent to the reference sport,
- * sessions, real meters climbed, or the pace of the fastest run. None for
- * a reader who may not see the participants' activities (the server gives
- * null).
+ * The value of a criterion: h:mm, km of every sport, sessions, real meters
+ * climbed, or the pace of the fastest run. None for a reader who may not see
+ * the participants' activities (the server gives null).
  */
-function useCriterionValue(criterion: PointsCriterion, referenceSport: string): string | null {
+function useCriterionValue(criterion: PointsCriterion): string | null {
   const { t, i18n } = useTranslation();
-  const sportName = useSportName();
   const { value } = criterion;
   if (value === null) return null;
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -240,10 +231,7 @@ function useCriterionValue(criterion: PointsCriterion, referenceSport: string): 
     case 'longest_duration':
       return formatDuration(value);
     case 'longest_distance':
-      return t('leaderboard.equivalent', {
-        distance: formatKm(value / 1000, locale),
-        sport: sportName(referenceSport).toLocaleLowerCase(locale),
-      });
+      return formatKm(value / 1000, locale);
     case 'session_count':
       return t('activities.sessions', { count: value });
     case 'weekly_elevation':

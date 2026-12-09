@@ -123,16 +123,8 @@ function valueChanges(change: LineChange<LeaderboardEntry>): boolean {
 }
 
 /** A value of the ranking, or a dash for a participant without one. */
-function ValueCell({
-  entry,
-  type,
-  referenceSport,
-}: {
-  entry: LeaderboardEntry | null;
-  type: CategoryType;
-  referenceSport: string | undefined;
-}) {
-  const value = useEntryValue(type, shownValue(entry), referenceSport);
+function ValueCell({ entry, type }: { entry: LeaderboardEntry | null; type: CategoryType }) {
+  const value = useEntryValue(type, shownValue(entry));
   return <>{value || '—'}</>;
 }
 
@@ -224,22 +216,14 @@ function CategoryPreview({
                     </td>
                     {showBefore && (
                       <td className={`${CELL} text-right whitespace-nowrap tabular-nums`}>
-                        <ValueCell
-                          entry={change.before}
-                          type={type}
-                          referenceSport={referenceSport}
-                        />
+                        <ValueCell entry={change.before} type={type} />
                       </td>
                     )}
                     {showAfter && (
                       <td
                         className={`${CELL} text-right whitespace-nowrap tabular-nums md:pr-6 ${valueChanged ? 'font-bold' : ''}`}
                       >
-                        <ValueCell
-                          entry={change.after}
-                          type={type}
-                          referenceSport={referenceSport}
-                        />
+                        <ValueCell entry={change.after} type={type} />
                       </td>
                     )}
                   </tr>

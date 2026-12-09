@@ -859,7 +859,6 @@
     "eliminated": "Eliminated in week {{week}}",
     "you": "You",
     "tied": "tied",
-    "equivalent": "{{distance}} {{sport}} equiv.",
     "points_one": "{{count}} pt",
     "points_other": "{{count}} pts",
     "provisional_one": "+ {{count}} pt provisional",
@@ -930,7 +929,7 @@
   "standings": {
     "title": "Where you stand",
     "time": "all sports together",
-    "distance": "in {{sport}} equivalent",
+    "distance": "all sports together",
     "elimination": "{{sport}} only",
     "eliminationWeek": "{{sport}} only, this week",
     "eliminationValue": "{{done}} / {{minimum}}",
