@@ -271,7 +271,6 @@ function CategoryLeaderboard({
                   >
                     <PodiumCard
                       entry={entry}
-                      referenceSport={challenge.reference_sport}
                       tied={ties.has(entry.rank ?? 0)}
                       {...rowProps(entry)}
                     />
@@ -291,12 +290,7 @@ function CategoryLeaderboard({
                   const props = rowProps(entry);
                   return (
                     <li key={entry.user.id} className={props.me ? MY_ROW : OFFSCREEN_ROW}>
-                      <LeaderboardRow
-                        entry={entry}
-                        tied={ties.has(entry.rank ?? 0)}
-                        referenceSport={challenge.reference_sport}
-                        {...props}
-                      />
+                      <LeaderboardRow entry={entry} tied={ties.has(entry.rank ?? 0)} {...props} />
                     </li>
                   );
                 })}

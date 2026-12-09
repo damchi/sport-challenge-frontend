@@ -153,7 +153,7 @@ function StandingCard({
   const categoryName = useCategoryName(referenceSport);
   const sportName = useSportName();
   const amount = useEliminationAmount();
-  // Inside a sentence: "en équivalent course".
+  // Inside a sentence: "en course, cette semaine".
   const sport = sportName(referenceSport).toLocaleLowerCase(locale);
   const Icon = CATEGORY_ICONS[category.type];
   const elimination = entry.elimination;
@@ -171,7 +171,7 @@ function StandingCard({
       detail = t('standings.time');
     } else if (category.type === 'cumulative_distance') {
       value = km(entry.value);
-      detail = t('standings.distance', { sport });
+      detail = t('standings.distance');
     } else if (category.type === 'cumulative_elevation') {
       value = formatMeters(entry.value, locale);
       detail = t('standings.elevation');
