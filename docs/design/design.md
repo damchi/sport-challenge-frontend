@@ -780,7 +780,10 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      qui contient le début, dans son fuseau, nommé s'il diffère (SC-WEB-244).
      Pour l'admin, qui saisit même dans une semaine verrouillée, cette
      échéance n'est pas affichée, et le rappel d'un seul WOD par jour parle
-     des séances du compte (décision du 2026-12-04, SC-WEB-294).
+     des séances du compte (décision du 2026-12-04, SC-WEB-294). Semaine
+     déjà verrouillée (hors admin) : encadré au cadenas à la place du choix,
+     ni échéance ni présence pour ce défi (décision du 2026-12-09,
+     SC-WEB-340).
    - « Enregistrer l'activité » tenu en bas de l'écran en mobile ; à partir
      de `md`, dans le pied de la carte avec « Annuler ». Quitter une saisie
      modifiée demande confirmation.
