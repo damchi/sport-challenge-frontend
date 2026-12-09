@@ -7,8 +7,7 @@ type Category = ChallengeDetail['categories'][number];
 /**
  * Settings of a category, frozen at creation, as the server sends them: the
  * elimination's X, the Grand prix's criteria, scale, minimum session and the
- * explanation of the weekly elevation criterion. The distance factors are
- * listed once, in the challenge's details.
+ * explanation of the weekly elevation criterion.
  */
 export function CategoryParams({ category }: { category: Category }) {
   const { t, i18n } = useTranslation();

@@ -1,17 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
-import { shownFactors } from '../../../domain/challenge';
-import { sortSportsByName } from '../../../domain/challengeCreate';
 import { challengePeriod, timeZoneName } from '../../../domain/format/challengeDates';
-import { formatFactor } from '../../../domain/format/distance';
 import { useSportName } from '../create/useSportName';
 
 const CARD = 'rounded-card border border-border bg-surface p-4 lg:p-5';
 
 /**
  * « Détails »: period, duration (the server's week_count), time zone,
- * visibility, who invites and the reference sport, then the distance factors
- * when the challenge has some, the reference sport first.
+ * visibility, who invites and the reference sport. No distance factor is
+ * shown: every km counts as one km, whatever the sport.
  */
 export function ChallengeDetails({
   challenge,
@@ -24,7 +21,6 @@ export function ChallengeDetails({
     | 'visibility'
     | 'members_can_invite'
     | 'reference_sport'
-    | 'categories'
     | 'week_count'
   >;
 }) {
@@ -37,8 +33,6 @@ export function ChallengeDetails({
     challenge.timezone,
     locale,
   );
-  const factors = shownFactors(challenge.categories);
-  const reference = challenge.reference_sport;
   const rows = [
     [t('challengeCreate.recap.period'), t('challenges.period', period)],
     [
@@ -53,17 +47,8 @@ export function ChallengeDetails({
         ? t('challengeCreate.recap.membersCanInvite')
         : t('challengeCreate.recap.creatorsInvite'),
     ],
-    [t('challengeDetail.upcoming.details.reference'), sportName(reference)],
+    [t('challengeDetail.upcoming.details.reference'), sportName(challenge.reference_sport)],
   ];
-  const others = factors
-    ? sortSportsByName(
-        Object.entries(factors)
-          .filter(([code]) => code !== reference)
-          .map(([code, factor]) => ({ code, factor })),
-        sportName,
-        locale,
-      )
-    : [];
 
   return (
     <section aria-labelledby="upcoming-details" className={CARD}>
@@ -82,27 +67,6 @@ export function ChallengeDetails({
           </div>
         ))}
       </dl>
-      {factors && (
-        <>
-          <h3 className="mt-4 font-bold">{t('challengeDetail.upcoming.details.factors')}</h3>
-          <ul className="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
-            <li className="rounded-full bg-accent px-3 py-1 text-on-accent">
-              {`${sportName(reference)} ${formatFactor(1, locale)}`}
-            </li>
-            {others.map(({ code, factor }) => (
-              <li key={code} className="rounded-full bg-segment px-3 py-1">
-                {`${sportName(code)} ${formatFactor(factor, locale)}`}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-sm text-muted">
-            {t('challengeDetail.categories.reference', {
-              sport: sportName(reference).toLocaleLowerCase(locale),
-              factor: formatFactor(1, locale),
-            })}
-          </p>
-        </>
-      )}
     </section>
   );
 }

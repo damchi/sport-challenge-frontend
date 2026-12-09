@@ -702,7 +702,7 @@ describe('ChallengeCreateWizard', () => {
 
       for (const name of [
         'Séance la plus longue en temps',
-        'Séance la plus longue en distance équivalente',
+        'Séance la plus longue en distance',
         'Nombre de séances',
         'D+ de la semaine',
       ]) {
@@ -736,7 +736,7 @@ describe('ChallengeCreateWizard', () => {
       await fillDurationStep();
       await addPoints();
       const explanation =
-        'Le D+ de la semaine se cumule sur tous les sports qui en ont un, en mètres réels, sans coefficient';
+        'Le D+ de la semaine se cumule sur tous les sports qui en ont un, en mètres réels';
       expect(screen.queryByText(explanation)).not.toBeInTheDocument();
 
       fireEvent.click(criterion('D+ de la semaine'));
@@ -775,7 +775,7 @@ describe('ChallengeCreateWizard', () => {
       expect(
         screen.getByRole('group', { name: 'Critères de la semaine' }),
       ).toHaveAccessibleDescription(
-        "La sortie course la plus rapide retient la meilleure allure d'une seule séance de course, en distance réelle, sans coefficient, quel que soit le sport de référence",
+        "La sortie course la plus rapide retient la meilleure allure d'une seule séance de course, en distance réelle, quel que soit le sport de référence",
       );
       fireEvent.click(screen.getByRole('radio', { name: /^Top 5/ }));
       next();
@@ -1125,7 +1125,7 @@ describe('ChallengeCreateWizard', () => {
       await fillInfoStep();
       await fillDurationStep();
       await addPoints();
-      fireEvent.click(criterion('Séance la plus longue en distance équivalente'));
+      fireEvent.click(criterion('Séance la plus longue en distance'));
       fireEvent.click(criterion('Nombre de séances'));
       const field = minSession();
       if (!field) throw new Error('no minimum session');
@@ -1251,7 +1251,7 @@ describe('ChallengeCreateWizard', () => {
       await addElevation();
       await addPoints();
       fireEvent.click(criterion('Séance la plus longue en temps'));
-      fireEvent.click(criterion('Séance la plus longue en distance équivalente'));
+      fireEvent.click(criterion('Séance la plus longue en distance'));
       fireEvent.click(top10());
       const hidden = () => [
         screen.queryByRole('switch', { name: 'Distance cumulée' }),
@@ -1259,7 +1259,7 @@ describe('ChallengeCreateWizard', () => {
         screen.queryByRole('switch', { name: 'D+ cumulé' }),
         screen.queryByRole('checkbox', { name: 'D+ de la semaine' }),
         screen.queryByRole('checkbox', { name: 'Sortie course la plus rapide' }),
-        screen.queryByRole('checkbox', { name: 'Séance la plus longue en distance équivalente' }),
+        screen.queryByRole('checkbox', { name: 'Séance la plus longue en distance' }),
       ];
 
       fireEvent.change(reference(), { target: { value: 'strength' } });
@@ -1272,7 +1272,7 @@ describe('ChallengeCreateWizard', () => {
       expect(screen.getByRole('switch', { name: 'Distance cumulée' })).not.toBeChecked();
       expect(screen.getByRole('switch', { name: 'Course avec élimination' })).not.toBeChecked();
       expect(screen.getByRole('switch', { name: 'D+ cumulé' })).not.toBeChecked();
-      expect(criterion('Séance la plus longue en distance équivalente')).not.toBeChecked();
+      expect(criterion('Séance la plus longue en distance')).not.toBeChecked();
 
       fireEvent.change(reference(), { target: { value: 'yoga' } });
       expect(hidden().every((element) => element === null)).toBe(true);
