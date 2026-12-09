@@ -43,6 +43,9 @@ type AdminActionPage = components['schemas']['AdminActionPage'];
 type AdminCorrection = components['schemas']['AdminCorrection'];
 type InvitationPreview = components['schemas']['InvitationPreview'];
 type InvitationTokenRequest = components['schemas']['InvitationTokenRequest'];
+type Wod = components['schemas']['WOD'];
+type WodCreate = components['schemas']['WODCreate'];
+type WodList = components['schemas']['WODList'];
 
 /** Profile of the mocks: complete, as for most screens; onboarding tests override it. */
 export const mockMe: Me = {
@@ -104,7 +107,7 @@ function mockRole(index: number): Role {
 }
 
 /** Challenges of the mocks: a few of each kind, enough for two pages. */
-export const mockChallenges: ChallengeSummary[] = Array.from({ length: 24 }, (_, index) => {
+const generatedChallenges: ChallengeSummary[] = Array.from({ length: 24 }, (_, index) => {
   const role = mockRole(index);
   const status = index % 3 === 0 ? 'upcoming' : index % 3 === 1 ? 'ongoing' : 'finished';
   return {
@@ -133,6 +136,52 @@ export const mockChallenges: ChallengeSummary[] = Array.from({ length: 24 }, (_,
   };
 });
 
+/** The CrossFit challenge of the mocks: created by the user, ongoing (week 3). */
+export const mockCrossfitChallengeId = '00000000-0000-4000-8000-000000000025';
+/** The generated challenges, then the CrossFit one. */
+export const mockChallenges: ChallengeSummary[] = [
+  ...generatedChallenges,
+  {
+    id: mockCrossfitChallengeId,
+    title: 'Hiver à la box',
+    visibility: 'private',
+    timezone: 'America/Montreal',
+    reference_sport: 'crossfit',
+    starts_at: '2026-11-02T05:00:00Z',
+    ends_at: '2026-11-30T05:00:00Z',
+    participant_count: 6,
+    my_role: 'creator',
+    my_status: 'active',
+    status: 'ongoing',
+    current_week: 3,
+    week_ends_at: '2026-11-23T05:00:00Z',
+    my_week: null,
+    week_count: 4,
+    best_result: null,
+  },
+];
+
+/** The program of the CrossFit challenge: a WOD on the Tuesday of the current week. */
+export const mockWods: Wod[] = [
+  {
+    id: '00000000-0000-4000-8000-0000000000c1',
+    day: '2026-11-17',
+    title: 'Fran',
+    description: 'Pour le temps.',
+    parts: [
+      {
+        id: '00000000-0000-4000-8000-0000000000c2',
+        position: 1,
+        description: '21-15-9 thrusters et tractions',
+        score_type: 'time',
+        time_cap_seconds: 600,
+        load_unit: null,
+        editable: true,
+      },
+    ],
+  },
+];
+
 /** A challenge of the mocks run in cycling: distances brought back to the ride. */
 export const mockRideChallengeId = '00000000-0000-4000-8000-000000000005';
 /** A challenge of the mocks with the cumulative time only. */
@@ -146,6 +195,15 @@ function mockCategories(
   const time: Category = { type: 'cumulative_time', position: 1, params: {} };
   if (challengeId === mockTimeOnlyChallengeId)
     return { reference_sport: 'run', categories: [time] };
+  if (challengeId === mockCrossfitChallengeId) {
+    return {
+      reference_sport: 'crossfit',
+      categories: [
+        { type: 'attendance', position: 6, params: {} },
+        { type: 'wod', position: 7, params: {} },
+      ],
+    };
+  }
   if (challengeId === mockRideChallengeId) {
     return {
       reference_sport: 'ride',
@@ -183,8 +241,8 @@ const mockAdminUser = (index: number): AdminUserRef => ({
   last_name: String(index),
 });
 
-/** Every challenge of the mocks as an admin lists it; the last one is deleted. */
-export const mockAdminChallenges: AdminChallengeSummary[] = mockChallenges.map(
+/** The generated challenges as an admin lists them; the last one is deleted. */
+export const mockAdminChallenges: AdminChallengeSummary[] = generatedChallenges.map(
   (challenge, index) => ({
     id: challenge.id,
     title: challenge.title,
@@ -194,7 +252,7 @@ export const mockAdminChallenges: AdminChallengeSummary[] = mockChallenges.map(
     starts_at: challenge.starts_at,
     ends_at: challenge.ends_at,
     created_at: '2026-10-20T14:00:00Z',
-    deleted_at: index === mockChallenges.length - 1 ? '2026-11-20T15:00:00Z' : null,
+    deleted_at: index === generatedChallenges.length - 1 ? '2026-11-20T15:00:00Z' : null,
     participant_count: challenge.participant_count,
     creators: index % 5 === 0 ? [mockAdminUser(1), mockAdminUser(2)] : [mockAdminUser(1)],
   }),
@@ -298,8 +356,8 @@ export function mockChallengeDetail(summary: ChallengeSummary): ChallengeDetail 
     ends_at: summary.ends_at,
     elimination_first_week_minimum_meters: 1000,
     ...mockCategories(summary.id),
-    // No CrossFit challenge in these mocks.
-    has_overall: true,
+    // A CrossFit challenge has no overall ranking.
+    has_overall: summary.reference_sport !== 'crossfit',
     participant_count: summary.participant_count,
     my_role: summary.my_role,
     my_status: summary.my_status,
@@ -895,6 +953,40 @@ export const handlers = [
     const next = from + size < mockActivities.length ? String(from + size) : null;
     return HttpResponse.json<ChallengeActivityPage>({ items, next_cursor: next });
   }),
+  // The program of the CrossFit challenge; the other challenges have none.
+  http.get('*/api/v1/challenges/:challengeId/wods', ({ params }) => {
+    if (!mockChallenges.some((challenge) => challenge.id === params.challengeId)) {
+      const body: ApiErrorBody = {
+        error: { code: 'challenge_not_found', message: 'Challenge not found' },
+      };
+      return HttpResponse.json(body, { status: 404 });
+    }
+    const crossfit = params.challengeId === mockCrossfitChallengeId;
+    return HttpResponse.json<WodList>({ wods: crossfit ? mockWods : [] });
+  }),
+  // The published WOD as the server answers it, from the request; the
+  // program stays as it was.
+  http.post('*/api/v1/challenges/:challengeId/wods', async ({ request }) => {
+    const body = (await request.json()) as WodCreate;
+    return HttpResponse.json<Wod>(
+      {
+        id: '00000000-0000-4000-8000-0000000000c3',
+        day: body.day,
+        title: body.title ?? null,
+        description: body.description,
+        parts: body.parts.map((part, index) => ({
+          id: `00000000-0000-4000-8000-0000000000d${index}`,
+          position: index + 1,
+          description: part.description,
+          score_type: part.score_type,
+          time_cap_seconds: part.time_cap_seconds ?? null,
+          load_unit: part.load_unit ?? null,
+          editable: true,
+        })),
+      },
+      { status: 201 },
+    );
+  }),
   // The challenge with its new title and description; an empty description
   // removes it.
   http.patch('*/api/v1/challenges/:challengeId', async ({ params, request }) => {
@@ -1231,6 +1323,10 @@ export const handlers = [
               ]
             : []),
         ],
+        // A CrossFit challenge: the one of the mocks, with its own categories.
+        ...(body.reference_sport === 'crossfit'
+          ? { id: mockCrossfitChallengeId, ...mockCategories(mockCrossfitChallengeId) }
+          : {}),
       },
       { status: 201 },
     );
