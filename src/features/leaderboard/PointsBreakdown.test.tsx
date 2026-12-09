@@ -310,7 +310,7 @@ describe('PointsBreakdownSheet', () => {
     const sheet = await open(/julie/);
     const week = await within(sheet).findByRole('region', { name: 'Semaine 1' });
     expect(week).toHaveTextContent(
-      'Séance la plus longue en distance équivalente12,5 km éq. course · 3e de la semaine6 pts',
+      'Séance la plus longue en distance12,5 km éq. course · 3e de la semaine6 pts',
     );
     expect(week).toHaveTextContent(/D\+ de la semaine1\s250 m D\+ · 1er de la semaine10 pts/);
     expect(week).toHaveTextContent('Sortie course la plus rapide4:52 /km · 2e de la semaine8 pts');
