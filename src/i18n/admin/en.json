@@ -584,8 +584,8 @@
       "label": "Edit the WOD of {{day}}",
       "made": "The WOD of {{day}} is changed and the rankings are recalculated.",
       "title": "Change the WOD of {{day}}",
-      "note": "<b>Admin mode.</b> The WOD can be changed even once scored or in a locked week, and moved to any free day of the challenge, past ones included; once scored or in a locked week, it only moves within its week. Changing the score type of a part, or removing the part, deletes its scores. Switching between kg and lb converts them.",
-      "dayInWeek": "This WOD already has a score or its week is locked: it only moves to another day of its week.",
+      "note": "<b>Admin mode.</b> The WOD can be changed even once scored or in a locked week, and moved to any free day of the challenge, past ones included; out of its week, the move is refused if it keeps scores that count. Changing the score type of a part, or removing the part, deletes its scores. Switching between kg and lb converts them.",
+      "dayScored": "This WOD already has a score or its week is locked: out of its week, the move is refused if it keeps scores that count.",
       "deleted": "This challenge is deleted: restore it before changing its WODs.",
       "preview": "See the preview",
       "previewing": "Computing the preview…",
@@ -595,7 +595,7 @@
     "errors": {
       "wod_day_taken": "This day now has a WOD: go back to the entry and choose another day.",
       "not_crossfit_challenge": "This challenge is not a CrossFit challenge: it has no WOD.",
-      "wod_session_separated": "This WOD already has scores: it only moves to another day of the week of these scores. Choose a day of that week.",
+      "wod_session_separated": "This WOD keeps scores that count: it only moves to another day of the week of these scores. Choose a day of that week.",
       "wod_part_scored": "A score of a part no longer fits its time cap: a time is over the new cap, or a “not finished before the cap” score would be left without a cap. Lengthen the time cap without removing it, or correct that score first.",
       "challenge_not_found": "This challenge no longer exists or was deleted."
     }

@@ -113,20 +113,26 @@ describe('AdminWodEdit', () => {
   it.each([
     ['scored', fran, '2026-11-04'],
     ['of a locked week without score', other, '2026-11-03'],
-  ])('keeps a WOD %s in its week, no field locked', async (_case, wod, taken) => {
-    open(wod.id);
-    const day = await screen.findByLabelText('Jour');
-    expect(day).toBeEnabled();
-    expect(day).toHaveValue(wod.day);
-    const weekDays = ['02', '03', '04', '05', '06', '07', '08'].map((date) => `2026-11-${date}`);
-    expect(dayOptions()).toEqual(weekDays.filter((date) => date !== taken));
-    expect(day).toHaveAccessibleDescription(
-      // Not to the end: the line of the challenge's zone follows.
-      /^Ce WOD a déjà un score ou sa semaine est verrouillée : il ne change de jour que dans sa semaine\./,
-    );
-    expect(screen.getByRole('button', { name: 'Retirer la partie A' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Ajouter une partie' })).toBeInTheDocument();
-  });
+  ])(
+    'offers a WOD %s every free day of the challenge, no field locked',
+    async (_case, wod, taken) => {
+      open(wod.id);
+      const day = await screen.findByLabelText('Jour');
+      expect(day).toBeEnabled();
+      expect(day).toHaveValue(wod.day);
+      const days = dayOptions();
+      expect(days).toHaveLength(26);
+      // Out of its week, past and to come; the server judges the move.
+      expect(days).toEqual(expect.arrayContaining([wod.day, '2026-11-16', '2026-11-29']));
+      expect(days).not.toContain(taken);
+      expect(day).toHaveAccessibleDescription(
+        // Not to the end: the line of the challenge's zone follows.
+        /^Ce WOD a déjà un score ou sa semaine est verrouillée : hors de sa semaine, le déplacement est refusé s'il garde des scores qui comptent\./,
+      );
+      expect(screen.getByRole('button', { name: 'Retirer la partie A' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Ajouter une partie' })).toBeInTheDocument();
+    },
+  );
 
   it('previews a part moved and of another type, then makes the change with the reason', async () => {
     const { sent, router } = open();
@@ -202,22 +208,46 @@ describe('AdminWodEdit', () => {
     },
   );
 
-  it('says why a WOD scored meanwhile does not move to another week', async () => {
-    open(cindy.id, () =>
+  it('previews a scored WOD moved out of its week, once the server accepts', async () => {
+    const { sent } = open();
+    fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: '2026-11-16' } });
+    fireEvent.click(previewButton());
+    await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
+    expect(sent[0]).toMatchObject({ dry_run: true, day: '2026-11-16' });
+  });
+
+  it('says under the day why a scored WOD does not move out of its week', async () => {
+    open(fran.id, () =>
       HttpResponse.json(
         { error: { code: 'wod_session_separated', message: 'Separated' } },
         { status: 422 },
       ),
     );
-    fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: '2026-11-02' } });
+    const day = await screen.findByLabelText('Jour');
+    fireEvent.change(day, { target: { value: '2026-11-16' } });
     fireEvent.click(previewButton());
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Ce WOD a déjà des scores : il ne change de jour que dans la semaine de ces scores',
+      'Ce WOD garde des scores qui comptent : il ne change de jour que dans la semaine de ces scores',
     );
+    expect(day).toHaveAccessibleDescription(
+      /il ne change de jour que dans la semaine de ces scores/,
+    );
+    expect(day).toHaveFocus();
     expect(previewButton()).toBeEnabled();
   });
 
-  it('reloads the program after a WOD scored meanwhile, then keeps it in its week', async () => {
+  it('keeps a day taken meanwhile under the day, even for a scored WOD', async () => {
+    open(fran.id, () =>
+      HttpResponse.json({ error: { code: 'wod_day_taken', message: '' } }, { status: 409 }),
+    );
+    const day = await screen.findByLabelText('Jour');
+    fireEvent.change(day, { target: { value: '2026-11-16' } });
+    fireEvent.click(previewButton());
+    await waitFor(() => expect(day).toHaveAccessibleDescription(/Ce jour a déjà un WOD\./));
+    expect(day).toHaveFocus();
+  });
+
+  it('reloads the program after a WOD scored meanwhile, every free day still offered', async () => {
     let sendings = 0;
     open(cindy.id, () =>
       (sendings += 1) === 1
@@ -249,11 +279,7 @@ describe('AdminWodEdit', () => {
     expect(day).toHaveAccessibleDescription(
       /^Ce WOD a déjà un score ou sa semaine est verrouillée/,
     );
-    // The day chosen stays listed; the other days are those of Cindy's week.
-    expect(dayOptions()).toEqual([
-      '2026-11-02',
-      ...['16', '17', '18', '19', '20', '21', '22'].map((date) => `2026-11-${date}`),
-    ]);
+    expect(dayOptions()).toHaveLength(26);
   });
 
   it('says a deleted challenge is restored first', async () => {
@@ -276,7 +302,7 @@ describe('AdminWodEdit', () => {
       expect(screen.getByRole('button', { name: 'See the preview' })).toBeInTheDocument();
       expect(
         screen.getByText(
-          'This WOD already has a score or its week is locked: it only moves to another day of its week.',
+          'This WOD already has a score or its week is locked: out of its week, the move is refused if it keeps scores that count.',
         ),
       ).toBeInTheDocument();
     } finally {
