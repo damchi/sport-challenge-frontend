@@ -34,6 +34,7 @@ import { WodFormatSettings } from './WodFormatSettings';
 const WOD_FIELDS = [
   'format',
   'emom_variant',
+  'tabata_variant',
   'duration_minutes',
   'cap_minutes',
   'day',
@@ -176,7 +177,7 @@ export function WodForm({
       }
       const refused =
         error instanceof ApiError && error.code === 'validation_failed'
-          ? (error.params.fields ?? '').split(',').map((field) => formField(field.trim()))
+          ? (error.params.fields ?? '').split(',').map((field) => formField(field.trim(), entry))
           : [];
       const fields = [
         ...WOD_FIELDS,
@@ -395,11 +396,13 @@ export function WodForm({
 
 /**
  * The field of the form a field of the request refused by the server is: a
- * time, its minutes; the variant, an EMOM's.
+ * time, its minutes; the variant, that of the format sent.
  */
-function formField(field: string): string {
+function formField(field: string, entry: WodValues): string {
   if (field === 'duration_seconds') return 'duration_minutes';
-  if (field === 'variant') return 'emom_variant';
+  if (field === 'variant' && (entry.format === 'emom' || entry.format === 'tabata')) {
+    return `${entry.format}_variant`;
+  }
   return field === 'time_cap_seconds' ? 'cap_minutes' : field;
 }
 

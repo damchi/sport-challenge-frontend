@@ -8,6 +8,7 @@ const valid = {
   title: '',
   description: '21-15-9',
   parts: [part],
+  tabata_variant: 'total',
   duration_minutes: '',
   duration_seconds: '',
   cap_minutes: '',
@@ -147,9 +148,28 @@ describe('wodCreateSchema', () => {
     }
   });
 
+  it('sends the variant of a Tabata, Total at first', () => {
+    expect(request('tabata')).toEqual({ variant: 'total' });
+    expect(request('tabata', { tabata_variant: 'lowest_interval' })).toEqual({
+      variant: 'lowest_interval',
+    });
+    expect(request('tabata', { tabata_variant: 'max_reps' })).toEqual({ variant: 'total' });
+  });
+
+  it('keeps the variant of an EMOM and of a Tabata apart', () => {
+    const emom = { format: 'emom', duration_minutes: '20', emom_variant: 'death_by' };
+    expect(request('emom', { ...emom, tabata_variant: 'lowest_interval' })).toMatchObject({
+      variant: 'death_by',
+    });
+    expect(errors({ ...emom, emom_variant: 'lowest_interval' })).toEqual([
+      'emom_variant: wodForm.variant.required',
+    ]);
+  });
+
   it('neither checks nor sends the settings of another format', () => {
     const leftover = {
       emom_variant: 'death_by',
+      tabata_variant: 'lowest_interval',
       duration_minutes: 'x',
       duration_seconds: '99',
       cap_minutes: 'x',
@@ -158,7 +178,11 @@ describe('wodCreateSchema', () => {
     expect(request('for_time', { ...leftover, cap_minutes: '5' })).toEqual({
       time_cap_seconds: 300,
     });
-    expect(request('tabata', leftover)).toEqual({});
+    expect(request('tabata', leftover)).toEqual({ variant: 'lowest_interval' });
+    const amrap = { ...leftover, duration_minutes: '20', duration_seconds: '' };
+    expect(request('amrap', amrap)).toEqual({
+      duration_seconds: 1200,
+    });
   });
 
   it('gives the error of the time given with those of the other fields', () => {
@@ -214,9 +238,19 @@ describe('wodInput', () => {
       duration_seconds: 1200,
     });
     expect(emom).toMatchObject({ emom_variant: 'death_by', duration_minutes: '20' });
+    expect(emom.tabata_variant).toBe('total');
     const sent = { format: 'emom', variant: 'death_by', duration_seconds: 1200 };
     expect(schema.parse(emom)).toMatchObject(sent);
     expect(wodInput({ ...published, variant: 'total' }).emom_variant).toBeUndefined();
+  });
+
+  it('opens the variant of a Tabata, Total without one, and sends it back', () => {
+    const tabata = { ...published, format: 'tabata' } as const;
+    const lowest = wodInput({ ...tabata, variant: 'lowest_interval' });
+    expect(lowest.tabata_variant).toBe('lowest_interval');
+    expect(schema.parse(lowest)).toMatchObject({ format: 'tabata', variant: 'lowest_interval' });
+    expect(wodInput({ ...tabata, variant: null }).tabata_variant).toBe('total');
+    expect(wodInput({ ...published, variant: 'max_reps' }).tabata_variant).toBe('total');
   });
 
   it('opens a WOD without a format or a description with neither', () => {

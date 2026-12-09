@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { EMOM_VARIANTS, type WodInput } from '../../../domain/schemas/wod';
+import { EMOM_VARIANTS, TABATA_VARIANTS, type WodInput } from '../../../domain/schemas/wod';
 import { FieldError } from '../create/FieldError';
 import { inputClass, unitClass } from '../create/fields';
 import { WodChoiceCards } from './WodFormatField';
@@ -14,8 +14,8 @@ const TIME_UNITS = {
 
 /**
  * What the chosen format asks for (README backend §2.5, Q-B, Q-I): an
- * AMRAP's time given, an EMOM's variant and duration, a For Time's optional
- * time cap.
+ * AMRAP's time given, an EMOM's variant and duration, a Tabata's variant, a
+ * For Time's optional time cap.
  * `locked` with the format (Q-H): greyed, still sent. `errors` hold
  * translation keys.
  */
@@ -55,6 +55,18 @@ export function WodFormatSettings({
         />
         <MinutesField {...field} error={errors.duration_minutes?.message} />
       </>
+    );
+  }
+  if (format === 'tabata') {
+    return (
+      <WodChoiceCards
+        {...field}
+        name="tabata_variant"
+        group="variant"
+        options={TABATA_VARIANTS}
+        legend={t('wodForm.variant.label')}
+        error={errors.tabata_variant?.message}
+      />
     );
   }
   if (format !== 'for_time') return null;

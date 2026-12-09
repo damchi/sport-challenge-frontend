@@ -14,9 +14,11 @@ import {
 // The format of the WOD, for all of it (README backend §2.3, Q-A).
 export const WOD_FORMATS = ['amrap', 'for_time', 'emom', 'tabata'] as const;
 type WodFormat = (typeof WOD_FORMATS)[number];
-// The variants of an EMOM (README backend §2.5, Q-B).
+// The variants of an EMOM and of a Tabata (README backend §2.5, Q-B), a
+// Tabata's first its default.
 export const EMOM_VARIANTS = ['max_reps', 'death_by', 'cumulative_time'] as const;
-type EmomVariant = (typeof EMOM_VARIANTS)[number];
+export const TABATA_VARIANTS = ['total', 'lowest_interval'] as const;
+type WodVariant = (typeof EMOM_VARIANTS)[number] | (typeof TABATA_VARIANTS)[number];
 
 const TITLE_MAX_LENGTH = 80;
 const DESCRIPTION_MAX_LENGTH = 2000;
@@ -76,6 +78,8 @@ const part = z.object({
 const settings = z.object({
   // An EMOM's, a radio's value: none at first, the creator chooses it.
   emom_variant: z.string().nullish(),
+  // A Tabata's, Total at first.
+  tabata_variant: z.string(),
   // An AMRAP's time given in minutes and seconds, an EMOM's duration in whole
   // minutes; a For Time's optional cap in minutes and seconds.
   duration_minutes: z.string(),
@@ -85,17 +89,20 @@ const settings = z.object({
 });
 type Settings = z.infer<typeof settings>;
 type SettingsRequest = {
-  variant?: EmomVariant;
+  variant?: WodVariant;
   duration_seconds?: number;
   time_cap_seconds?: number;
 };
 type Refusal = { field: keyof Settings; message: string };
 
+const variantOf = <Variant extends WodVariant>(variants: readonly Variant[], value: unknown) =>
+  variants.find((variant) => variant === value);
+
 /**
  * The settings `format` sends (README backend §2.5, Q-B, Q-I), and the fields
  * refused: an AMRAP's time given, 1 min to 4 h, to the second; an EMOM's
- * variant and duration, 1 to 240 whole minutes; a For Time's optional time
- * cap, 1 s to 4 h.
+ * variant and duration, 1 to 240 whole minutes; a Tabata's variant; a For
+ * Time's optional time cap, 1 s to 4 h.
  */
 function formatSettings(format: WodFormat, input: Settings) {
   const refusals: Refusal[] = [];
@@ -109,7 +116,7 @@ function formatSettings(format: WodFormat, input: Settings) {
     } else request.duration_seconds = duration;
   }
   if (format === 'emom') {
-    request.variant = EMOM_VARIANTS.find((variant) => variant === input.emom_variant);
+    request.variant = variantOf(EMOM_VARIANTS, input.emom_variant);
     if (!request.variant) {
       refusals.push({ field: 'emom_variant', message: 'wodForm.variant.required' });
     }
@@ -121,6 +128,10 @@ function formatSettings(format: WodFormat, input: Settings) {
     } else if (!duration) {
       refusals.push({ field: 'duration_minutes', message: 'wodForm.duration.emomRange' });
     } else request.duration_seconds = duration * 60;
+  }
+  if (format === 'tabata') {
+    // Always one: Total at first.
+    request.variant = variantOf(TABATA_VARIANTS, input.tabata_variant) ?? 'total';
   }
   if (format === 'for_time') {
     const cap = timeSeconds(input.cap_minutes, input.cap_seconds);
@@ -204,6 +215,7 @@ export function wodInput(wod: PublishedWod): WodInput {
     description: description ?? '',
     parts: parts.map(({ id, description: text }) => ({ id, description: text })),
     emom_variant: format === 'emom' ? variant : undefined,
+    tabata_variant: format === 'tabata' && variant ? variant : 'total',
     duration_minutes: durationMinutes,
     duration_seconds: durationSeconds,
     cap_minutes: capMinutes,
@@ -221,6 +233,7 @@ export function newWodInput(day: string): WodInput {
     title: '',
     description: '',
     parts: [NEW_PART],
+    tabata_variant: 'total',
     duration_minutes: '',
     duration_seconds: '',
     cap_minutes: '',

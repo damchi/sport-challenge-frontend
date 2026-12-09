@@ -571,6 +571,31 @@ describe('WodCreate', () => {
       await waitFor(() => expect(sent.mock.calls).toEqual([[emom]]));
     });
 
+    it('sends a Tabata with its variant, Total at first, and no duration', async () => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
+      open(detail);
+      await fill(wod.day, 'Tabata');
+      const group = screen.getByRole('group', { name: 'Variante' });
+      const variants = ['Total', 'Pire intervalle'].map((name) =>
+        within(group).getByRole('radio', { name }),
+      );
+      expect(within(group).getAllByRole('radio')).toEqual(variants);
+      expect(variants[0]).toBeChecked();
+      expect(variants[1]).toHaveAccessibleDescription(/Saisis les reps de ta plus petite série/);
+      expect(screen.queryByRole('textbox', { name: 'Durée' })).not.toBeInTheDocument();
+      publish();
+      await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
+      fireEvent.click(variants[1] as HTMLElement);
+      publish();
+      const tabata = { ...wod, format: 'tabata' };
+      await waitFor(() =>
+        expect(sent.mock.calls).toEqual([
+          [{ ...tabata, variant: 'total' }],
+          [{ ...tabata, variant: 'lowest_interval' }],
+        ]),
+      );
+    });
+
     it('sends nothing without a format, nor for a day now past', async () => {
       const sent = onPublish(() => HttpResponse.json({}, { status: 201 }));
       open(detail);
@@ -678,6 +703,15 @@ describe('WodCreate', () => {
       const invalid = 'Valeur refusée. Vérifie-la, puis réessaie.';
       await waitFor(() => expect(variants).toHaveAccessibleDescription(invalid));
       expect(within(variants).getByRole('radio', { name: 'Max reps' })).toHaveFocus();
+    });
+
+    it("shows a Tabata's variant refused by the server under it", async () => {
+      open({});
+      await refuse('2026-12-04', 400, 'validation_failed', 'variant', 'Tabata');
+      const variants = screen.getByRole('group', { name: 'Variante' });
+      const invalid = 'Valeur refusée. Vérifie-la, puis réessaie.';
+      await waitFor(() => expect(variants).toHaveAccessibleDescription(invalid));
+      expect(within(variants).getByRole('radio', { name: 'Total' })).toHaveFocus();
     });
 
     it('shows the duration of an EMOM refused by the server under it', async () => {
