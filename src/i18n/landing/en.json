@@ -58,7 +58,7 @@
       "win": "Most time wins."
     },
     "distance": {
-      "text": "The km of each sport are converted to the reference sport: 10 km of cycling count as 3 km of running.",
+      "text": "Every km counts as 1 km, whatever the sport: 10 km of cycling count as 10 km of running.",
       "win": "Most km wins."
     },
     "elimination": {
@@ -79,10 +79,11 @@
   "sports": {
     "eyebrow": "Every sport",
     "title": "From yoga to rowing, it all counts",
-    "lede": "Every minute counts toward total time. For distance, sports faster than the reference sport are converted to it with a factor.",
-    "listLabel": "Distance factor by sport",
+    "lede": "Every minute counts toward total time, and every km counts as 1 km toward total distance, whatever the sport.",
+    "listLabel": "What each sport counts",
+    "km": "km",
     "timeOnly": "time",
-    "note": "Factors relative to running, suggested and adjustable when creating the challenge. Your sport isn't listed? Choose “Other” and name it.",
+    "note": "Your sport isn't listed? Choose “Other” and name it.",
     "manualTitle": "You log your sessions by hand, once.",
     "manualText": "Each one counts in every challenge you take part in."
   },
