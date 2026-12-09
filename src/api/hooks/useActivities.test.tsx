@@ -81,6 +81,36 @@ describe('useCreateActivity', () => {
     expect(created.replayed).toBe(true);
     expect(created.activity.id).toBe(ACTIVITY_ID);
   });
+
+  it.each([
+    ['wod_already_entered', 422],
+    ['wod_day_already_entered', 422],
+    ['week_locked', 422],
+    ['score_already_entered', 409],
+  ])('reloads the activities and the challenges when refused (%s)', async (code, status) => {
+    const { keys, wrapper, invalidated } = setup();
+    const { result } = renderHook(() => useCreateActivity(), { wrapper });
+    server.use(
+      http.post('*/api/v1/activities', () =>
+        HttpResponse.json({ error: { code, message: 'Refused' } }, { status }),
+      ),
+    );
+
+    await expect(
+      result.current.mutateAsync({
+        activity: {
+          sport_code: 'crossfit',
+          started_at: '2026-11-20T12:30:00.000Z',
+          duration_seconds: 2700,
+        },
+        idempotencyKey: 'key-1',
+      }),
+    ).rejects.toThrow();
+
+    expect(invalidated(keys.mine)).toBe(true);
+    expect(invalidated(keys.leaderboard)).toBe(true);
+    expect(invalidated(keys.sports)).toBe(false);
+  });
 });
 
 const ACTIVITY_ID = '00000000-0000-4000-8000-0000000001a1';
