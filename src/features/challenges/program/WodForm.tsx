@@ -38,10 +38,12 @@ import { WodPartSettings } from './WodPartSettings';
 // takes the focus.
 const WOD_FIELDS = ['day', 'title', 'description'] as const;
 const PART_FIELDS = ['description', 'score_type', 'cap_minutes', 'load_unit'] as const;
-// The refusals of the day itself, shown under it.
-const DAY_REFUSALS = new Map([
+// The refusals of the day itself, shown under it; null: in the words of the
+// caller's `errorScope` (an admin's move parting scores from their sessions).
+const DAY_REFUSALS = new Map<string, string | null>([
   ['wod_day_taken', 'wodForm.day.taken'],
   ['week_locked', 'wodForm.day.locked'],
+  ['wod_session_separated', null],
 ]);
 
 // A score type to pick: accent once chosen, the ring adding the second pixel.
@@ -166,9 +168,11 @@ export function WodForm({
       await save(entry);
       setSaved(entry);
     } catch (error) {
-      const dayRefusal = error instanceof ApiError && DAY_REFUSALS.get(error.code);
-      if (dayRefusal) {
-        setError('day', { message: dayRefusal }, { shouldFocus: true });
+      if (error instanceof ApiError && DAY_REFUSALS.has(error.code)) {
+        const message =
+          DAY_REFUSALS.get(error.code) ??
+          errorMessage(error, (candidate) => i18n.exists(candidate), errorScope).key;
+        setError('day', { message }, { shouldFocus: true });
         return;
       }
       const refused =

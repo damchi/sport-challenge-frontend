@@ -587,8 +587,8 @@
       "label": "Modifier le WOD du {{day}}",
       "made": "Le WOD du {{day}} est modifié et les classements sont recalculés.",
       "title": "Modifier le WOD du {{day}}",
-      "note": "<b>Mode admin.</b> Le WOD se modifie même déjà saisi ou dans une semaine verrouillée, et va sur n'importe quel jour libre du défi, passé compris ; déjà saisi ou dans une semaine verrouillée, il ne change de jour que dans sa semaine. Changer le type de score d'une partie, ou la retirer, supprime ses scores. Passer de kg à lb, ou l'inverse, les convertit.",
-      "dayInWeek": "Ce WOD a déjà un score ou sa semaine est verrouillée : il ne change de jour que dans sa semaine.",
+      "note": "<b>Mode admin.</b> Le WOD se modifie même déjà saisi ou dans une semaine verrouillée, et va sur n'importe quel jour libre du défi, passé compris ; hors de sa semaine, le déplacement est refusé s'il garde des scores qui comptent. Changer le type de score d'une partie, ou la retirer, supprime ses scores. Passer de kg à lb, ou l'inverse, les convertit.",
+      "dayScored": "Ce WOD a déjà un score ou sa semaine est verrouillée : hors de sa semaine, le déplacement est refusé s'il garde des scores qui comptent.",
       "deleted": "Ce défi est supprimé : restaure-le avant de changer ses WOD.",
       "preview": "Voir l'aperçu",
       "previewing": "Calcul de l'aperçu…",
@@ -598,7 +598,7 @@
     "errors": {
       "wod_day_taken": "Ce jour a maintenant un WOD : reviens à la saisie et choisis un autre jour.",
       "not_crossfit_challenge": "Ce défi n'est pas un défi CrossFit : il n'a pas de WOD.",
-      "wod_session_separated": "Ce WOD a déjà des scores : il ne change de jour que dans la semaine de ces scores. Choisis un jour de cette semaine.",
+      "wod_session_separated": "Ce WOD garde des scores qui comptent : il ne change de jour que dans la semaine de ces scores. Choisis un jour de cette semaine.",
       "wod_part_scored": "Un score d'une partie ne va plus avec son time cap : un temps dépasse le nouveau cap, ou un score « pas fini avant le cap » resterait sans cap. Allonge le time cap sans le retirer, ou corrige d'abord ce score.",
       "challenge_not_found": "Ce défi n'existe plus ou a été supprimé."
     }
