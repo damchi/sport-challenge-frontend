@@ -137,6 +137,7 @@ const crossfit: Partial<ChallengeDetail> = {
     { type: 'attendance', position: 6, params: {} },
     { type: 'wod', position: 7, params: {} },
   ],
+  has_overall: false,
 };
 
 const section = (name: string) => screen.findByRole('region', { name });
@@ -631,6 +632,14 @@ describe('ChallengeLeaderboard', () => {
         expect(await screen.findByRole('link', { name: /Fran/ })).toBeInTheDocument();
       });
 
+      it('lists the WODs, which show no division, when the whole leaderboard fails', async () => {
+        wholeFailsOnce();
+        renderAt(`/challenges/${id}?category=wod&view=wods`);
+
+        expect(await screen.findByRole('link', { name: /Fran/ })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();
+      });
+
       it('is not offered to a visitor, who cannot read the program', async () => {
         answer(crossfit);
         renderAt(`/challenges/${id}?category=wod&division=men&view=wods`);
@@ -641,18 +650,38 @@ describe('ChallengeLeaderboard', () => {
       });
     });
 
-    it('opens the scratch when the whole leaderboard fails', async () => {
+    /** The whole leaderboard fails once, then loads; the rankings by page load. */
+    function wholeFailsOnce() {
+      let failed = false;
       server.use(
-        http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) =>
-          new URL(request.url).searchParams.has('limit')
-            ? undefined
-            : HttpResponse.json({ error: { code: 'forbidden', message: '' } }, { status: 403 }),
-        ),
+        http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) => {
+          if (new URL(request.url).searchParams.has('limit') || failed) return undefined;
+          failed = true;
+          return HttpResponse.json({ code: 'internal_error' }, { status: 500 });
+        }),
       );
-      renderAt(`/challenges/${id}?category=wod`);
+    }
+
+    it.each(['', '&division=all'])(
+      'never guesses the user’s division when the whole leaderboard fails (%s)',
+      async (address) => {
+        wholeFailsOnce();
+        renderAt(`/challenges/${id}?category=wod${address}`);
+
+        // An error with a retry, never the scratch instead (decision of 2026-12-08).
+        fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+        expect(await screen.findByRole('radio', { name: 'Hommes' })).toBeChecked();
+        expect(await screen.findByText('hugo')).toBeInTheDocument();
+      },
+    );
+
+    it('shows the division of the address when the whole leaderboard fails', async () => {
+      wholeFailsOnce();
+      renderAt(`/challenges/${id}?category=wod&division=scratch`);
 
       expect(await screen.findByRole('radio', { name: 'Scratch' })).toBeChecked();
       expect(await screen.findByText('athlete0')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();
     });
   });
 
@@ -1940,7 +1969,7 @@ describe('ChallengeLeaderboard, overall', () => {
   });
 
   it('offers no overall ranking to a challenge without one', async () => {
-    answer({ my_role: 'outsider', my_status: null });
+    answer({ my_role: 'outsider', my_status: null, has_overall: false });
     server.use(
       http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) =>
         HttpResponse.json<Leaderboard>({ ...served(request, threeCategories), overall: null }),
@@ -1956,6 +1985,24 @@ describe('ChallengeLeaderboard, overall', () => {
       'aria-pressed',
       'true',
     );
+  });
+
+  it('opens the overall ranking when the whole leaderboard fails', async () => {
+    // Whether it has one is the challenge's.
+    answer({ my_role: 'outsider', my_status: null });
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) =>
+        new URL(request.url).searchParams.has('limit')
+          ? HttpResponse.json<Leaderboard>(served(request, threeCategories))
+          : HttpResponse.json({ code: 'internal_error' }, { status: 500 }),
+      ),
+    );
+    renderAt(`/challenges/${id}`);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Classement · Général' }),
+    ).toBeInTheDocument();
+    expect(await section('Podium')).toBeInTheDocument();
   });
 
   /**

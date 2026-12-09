@@ -21,6 +21,11 @@ export function shownCategory<Category extends { type: string }>(
 /** The rankings of the WOD, in the server's order. */
 export const WOD_DIVISIONS: readonly WodDivision[] = ['men', 'women', 'scratch'];
 
+/** The ranking of the WOD the address asks for (?division=), if it is one. */
+export function askedDivision(asked: string | null): WodDivision | undefined {
+  return WOD_DIVISIONS.find((division) => division === asked);
+}
+
 /**
  * The ranking of the WOD shown: the one of the address (?division=), else the
  * first one with the user's line (`me`): their division, or the scratch
@@ -31,7 +36,7 @@ export function shownDivision(
   asked: string | null,
 ): WodDivision {
   return (
-    WOD_DIVISIONS.find((division) => division === asked) ??
+    askedDivision(asked) ??
     categories.find((category) => category.type === 'wod' && category.me)?.division ??
     'scratch'
   );
