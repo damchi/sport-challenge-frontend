@@ -1,6 +1,6 @@
 ---
 name: challenge-ui-rules
-description: Règles d'affichage et de saisie des challenges du frontend Olympish (catégories à la carte, sport de référence, classements, statuts, participation, activités, fuseaux, résultats figés). À utiliser pour tout écran qui crée un challenge, affiche un classement, permet de rejoindre ou de quitter, ou saisit une activité.
+description: Règles d'affichage et de saisie des challenges du frontend Olympish (catégories à la carte, sport de référence, classements, statuts, participation, activités, fuseaux, résultats figés, programme et WOD d'un défi CrossFit). À utiliser pour tout écran qui crée un challenge, affiche un classement, permet de rejoindre ou de quitter, saisit une activité ou ses scores de WOD, ou montre, ajoute ou modifie un WOD.
 ---
 
 # Règles d'interface des challenges
@@ -18,13 +18,14 @@ Ce skill dit **comment** les afficher.
 
 ## Le serveur décide, l'interface reflète
 
-- Une action, une échéance ou un statut ne s'affiche que d'après les champs de l'API : `can_join`, `locked`, `week_ends_at`, statut de l'élimination (`reached`, `at_risk`, `in_progress`, `eliminated`), minimum de la semaine. Jamais de formule recopiée côté client.
+- Une action, une échéance ou un statut ne s'affiche que d'après les champs de l'API : `can_join`, `locked`, `week_ends_at`, `locks_at` (verrouillage d'une semaine : points provisoires, dernier moment pour saisir ou corriger des scores de WOD), statut de l'élimination (`reached`, `at_risk`, `in_progress`, `eliminated`), minimum de la semaine, `has_overall` (le défi a un podium général), `editable` d'une partie de WOD. Jamais de formule recopiée côté client (seule exception : un WOD déjà saisi se modifie tant que sa semaine n'est pas avant `current_week`, comparaison faite sur les champs du serveur).
 - Quand une action n'est plus possible (rejoindre après la semaine 1, ajouter une activité après le verrouillage de sa semaine, inviter après la fermeture des inscriptions), son bouton disparaît et un texte dit pourquoi : jamais d'impasse. Les actions de créateur (ajouter un créateur, exclure, supprimer) ne s'affichent qu'aux créateurs.
 - Champ manquant : skill `api-client-sync`, section « Si le contrat ne suffit pas ».
 
 ## Catégories et classement
 
-- Affiche les catégories que le serveur renvoie, **dans son ordre**, sans supposer leur nombre : un onglet par catégorie, chacune avec son podium ; le WOD d'un défi CrossFit a un podium par classement (hommes, femmes, scratch), un à la fois. Les noms viennent des clés de traduction, jamais des identifiants techniques.
+- Un classement à la fois. « Général » (podium par médailles, présent quand le serveur le renvoie, jamais en CrossFit) s'ouvre par défaut, sinon la première catégorie ; le classement choisi vit dans l'adresse (`?category=`), posé par les cartes de « Où tu en es » ou, sans elles, par un sélecteur.
+- Affiche les catégories que le serveur renvoie, **dans son ordre**, sans supposer leur nombre, chacune avec son podium. Les noms viennent des clés de traduction, jamais des identifiants techniques. Le contenu du classement du WOD suit le README §2 (catégorie WOD), en cours de réécriture : ne le décris pas ici.
 - Podium des 3 premiers rangs ; ex aequo au même rang ; la ligne de l'utilisateur est mise en évidence et reste visible ; heure de dernière mise à jour affichée. Ces choix d'affichage ne sont écrits qu'ici.
 - Un participant parti (abandon ou exclusion) est affiché « A abandonné », sans mention « exclu », hors podium (README du backend §2.2, `docs/design/design.md`).
 - Challenge terminé : résultats en lecture seule.
@@ -34,6 +35,12 @@ Ce skill dit **comment** les afficher.
 - Jamais la couleur seule : un texte ou une icône accompagne chaque statut.
 - L'échéance de la semaine s'affiche dans le fuseau du challenge, près de l'avancement.
 - Une personne éliminée voit la semaine de son élimination ; elle reste classée dans les autres catégories.
+
+## Défi CrossFit : programme et WOD
+
+- **Programme** (onglet des membres une fois le défi commencé ; avant le départ, carte de la page du défi à venir, créateurs seuls) : les jours d'une semaine, chacun avec son WOD ou « Pas de WOD », le jour en cours marqué dans le fuseau du défi. Semaines visibles et règles : README §2, catégorie WOD.
+- **Ajouter ou modifier un WOD** (créateurs) : 1 à 10 parties dans l'ordre (A, B…). Un WOD se supprime tant que chacune de ses parties est `editable` ; il se modifie de même, ou, une partie saisie, tant que sa semaine n'est pas avant `current_week` (README §2, catégorie WOD) : il garde alors son jour et son nombre de parties, les réglages de ses parties saisies grisés avec une phrase qui dit pourquoi. Quitter une saisie commencée demande confirmation.
+- **Scores de WOD** : saisis avec l'activité CrossFit, dans la section « Scores de WOD » ; un refus du serveur s'affiche sous le champ concerné, ou dans la section quand il porte sur le WOD. Détail : README §2, Activités.
 
 ## Formulaires
 
