@@ -426,7 +426,8 @@ dans le programme, l'aperçu du formulaire (`WodAside`) et la saisie.
 - **Accessibilité** : titres dans l'ordre, sous le titre de la page : le
   type du WOD, puis le nom de chaque partie un niveau en dessous ; en
   saisie, seule la ligne du jour est le libellé du bouton radio, la carte
-  ouverte et ses champs viennent après lui, hors du libellé ; le type lu en entier (« AMRAP 20 min », pas l'abréviation seule), icônes
+  ouverte et ses champs viennent après lui, hors du libellé ; le type lu
+  en entier (« AMRAP 20 min », pas l'abréviation seule) ; icônes
   décoratives `aria-hidden`.
 
 ### Bandeau d'erreur
