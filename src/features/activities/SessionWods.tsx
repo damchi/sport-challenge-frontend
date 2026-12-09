@@ -8,7 +8,6 @@ import { Segmented } from '../../components/Segmented';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { carriedWods, crossfitChallengesAt, weekAt, wodOfTheDay } from '../../domain/activity';
-import { partLetter } from '../../domain/challenge';
 import { weekDays } from '../../domain/challengeWindow';
 import { activityClock } from '../../domain/format/activityDates';
 import {
@@ -18,6 +17,7 @@ import {
   otherTimeZoneName,
 } from '../../domain/format/challengeDates';
 import { formatTimeCap } from '../../domain/format/duration';
+import { partLetter } from '../../domain/format/wodScore';
 import type { ActivityCreateInput } from '../../domain/schemas/activity';
 import { FieldError } from '../challenges/create/FieldError';
 import { choiceFrameClass, inputClass, unitClass } from '../challenges/create/fields';

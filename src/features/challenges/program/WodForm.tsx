@@ -14,8 +14,8 @@ import { ApiError, errorMessage } from '../../../api/errors';
 import type { WOD } from '../../../api/hooks/useChallenges';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { EmptyState } from '../../../components/states/EmptyState';
-import { partLetter } from '../../../domain/challenge';
 import { challengeStartDay, otherTimeZoneName } from '../../../domain/format/challengeDates';
+import { partLetter } from '../../../domain/format/wodScore';
 import {
   MAX_PARTS,
   NEW_PART,

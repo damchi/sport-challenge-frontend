@@ -10,7 +10,7 @@ import { AppProviders } from '../../test/AppProviders';
 import { createFakeAuth } from '../../test/fakeAuth';
 import { failure, refreshAll } from '../../test/refresh';
 import { createTestQueryClient } from '../../test/render';
-import { partLetter } from '../../domain/challenge';
+import { partLetter } from '../../domain/format/wodScore';
 import { ActivityForm } from './ActivityForm';
 import type { BackLink } from './useEntryOrigin';
 

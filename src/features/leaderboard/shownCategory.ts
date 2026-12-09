@@ -72,13 +72,12 @@ export function hasStandings(challenge: ChallengeDetail): boolean {
   return challenge.my_status === 'active' && challenge.status !== 'upcoming';
 }
 
-/** The user's line in each category that has one, in the categories' order. */
-export function myLines(
-  categories: readonly CategoryRanking[],
-  myId: string | undefined,
-): { category: CategoryRanking; entry: LeaderboardEntry }[] {
-  return categories.flatMap((category) => {
-    const entry = category.entries.find((candidate) => candidate.user.id === myId);
-    return entry ? [{ category, entry }] : [];
-  });
+/**
+ * The user's line (`me`, given by the server) in each category that has one,
+ * in the categories' order.
+ */
+export function myLines<Category extends { me: LeaderboardEntry | null }>(
+  categories: readonly Category[],
+): { category: Category; entry: LeaderboardEntry }[] {
+  return categories.flatMap((category) => (category.me ? [{ category, entry: category.me }] : []));
 }

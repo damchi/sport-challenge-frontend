@@ -87,10 +87,8 @@ export function ChallengeLeaderboard() {
   const { categories } = challenge.data;
   const hasOverall = Boolean(leaderboard.data?.overall);
   // The cards of « Où tu en es », when the page shows them, choose the ranking.
-  // While they load, no selector: it would show, then give way to them.
   const cardsChoose =
-    hasStandings(challenge.data) &&
-    (me.isPending || myLines(leaderboard.data?.categories ?? [], me.data?.id).length > 0);
+    hasStandings(challenge.data) && myLines(leaderboard.data?.categories ?? []).length > 0;
   // The overall ranking opens by default (decision of 2026-12-07).
   const shown = shownRanking(categories, params.get('category'), hasOverall);
   if (!shown) return <EmptyState message={t('leaderboard.empty')} />;
