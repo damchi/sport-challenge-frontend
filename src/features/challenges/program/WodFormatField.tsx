@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react';
 import type { UseFormRegister } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { WOD_FORMATS, type WodInput } from '../../../domain/schemas/wod';
 import { FieldError } from '../create/FieldError';
 import { choiceCardClass } from '../create/fields';
 
-// Locked, the card greyed, without hover; the format chosen keeps its accent.
+// Locked, the card greyed, without hover; the choice made keeps its accent.
 const LOCKED_CARD =
   'flex min-h-11 cursor-not-allowed items-start gap-3 rounded-row border border-border bg-segment p-4 text-muted has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent';
 
@@ -24,38 +25,83 @@ export function WodFormatField({
 }) {
   const { t } = useTranslation();
   return (
-    <fieldset aria-describedby={['format-hint', error && 'format-error'].filter(Boolean).join(' ')}>
-      <legend className="font-semibold">{t('wodForm.format.label')}</legend>
+    <WodChoiceCards
+      name="format"
+      group="format"
+      options={WOD_FORMATS}
+      legend={t('wodForm.format.label')}
+      hint={
+        <>
+          {t('wodForm.format.rx')}
+          {locked && <span className="block">{t('wodForm.format.scored')}</span>}
+        </>
+      }
+      register={register}
+      error={error}
+      locked={locked}
+    />
+  );
+}
+
+/**
+ * One card per option, with its name and its text
+ * (`wodForm.<group>.<option>.name` and `.text`). `locked`: greyed, still sent.
+ */
+export function WodChoiceCards({
+  name,
+  group,
+  options,
+  legend,
+  hint,
+  register,
+  error,
+  locked,
+}: {
+  name: 'format';
+  group: 'format';
+  options: readonly string[];
+  legend: string;
+  hint?: ReactNode;
+  register: UseFormRegister<WodInput>;
+  error: string | undefined;
+  locked: boolean;
+}) {
+  const { t } = useTranslation();
+  const described = [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(' ');
+  return (
+    <fieldset aria-describedby={described || undefined}>
+      <legend className="font-semibold">{legend}</legend>
       <div className="mt-3 grid gap-3 md:grid-cols-2">
-        {WOD_FORMATS.map((format) => (
-          <label key={format} className={locked ? LOCKED_CARD : choiceCardClass}>
+        {options.map((option) => (
+          <label key={option} className={locked ? LOCKED_CARD : choiceCardClass}>
             <input
               type="radio"
-              value={format}
-              // The attribute, not register's option: the format is still sent.
+              value={option}
+              // The attribute, not register's option: the choice is still sent.
               disabled={locked}
               aria-invalid={error ? true : undefined}
-              aria-labelledby={`format-${format}-name`}
-              aria-describedby={`format-${format}-text`}
+              aria-labelledby={`${name}-${option}-name`}
+              aria-describedby={`${name}-${option}-text`}
               className="mt-0.5 size-5 flex-none accent-accent"
-              {...register('format')}
+              {...register(name)}
             />
             <span>
-              <span id={`format-${format}-name`} className="block font-bold">
-                {t(`wodForm.format.${format}.name`)}
+              <span id={`${name}-${option}-name`} className="block font-bold">
+                {t(`wodForm.${group}.${option}.name`)}
               </span>
-              <span id={`format-${format}-text`} className="mt-1 block text-sm text-muted">
-                {t(`wodForm.format.${format}.text`)}
+              <span id={`${name}-${option}-text`} className="mt-1 block text-sm text-muted">
+                {t(`wodForm.${group}.${option}.text`)}
               </span>
             </span>
           </label>
         ))}
       </div>
-      <p id="format-hint" className="mt-2 text-sm text-muted">
-        {t('wodForm.format.rx')}
-        {locked && <span className="block">{t('wodForm.format.scored')}</span>}
-      </p>
-      <FieldError id="format-error" message={error} />
+      {hint && (
+        <p id={`${name}-hint`} className="mt-2 text-sm text-muted">
+          {hint}
+        </p>
+      )}
+      <FieldError id={`${name}-error`} message={error} />
     </fieldset>
   );
 }
