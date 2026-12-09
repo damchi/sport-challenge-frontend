@@ -167,8 +167,8 @@ export const REFUSED_FOR_GOOD: ReadonlySet<number> = new Set([400, 404, 409, 422
  * recorded, the activities, the challenges and their leaderboards reload with
  * it. Its errors are shown by the entry form, not the global banner.
  * `replayed`: the activity recorded first with this key, given back (200),
- * not this request's body. After a refusal too: a WOD entered elsewhere or a
- * week locked meanwhile shows as it now is.
+ * not this request's body. After any failure too, like a change: a WOD
+ * entered elsewhere or a week locked meanwhile shows as it now is.
  */
 export function useCreateActivity() {
   const client = useApiClient();
