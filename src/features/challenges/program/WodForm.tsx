@@ -26,10 +26,12 @@ import { useLeaveWarning } from '../create/useLeaveWarning';
 import { WodAside } from './WodAside';
 import { WodDelete } from './WodDelete';
 import { WodFormatField } from './WodFormatField';
+import { WodFormatSettings } from './WodFormatSettings';
 
-// The fields, named as the server names them in validation_failed, in the
-// order of the screen: the first one refused takes the focus.
-const WOD_FIELDS = ['format', 'day', 'title', 'description'] as const;
+// The fields in the order of the screen: the first one refused takes the
+// focus. Named as the server names them in validation_failed, but the
+// format's settings (formField).
+const WOD_FIELDS = ['format', 'duration_minutes', 'day', 'title', 'description'] as const;
 const PART_FIELDS = ['description'] as const;
 // The refusals of the day itself, shown under it; null: in the words of the
 // caller's `errorScope` (an admin's move parting scores from their sessions).
@@ -146,6 +148,9 @@ export function WodForm({
   // The chosen day stays listed once it is no longer free (midnight passed, or
   // taken by another creator), at its place: the list shows the value checked.
   const chosenDay = useWatch({ control, name: 'day' });
+  const format = useWatch({ control, name: 'format' });
+  // A WOD of the model before typed WODs has none to keep: its creators choose one.
+  const formatLocked = scored && Boolean(wod?.format);
   const listedDays = days.includes(chosenDay) ? days : [chosenDay, ...days].sort();
 
   const submit = handleSubmit(async (entry) => {
@@ -163,7 +168,7 @@ export function WodForm({
       }
       const refused =
         error instanceof ApiError && error.code === 'validation_failed'
-          ? (error.params.fields ?? '').split(',').map((field) => field.trim())
+          ? (error.params.fields ?? '').split(',').map((field) => formField(field.trim()))
           : [];
       const fields = [
         ...WOD_FIELDS,
@@ -211,11 +216,12 @@ export function WodForm({
       onSubmit={(event) => void submit(event)}
       className="flex min-w-0 flex-[999_1_560px] flex-col gap-6 md:max-w-page lg:max-w-none lg:rounded-card lg:border lg:border-border lg:bg-surface lg:p-8"
     >
-      {/* A WOD of the model before typed WODs has none to keep: its creators choose one. */}
-      <WodFormatField
+      <WodFormatField register={register} error={errors.format?.message} locked={formatLocked} />
+      <WodFormatSettings
+        format={format}
         register={register}
-        error={errors.format?.message}
-        locked={scored && Boolean(wod?.format)}
+        errors={errors}
+        locked={formatLocked}
       />
       <div>
         <label htmlFor="day" className="block font-semibold">
@@ -377,6 +383,11 @@ export function WodForm({
       <WodAside control={control} admin={initial !== undefined} />
     </div>
   );
+}
+
+/** The field of the form a field of the request refused by the server is: a time, its minutes. */
+function formField(field: string): string {
+  return field === 'duration_seconds' ? 'duration_minutes' : field;
 }
 
 type Move = 'up' | 'down';

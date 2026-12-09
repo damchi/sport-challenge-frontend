@@ -149,6 +149,12 @@ describe('AdminWodEdit', () => {
     expect(amrap).toBeEnabled();
     expect(screen.queryByText(/son type ne change plus/)).not.toBeInTheDocument();
     fireEvent.click(amrap);
+    const given = await screen.findByRole('group', { name: 'Temps imparti' });
+    // Fran is scored: still free for an admin.
+    expect(within(given).getByRole('textbox', { name: 'Minutes' })).toBeEnabled();
+    fireEvent.change(within(given).getByRole('textbox', { name: 'Minutes' }), {
+      target: { value: '20' },
+    });
     fireEvent.click(partA.getByRole('button', { name: 'Descendre la partie A' }));
     // Moved within its week.
     fireEvent.change(screen.getByLabelText('Jour'), { target: { value: '2026-11-05' } });
@@ -158,6 +164,7 @@ describe('AdminWodEdit', () => {
     expect(sent[0]).toMatchObject({
       dry_run: true,
       format: 'amrap',
+      duration_seconds: 1200,
       day: '2026-11-05',
       title: 'Fran',
     });

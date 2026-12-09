@@ -19,6 +19,8 @@ const TITLE_MAX_LENGTH = 80;
 const DESCRIPTION_MAX_LENGTH = 2000;
 export const MAX_PARTS = 10;
 const MAX_TIME_MINUTES = 240;
+// An AMRAP's time given: 1 min at least (Q-I).
+const MIN_DURATION_SECONDS = 60;
 
 // Optional: empty, the WOD has no title.
 const title = z
@@ -66,6 +68,35 @@ const part = z.object({
   description,
 });
 
+// What the format asks for, as typed; the fields of another format stay
+// there, neither checked nor sent.
+const settings = z.object({
+  // An AMRAP's time given, in minutes and seconds.
+  duration_minutes: z.string(),
+  duration_seconds: z.string(),
+});
+type Settings = z.infer<typeof settings>;
+type SettingsRequest = { duration_seconds?: number };
+type Refusal = { field: keyof Settings; message: string };
+
+/**
+ * The settings `format` sends (README backend §2.5, Q-I), and the fields
+ * refused: an AMRAP's time given, 1 min to 4 h, to the second.
+ */
+function formatSettings(format: WodFormat, input: Settings) {
+  const refusals: Refusal[] = [];
+  const request: SettingsRequest = {};
+  if (format === 'amrap') {
+    const duration = timeSeconds(input.duration_minutes, input.duration_seconds);
+    if (duration === null) {
+      refusals.push({ field: 'duration_minutes', message: 'wodForm.duration.required' });
+    } else if (duration === undefined || duration < MIN_DURATION_SECONDS) {
+      refusals.push({ field: 'duration_minutes', message: 'wodForm.duration.amrapRange' });
+    } else request.duration_seconds = duration;
+  }
+  return { request, refusals };
+}
+
 type WodSchema = ReturnType<typeof wodCreateSchema>;
 /** The entry of a WOD as the form holds it. */
 export type WodInput = z.input<WodSchema>;
@@ -84,8 +115,21 @@ export function wodCreateSchema(days: () => readonly string[]) {
       title,
       description,
       parts: z.array(part).min(1, 'wodForm.parts.count').max(MAX_PARTS, 'wodForm.parts.count'),
+      ...settings.shape,
     })
-    .transform(({ title: name, ...wod }) => (name === '' ? wod : { ...wod, title: name }));
+    .superRefine((entry, context) => {
+      for (const { field, message } of formatSettings(entry.format, entry).refusals) {
+        context.addIssue({ code: 'custom', path: [field], message });
+      }
+    })
+    .transform(({ title: name, day, description: text, format, parts, ...typed }) => ({
+      format,
+      day,
+      ...(name === '' ? {} : { title: name }),
+      description: text,
+      parts,
+      ...formatSettings(format, typed).request,
+    }));
 }
 
 /** A WOD as published (WOD of the API) to change it, or as sent (WodValues) to go back to it. */
@@ -95,15 +139,25 @@ type PublishedWod = {
   description: string | null;
   // Null for a WOD of the model before typed WODs.
   format: WodFormat | null;
+  duration_seconds?: number | null;
   parts: readonly { id?: string; description: string }[];
 };
+
+// A time in minutes and seconds, each left empty at zero.
+function timeText(total: number | null | undefined): [string, string] {
+  if (!total) return ['', ''];
+  const text = (value: number) => (value === 0 ? '' : String(value));
+  return [text(Math.floor(total / 60)), text(total % 60)];
+}
 
 // No format at first: the creator chooses it, the schema asks for it. Cast,
 // since the form's type holds the format chosen.
 const NO_FORMAT = undefined as unknown as WodFormat;
 
 /** The entry of a published or sent WOD, as the form holds it. */
-export function wodInput({ day, title, description, format, parts }: PublishedWod): WodInput {
+export function wodInput(wod: PublishedWod): WodInput {
+  const { day, title, description, format, parts } = wod;
+  const [durationMinutes, durationSeconds] = timeText(wod.duration_seconds);
   return {
     // One without opens with none chosen, as a new WOD.
     format: format ?? NO_FORMAT,
@@ -111,6 +165,8 @@ export function wodInput({ day, title, description, format, parts }: PublishedWo
     title: title ?? '',
     description: description ?? '',
     parts: parts.map(({ id, description: text }) => ({ id, description: text })),
+    duration_minutes: durationMinutes,
+    duration_seconds: durationSeconds,
   };
 }
 
@@ -118,7 +174,15 @@ export const NEW_PART: WodInput['parts'][number] = { description: '' };
 
 /** The entry of a new WOD on `day`, with one empty part. */
 export function newWodInput(day: string): WodInput {
-  return { format: NO_FORMAT, day, title: '', description: '', parts: [NEW_PART] };
+  return {
+    format: NO_FORMAT,
+    day,
+    title: '',
+    description: '',
+    parts: [NEW_PART],
+    duration_minutes: '',
+    duration_seconds: '',
+  };
 }
 
 /**

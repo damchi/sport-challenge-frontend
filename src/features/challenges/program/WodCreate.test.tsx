@@ -504,6 +504,28 @@ describe('WodCreate', () => {
       await waitFor(() => expect(sent.mock.calls).toEqual([[{ ...published, parts }]]));
     });
 
+    it('sends an AMRAP with its time given', async () => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
+      open(detail);
+      await fill(wod.day, 'AMRAP');
+      const group = screen.getByRole('group', { name: 'Temps imparti' });
+      const given = within(group);
+      publish();
+      await waitFor(() => expect(group).toHaveAccessibleDescription('Indique le temps imparti.'));
+      expect(given.getByRole('textbox', { name: 'Minutes' })).toHaveFocus();
+      expect(given.getByRole('textbox', { name: 'Secondes' })).toHaveAttribute('aria-invalid');
+      expect(sent).not.toHaveBeenCalled();
+      fireEvent.change(given.getByRole('textbox', { name: 'Minutes' }), {
+        target: { value: '20' },
+      });
+      fireEvent.change(given.getByRole('textbox', { name: 'Secondes' }), {
+        target: { value: '30' },
+      });
+      publish();
+      const amrap = { ...wod, format: 'amrap', duration_seconds: 1230 };
+      await waitFor(() => expect(sent.mock.calls).toEqual([[amrap]]));
+    });
+
     it('sends nothing without a format, nor for a day now past', async () => {
       const sent = onPublish(() => HttpResponse.json({}, { status: 201 }));
       open(detail);
@@ -531,7 +553,14 @@ describe('WodCreate', () => {
 
   describe('refused', () => {
     // Fills and sends a WOD for `day`, refused with `code`.
-    async function refuse(day: string, status: number, code: string, fields?: string) {
+    async function refuse(
+      day: string,
+      status: number,
+      code: string,
+      fields?: string,
+      format = 'For Time',
+      settle = () => {},
+    ) {
       const error = { code, message: '', params: { fields } };
       server.use(
         http.post('*/api/v1/challenges/:challengeId/wods', () =>
@@ -542,7 +571,8 @@ describe('WodCreate', () => {
       for (const field of screen.getAllByRole('textbox')) {
         fireEvent.change(field, { target: { value: 'Fran' } });
       }
-      fireEvent.click(screen.getByRole('radio', { name: 'For Time' }));
+      fireEvent.click(screen.getByRole('radio', { name: format }));
+      settle();
       fireEvent.click(screen.getByRole('button', { name: /^(Publier le|Publish the) WOD$/ }));
     }
 
@@ -561,6 +591,20 @@ describe('WodCreate', () => {
       const whole = screen.getByRole('textbox', { name: 'Description du WOD' });
       expect(whole).not.toHaveAttribute('aria-invalid');
       expect(screen.getByText(/^Certaines informations sont invalides/)).toBeInTheDocument();
+    });
+
+    it('shows a time given refused by the server under it, in English too', async () => {
+      server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+      open({});
+      await refuse('2026-12-04', 400, 'validation_failed', 'duration_seconds', 'AMRAP', () =>
+        fireEvent.change(screen.getByRole('textbox', { name: 'Minutes' }), {
+          target: { value: '20' },
+        }),
+      );
+      const given = screen.getByRole('group', { name: 'Time given' });
+      const invalid = 'Value refused. Check it, then try again.';
+      await waitFor(() => expect(given).toHaveAccessibleDescription(invalid));
+      expect(within(given).getByRole('textbox', { name: 'Minutes' })).toHaveFocus();
     });
 
     it('shows a name refused by the server under it', async () => {
