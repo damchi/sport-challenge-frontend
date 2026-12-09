@@ -76,7 +76,7 @@ describe('wodCreateSchema', () => {
 
   it('asks for a format of the contract', () => {
     for (const format of ['for_time', 'emom', 'tabata']) {
-      expect(errors({ format, emom_variant: 'max_reps' })).toEqual([]);
+      expect(errors({ format, emom_variant: 'max_reps', duration_minutes: '20' })).toEqual([]);
     }
     expect(errors({ format: undefined })).toEqual(['format: wodForm.format.required']);
     expect(errors({ format: 'chipper' })).toEqual(['format: wodForm.format.required']);
@@ -103,13 +103,32 @@ describe('wodCreateSchema', () => {
   });
 
   it('asks an EMOM for one of its variants', () => {
+    const emom = { format: 'emom', duration_minutes: '20' };
     const required = ['emom_variant: wodForm.variant.required'];
-    expect(errors({ format: 'emom' })).toEqual(required);
-    expect(errors({ format: 'emom', emom_variant: null })).toEqual(required);
-    expect(errors({ format: 'emom', emom_variant: 'total' })).toEqual(required);
+    expect(errors(emom)).toEqual(required);
+    expect(errors({ ...emom, emom_variant: null })).toEqual(required);
+    expect(errors({ ...emom, emom_variant: 'total' })).toEqual(required);
     for (const variant of ['max_reps', 'death_by', 'cumulative_time']) {
-      expect(request('emom', { emom_variant: variant })).toEqual({ variant });
+      expect(request('emom', { ...emom, emom_variant: variant })).toEqual({
+        variant,
+        duration_seconds: 1200,
+      });
     }
+  });
+
+  it('asks an EMOM for its duration, 1 to 240 whole minutes', () => {
+    const emom = (duration_minutes: string, duration_seconds = '') =>
+      errors({ format: 'emom', emom_variant: 'max_reps', duration_minutes, duration_seconds });
+    expect(emom(' ')).toEqual(['duration_minutes: wodForm.duration.emomRequired']);
+    for (const minutes of ['0', '241', '1,5', '1.5', '-1', '1e2', '20 min']) {
+      expect(emom(minutes)).toEqual(['duration_minutes: wodForm.duration.emomRange']);
+    }
+    // An AMRAP's seconds left there are neither checked nor sent.
+    const typed = { emom_variant: 'max_reps', duration_minutes: '240', duration_seconds: '99' };
+    expect(request('emom', typed)).toEqual({ variant: 'max_reps', duration_seconds: 14400 });
+    expect(emom('1', '30')).toEqual([]);
+    const lowest = request('emom', { ...typed, duration_minutes: '1' });
+    expect(lowest).toMatchObject({ duration_seconds: 60 });
   });
 
   it('sends the optional time cap of a For Time, 1 s to 4 h', () => {
@@ -187,10 +206,16 @@ describe('wodInput', () => {
     expect(schema.parse(capped)).toMatchObject({ time_cap_seconds: 45 });
   });
 
-  it('opens the variant of an EMOM only, and sends it back', () => {
-    const emom = wodInput({ ...published, format: 'emom', variant: 'death_by' });
-    expect(emom.emom_variant).toBe('death_by');
-    expect(schema.parse(emom)).toMatchObject({ format: 'emom', variant: 'death_by' });
+  it('opens the variant and duration of an EMOM, the variant of an EMOM only, and sends them back', () => {
+    const emom = wodInput({
+      ...published,
+      format: 'emom',
+      variant: 'death_by',
+      duration_seconds: 1200,
+    });
+    expect(emom).toMatchObject({ emom_variant: 'death_by', duration_minutes: '20' });
+    const sent = { format: 'emom', variant: 'death_by', duration_seconds: 1200 };
+    expect(schema.parse(emom)).toMatchObject(sent);
     expect(wodInput({ ...published, variant: 'total' }).emom_variant).toBeUndefined();
   });
 

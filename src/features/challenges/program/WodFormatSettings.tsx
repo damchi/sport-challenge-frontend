@@ -14,7 +14,8 @@ const TIME_UNITS = {
 
 /**
  * What the chosen format asks for (README backend §2.5, Q-B, Q-I): an
- * AMRAP's time given, an EMOM's variant, a For Time's optional time cap.
+ * AMRAP's time given, an EMOM's variant and duration, a For Time's optional
+ * time cap.
  * `locked` with the format (Q-H): greyed, still sent. `errors` hold
  * translation keys.
  */
@@ -43,14 +44,17 @@ export function WodFormatSettings({
   }
   if (format === 'emom') {
     return (
-      <WodChoiceCards
-        {...field}
-        name="emom_variant"
-        group="variant"
-        options={EMOM_VARIANTS}
-        legend={t('wodForm.variant.label')}
-        error={errors.emom_variant?.message}
-      />
+      <>
+        <WodChoiceCards
+          {...field}
+          name="emom_variant"
+          group="variant"
+          options={EMOM_VARIANTS}
+          legend={t('wodForm.variant.label')}
+          error={errors.emom_variant?.message}
+        />
+        <MinutesField {...field} error={errors.duration_minutes?.message} />
+      </>
     );
   }
   if (format !== 'for_time') return null;
@@ -118,5 +122,42 @@ function TimeField({
       </div>
       <FieldError id={`${name}-error`} message={error} />
     </fieldset>
+  );
+}
+
+/** An EMOM's duration, in whole minutes. */
+function MinutesField({
+  error,
+  register,
+  locked,
+}: {
+  error: string | undefined;
+  register: UseFormRegister<WodInput>;
+  locked: boolean;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div>
+      <label htmlFor="emom-duration" className="block font-semibold">
+        {t('wodForm.duration.emom')}
+      </label>
+      <div className="relative mt-2 md:max-w-44">
+        <input
+          id="emom-duration"
+          inputMode="numeric"
+          autoComplete="off"
+          // The attribute, not register's option: the duration is still sent.
+          disabled={locked}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error && 'emom-duration-error'}
+          className={`${inputClass} mt-0! h-13 w-full pr-14`}
+          {...register('duration_minutes')}
+        />
+        <span aria-hidden="true" className={unitClass}>
+          {t(TIME_UNITS.minutes)}
+        </span>
+      </div>
+      <FieldError id="emom-duration-error" message={error} />
+    </div>
   );
 }
