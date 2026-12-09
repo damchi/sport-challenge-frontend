@@ -1,7 +1,7 @@
 import { useWatch, type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { challengeStartDay } from '../../../domain/format/challengeDates';
-import type { WodInput, WodValues } from '../../../domain/schemas/wod';
+import { shownFormat, type WodInput, type WodValues } from '../../../domain/schemas/wod';
 import { CreationTip } from '../create/CreationAside';
 import { WodDetails } from './WodDetails';
 import type { ShownPart } from './WodParts';
@@ -24,6 +24,35 @@ export function WodAside({
     control,
     name: ['day', 'title', 'description', 'parts'],
   });
+  const [
+    format,
+    emomVariant,
+    tabataVariant,
+    durationMinutes,
+    durationSeconds,
+    capMinutes,
+    capSeconds,
+  ] = useWatch({
+    control,
+    name: [
+      'format',
+      'emom_variant',
+      'tabata_variant',
+      'duration_minutes',
+      'duration_seconds',
+      'cap_minutes',
+      'cap_seconds',
+    ],
+  });
+  const typed = shownFormat({
+    format,
+    emom_variant: emomVariant,
+    tabata_variant: tabataVariant,
+    duration_minutes: durationMinutes,
+    duration_seconds: durationSeconds,
+    cap_minutes: capMinutes,
+    cap_seconds: capSeconds,
+  });
   // A part shows once it has a description.
   const shown = parts.map(shownPart).filter((part) => part.description !== '');
   return (
@@ -41,7 +70,7 @@ export function WodAside({
             {challengeStartDay(day, 'UTC', locale)}
           </h3>
           <WodDetails
-            wod={{ title: title.trim(), description: description.trim(), parts: shown }}
+            wod={{ ...typed, title: title.trim(), description: description.trim(), parts: shown }}
           />
         </div>
       </section>

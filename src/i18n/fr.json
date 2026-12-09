@@ -293,6 +293,11 @@
       "height_distance": "Hauteur ou distance · m"
     },
     "timeCap": "Temps · cap {{cap}}",
+    "format": {
+      "duration": "{{format}} {{duration}}",
+      "cap": "{{format}} · cap {{cap}}",
+      "variant": "{{format}} · {{variant}}"
+    },
     "load": {
       "kg": "Charge · kg",
       "lbs": "Charge · lb"

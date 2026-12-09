@@ -143,6 +143,15 @@ function formatSettings(format: WodFormat, input: Settings) {
   return { request, refusals };
 }
 
+/**
+ * The format of a WOD being written, with those of its settings already
+ * valid (the program shows them as they come); null before it is chosen.
+ */
+export function shownFormat(input: Pick<WodInput, 'format'> & Settings) {
+  const format = WOD_FORMATS.find((value) => value === input.format);
+  return format ? { format, ...formatSettings(format, input).request } : null;
+}
+
 type WodSchema = ReturnType<typeof wodCreateSchema>;
 /** The entry of a WOD as the form holds it. */
 export type WodInput = z.input<WodSchema>;
