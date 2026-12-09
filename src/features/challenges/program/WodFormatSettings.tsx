@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { WodInput } from '../../../domain/schemas/wod';
@@ -12,9 +13,8 @@ const TIME_UNITS = {
 
 /**
  * What the chosen format asks for (README backend §2.5, Q-I): an AMRAP's
- * time given, in minutes and seconds, its one error on the minutes (where a
- * refusal puts the focus), said by the group. `locked`
- * with the format (Q-H): greyed, still sent. `errors` hold translation keys.
+ * time given, a For Time's optional time cap. `locked` with the format (Q-H):
+ * greyed, still sent. `errors` hold translation keys.
  */
 export function WodFormatSettings({
   format,
@@ -28,20 +28,63 @@ export function WodFormatSettings({
   locked: boolean;
 }) {
   const { t } = useTranslation();
-  if (format !== 'amrap') return null;
-  const error = errors.duration_minutes?.message;
+  const field = { register, locked };
+  if (format === 'amrap') {
+    return (
+      <TimeField
+        {...field}
+        name="duration"
+        legend={t('wodForm.duration.amrap')}
+        error={errors.duration_minutes?.message}
+      />
+    );
+  }
+  if (format !== 'for_time') return null;
   return (
-    <fieldset className="min-w-0" aria-describedby={error && 'duration-error'}>
-      <legend className="font-semibold">{t('wodForm.duration.amrap')}</legend>
+    <TimeField
+      {...field}
+      name="cap"
+      legend={
+        <>
+          {t('wodForm.timeCap.label')}{' '}
+          <span className="font-normal text-muted">{t('wodForm.title.optional')}</span>
+        </>
+      }
+      error={errors.cap_minutes?.message}
+    />
+  );
+}
+
+/**
+ * A time in minutes and seconds side by side, its one error on the minutes
+ * (where a refusal puts the focus), said by the group.
+ */
+function TimeField({
+  name,
+  legend,
+  error,
+  register,
+  locked,
+}: {
+  name: 'duration' | 'cap';
+  legend: ReactNode;
+  error: string | undefined;
+  register: UseFormRegister<WodInput>;
+  locked: boolean;
+}) {
+  const { t } = useTranslation();
+  return (
+    <fieldset className="min-w-0" aria-describedby={error && `${name}-error`}>
+      <legend className="font-semibold">{legend}</legend>
       {/* One under the other when the text is enlarged. */}
       <div className="mt-2 flex flex-wrap gap-3 md:max-w-90">
         {TIME_PARTS.map((part) => (
           <div key={part} className="relative min-w-24 flex-1">
-            <label htmlFor={`duration-${part}`} className="sr-only">
+            <label htmlFor={`${name}-${part}`} className="sr-only">
               {t(`activityForm.fields.duration.${part}`)}
             </label>
             <input
-              id={`duration-${part}`}
+              id={`${name}-${part}`}
               inputMode="numeric"
               autoComplete="off"
               // The attribute, not register's option: the time is still sent.
@@ -49,8 +92,8 @@ export function WodFormatSettings({
               // Both, the time being refused whole; the group gives the error.
               aria-invalid={error ? true : undefined}
               className={`${inputClass} mt-0! h-13 w-full pr-14`}
-              {...register(`duration_${part}`, {
-                deps: part === 'seconds' ? 'duration_minutes' : undefined,
+              {...register(`${name}_${part}`, {
+                deps: part === 'seconds' ? `${name}_minutes` : undefined,
               })}
             />
             <span aria-hidden="true" className={unitClass}>
@@ -59,7 +102,7 @@ export function WodFormatSettings({
           </div>
         ))}
       </div>
-      <FieldError id="duration-error" message={error} />
+      <FieldError id={`${name}-error`} message={error} />
     </fieldset>
   );
 }

@@ -31,7 +31,14 @@ import { WodFormatSettings } from './WodFormatSettings';
 // The fields in the order of the screen: the first one refused takes the
 // focus. Named as the server names them in validation_failed, but the
 // format's settings (formField).
-const WOD_FIELDS = ['format', 'duration_minutes', 'day', 'title', 'description'] as const;
+const WOD_FIELDS = [
+  'format',
+  'duration_minutes',
+  'cap_minutes',
+  'day',
+  'title',
+  'description',
+] as const;
 const PART_FIELDS = ['description'] as const;
 // The refusals of the day itself, shown under it; null: in the words of the
 // caller's `errorScope` (an admin's move parting scores from their sessions).
@@ -387,7 +394,8 @@ export function WodForm({
 
 /** The field of the form a field of the request refused by the server is: a time, its minutes. */
 function formField(field: string): string {
-  return field === 'duration_seconds' ? 'duration_minutes' : field;
+  if (field === 'duration_seconds') return 'duration_minutes';
+  return field === 'time_cap_seconds' ? 'cap_minutes' : field;
 }
 
 type Move = 'up' | 'down';

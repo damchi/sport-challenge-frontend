@@ -675,7 +675,8 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      choisie au départ, puis en `--color-muted` « Rx passe toujours devant
      Scaled. » ; sous un AMRAP, « Temps imparti », champs « min » et « s » côte
      à côte, 360 px au plus en web, de 1 min à 4 h, l'erreur sous les deux
-     champs, tous deux en erreur (SC-WEB-377), grisés avec le type ; puis le jour (liste des
+     champs, tous deux en erreur (SC-WEB-377) ; sous un For Time, de même,
+     « Time cap (facultatif) », 1 s à 4 h (SC-WEB-378) ; l'un et l'autre grisés avec le type ; puis le jour (liste des
      jours libres ; le jour choisi y reste, refusé, s'il passe pendant la
      saisie), nom du WOD « (facultatif) », sans l'aide ni l'exemple des maquettes
      (un seul WOD par jour, SC-WEB-196), description, puis « Parties » et sa

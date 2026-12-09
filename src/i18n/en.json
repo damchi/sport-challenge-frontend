@@ -323,6 +323,10 @@
       "required": "Enter the time given.",
       "amrapRange": "Enter a time given from 1 min to 4 h, seconds from 0 to 59."
     },
+    "timeCap": {
+      "label": "Time cap",
+      "range": "Enter a time cap from 1 s to 4 h, seconds from 0 to 59, or leave it empty."
+    },
     "day": {
       "label": "Day",
       "hint": "Each WOD is done on any day of its week. Only one WOD per day.",

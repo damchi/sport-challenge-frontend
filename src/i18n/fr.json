@@ -331,6 +331,10 @@
       "required": "Indique le temps imparti.",
       "amrapRange": "Indique un temps imparti de 1 min à 4 h, secondes de 0 à 59."
     },
+    "timeCap": {
+      "label": "Time cap",
+      "range": "Indique un time cap de 1 s à 4 h, secondes de 0 à 59, ou laisse-le vide."
+    },
     "day": {
       "label": "Jour",
       "hint": "Chaque WOD se fait n'importe quel jour de sa semaine. Un seul WOD par jour.",
