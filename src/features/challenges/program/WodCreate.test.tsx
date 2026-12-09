@@ -333,6 +333,13 @@ describe('WodCreate', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie' }));
     expect(await screen.findByRole('region', { name: 'Partie C' })).toBeInTheDocument();
     expect(preview.getAllByRole('listitem')).toHaveLength(2);
+    // The format shows once chosen, each setting once valid.
+    expect(preview.queryByText(/^EMOM/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'EMOM' }));
+    expect(await preview.findByText(/^EMOM$/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Max reps' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Durée' }), { target: { value: '12' } });
+    expect(await preview.findByText(/^EMOM 12.min · Max reps$/)).toBeInTheDocument();
   });
 
   it('says what to know before publishing', async () => {

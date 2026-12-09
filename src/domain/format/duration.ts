@@ -37,7 +37,7 @@ export function hoursAndMinutes(seconds: number): { hours: number; minutes: numb
 }
 
 /**
- * The time cap of a WOD's part, in minutes and seconds as its creators type it
+ * A time cap or a WOD's duration, in minutes and seconds as its creators type it
  * ("8 min", "8 min 30 s"), a zero left out. Intl writes the units.
  */
 export function formatTimeCap(totalSeconds: number, locale: string): string {

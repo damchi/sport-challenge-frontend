@@ -57,9 +57,9 @@ function listing(...pages: Activity[][]) {
 
 /**
  * Answers the change with `respond`, keeping each request's id and body. The
- * API's answer does not show the scores sent.
+ * API's answer does not show the scores and results sent.
  */
-function replaceWith(respond: (body: Omit<ActivityCreate, 'scores'>) => Response) {
+function replaceWith(respond: (body: Omit<ActivityCreate, 'scores' | 'wod_results'>) => Response) {
   const sent: { id: string; body: ActivityCreate }[] = [];
   server.use(
     http.patch('*/api/v1/activities/:activityId', async ({ params, request }) => {
@@ -437,7 +437,7 @@ describe('ActivityEdit', () => {
       async function refusedOnce(
         code: string,
         submit = 'Enregistrer les modifications',
-        next = (body: Omit<ActivityCreate, 'scores'>): Response =>
+        next = (body: Omit<ActivityCreate, 'scores' | 'wod_results'>): Response =>
           HttpResponse.json<Activity>({ ...run, ...body }),
       ) {
         listing([crossfit]);

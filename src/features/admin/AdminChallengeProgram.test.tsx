@@ -89,6 +89,7 @@ describe('AdminChallengeProgram', () => {
     ).toBeInTheDocument();
     expect(part.getByText('Fran')).toBeInTheDocument();
     expect(part.getByText('21-15-9 thrusters et tractions')).toBeInTheDocument();
+    expect(part.getByText('For Time')).toBeInTheDocument();
   });
 
   it('links each WOD, scored in a locked week included, to its change', async () => {

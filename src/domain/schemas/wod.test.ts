@@ -1,4 +1,4 @@
-import { creatorWod, newWodInput, wodCreateSchema, wodInput } from './wod';
+import { creatorWod, newWodInput, shownFormat, wodCreateSchema, wodInput } from './wod';
 
 const schema = wodCreateSchema(() => ['2026-12-02', '2026-12-03']);
 const part = { description: 'Pull-ups' };
@@ -293,5 +293,12 @@ describe('newWodInput', () => {
     });
     expect(entry.parts).toHaveLength(1);
     expect(wodCreateSchema(() => ['2026-12-02']).safeParse(entry).success).toBe(false);
+  });
+});
+
+it('shownFormat (Q-B): none before it is chosen, no invalid duration', () => {
+  expect(shownFormat(newWodInput('2026-12-02'))).toBeNull();
+  expect(shownFormat({ ...valid, format: 'amrap', duration_minutes: '0' })).toEqual({
+    format: 'amrap',
   });
 });

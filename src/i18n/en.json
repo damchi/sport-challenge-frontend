@@ -285,6 +285,11 @@
       "height_distance": "Height or distance · m"
     },
     "timeCap": "Time · {{cap}} cap",
+    "format": {
+      "duration": "{{format}} {{duration}}",
+      "cap": "{{format}} · {{cap}} cap",
+      "variant": "{{format}} · {{variant}}"
+    },
     "load": {
       "kg": "Load · kg",
       "lbs": "Load · lb"
