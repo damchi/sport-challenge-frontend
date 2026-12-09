@@ -1526,6 +1526,21 @@ describe('ActivityForm', () => {
         expect(screen.queryByRole('radio', { name: /Fran/ })).not.toBeInTheDocument();
       });
 
+      it('sends none of them when Enter sends a day typed in another week', async () => {
+        await chooseFran();
+        const sent = recordWith(() => recorded());
+        type(minutes(), '45');
+        type(value('A'), '124');
+        fireEvent.keyDown(startDate(), { key: '1' });
+        fireEvent.change(startDate(), { target: { value: '2026-11-12' } });
+        // Enter lets the WODs follow the day before the form is sent.
+        fireEvent.keyDown(startDate(), { key: 'Enter' });
+        fireEvent.submit(startDate());
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body.started_at).toMatch(/^2026-11-12/);
+        expect(sent[0]?.body.scores).toBeUndefined();
+      });
+
       it('sends the scores typed, each by its rules, an empty part left out', async () => {
         await chooseFran();
         const sent = recordWith(() => recorded());

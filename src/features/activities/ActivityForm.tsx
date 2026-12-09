@@ -44,7 +44,7 @@ const CLOCK_LABELS = {
   start_minute: 'activityForm.fields.startedAt.minute',
 } as const;
 // The keys that type a day in the date field: the others (Enter that sends,
-// Space or Alt that open the calendar) let the WODs follow it.
+// Space or Alt that open the calendar, a shortcut) let the WODs follow it.
 const DAY_TYPING_KEY = /^(\d|Arrow\w+|Backspace|Delete)$/;
 const CLOCK_UNITS = {
   start_hour: 'activityForm.fields.duration.unitHours',
@@ -441,7 +441,12 @@ export function ActivityFormFields({
                   className={`${inputClass} h-13 w-full`}
                   {...startDateField}
                   onKeyDown={(event) =>
-                    setDayTyped(!event.altKey && DAY_TYPING_KEY.test(event.key))
+                    setDayTyped(
+                      !event.altKey &&
+                        !event.ctrlKey &&
+                        !event.metaKey &&
+                        DAY_TYPING_KEY.test(event.key),
+                    )
                   }
                   onPointerDown={() => setDayTyped(false)}
                   onBlur={(event) => {
