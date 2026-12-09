@@ -8,7 +8,6 @@ import {
   type LeaderboardEntry,
   type OverallEntry,
 } from '../../api/hooks/useChallenges';
-import { useMe } from '../../api/hooks/useMe';
 import { formatKm, formatMeters } from '../../domain/format/distance';
 import { formatDuration } from '../../domain/format/duration';
 import { CATEGORY_ICONS } from '../challenges/detail/categoryIcons';
@@ -43,13 +42,12 @@ const ITEM = 'w-[80%] max-w-72 flex-none snap-start md:w-auto md:max-w-none';
 export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
   const { t } = useTranslation();
   const leaderboard = useLeaderboard(challenge.id);
-  const me = useMe();
   const [params] = useSearchParams();
   // The leaderboard is the challenge's first section, at its own address.
   const onLeaderboard = useMatch('/challenges/:challengeId') !== null;
 
   // Loading or failed: the leaderboard below says so.
-  if (!hasStandings(challenge) || !leaderboard.data || !me.data) return null;
+  if (!hasStandings(challenge) || !leaderboard.data) return null;
   const { categories } = leaderboard.data;
   const overall = leaderboard.data.overall;
   const ranking = onLeaderboard
@@ -59,7 +57,7 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
   const division = shownDivision(categories, params.get('division'));
   const isShown = (category: CategoryRanking) =>
     category.type === shown && (category.type !== 'wod' || category.division === division);
-  const cards = myLines(categories, me.data.id);
+  const cards = myLines(categories);
   if (cards.length === 0) return null;
 
   return (

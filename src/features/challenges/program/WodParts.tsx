@@ -1,8 +1,8 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { WODPart } from '../../../api/hooks/useChallenges';
-import { partLetter } from '../../../domain/challenge';
 import { formatTimeCap } from '../../../domain/format/duration';
+import { partLetter } from '../../../domain/format/wodScore';
 
 /** A part as shown: published, or being written, its score type not chosen yet. */
 export type ShownPart = Omit<WODPart, 'id' | 'editable' | 'score_type'> &

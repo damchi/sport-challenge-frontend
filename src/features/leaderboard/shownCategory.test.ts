@@ -1,5 +1,5 @@
 import type { CategoryRanking, LeaderboardEntry } from '../../api/hooks/useChallenges';
-import { shownDivision, shownRanking, shownWeek } from './shownCategory';
+import { myLines, shownDivision, shownRanking, shownWeek } from './shownCategory';
 
 // Of someone who abandoned: still in their division.
 const line: LeaderboardEntry = {
@@ -23,6 +23,21 @@ function rankings(...mine: (CategoryRanking['division'] | 'attendance')[]) {
     })),
   ];
 }
+
+describe('myLines', () => {
+  it("gives the server's line of the user in each category that has one, in order", () => {
+    const lines = myLines(rankings('attendance', 'scratch'));
+    expect(lines.map(({ category }) => category)).toEqual([
+      { type: 'attendance', me: line },
+      { type: 'wod', division: 'scratch', me: line },
+    ]);
+    expect(lines.every(({ entry }) => entry === line)).toBe(true);
+  });
+
+  it('gives none to someone in no ranking', () => {
+    expect(myLines(rankings())).toEqual([]);
+  });
+});
 
 describe('shownDivision', () => {
   it.each([
