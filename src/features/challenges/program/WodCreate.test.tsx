@@ -526,6 +526,24 @@ describe('WodCreate', () => {
       await waitFor(() => expect(sent.mock.calls).toEqual([[amrap]]));
     });
 
+    it('sends a For Time with its time cap, its error on the minutes', async () => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
+      open(detail);
+      await fill(wod.day);
+      const group = screen.getByRole('group', { name: 'Time cap (facultatif)' });
+      const [minutes, seconds] = within(group).getAllByRole('textbox');
+      if (!minutes || !seconds) throw new Error('No time cap');
+      fireEvent.change(seconds, { target: { value: '75' } });
+      publish();
+      await waitFor(() => expect(minutes).toHaveFocus());
+      expect(group).toHaveAccessibleDescription(/^Indique un time cap de 1.s à 4.h/);
+      fireEvent.change(minutes, { target: { value: '12' } });
+      fireEvent.change(seconds, { target: { value: '30' } });
+      publish();
+      const capped = { ...published, time_cap_seconds: 750 };
+      await waitFor(() => expect(sent).toHaveBeenLastCalledWith(capped));
+    });
+
     it('sends nothing without a format, nor for a day now past', async () => {
       const sent = onPublish(() => HttpResponse.json({}, { status: 201 }));
       open(detail);
@@ -605,6 +623,19 @@ describe('WodCreate', () => {
       const invalid = 'Value refused. Check it, then try again.';
       await waitFor(() => expect(given).toHaveAccessibleDescription(invalid));
       expect(within(given).getByRole('textbox', { name: 'Minutes' })).toHaveFocus();
+    });
+
+    it('shows a time cap refused by the server under it', async () => {
+      open({});
+      await refuse('2026-12-04', 400, 'validation_failed', 'time_cap_seconds', 'For Time', () =>
+        fireEvent.change(screen.getByRole('textbox', { name: 'Minutes' }), {
+          target: { value: '20' },
+        }),
+      );
+      const cap = screen.getByRole('group', { name: 'Time cap (facultatif)' });
+      const invalid = 'Valeur refusée. Vérifie-la, puis réessaie.';
+      await waitFor(() => expect(cap).toHaveAccessibleDescription(invalid));
+      expect(within(cap).getByRole('textbox', { name: 'Minutes' })).toHaveFocus();
     });
 
     it('shows a name refused by the server under it', async () => {

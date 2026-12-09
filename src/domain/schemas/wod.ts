@@ -71,17 +71,20 @@ const part = z.object({
 // What the format asks for, as typed; the fields of another format stay
 // there, neither checked nor sent.
 const settings = z.object({
-  // An AMRAP's time given, in minutes and seconds.
+  // An AMRAP's time given and a For Time's optional cap, in minutes and seconds.
   duration_minutes: z.string(),
   duration_seconds: z.string(),
+  cap_minutes: z.string(),
+  cap_seconds: z.string(),
 });
 type Settings = z.infer<typeof settings>;
-type SettingsRequest = { duration_seconds?: number };
+type SettingsRequest = { duration_seconds?: number; time_cap_seconds?: number };
 type Refusal = { field: keyof Settings; message: string };
 
 /**
  * The settings `format` sends (README backend §2.5, Q-I), and the fields
- * refused: an AMRAP's time given, 1 min to 4 h, to the second.
+ * refused: an AMRAP's time given, 1 min to 4 h, to the second; a For Time's
+ * optional time cap, 1 s to 4 h.
  */
 function formatSettings(format: WodFormat, input: Settings) {
   const refusals: Refusal[] = [];
@@ -93,6 +96,13 @@ function formatSettings(format: WodFormat, input: Settings) {
     } else if (duration === undefined || duration < MIN_DURATION_SECONDS) {
       refusals.push({ field: 'duration_minutes', message: 'wodForm.duration.amrapRange' });
     } else request.duration_seconds = duration;
+  }
+  if (format === 'for_time') {
+    const cap = timeSeconds(input.cap_minutes, input.cap_seconds);
+    // The cap's one error goes on its first field.
+    if (cap === undefined)
+      refusals.push({ field: 'cap_minutes', message: 'wodForm.timeCap.range' });
+    else if (cap !== null) request.time_cap_seconds = cap;
   }
   return { request, refusals };
 }
@@ -140,6 +150,7 @@ type PublishedWod = {
   // Null for a WOD of the model before typed WODs.
   format: WodFormat | null;
   duration_seconds?: number | null;
+  time_cap_seconds?: number | null;
   parts: readonly { id?: string; description: string }[];
 };
 
@@ -158,6 +169,7 @@ const NO_FORMAT = undefined as unknown as WodFormat;
 export function wodInput(wod: PublishedWod): WodInput {
   const { day, title, description, format, parts } = wod;
   const [durationMinutes, durationSeconds] = timeText(wod.duration_seconds);
+  const [capMinutes, capSeconds] = timeText(wod.time_cap_seconds);
   return {
     // One without opens with none chosen, as a new WOD.
     format: format ?? NO_FORMAT,
@@ -167,6 +179,8 @@ export function wodInput(wod: PublishedWod): WodInput {
     parts: parts.map(({ id, description: text }) => ({ id, description: text })),
     duration_minutes: durationMinutes,
     duration_seconds: durationSeconds,
+    cap_minutes: capMinutes,
+    cap_seconds: capSeconds,
   };
 }
 
@@ -182,6 +196,8 @@ export function newWodInput(day: string): WodInput {
     parts: [NEW_PART],
     duration_minutes: '',
     duration_seconds: '',
+    cap_minutes: '',
+    cap_seconds: '',
   };
 }
 

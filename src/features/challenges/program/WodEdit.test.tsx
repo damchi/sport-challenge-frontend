@@ -205,6 +205,21 @@ describe('WodEdit', () => {
     });
   });
 
+  it('locks the time cap of a scored For Time, still sent', async () => {
+    const capped: WOD = { ...wod('6', '2026-12-06', false), time_cap_seconds: 600 };
+    const sent = open(`${programPath}/${capped.id}/edit`, challenge, [...wods, capped]);
+    const cap = within(await screen.findByRole('group', { name: 'Time cap (facultatif)' }));
+    const minutes = cap.getByRole('textbox', { name: 'Minutes' });
+    expect(minutes).toBeDisabled();
+    expect(minutes).toHaveValue('10');
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent).toHaveBeenCalledWith({
+      wodId: capped.id,
+      body: expect.objectContaining({ format: 'for_time', time_cap_seconds: 600 }),
+    });
+  });
+
   it('deletes a WOD once confirmed, then opens its week without it nor a leave warning', async () => {
     open(`${programPath}/${later.id}/edit`);
     const removed = vi.fn();

@@ -10,11 +10,14 @@ const valid = {
   parts: [part],
   duration_minutes: '',
   duration_seconds: '',
+  cap_minutes: '',
+  cap_seconds: '',
 };
 // The settings sent for a WOD of `format`, from those typed.
 const request = (format: string, typed: Record<string, unknown> = {}) => {
-  const { duration_seconds } = schema.parse({ ...valid, format, ...typed });
-  return duration_seconds === undefined ? {} : { duration_seconds };
+  const { duration_seconds, time_cap_seconds } = schema.parse({ ...valid, format, ...typed });
+  const settings = { duration_seconds, time_cap_seconds };
+  return Object.fromEntries(Object.entries(settings).filter(([, value]) => value !== undefined));
 };
 
 // The errors of an entry, as "path: message".
@@ -96,10 +99,29 @@ describe('wodCreateSchema', () => {
     expect(request('amrap', { duration_minutes: '1' })).toEqual({ duration_seconds: 60 });
   });
 
-  it('neither checks nor sends the time given of another format', () => {
-    const leftover = { duration_minutes: 'x', duration_seconds: '99' };
-    expect(errors({ format: 'for_time', ...leftover })).toEqual([]);
-    expect(request('for_time', leftover)).toEqual({});
+  it('sends the optional time cap of a For Time, 1 s to 4 h', () => {
+    expect(request('for_time')).toEqual({});
+    expect(request('for_time', { cap_seconds: '1' })).toEqual({ time_cap_seconds: 1 });
+    expect(request('for_time', { cap_minutes: '240' })).toEqual({ time_cap_seconds: 14400 });
+    for (const [minutes, seconds] of [
+      ['0', '0'],
+      ['240', '1'],
+      ['', '60'],
+      ['1,5', ''],
+    ]) {
+      expect(errors({ cap_minutes: minutes, cap_seconds: seconds })).toEqual([
+        'cap_minutes: wodForm.timeCap.range',
+      ]);
+    }
+  });
+
+  it('neither checks nor sends the settings of another format', () => {
+    const leftover = { duration_minutes: 'x', duration_seconds: '99', cap_minutes: 'x' };
+    expect(errors({ format: 'for_time', duration_minutes: 'x' })).toEqual([]);
+    expect(request('for_time', { ...leftover, cap_minutes: '5' })).toEqual({
+      time_cap_seconds: 300,
+    });
+    expect(request('tabata', leftover)).toEqual({});
   });
 
   it('gives the error of the time given with those of the other fields', () => {
@@ -139,6 +161,12 @@ describe('wodInput', () => {
     expect(schema.parse(amrap)).toMatchObject({ format: 'amrap', duration_seconds: 1230 });
     const whole = wodInput({ ...published, format: 'amrap', duration_seconds: 600 });
     expect(whole).toMatchObject({ duration_minutes: '10', duration_seconds: '' });
+  });
+
+  it('opens the time cap of a For Time, and sends it back', () => {
+    const capped = wodInput({ ...published, time_cap_seconds: 45 });
+    expect(capped).toMatchObject({ cap_minutes: '', cap_seconds: '45' });
+    expect(schema.parse(capped)).toMatchObject({ time_cap_seconds: 45 });
   });
 
   it('opens a WOD without a format or a description with neither', () => {
