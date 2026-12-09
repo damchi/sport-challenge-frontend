@@ -952,7 +952,7 @@ describe('ActivityForm', () => {
     ['distance_required', /Ce sport demande une distance/],
     ['distance_not_allowed', /Ce sport ne prend pas de distance/],
     ['elevation_not_allowed', /dénivelé n'est possible qu'avec un sport qui le permet/],
-    ['profile_incomplete', /Indique d'abord ton prénom et ton nom/],
+    ['profile_incomplete', /Complète d'abord ton profil : prénom, nom et division/],
   ])('says why the server refuses it (%s)', async (code, message) => {
     refuse(code);
     renderForm();

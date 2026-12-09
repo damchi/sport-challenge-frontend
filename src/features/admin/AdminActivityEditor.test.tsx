@@ -1013,7 +1013,7 @@ describe('AdminActivityEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      "Ce compte n'a pas encore indiqué son prénom et son nom",
+      "Ce compte n'a pas encore complété son profil (prénom, nom et division)",
     );
   });
 

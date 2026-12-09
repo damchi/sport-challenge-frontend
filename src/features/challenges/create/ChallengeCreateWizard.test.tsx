@@ -1486,7 +1486,7 @@ describe('ChallengeCreateWizard', () => {
       expect(step().getByText('Toujours incluse')).toBeInTheDocument();
       expect(step().getByText(/^Top 10 de chaque partie et classement/)).toBeInTheDocument();
       // In the step on a phone, beside it on a large screen.
-      expect(screen.getAllByText(/^Tu ajouteras les WODs.*et au scratch/s)).toHaveLength(2);
+      expect(screen.getAllByText(/^Tu ajouteras les WOD.*et au scratch/s)).toHaveLength(2);
       expect(screen.getByRole('complementary')).toHaveTextContent(/PrésenceWODSport de référence/);
 
       // The cards come back, unchecked.
@@ -1666,7 +1666,7 @@ describe('ChallengeCreateWizard', () => {
     });
 
     it.each([
-      [422, 'profile_incomplete', "Indique d'abord ton prénom et ton nom dans ton profil."],
+      [422, 'profile_incomplete', "Complète d'abord ton profil : prénom, nom et division."],
       [
         500,
         'internal_error',
