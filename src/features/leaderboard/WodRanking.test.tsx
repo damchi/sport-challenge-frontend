@@ -48,6 +48,11 @@ const fran: WOD = {
   day: '2026-12-01',
   title: 'Fran',
   description: 'Pour le temps',
+  format: null,
+  variant: null,
+  duration_seconds: null,
+  time_cap_seconds: null,
+  scoring: null,
   parts: [part(1), part(2)],
   editable: true,
 };

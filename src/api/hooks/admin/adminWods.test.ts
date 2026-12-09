@@ -28,32 +28,25 @@ describe('sendAdminWodUpdate', () => {
     );
     const client = createApiClient({ baseUrl: BASE_URL, session });
     const wod = {
+      format: 'for_time' as const,
       day: '2026-12-03',
       description: 'For time',
       // A new part first, then a published one, moved after it.
-      parts: [
-        { description: 'Squats', score_type: 'reps' as const },
-        {
-          id: 'part-1',
-          description: 'Fran',
-          score_type: 'load' as const,
-          load_unit: 'kg' as const,
-        },
-      ],
+      parts: [{ description: 'Squats' }, { id: 'part-1', description: 'Fran' }],
     };
 
     const preview = await sendAdminWodUpdate(client, 'challenge-1', 'wod-1', wod, {
       dry_run: true,
     });
     await sendAdminWodUpdate(client, 'challenge-1', 'wod-1', wod, {
-      reason: 'Wrong score type',
+      reason: 'Wrong format',
       dry_run: false,
     });
 
     expect(preview).toEqual(correction);
     expect(bodies).toEqual([
       { ...wod, dry_run: true },
-      { ...wod, reason: 'Wrong score type', dry_run: false },
+      { ...wod, reason: 'Wrong format', dry_run: false },
     ]);
   });
 });

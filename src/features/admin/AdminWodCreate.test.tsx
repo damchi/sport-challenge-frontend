@@ -21,6 +21,11 @@ const fran: WOD = {
   day: '2026-11-03',
   title: 'Fran',
   description: 'Pour le temps',
+  format: 'for_time',
+  variant: null,
+  duration_seconds: null,
+  time_cap_seconds: null,
+  scoring: 'time',
   parts: [],
   editable: false,
 };
@@ -70,7 +75,7 @@ async function fillAndPreview(day = '2026-11-02') {
   fireEvent.change(partA.getByRole('textbox', { name: /Description/ }), {
     target: { value: 'Pour le temps' },
   });
-  fireEvent.click(partA.getByRole('radio', { name: 'Reps' }));
+  fireEvent.click(screen.getByRole('radio', { name: 'Tabata' }));
   fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
 }
 
@@ -95,7 +100,7 @@ describe('AdminWodCreate', () => {
     await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
     expect(sent[0]).toMatchObject({ dry_run: true, day: '2026-11-02', title: 'Grace' });
     expect(sent[0]).not.toHaveProperty('reason');
-    expect(sent[0]?.parts).toEqual([{ description: 'Pour le temps', score_type: 'reps' }]);
+    expect(sent[0]).toMatchObject({ format: 'tabata', parts: [{ description: 'Pour le temps' }] });
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     const dialog = screen.getByRole('dialog', { name: 'Ajouter le WOD ?' });

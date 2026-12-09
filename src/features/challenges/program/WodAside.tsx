@@ -1,7 +1,6 @@
 import { useWatch, type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { challengeStartDay } from '../../../domain/format/challengeDates';
-import { LOAD_UNITS, timeSeconds } from '../../../domain/schemas/wod';
 import type { WodInput, WodValues } from '../../../domain/schemas/wod';
 import { CreationTip } from '../create/CreationAside';
 import { WodDetails } from './WodDetails';
@@ -25,8 +24,8 @@ export function WodAside({
     control,
     name: ['day', 'title', 'description', 'parts'],
   });
-  // A part shows once it has a description or a score type.
-  const shown = parts.map(shownPart).filter((part) => part.description !== '' || part.score_type);
+  // A part shows once it has a description.
+  const shown = parts.map(shownPart).filter((part) => part.description !== '');
   return (
     <aside className="hidden min-w-0 flex-[1_1_340px] flex-col gap-4 lg:flex">
       <section aria-labelledby="wod-preview-title">
@@ -56,16 +55,12 @@ export function WodAside({
   );
 }
 
-/** A part as it is written: its cap and unit once valid, for their score type only. */
+/** A part as it is written: its description only (README backend §2.5). */
 function shownPart(part: WodInput['parts'][number], index: number): ShownPart {
-  const { score_type: scoreType } = part;
   return {
     position: index + 1,
     description: part.description.trim(),
-    score_type: scoreType,
-    time_cap_seconds:
-      scoreType === 'time' ? (timeSeconds(part.cap_minutes, part.cap_seconds) ?? null) : null,
-    load_unit:
-      scoreType === 'load' ? (LOAD_UNITS.find((unit) => unit === part.load_unit) ?? null) : null,
+    time_cap_seconds: null,
+    load_unit: null,
   };
 }

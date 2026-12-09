@@ -651,10 +651,11 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      `id`, le verrou d'une partie saisie la suit). Dans une partie
      saisie (SC-WEB-286), seule la description se modifie : sous elle, « Cette
      partie a déjà un score : seule sa description se modifie. » en
-     `--color-muted`, qui décrit aussi les champs verrouillés ; type de score,
-     time cap et unité grisés (`disabled`, fond `--color-segment`, texte
-     `--color-muted`, curseur interdit, sans survol), le type choisi gardé en
-     `--color-accent`, l'unité choisie sur `--color-segment-active`.
+     `--color-muted`. Le type du WOD est grisé (`disabled`, fond
+     `--color-segment`, texte `--color-muted`, curseur interdit, sans survol),
+     le type choisi gardé en `--color-accent`, et « Le WOD a déjà un score : son
+     type ne change plus. » sous le rappel Rx (SC-WEB-344, Q-H) ; jamais pour
+     un admin.
      Une partie sans score se modifie entièrement. Verrou lu à l'ouverture,
      comme celui du jour : un score arrivé pendant la saisie est refusé par le
      serveur, les champs restant libres.
@@ -667,21 +668,20 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      du titre. Le titre reste pendant le chargement, l'erreur et le refus d'accès,
      celui-ci avec « ‹ nom du défi » vers le défi, en mobile aussi (SC-WEB-192).
      Encart en tirets quand aucun jour n'est libre. Formulaire
-     (SC-WEB-189) dans une carte en web, sans carte en mobile : jour (liste des
+     (SC-WEB-189) dans une carte en web, sans carte en mobile : d'abord « Type
+     du WOD » (SC-WEB-344, pas de maquette), quatre cartes radio (AMRAP, For
+     Time, EMOM, Tabata ; une colonne en mobile, deux en web), chacune avec son
+     nom en gras et son texte explicatif en `--color-muted` 14 px, aucune
+     choisie au départ, puis en `--color-muted` « Rx passe toujours devant
+     Scaled. » ; puis le jour (liste des
      jours libres ; le jour choisi y reste, refusé, s'il passe pendant la
      saisie), nom du WOD « (facultatif) », sans l'aide ni l'exemple des maquettes
      (un seul WOD par jour, SC-WEB-196), description, puis « Parties » et sa
      phrase en `--color-muted` (trois classements, hommes, femmes et scratch,
      top 10 de chacun, malgré les maquettes), et une carte par partie,
-     « Partie A », « Partie B »… :
-     description et type de score en pastilles de 44 px, sans choix au départ,
-     la choisie en `--color-accent` sur `--color-accent-soft` (SC-WEB-191), puis
-     en `--color-muted` la phrase qui dit qui gagne ; pour une charge, à sa
-     gauche en web et au-dessus en mobile, « Unité » et son sélecteur à onglets
-     « kg », « lb » sur une ligne, sans choix au départ, malgré les maquettes
-     (SC-WEB-184) ; pour un temps, au-dessus d'elle, « Time cap (facultatif) »,
-     champs « min » et « s » côte à côte, 360 px au plus en web, et la phrase
-     dit aussi que Rx passe toujours devant Scaled (SC-WEB-221).
+     « Partie A », « Partie B »… : sa description seule (SC-WEB-344 : le type
+     de score, le time cap et l'unité d'une partie sont retirés, le type du WOD
+     décidant de la saisie).
      Sous les cartes, tuile en tirets « + Ajouter une partie », jusqu'à 10
      parties, puis la phrase de la limite à sa place ; la nouvelle partie prend
      le focus et son ajout est annoncé (SC-WEB-185). Tant qu'il y a au moins

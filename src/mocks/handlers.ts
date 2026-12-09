@@ -168,6 +168,11 @@ export const mockWods: Wod[] = [
     day: '2026-11-17',
     title: 'Fran',
     description: 'Pour le temps.',
+    format: null,
+    variant: null,
+    duration_seconds: null,
+    time_cap_seconds: null,
+    scoring: null,
     parts: [
       {
         id: '00000000-0000-4000-8000-0000000000c2',
@@ -974,7 +979,13 @@ export const handlers = [
         id: '00000000-0000-4000-8000-0000000000c3',
         day: body.day,
         title: body.title ?? null,
-        description: body.description,
+        description: body.description ?? null,
+        format: body.format ?? null,
+        variant: body.variant ?? null,
+        duration_seconds: body.duration_seconds ?? null,
+        time_cap_seconds: body.time_cap_seconds ?? null,
+        // Not judged here: no screen reads it yet.
+        scoring: null,
         parts: body.parts.map((part, index) => ({
           id: `00000000-0000-4000-8000-0000000000d${index}`,
           position: index + 1,

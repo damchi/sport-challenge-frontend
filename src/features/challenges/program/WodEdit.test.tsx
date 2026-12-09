@@ -38,8 +38,9 @@ const part = (editable: boolean): WOD['parts'][number] => ({
   id: crypto.randomUUID(),
   position: 1,
   description: '21-15-9',
-  score_type: 'time',
-  time_cap_seconds: 600,
+  // A part of a typed WOD only describes it.
+  score_type: null,
+  time_cap_seconds: null,
   load_unit: null,
   editable,
 });
@@ -48,6 +49,11 @@ const wod = (id: string, day: string, partEditable = true): WOD => ({
   day,
   title: `Fran ${id}`,
   description: 'Pour le temps',
+  format: 'for_time',
+  variant: null,
+  duration_seconds: null,
+  time_cap_seconds: null,
+  scoring: 'time',
   parts: [part(partEditable)],
   editable: true,
 });
@@ -55,10 +61,7 @@ const wod = (id: string, day: string, partEditable = true): WOD => ({
 // scored; and one scored of the first week, locked.
 const twoParts: WOD = {
   ...wod('4', '2026-11-30'),
-  parts: [
-    part(false),
-    { ...part(true), position: 2, score_type: 'reps', time_cap_seconds: null, description: '50' },
-  ],
+  parts: [part(false), { ...part(true), position: 2, description: '50' }],
 };
 const wods = [
   wod('1', '2026-12-01'),
@@ -125,7 +128,7 @@ describe('WodEdit', () => {
     expect(await screen.findByLabelText('Jour')).toBeDisabled();
   });
 
-  it('locks the day, the parts and the settings of a scored part of a WOD', async () => {
+  it('locks the day, the parts and the format of a scored WOD', async () => {
     const sent = open(`${programPath}/${twoParts.id}/edit`);
     const day = await screen.findByLabelText('Jour');
     expect(day).toBeDisabled();
@@ -138,21 +141,19 @@ describe('WodEdit', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Supprimer/ })).not.toBeInTheDocument();
     expect(screen.getByText(/Une partie a déjà un score : le WOD ne se/)).toBeInTheDocument();
+    const formats = screen.getByRole('group', { name: 'Type du WOD' });
+    expect(formats).toHaveAccessibleDescription(
+      /Le WOD a déjà un score : son type ne change plus\.$/,
+    );
+    expect(within(formats).getByRole('radio', { name: 'For Time' })).toBeChecked();
+    within(formats)
+      .getAllByRole('radio')
+      .forEach((radio) => expect(radio).toBeDisabled());
     const [first, second] = screen.getAllByRole('region', { name: /^Partie/ });
     if (!first || !second) throw new Error('No part');
     const scoredPart = /^Cette partie a déjà un score : seule sa description se modifie\./;
-    expect(within(first).getByRole('group', { name: 'Type de score' })).toHaveAccessibleDescription(
-      scoredPart,
-    );
-    expect(within(first).getByRole('radio', { name: 'Temps' })).toBeChecked();
-    within(first)
-      .getAllByRole('radio')
-      .forEach((radio) => expect(radio).toBeDisabled());
-    const cap = within(first).getByRole('group', { name: /^Time cap/ });
-    expect(cap).toHaveAccessibleDescription(scoredPart);
-    expect(within(cap).getByRole('textbox', { name: 'Minutes' })).toBeDisabled();
+    expect(within(first).getByText(scoredPart)).toBeInTheDocument();
     expect(within(second).queryByText(scoredPart)).not.toBeInTheDocument();
-    fireEvent.click(within(second).getByRole('radio', { name: 'Calories' }));
     const [description] = within(first).getAllByRole('textbox');
     if (!description) throw new Error('No description');
     fireEvent.change(description, { target: { value: '21-15-9 thrusters' } });
@@ -161,47 +162,26 @@ describe('WodEdit', () => {
     expect(sent).toHaveBeenCalledWith({
       wodId: twoParts.id,
       body: {
+        format: 'for_time',
         day: '2026-11-30',
         title: 'Fran 4',
         description: 'Pour le temps',
         parts: [
-          {
-            id: twoParts.parts[0]?.id,
-            description: '21-15-9 thrusters',
-            score_type: 'time',
-            time_cap_seconds: 600,
-          },
-          { id: twoParts.parts[1]?.id, description: '50', score_type: 'calories' },
+          { id: twoParts.parts[0]?.id, description: '21-15-9 thrusters' },
+          { id: twoParts.parts[1]?.id, description: '50' },
         ],
       },
     });
   });
 
-  it('locks the unit of a scored load, still sent', async () => {
-    const load: WOD = {
-      ...wod('6', '2026-12-06'),
-      parts: [{ ...part(false), score_type: 'load', time_cap_seconds: null, load_unit: 'kg' }],
-    };
-    const sent = open(`${programPath}/${load.id}/edit`, challenge, [...wods, load]);
-    const unit = await screen.findByRole('group', { name: 'Unité' });
-    expect(unit).toHaveAccessibleDescription(/^Cette partie a déjà un score/);
-    expect(within(unit).getByRole('radio', { name: 'kg' })).toBeChecked();
-    within(unit)
+  it('lets the creators choose a format for a scored WOD of the model before typed WODs', async () => {
+    const untyped: WOD = { ...wod('6', '2026-12-06', false), format: null, scoring: null };
+    open(`${programPath}/${untyped.id}/edit`, challenge, [...wods, untyped]);
+    const formats = await screen.findByRole('group', { name: 'Type du WOD' });
+    within(formats)
       .getAllByRole('radio')
-      .forEach((radio) => expect(radio).toBeDisabled());
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    await waitFor(() => expect(sent).toHaveBeenCalled());
-    expect(sent).toHaveBeenCalledWith({
-      wodId: load.id,
-      body: {
-        day: '2026-12-06',
-        title: 'Fran 6',
-        description: 'Pour le temps',
-        parts: [
-          { id: load.parts[0]?.id, description: '21-15-9', score_type: 'load', load_unit: 'kg' },
-        ],
-      },
-    });
+      .forEach((radio) => expect(radio).toBeEnabled());
+    expect(formats).toHaveAccessibleDescription('Rx passe toujours devant Scaled.');
   });
 
   it('deletes a WOD once confirmed, then opens its week without it nor a leave warning', async () => {
@@ -328,7 +308,7 @@ describe('WodEdit', () => {
     expect(screen.getByRole('textbox', { name: 'Description de la partie' })).toHaveValue(
       '21-15-9',
     );
-    expect(screen.getByRole('radio', { name: 'Temps' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'For Time' })).toBeChecked();
     fireEvent.change(day, { target: { value: '2026-12-03' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(opened.state.location.pathname).toBe(programPath));
@@ -336,17 +316,11 @@ describe('WodEdit', () => {
     expect(sent).toHaveBeenCalledWith({
       wodId: past.id,
       body: {
+        format: 'for_time',
         day: '2026-12-03',
         title: 'Fran 1',
         description: 'Pour le temps',
-        parts: [
-          {
-            id: past.parts[0]?.id,
-            description: '21-15-9',
-            score_type: 'time',
-            time_cap_seconds: 600,
-          },
-        ],
+        parts: [{ id: past.parts[0]?.id, description: '21-15-9' }],
       },
     });
   });
@@ -364,16 +338,12 @@ describe('WodEdit', () => {
     fireEvent.change(within(added).getByRole('textbox', { name: 'Description de la partie' }), {
       target: { value: '30 burpees' },
     });
-    fireEvent.click(within(added).getByRole('radio', { name: 'Reps' }));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(sent).toHaveBeenCalled());
     expect(sent).toHaveBeenCalledWith({
       wodId: free.id,
       body: expect.objectContaining({
-        parts: [
-          { id: free.parts[1]?.id, description: '50', score_type: 'time', time_cap_seconds: 600 },
-          { description: '30 burpees', score_type: 'reps' },
-        ],
+        parts: [{ id: free.parts[1]?.id, description: '50' }, { description: '30 burpees' }],
       }),
     });
   });
@@ -408,14 +378,9 @@ describe('WodEdit', () => {
     ).not.toBeInTheDocument();
     const [first, second] = screen.getAllByRole('region', { name: /^Partie/ });
     if (!first || !second) throw new Error('No part');
-    within(first)
-      .getAllByRole('radio')
-      .forEach((radio) => expect(radio).toBeEnabled());
-    expect(within(first).getByRole('radio', { name: 'Reps' })).toBeChecked();
-    within(second)
-      .getAllByRole('radio')
-      .forEach((radio) => expect(radio).toBeDisabled());
-    expect(within(second).getByRole('radio', { name: 'Temps' })).toBeChecked();
+    const scoredPart = /^Cette partie a déjà un score/;
+    expect(within(first).queryByText(scoredPart)).not.toBeInTheDocument();
+    expect(within(second).getByText(scoredPart)).toBeInTheDocument();
     expect(within(second).getByRole('textbox', { name: 'Description de la partie' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(sent).toHaveBeenCalled());
@@ -423,13 +388,8 @@ describe('WodEdit', () => {
       wodId: twoParts.id,
       body: expect.objectContaining({
         parts: [
-          { id: twoParts.parts[1]?.id, description: '50', score_type: 'reps' },
-          {
-            id: twoParts.parts[0]?.id,
-            description: '21-15-9',
-            score_type: 'time',
-            time_cap_seconds: 600,
-          },
+          { id: twoParts.parts[1]?.id, description: '50' },
+          { id: twoParts.parts[0]?.id, description: '21-15-9' },
         ],
       }),
     });
@@ -474,19 +434,19 @@ describe('WodEdit', () => {
     expect(challengeLoaded).not.toHaveBeenCalled();
   });
 
-  it('refuses the settings of a part scored meanwhile, its fields left free', async () => {
+  it('refuses a part scored meanwhile, its fields left free', async () => {
     open(`${programPath}/${later.id}/edit`);
     server.use(
       http.patch('*/api/v1/challenges/:challengeId/wods/:wodId', () =>
         HttpResponse.json({ error: { code: 'wod_part_scored', message: '' } }, { status: 422 }),
       ),
     );
-    fireEvent.click(await screen.findByRole('radio', { name: 'Calories' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'AMRAP' }));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Une partie de ce WOD a déjà un score : seule sa description peut encore changer.',
     );
-    expect(screen.getByRole('radio', { name: 'Calories' })).toBeEnabled();
+    expect(screen.getByRole('radio', { name: 'AMRAP' })).toBeEnabled();
   });
 
   it('says the WOD deleted meanwhile is gone, then leaves without a warning', async () => {
