@@ -294,7 +294,7 @@ describe('ChallengeLeaderboard', () => {
       reference_sport: 'ride',
       categories: [
         { type: 'cumulative_time', position: 1, params: {} },
-        { type: 'cumulative_distance', position: 2, params: { factors: { ride: 1, run: 1 } } },
+        { type: 'cumulative_distance', position: 2, params: {} },
         { type: 'elimination', position: 3, params: { sport: 'ride', step_meters: 10_000 } },
       ],
     });

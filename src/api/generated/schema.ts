@@ -189,9 +189,7 @@ export interface paths {
         };
         /**
          * List the sports
-         * @description Catalogue of sports, sorted by code. The apps translate the codes and
-         *     prefill the distance factors of the challenge creation form with the
-         *     suggested ones; the creator may change them.
+         * @description Catalogue of sports, sorted by code. The apps translate the codes.
          */
         get: operations["getSports"];
         put?: never;
@@ -236,10 +234,9 @@ export interface paths {
          *     in `categories`; the creator becomes its first participant. Requires a
          *     complete profile (`profile_incomplete`).
          *     The window starts at local midnight of `start_date` in `timezone` and
-         *     lasts `weeks` local weeks. Distance factors not given keep the
-         *     catalogue's suggested factor brought back to `reference_sport`; all
-         *     are frozen at creation, like the reference sport, and the minimum
-         *     of week 1 of the elimination (`elimination_first_week_minimum_meters`).
+         *     lasts `weeks` local weeks. The reference sport is frozen at creation,
+         *     and so is the minimum of week 1 of the elimination
+         *     (`elimination_first_week_minimum_meters`).
          *     A one-week challenge may have an elimination.
          */
         post: operations["createChallenge"];
@@ -918,10 +915,8 @@ export interface paths {
          *     rules, but the first day, which may be in the past (at most a year
          *     ahead, as at creation). A field left out keeps its value. The
          *     cumulative time is always there: `categories` replaces the optional
-         *     categories, those it leaves out being removed. A new reference sport
-         *     starts again from the suggested factors brought back to it; otherwise
-         *     the factors of the challenge stay. `distance_factors` then replaces
-         *     those it names. A new first day or time zone moves the expiry of the
+         *     categories, those it leaves out being removed. A new first day or
+         *     time zone moves the expiry of the
          *     invitation links not revoked to the new end of week 1. One week with
          *     an elimination, kept or added, in a challenge whose week 1 is not
          *     judged (started before week 1 was judged) answers 400 `validation_failed` on
@@ -1687,7 +1682,7 @@ export interface components {
              */
             categories?: components["schemas"]["CategoriesCreate"];
             /**
-             * @description As at creation; a new one starts again from the suggested factors.
+             * @description As at creation.
              *     `crossfit` is refused (400 `validation_failed` on `reference_sport`)
              *     until its own challenge ships, and so is any change to a challenge
              *     that has it, the challenge being checked again in full.
@@ -1697,18 +1692,6 @@ export interface components {
              * @example run
              */
             reference_sport?: string;
-            /**
-             * @description Factors that replace those of the challenge, by sport code, with
-             *     the rules of the creation: distance sports only, 0.1 to 2, two
-             *     decimals at most, the reference sport refused; only with the
-             *     cumulative distance or the `longest_distance` criterion.
-             * @example {
-             *       "ride": 0.25
-             *     }
-             */
-            distance_factors?: {
-                [key: string]: number;
-            };
         };
         /** @description An admin change that carries nothing but its reason. */
         AdminCorrectionReason: {
@@ -1864,8 +1847,7 @@ export interface components {
         };
         /**
          * @description The reference sport before and after the change: a change of the
-         *     settings may move it, and the elimination and the equivalent
-         *     distance are named after it.
+         *     settings may move it, and the elimination is named after it.
          */
         AdminReferenceSportChange: {
             before: string;
@@ -2009,7 +1991,7 @@ export interface components {
             /** @description IANA time zone of the challenge, the one its days and weeks follow. */
             timezone: string;
             /**
-             * @description Code of the sport the distances are brought back to and the elimination is run in, as `ChallengeSummary.reference_sport`.
+             * @description Code of the sport the elimination is run in, as `ChallengeSummary.reference_sport`.
              * @example ride
              */
             reference_sport: string;
@@ -2259,12 +2241,6 @@ export interface components {
              */
             distance_mode: "required" | "none" | "optional";
             /**
-             * Format: double
-             * @description Suggested distance factor (0.1 to 2, two decimals); null for sports without distance.
-             * @example 0.3
-             */
-            suggested_factor: number | null;
-            /**
              * @description Whether an activity of this sport may have an elevation gain
              *     (`elevation_gain_meters`), with a distance; always false for a
              *     sport without distance.
@@ -2375,37 +2351,20 @@ export interface components {
             weeks: number;
             categories?: components["schemas"]["CategoriesCreate"];
             /**
-             * @description Code of the sport the distances are brought back to and the
-             *     elimination is run in: a sport of the catalogue whose distance is
+             * @description Code of the sport the elimination is run in: a sport of the
+             *     catalogue whose distance is
              *     required or none (`distance_mode` `required` or `none`), otherwise
              *     400 `validation_failed` on `reference_sport`; `crossfit` is refused
              *     the same way until its own challenge ships (README §2.1). Without
              *     distance, 400 `validation_failed` names each choice that needs one:
              *     `categories.cumulative_distance`, `categories.cumulative_elevation`,
              *     `categories.elimination`, `categories.points.criteria` (with
-             *     `longest_distance`, `weekly_elevation` or `fastest_run`) and
-             *     `distance_factors`. `run` when absent; `null` is refused (no
+             *     `longest_distance`, `weekly_elevation` or `fastest_run`). `run`
+             *     when absent; `null` is refused (no
              *     default in the schema, which would replace it).
              * @example run
              */
             reference_sport?: string;
-            /**
-             * @description Factors chosen by the creator, by sport code (distance sports only,
-             *     0.1 to 2, two decimals at most), for the cumulative distance and
-             *     the `longest_distance` criterion of the points category: without
-             *     either, or with a reference sport without distance, sending them
-             *     answers 400 `validation_failed` on `distance_factors`. Send only
-             *     the factors the creator changed: sports not given keep their suggested factor brought back
-             *     to the reference sport, min(1, factor / factor of the reference),
-             *     rounded to two decimals and never under 0.1. The reference sport is
-             *     refused, even at 1: it always counts x1.
-             * @example {
-             *       "ride": 0.25
-             *     }
-             */
-            distance_factors?: {
-                [key: string]: number;
-            };
         };
         /**
          * @description The optional categories the creator chooses, each present to be
@@ -2418,12 +2377,15 @@ export interface components {
             points?: components["schemas"]["PointsCreate"];
             cumulative_elevation?: components["schemas"]["CumulativeElevationCreate"];
         };
-        /** @description Cumulative distance, with the factors of `distance_factors`; no settings of its own. */
+        /**
+         * @description Cumulative distance: the real distance of every activity that has
+         *     one, whatever its sport (1 km counts 1 km); no settings of its own.
+         */
         CumulativeDistanceCreate: Record<string, never>;
         /**
          * @description Cumulative elevation gain: the elevation gains of the activities of
-         *     every sport that takes one, in real meters, without factor (an
-         *     activity without is 0 m); no settings.
+         *     every sport that takes one, in real meters (an activity without is
+         *     0 m); no settings.
          */
         CumulativeElevationCreate: Record<string, never>;
         /** @description Elimination, run in the reference sport. */
@@ -2438,14 +2400,12 @@ export interface components {
         PointsCreate: {
             /**
              * @description The longest session by duration (every sport), the longest
-             *     session by equivalent distance (with the factors of
-             *     `distance_factors`), the number of sessions of at least
-             *     `min_session_minutes`, the elevation gain of the week (every
-             *     sport that takes one, in real meters, without factor), the
-             *     fastest run (the lowest pace of a single `run` session with a
-             *     distance, in seconds per km, real distance without factor, the
-             *     lowest winning; it needs no `distance_factors`). At least one,
-             *     each once.
+             *     session by real distance (every sport with a distance), the
+             *     number of sessions of at least `min_session_minutes`, the
+             *     elevation gain of the week (every sport that takes one, in real
+             *     meters), the fastest run (the lowest pace of a single `run`
+             *     session with a distance, in seconds per km, the lowest winning).
+             *     At least one, each once.
              */
             criteria: ("longest_duration" | "longest_distance" | "session_count" | "weekly_elevation" | "fastest_run")[];
             /**
@@ -2468,7 +2428,7 @@ export interface components {
             visibility: "public" | "private";
             members_can_invite: boolean;
             timezone: string;
-            /** @description Code of the sport the distances are brought back to and the elimination is run in. */
+            /** @description Code of the sport the elimination is run in. */
             reference_sport: string;
             /**
              * Format: date-time
@@ -2502,13 +2462,6 @@ export interface components {
         };
         /** @description Frozen settings of the category. */
         CategoryParams: {
-            /**
-             * @description cumulative_distance, and points with the `longest_distance`
-             *     criterion: distance factor by sport code.
-             */
-            factors?: {
-                [key: string]: number;
-            };
             /** @description Elimination category only, the reference sport of the challenge. */
             sport?: string;
             /** @description Elimination category only, increment X in meters. */
@@ -2736,7 +2689,7 @@ export interface components {
              */
             rank: number | null;
             /**
-             * @description Seconds (`longest_duration`), equivalent meters
+             * @description Seconds (`longest_duration`), meters
              *     (`longest_distance`), sessions (`session_count`), meters of
              *     elevation gain (`weekly_elevation`) or seconds per km
              *     (`fastest_run`). Null for a reader who may
@@ -2806,7 +2759,7 @@ export interface components {
             visibility: "public" | "private";
             timezone: string;
             /**
-             * @description Code of the sport the distances are brought back to and the elimination is run in.
+             * @description Code of the sport the elimination is run in.
              * @example ride
              */
             reference_sport: string;
@@ -2910,7 +2863,7 @@ export interface components {
             visibility: "public" | "private";
             members_can_invite: boolean;
             timezone: string;
-            /** @description Code of the sport the distances are brought back to and the elimination is run in. */
+            /** @description Code of the sport the elimination is run in. */
             reference_sport: string;
             /** Format: date-time */
             starts_at: string;
@@ -3032,8 +2985,6 @@ export interface components {
             elimination_step_meters?: unknown;
             /** @description Frozen at creation; sending it answers 422 `field_not_editable`, and `null` 400 `validation_failed`. */
             reference_sport?: unknown;
-            /** @description Frozen at creation; sending it answers 422 `field_not_editable`, and `null` 400 `validation_failed`. */
-            distance_factors?: unknown;
             /** @description Frozen at creation; sending it answers 422 `field_not_editable`, and `null` 400 `validation_failed`. */
             categories?: unknown;
             /** @description Frozen at creation; sending it answers 422 `field_not_editable`, and `null` 400 `validation_failed`. */
@@ -3158,11 +3109,9 @@ export interface components {
             challenge_title: string;
             /**
              * @description The distance brought to the cumulative distance category: the
-             *     distance times the factor of the sport in this challenge, rounded
-             *     to the meter (half up) as the ranking rounds a total. Null when
-             *     the challenge has no cumulative distance category, the sport no
-             *     factor in this challenge, or the activity no distance. The ranking rounds the total once, so it may differ by
-             *     a meter or so from the sum of these values.
+             *     real distance of the activity, whatever its sport. Null when the
+             *     challenge has no cumulative distance category or the activity no
+             *     distance.
              */
             distance_meters: number | null;
             /** @description The duration brought to the cumulative time category. */

@@ -999,7 +999,7 @@ describe('ActivityForm', () => {
         fail
           ? HttpResponse.json({ error: { code: 'internal_error', message: 'x' } }, { status: 500 })
           : HttpResponse.json({
-              sports: [{ code: 'run', distance_mode: 'required', suggested_factor: 1 }],
+              sports: [{ code: 'run', distance_mode: 'required' }],
             }),
       ),
     );
