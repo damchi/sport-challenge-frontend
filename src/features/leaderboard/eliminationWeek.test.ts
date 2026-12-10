@@ -6,6 +6,7 @@ const progress = (overrides: Partial<Progress>): Progress => ({
   minimum_meters: null,
   distance_meters: 0,
   week_ends_at: '2026-11-28T05:00:00Z',
+  progress_meters: null,
   ...overrides,
 });
 

@@ -895,6 +895,7 @@
       "in_progress": "En cours",
       "at_risk": "À risque",
       "progress": "{{done}} sur {{minimum}} cette semaine",
+      "totalProgress": "{{progress}} de progression",
       "firstWeek": "Le premier minimum s'applique en semaine 2.",
       "rule": "Le minimum de la semaine suivante = ta distance de cette semaine + {{step}}. Si tu fais plus que le minimum, ta distance devient la nouvelle base."
     },

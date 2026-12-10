@@ -69,6 +69,7 @@ const myElimination = (elimination: Partial<NonNullable<LeaderboardEntry['elimin
     minimum_meters: 25_000,
     distance_meters: 18_000,
     week_ends_at: '2026-11-23T05:00:00Z',
+    progress_meters: null,
     ...elimination,
   },
 });

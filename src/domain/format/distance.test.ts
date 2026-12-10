@@ -1,4 +1,4 @@
-import { formatEnteredKm, formatKm, formatMeters, formatSpeed } from './distance';
+import { formatEnteredKm, formatKm, formatMeters, formatSignedKm, formatSpeed } from './distance';
 
 describe('formatKm', () => {
   it('writes km in the language, one decimal for short distances', () => {
@@ -12,6 +12,29 @@ describe('formatKm', () => {
   it('drops the decimals from 100 km', () => {
     expect(formatKm(100.4, 'en')).toBe('100 km');
     expect(formatKm(1234.5, 'fr')).toBe('1 235 km');
+  });
+});
+
+describe('formatSignedKm', () => {
+  it('writes a gain with a plus, a loss with a minus, and zero bare', () => {
+    expect(formatSignedKm(43, 'fr')).toBe('+43 km');
+    expect(formatSignedKm(-12.5, 'fr')).toBe('-12,5 km');
+    expect(formatSignedKm(-12.5, 'en')).toBe('-12.5 km');
+    expect(formatSignedKm(0, 'fr')).toBe('0 km');
+  });
+
+  it('has no sign when a small gain or loss rounds to zero', () => {
+    expect(formatSignedKm(-0.04, 'en')).toBe('0 km');
+    expect(formatSignedKm(0.04, 'en')).toBe('0 km');
+    expect(formatSignedKm(0.05, 'en')).toBe('+0.1 km');
+    expect(formatSignedKm(-0.05, 'fr')).toBe('-0,1 km');
+  });
+
+  it('switches to whole km at 100 km, in both signs and languages', () => {
+    expect(formatSignedKm(99.9, 'fr')).toBe('+99,9 km');
+    expect(formatSignedKm(-99.9, 'en')).toBe('-99.9 km');
+    expect(formatSignedKm(-100, 'fr')).toBe('-100 km');
+    expect(formatSignedKm(-123.4, 'en')).toBe('-123 km');
   });
 });
 

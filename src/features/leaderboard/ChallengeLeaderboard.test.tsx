@@ -89,6 +89,7 @@ function runner(pseudo: string, rank: number, value: number, elimination: Partia
       minimum_meters: null,
       distance_meters: 0,
       week_ends_at: '2026-11-23T05:00:00Z',
+      progress_meters: null,
       ...elimination,
     },
   };
@@ -659,16 +660,19 @@ describe('ChallengeLeaderboard, elimination', () => {
             status: 'reached',
             minimum_meters: 10_000,
             distance_meters: 12_000,
+            progress_meters: 43_000,
           }),
           runner('marc', 5, 25_000, {
             status: 'in_progress',
             minimum_meters: 10_000,
             distance_meters: 4_500,
+            progress_meters: 0,
           }),
           runner('sofia', 6, 20_000, {
             status: 'at_risk',
             minimum_meters: 9_000,
             distance_meters: 2_000,
+            progress_meters: -10_000,
           }),
         ],
       },
@@ -677,15 +681,17 @@ describe('ChallengeLeaderboard, elimination', () => {
 
     const rows = within(await section('Suite du classement')).getAllByRole('listitem');
     const [reached, running, risk] = rows as [HTMLElement, HTMLElement, HTMLElement];
-    for (const [row, label, progress] of [
-      [reached, 'Objectif atteint', '12 km sur 10 km cette semaine'],
-      [running, 'En cours', '4,5 km sur 10 km cette semaine'],
-      [risk, 'À risque', '2 km sur 9 km cette semaine'],
+    for (const [row, label, progress, total] of [
+      [reached, 'Objectif atteint', '12 km sur 10 km cette semaine', '+43 km de progression'],
+      [running, 'En cours', '4,5 km sur 10 km cette semaine', '0 km de progression'],
+      [risk, 'À risque', '2 km sur 9 km cette semaine', '-10 km de progression'],
     ] as const) {
       // Never the colour alone: a label with its icon.
       const pill = within(row).getByText(label);
       expect(pill.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
       expect(within(row).getByText(progress)).toBeInTheDocument();
+      // The score that ranks a survivor, signed, as the server gives it.
+      expect(row).toHaveTextContent(total);
     }
     expect(risk.firstElementChild).toHaveClass('border-risk-border');
     expect(reached.firstElementChild).not.toHaveClass('border-risk-border');
@@ -750,6 +756,7 @@ describe('ChallengeLeaderboard, elimination', () => {
             status: 'in_progress',
             minimum_meters: 1_000,
             distance_meters: 400,
+            progress_meters: 0,
           }),
         ],
       },
@@ -786,7 +793,10 @@ describe('ChallengeLeaderboard, elimination', () => {
     ]);
     renderAt(at);
 
-    expect(await section('Éliminés')).toHaveTextContent('Éliminé en semaine 1');
+    const eliminated = await section('Éliminés');
+    expect(eliminated).toHaveTextContent('Éliminé en semaine 1');
+    // No score once eliminated (null).
+    expect(eliminated).not.toHaveTextContent('progression');
   });
 
   it('shows a late arrival without minimum beside a judged participant in week 1', async () => {
@@ -800,8 +810,9 @@ describe('ChallengeLeaderboard, elimination', () => {
             status: 'in_progress',
             minimum_meters: 1_000,
             distance_meters: 400,
+            progress_meters: 0,
           }),
-          runner('marc', 5, 0, {}),
+          runner('marc', 5, 0, { progress_meters: 0 }),
         ],
       },
     ]);
@@ -810,8 +821,12 @@ describe('ChallengeLeaderboard, elimination', () => {
     const rows = within(await section('Suite du classement')).getAllByRole('listitem');
     const [judged, late] = rows as [HTMLElement, HTMLElement];
     expect(judged).toHaveTextContent('0,4 km sur 1 km cette semaine');
+    // Their base week: 0 until the next one.
+    expect(judged).toHaveTextContent('0 km de progression');
     expect(late).toHaveTextContent('marc');
     expect(late).not.toHaveTextContent(/cette semaine|En cours|À risque|Objectif atteint/);
+    // In their base week, the score alone, at 0.
+    expect(late).toHaveTextContent('0 km de progression');
   });
 
   it('shows no minimum nor status in a week 1 that is not judged, and says so', async () => {
