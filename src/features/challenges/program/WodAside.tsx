@@ -86,10 +86,5 @@ export function WodAside({
 
 /** A part as it is written: its description only (README backend §2.5). */
 function shownPart(part: WodInput['parts'][number], index: number): ShownPart {
-  return {
-    position: index + 1,
-    description: part.description.trim(),
-    time_cap_seconds: null,
-    load_unit: null,
-  };
+  return { position: index + 1, description: part.description.trim() };
 }
