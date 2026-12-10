@@ -230,6 +230,8 @@ export function ChallengeCreateWizard({
               <CategoriesStep
                 sportsWaiting={sportsWaiting}
                 firstWeekMinimumMeters={ELIMINATION_FIRST_WEEK_MINIMUM_METERS}
+                // A challenge created ranks its survivors by total progress.
+                eliminationRanking="total_progress"
               />
             ),
             aside: aside('challengeCreate.tips.categories'),

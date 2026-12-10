@@ -79,8 +79,9 @@ export function EliminationProgress({ progress }: { progress: Progress }) {
 /**
  * Context of the elimination, above its ranking (the end of the week is in
  * the page's banner): in a week 1 that is not judged (no frozen minimum on
- * the challenge), when the first minimum applies, and how the minimum
- * moves (the server applies it; only X is shown here).
+ * the challenge), when the first minimum applies, how the minimum moves
+ * (the server applies it; only X is shown here), and how the survivors are
+ * ranked by total progress.
  */
 export function EliminationContext({ challenge }: { challenge: ChallengeDetail }) {
   const { t } = useTranslation();
@@ -96,6 +97,9 @@ export function EliminationContext({ challenge }: { challenge: ChallengeDetail }
         <p>{t('leaderboard.elimination.firstWeek')}</p>
       )}
       {rule && <p>{rule}</p>}
+      {challenge.elimination_ranking === 'total_progress' && (
+        <p>{t('leaderboard.elimination.ranking')}</p>
+      )}
     </div>
   );
 }

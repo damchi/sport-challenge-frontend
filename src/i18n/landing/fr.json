@@ -63,7 +63,7 @@
     },
     "elimination": {
       "text": "Fais au moins 1 km la première semaine. Ensuite, fais chaque semaine au moins ta distance de la semaine d'avant, plus quelques km. Sinon, tu sors de cette catégorie. Et d'elle seule.",
-      "win": "Parmi ceux qui tiennent, le plus de km gagne."
+      "win": "Parmi ceux qui tiennent, la plus forte progression depuis la première semaine gagne."
     },
     "points": {
       "text": "Chaque semaine, les 5 ou 10 meilleurs de chaque critère marquent des points : plus longue séance, plus de séances… selon les critères du défi.",

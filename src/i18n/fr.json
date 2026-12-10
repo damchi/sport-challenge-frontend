@@ -577,6 +577,7 @@
         "explanation": "{{sport}} seulement, en distance réelle. Chaque semaine, il faut au moins égaler la semaine précédente plus une hausse, sinon on est éliminé de cette catégorie.",
         "firstWeekMinimum": "En semaine 1, il faut au moins {{minimum}}, sauf si l'on arrive après le début du défi.",
         "firstWeekFree": "Pas d'élimination en semaine 1.",
+        "totalProgress": "La plus forte progression gagne : chaque semaine, l'écart en km avec ta semaine de départ s'additionne.",
         "example": "{{done}} en semaine {{week}} → au moins <b>{{needed}}</b> en semaine {{next}}",
         "exampleTitle": "Exemple"
       },
@@ -615,7 +616,7 @@
       "excludedFeminine": "Non incluse",
       "timeDetail": "Tous sports confondus",
       "distanceDetail": "Tous sports, en km réels",
-      "eliminationDetail": "{{sport}} seulement, au moins {{minimum}} en semaine 1",
+      "eliminationDetail": "{{sport}} seulement, au moins {{minimum}} en semaine 1 · la plus forte progression gagne",
       "elevationDetail": "Tous sports, en mètres réels",
       "podium_5": "Top 5 · 10 à 2 points",
       "podium_10": "Top 10 · 25 à 1 point",
@@ -833,7 +834,8 @@
           "overall": "Le plus d'or gagne, puis le plus d'argent, puis le plus de bronze",
           "cumulative_time": "Le plus de temps cumulé, tous sports confondus, gagne",
           "cumulative_distance": "Le plus de km gagne",
-          "elimination": "Le plus de km cumulés, parmi ceux encore en lice, gagne",
+          "elimination": "La plus forte progression totale, parmi ceux encore en lice, gagne",
+          "eliminationCumulative": "Le plus de km cumulés, parmi ceux encore en lice, gagne",
           "points": "Le plus de points gagne",
           "cumulative_elevation": "Le plus de mètres de dénivelé positif gagne"
         }
@@ -897,7 +899,8 @@
       "progress": "{{done}} sur {{minimum}} cette semaine",
       "totalProgress": "{{progress}} de progression",
       "firstWeek": "Le premier minimum s'applique en semaine 2.",
-      "rule": "Le minimum de la semaine suivante = ta distance de cette semaine + {{step}}. Si tu fais plus que le minimum, ta distance devient la nouvelle base."
+      "rule": "Le minimum de la semaine suivante = ta distance de cette semaine + {{step}}. Si tu fais plus que le minimum, ta distance devient la nouvelle base.",
+      "ranking": "Ta semaine de départ est la semaine 1, ou celle de ton arrivée. À progression égale, le plus de km cumulés passe devant."
     },
     "overall": {
       "name": "Général",

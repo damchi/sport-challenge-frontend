@@ -63,7 +63,7 @@
     },
     "elimination": {
       "text": "Cover at least 1 km in the first week. Then, every week, cover at least your distance of the week before, plus a few km. Otherwise, you're out of this category. And this one only.",
-      "win": "Among those still in, most km wins."
+      "win": "Among those still in, the biggest progress since the first week wins."
     },
     "points": {
       "text": "Each week, the top 5 or 10 of each criterion score points: longest session, most sessions… depending on the challenge's criteria.",

@@ -81,6 +81,12 @@ describe('LandingPage', () => {
     );
     expect(screen.getAllByText('Toujours inclus')).toHaveLength(1);
     expect(screen.getAllByText('Au choix')).toHaveLength(4);
+    // The elimination ranks its survivors by total progress.
+    expect(
+      screen.getByText(
+        'Parmi ceux qui tiennent, la plus forte progression depuis la première semaine gagne.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('counts Hyrox and paragliding in km and CrossFit in time, without factor', () => {

@@ -743,6 +743,27 @@ describe('ChallengeLeaderboard, elimination', () => {
         'Le minimum de la semaine suivante = ta distance de cette semaine + 2 km. Si tu fais plus que le minimum, ta distance devient la nouvelle base.',
       ),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Ta semaine de départ est la semaine 1, ou celle de ton arrivée. À progression égale, le plus de km cumulés passe devant.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('says nothing of the total progress for a challenge ranked by cumulated km', async () => {
+    answer({ current_week: 3, elimination_ranking: 'cumulative_distance' });
+    leaderboard([
+      {
+        type: 'elimination',
+        ranked_count: 0,
+        entries: [runner('julie', 1, 30_000, { status: 'reached', minimum_meters: 10_000 })],
+      },
+    ]);
+    renderAt(at);
+
+    expect(await screen.findByText(/Le minimum de la semaine suivante/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Ta semaine de départ/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/La plus forte progression gagne/)).not.toBeInTheDocument();
   });
 
   it('shows the minimum of week 1 the challenge judges, and who is not held to it', async () => {
@@ -766,7 +787,7 @@ describe('ChallengeLeaderboard, elimination', () => {
     // The rule, above the ranking and in the list of categories.
     expect(
       await screen.findAllByText(
-        /de cette catégorie\. En semaine 1, il faut au moins 1 km, sauf si l'on arrive après le début du défi\.$/,
+        /de cette catégorie\. En semaine 1, il faut au moins 1 km, sauf si l'on arrive après le début du défi\. La plus forte progression gagne/,
       ),
     ).not.toHaveLength(0);
     expect(screen.queryByText(/Le premier minimum s'applique/)).not.toBeInTheDocument();
@@ -844,7 +865,7 @@ describe('ChallengeLeaderboard, elimination', () => {
       await screen.findByText("Le premier minimum s'applique en semaine 2."),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByText(/de cette catégorie\. Pas d'élimination en semaine 1\.$/),
+      screen.getAllByText(/de cette catégorie\. Pas d'élimination en semaine 1\. La plus forte/),
     ).not.toHaveLength(0);
     const ranking = await section('Suite du classement');
     expect(within(ranking).queryByText(/cette semaine/)).not.toBeInTheDocument();
