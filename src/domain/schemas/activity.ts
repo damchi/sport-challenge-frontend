@@ -528,12 +528,27 @@ export type ActivityFormField = (typeof FORM_FIELDS)[keyof typeof FORM_FIELDS];
 
 type ScoreFormField = `wod_scores.${string}.${string}.${'value' | 'minutes' | 'rounds' | 'reps'}`;
 
+type ResultFormField = `wod_results.${string}.${'minutes' | 'rounds' | 'reps'}`;
+
 // A score of the request: `scores.<index>`, then its field, if named.
 const SCORE_FIELD = /^scores\.(\d+)(?:\.(\w+))?$/;
+// A typed WOD's result of the request: `wod_results.<index>`, then its field, if named.
+const RESULT_FIELD = /^wod_results\.(\d+)(?:\.(\w+))?$/;
 
 interface SentScore {
   part_id: string;
   time_seconds?: number;
+}
+
+interface SentResult {
+  wod_id: string;
+  time_seconds?: number;
+}
+
+interface SentActivity {
+  scores?: readonly SentScore[];
+  wod_results?: readonly SentResult[];
+  wods: readonly (ChosenWod | null)[];
 }
 
 // The form field of a score's field, by the type of its part: a time shows
@@ -541,7 +556,7 @@ interface SentScore {
 // the reps done.
 function scoreFieldOf(
   type: ChosenWod['parts'][number]['score_type'],
-  score: SentScore,
+  score: { time_seconds?: number },
   serverField?: string,
 ) {
   if (type === 'time') return score.time_seconds === undefined ? 'reps' : 'minutes';
@@ -549,18 +564,8 @@ function scoreFieldOf(
   return 'value';
 }
 
-/**
- * The form field of a field the server refused (`params.fields` of
- * validation_failed). A score's, `scores.<index>.<field>`, is found by the
- * `scores` sent and the `wods` chosen. Undefined for a field the form lacks.
- */
-export function activityFormFieldOf(
-  serverField: string,
-  sent?: { scores?: readonly SentScore[]; wods: readonly (ChosenWod | null)[] },
-): ActivityFormField | ScoreFormField | undefined {
-  if (Object.hasOwn(FORM_FIELDS, serverField)) {
-    return FORM_FIELDS[serverField as keyof typeof FORM_FIELDS];
-  }
+// The form field of a refused score, `scores.<index>.<field>`, by its part.
+function scoreFormFieldOf(serverField: string, sent?: SentActivity): ScoreFormField | undefined {
   const [, index, field] = SCORE_FIELD.exec(serverField) ?? [];
   const score = index === undefined ? undefined : sent?.scores?.[Number(index)];
   for (const wod of sent?.wods ?? []) {
@@ -569,4 +574,32 @@ export function activityFormFieldOf(
       return `wod_scores.${wod.id}.${part.id}.${scoreFieldOf(part.score_type, score, field)}`;
   }
   return undefined;
+}
+
+// The form field of a refused result, `wod_results.<index>.<field>`, by its
+// typed WOD: as a score's of the same type, a result in reps on its reps.
+function resultFormFieldOf(serverField: string, sent?: SentActivity): ResultFormField | undefined {
+  const [, index, field] = RESULT_FIELD.exec(serverField) ?? [];
+  const result = index === undefined ? undefined : sent?.wod_results?.[Number(index)];
+  const wod = sent?.wods.find((candidate) => result && candidate?.id === result.wod_id);
+  const resultWod = wod && resultWodOf(wod);
+  if (!result || !resultWod) return undefined;
+  const formField = scoreFieldOf(resultWod.scoring, result, field);
+  return `wod_results.${resultWod.id}.${formField === 'value' ? 'reps' : formField}`;
+}
+
+/**
+ * The form field of a field the server refused (`params.fields` of
+ * validation_failed). A score's, `scores.<index>.<field>`, or a typed WOD's
+ * result's, `wod_results.<index>.<field>`, is found by the `scores` or
+ * `wod_results` sent and the `wods` chosen. Undefined for a field the form lacks.
+ */
+export function activityFormFieldOf(
+  serverField: string,
+  sent?: SentActivity,
+): ActivityFormField | ScoreFormField | ResultFormField | undefined {
+  if (Object.hasOwn(FORM_FIELDS, serverField)) {
+    return FORM_FIELDS[serverField as keyof typeof FORM_FIELDS];
+  }
+  return scoreFormFieldOf(serverField, sent) ?? resultFormFieldOf(serverField, sent);
 }
