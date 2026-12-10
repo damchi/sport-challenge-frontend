@@ -493,7 +493,8 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      puis une carte par catégorie dans leur ordre (grille en web, défilement horizontal en
      mobile) : libellé en majuscules avec icône, grand chiffre, sous-titre,
      rang « 4e sur 8 » (`ranked_count`) ; élimination : « 18 km / 25 km »,
-     barre, badge de statut, bordure à risque ; Grand prix : points et
+     barre, progression totale (« +43 km de progression ») quand le serveur
+     la donne, badge de statut, bordure à risque ; Grand prix : points et
      points provisoires. Chaque carte est un lien qui choisit le classement ;
      celui affiché (le général par défaut, sauf CrossFit) a la bordure accent
      et le fond accent léger.
