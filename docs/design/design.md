@@ -613,11 +613,10 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      Onglet « Programme » (`Web · Programme de la semaine@2x.png`, `Mobile ·
      Programme@2x.png`), un seul WOD par jour malgré les maquettes (SC-WEB-158).
      Chaque WOD : titre, description en `--color-muted`, puis ses parties, lettre
-     en gras, description (sans titre de partie, absent du contrat) et pastille
-     du score (fond `--color-segment`), à droite en web, dessous en mobile :
-     « Temps », « Temps · cap 8 min », « Rounds + reps », « Reps », « Calories »,
-     « Charge · kg » ou « Charge · lb », « Hauteur ou distance · m » (en mètres,
-     malgré les maquettes). Cap en minutes et secondes, sans heures (SC-WEB-179).
+     en gras et description (sans titre de partie, absent du contrat), sans
+     pastille de score malgré les maquettes : une partie ne fait que décrire ses
+     exercices, le WOD porte son type (SC-WEB-179, pastille retirée par
+     SC-WEB-360).
      Choix de la semaine (SC-WEB-180) : puces S1…Sn (44 px, rayon 10 px,
      `aria-pressed`), sous les dates en web, au-dessus du titre en mobile, où
      elles défilent sur une ligne ; la choisie en `--color-accent` sur
