@@ -276,6 +276,7 @@ export function WodForm({
       <DescriptionField
         id="description"
         label={t('wodForm.description.label')}
+        optional={t('wodForm.description.optional')}
         error={errors.description?.message}
         field={register('description')}
       />
@@ -507,15 +508,20 @@ function leftErrors(
   };
 }
 
-/** A description, of the WOD or of its part, on several lines. */
+/**
+ * A description on several lines: the WOD's, optional, with `optional` after
+ * its label; a part's, required.
+ */
 function DescriptionField({
   id,
   label,
+  optional,
   error,
   field,
 }: {
   id: string;
   label: string;
+  optional?: string;
   error: string | undefined;
   field: UseFormRegisterReturn;
 }) {
@@ -523,11 +529,17 @@ function DescriptionField({
     <div>
       <label htmlFor={id} className="block font-semibold">
         {label}
+        {optional && (
+          <>
+            {' '}
+            <span className="font-normal text-muted">{optional}</span>
+          </>
+        )}
       </label>
       <textarea
         id={id}
         rows={3}
-        aria-required="true"
+        aria-required={optional ? undefined : true}
         aria-invalid={error ? true : undefined}
         aria-describedby={error && `${id}-error`}
         className={`${inputClass} w-full py-3`}
