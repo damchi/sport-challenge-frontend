@@ -2008,6 +2008,7 @@ describe('ActivityForm', () => {
         it('sends the reps done of a For Time not finished, in place of its time', async () => {
           await chooseTyped(forTime);
           const sent = recordWith(() => recorded());
+          expect(notFinished()).toHaveAccessibleDescription(/^For Time · cap 10\smin$/);
           fireEvent.click(notFinished() as HTMLElement);
           expect(
             screen.queryByRole('textbox', { name: 'Temps : minutes' }),
@@ -2016,6 +2017,23 @@ describe('ActivityForm', () => {
           fireEvent.click(save());
           await waitFor(() => expect(sent).toHaveLength(1));
           expect(sent[0]?.body.wod_results).toEqual([{ wod_id: 'fran', rx: false, reps: 92 }]);
+        });
+
+        it('brings the time back, without the reps, once « not finished » is unchecked', async () => {
+          await chooseTyped(forTime);
+          const sent = recordWith(() => recorded());
+          fireEvent.click(notFinished() as HTMLElement);
+          type(field('Reps faites au cap'), '92');
+          fireEvent.click(notFinished() as HTMLElement);
+          expect(
+            screen.queryByRole('textbox', { name: 'Reps faites au cap' }),
+          ).not.toBeInTheDocument();
+          typeTime('9', '30');
+          fireEvent.click(save());
+          await waitFor(() => expect(sent).toHaveLength(1));
+          expect(sent[0]?.body.wod_results).toEqual([
+            { wod_id: 'fran', rx: false, time_seconds: 570 },
+          ]);
         });
 
         it('has no « not finished » box for a For Time without a time cap', async () => {

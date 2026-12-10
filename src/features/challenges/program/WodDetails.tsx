@@ -33,17 +33,22 @@ export function WodDetails({
   );
 }
 
-/** The `format` of a WOD with its `settings`, in a pill. */
+/** The `format` of a WOD with its `settings`, in a pill; `id` lets a field refer to it. */
 export function WodFormatPill({
   format,
   settings,
+  id,
 }: {
   format: NonNullable<WOD['format']>;
   settings: ShownFormat;
+  id?: string;
 }) {
   const { t, i18n } = useTranslation();
   return (
-    <p className="mt-2 inline-block rounded-full bg-segment px-3 py-1 text-xs font-semibold">
+    <p
+      id={id}
+      className="mt-2 inline-block rounded-full bg-segment px-3 py-1 text-xs font-semibold"
+    >
       {formatLabel(format, settings, t, i18n.resolvedLanguage ?? 'fr')}
     </p>
   );

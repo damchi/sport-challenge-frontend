@@ -34,13 +34,14 @@ function resultFields(scoring: TypedWod['scoring'], atCap: boolean): ResultField
  */
 export function WodResultFields({ wod }: { wod: TypedWod }) {
   const { t } = useTranslation();
+  const typeId = useId();
   const kind = wod.variant ? `variant.${wod.variant}` : `format.${wod.format}`;
   return (
     <div className="px-4 pb-4">
-      <WodFormatPill format={wod.format} settings={wod} />
+      <WodFormatPill id={typeId} format={wod.format} settings={wod} />
       <p className="mt-2 text-sm text-muted">{t(`wodForm.${kind}.text`)}</p>
       {wod.parts.length > 0 && <WodParts parts={wod.parts} />}
-      <ResultEntry wod={wod} />
+      <ResultEntry wod={wod} typeId={typeId} />
     </div>
   );
 }
@@ -48,9 +49,10 @@ export function WodResultFields({ wod }: { wod: TypedWod }) {
 /**
  * The fields of the result of `wod`, each named by its variant or type, and
  * Rx or Scaled. A For Time with a cap can be « not finished »: its reps done
- * are typed instead of its time.
+ * are typed instead of its time; the box refers to the pill `typeId`, which
+ * gives the cap.
  */
-function ResultEntry({ wod }: { wod: TypedWod }) {
+function ResultEntry({ wod, typeId }: { wod: TypedWod; typeId: string }) {
   const { t } = useTranslation();
   const id = useId();
   const path = `wod_results.${wod.id}` as const;
@@ -72,6 +74,7 @@ function ResultEntry({ wod }: { wod: TypedWod }) {
         <label className="flex min-h-11 cursor-pointer items-center gap-3">
           <input
             type="checkbox"
+            aria-describedby={typeId}
             className="size-5 flex-none accent-accent"
             {...register(`${path}.not_finished`, { shouldUnregister: true })}
           />
