@@ -1997,6 +1997,28 @@ describe('ActivityForm', () => {
         expect(screen.getByText(/Certaines informations sont invalides/)).toBeInTheDocument();
       });
 
+      it.each([
+        [amrap, 'wod_results.0.rounds', { Tours: '5', 'Reps du tour entamé': '25' }, 'Tours'],
+        [amrap, 'wod_results.0', { Tours: '5', 'Reps du tour entamé': '25' }, 'Tours'],
+        [
+          tabata,
+          'wod_results.0.reps',
+          { 'Total des 8 intervalles': '86' },
+          'Total des 8 intervalles',
+        ],
+        [tabata, 'wod_results.0', { 'Total des 8 intervalles': '86' }, 'Total des 8 intervalles'],
+      ])(
+        'marks the field matching the scoring of a refused result (%#)',
+        async (format, serverField, typedValues, focusedLabel) => {
+          await chooseTyped(format);
+          refuse('validation_failed', 400, { fields: serverField });
+          Object.entries(typedValues).forEach(([name, value]) => type(field(name), value));
+          fireEvent.click(save());
+          await waitFor(() => expect(field(focusedLabel)).toHaveFocus());
+          expect(field(focusedLabel)).toHaveAccessibleDescription('Valeur refusée. Vérifie-la.');
+        },
+      );
+
       describe('in time', () => {
         const forTime = { ...typed, format: 'for_time', scoring: 'time', time_cap_seconds: 600 };
         const cumulative = { ...emom, variant: 'cumulative_time', scoring: 'time' };
@@ -2049,6 +2071,50 @@ describe('ActivityForm', () => {
           expect(sent[0]?.body.wod_results).toEqual([
             { wod_id: 'fran', rx: false, time_seconds: 570 },
           ]);
+        });
+
+        it.each(['wod_results.0.time_seconds', 'wod_results.0'])(
+          'marks the minutes of a time refused on %s, which take the focus',
+          async (serverField) => {
+            await chooseTyped(forTime);
+            refuse('validation_failed', 400, { fields: serverField });
+            typeTime('9', '30');
+            fireEvent.click(save());
+            await waitFor(() => expect(field('Temps : minutes')).toHaveFocus());
+            expect(field('Temps : minutes')).toHaveAccessibleDescription(
+              'Valeur refusée. Vérifie-la.',
+            );
+            expect(screen.getByText(/Certaines informations sont invalides/)).toBeInTheDocument();
+          },
+        );
+
+        // Sent without a time, the result shows its reps done, whatever field
+        // the server names.
+        it.each(['wod_results.0.time_seconds', 'wod_results.0.reps', 'wod_results.0'])(
+          'marks the reps done at the cap of a For Time not finished, refused on %s',
+          async (serverField) => {
+            await chooseTyped(forTime);
+            refuse('validation_failed', 400, { fields: serverField });
+            fireEvent.click(notFinished() as HTMLElement);
+            type(field('Reps faites au cap'), '92');
+            fireEvent.click(save());
+            await waitFor(() => expect(field('Reps faites au cap')).toHaveFocus());
+            expect(field('Reps faites au cap')).toHaveAccessibleDescription(
+              'Valeur refusée. Vérifie-la.',
+            );
+          },
+        );
+
+        it('shows only the general error when the refused result matches no WOD sent', async () => {
+          await chooseTyped(forTime);
+          refuse('validation_failed', 400, { fields: 'wod_results.1.time_seconds' });
+          typeTime('9', '30');
+          fireEvent.click(save());
+          expect(
+            await screen.findByText(/Certaines informations sont invalides/),
+          ).toBeInTheDocument();
+          expect(screen.getByRole('alert')).toHaveFocus();
+          expect(field('Temps : minutes')).toBeValid();
         });
 
         it('has no « not finished » box for a For Time without a time cap', async () => {
