@@ -415,6 +415,67 @@ describe('ActivityEdit', () => {
       });
     });
 
+    describe('with the result of a typed WOD', () => {
+      const box = { ...mockChallenges[1], reference_sport: 'crossfit', my_status: 'active' };
+      const CHALLENGE_ID = '00000000-0000-4000-8000-000000000002';
+      const typed = { duration_seconds: null, time_cap_seconds: null, variant: null };
+      const forTime = { ...typed, format: 'for_time', scoring: 'time', time_cap_seconds: 600 };
+      const amrap = { ...typed, format: 'amrap', scoring: 'rounds_reps', duration_seconds: 1200 };
+      const tabata = { ...typed, format: 'tabata', variant: 'total', scoring: 'reps' };
+      const part = { id: 'p', position: 1, description: 'Thrusters', score_type: null };
+      const parts = [{ ...part, load_unit: null, time_cap_seconds: null, editable: true }];
+      const field = (name: string) => screen.getByRole('textbox', { name });
+      const noValue = { time_seconds: null, rounds: null, reps: null };
+
+      /** The session carrying `values` for Grace, of `format`, in the challenge shown. */
+      async function openWithResult(
+        format: typeof forTime | typeof amrap | typeof tabata,
+        values: object,
+      ) {
+        const grace = { id: 'grace', day: '2026-11-18', title: 'Grace', description: '30 C&J' };
+        const result = {
+          ...{ challenge_id: CHALLENGE_ID, wod_id: 'grace', wod_title: 'Grace', day: grace.day },
+          ...{ format: format.format, variant: format.variant, scoring: format.scoring },
+          ...{ rx: true, ...noValue, ...values },
+        } as components['schemas']['WODResult'];
+        listing([{ ...crossfit, scores: [], wod_results: [result] }]);
+        const sent = replaceWith((body) => HttpResponse.json<Activity>({ ...crossfit, ...body }));
+        server.use(
+          http.get('*/api/v1/challenges', () =>
+            HttpResponse.json({ items: [box], next_cursor: null, counts: {} }),
+          ),
+          http.get('*/api/v1/challenges/:challengeId/wods', () =>
+            HttpResponse.json({ wods: [{ ...grace, ...format, parts }] }),
+          ),
+        );
+        renderEdit();
+        expect(await screen.findByRole('radio', { name: /Grace/ })).toBeChecked();
+        return sent;
+      }
+
+      it.each([
+        [forTime, { time_seconds: 425 }, { 'Temps : minutes': '7', 'Temps : secondes': '5' }],
+        [forTime, { reps: 92 }, { 'Reps faites au cap': '92' }],
+        [amrap, { rounds: 5, reps: 25 }, { Tours: '5', 'Reps du tour entamé': '25' }],
+        [tabata, { reps: 0 }, { 'Total des 8 intervalles': '0' }],
+      ])('opens with its result, sent back unchanged (%#)', async (format, values, fields) => {
+        const sent = await openWithResult(format, values);
+        Object.entries(fields).forEach(([name, value]) => expect(field(name)).toHaveValue(value));
+        // Checked for a For Time with reps in place of its time only.
+        const notFinished = { name: 'Pas fini avant le cap', checked: true };
+        expect(screen.queryAllByRole('checkbox', notFinished)).toHaveLength(
+          format === forTime && 'reps' in values ? 1 : 0,
+        );
+        expect(screen.getByRole('radio', { name: 'Rx' })).toBeChecked();
+
+        fireEvent.click(save());
+
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body.wod_results).toEqual([{ wod_id: 'grace', rx: true, ...values }]);
+        expect(sent[0]?.body).not.toHaveProperty('scores');
+      });
+    });
+
     it.each([
       ['wod_day_already_entered', /déjà un WOD ce jour-là/],
       ['wod_already_entered', /déjà saisi ce WOD/],

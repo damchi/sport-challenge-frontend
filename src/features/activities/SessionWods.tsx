@@ -125,7 +125,7 @@ export function SessionWods({
 const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
 /** The session changed, as far as its WODs go. */
-export type EditedSession = Pick<Activity, 'id' | 'scores'>;
+export type EditedSession = Pick<Activity, 'id' | 'scores' | 'wod_results'>;
 
 /** The WOD id chosen in each challenge, null for none. */
 export type ChosenWods = Readonly<Record<string, string | null>>;
@@ -224,7 +224,10 @@ function SessionChallenge({
           recorded={
             chosenWods && challenge.id in chosenWods
               ? (chosenWods[challenge.id] ?? undefined)
-              : edited?.scores?.find((score) => score.challenge_id === challenge.id)?.wod_id
+              : // A WOD has part scores or a result, never both.
+                [...(edited?.scores ?? []), ...(edited?.wod_results ?? [])].find(
+                  (recorded) => recorded.challenge_id === challenge.id,
+                )?.wod_id
           }
           timeZone={challenge.timezone}
           forAdmin={forAdmin}
