@@ -236,3 +236,12 @@ export function scoresToKeep(scores: readonly RecordedScore[]) {
     height_distance_meters: score.height_distance_meters ?? undefined,
   }));
 }
+
+/** The values of a typed WOD's result, as recorded: null when not entered. */
+export interface RecordedResult {
+  wod_id: string;
+  rx: boolean;
+  time_seconds: number | null;
+  rounds: number | null;
+  reps: number | null;
+}

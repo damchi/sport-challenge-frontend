@@ -25,6 +25,16 @@ const now = new Date('2026-11-20T17:00:00Z');
 const STARTED_AT = '2026-11-20T12:30:00.000Z';
 const schema = activityCreateSchema(() => now, sports, 'America/Toronto');
 
+// A recorded run, as `valid` gives it to the form.
+const RUN_RECORDED = {
+  sport_code: 'run',
+  sport_label: null,
+  started_at: STARTED_AT,
+  duration_seconds: 3723,
+  distance_meters: 12_500,
+  elevation_gain_meters: null,
+};
+
 const valid: ActivityCreateInput = {
   sport_code: 'run',
   sport_label: '',
@@ -500,6 +510,54 @@ describe('WOD results', () => {
     expect(issues(entry({ box: tabata }, { tabata: { reps: '-1', rx: false } }))).toEqual([
       ['wod_results.tabata.reps', 'wodResult.reps'],
     ]);
+  });
+
+  it('fills in a recorded result in the fields of its scoring, and sends it back the same', () => {
+    const noValue = { time_seconds: null, rounds: null, reps: null };
+    const recorded = [
+      { wod_id: 'grace', scoring: 'time', rx: true, ...noValue, time_seconds: 425 },
+      { wod_id: 'cindy', scoring: 'rounds_reps', rx: false, ...noValue, rounds: 12, reps: 0 },
+      { wod_id: 'tabata', scoring: 'reps', rx: false, ...noValue, reps: 0 },
+    ] as const;
+    const values = activityFormValues(
+      { ...RUN_RECORDED, wod_results: recorded },
+      'America/Toronto',
+      'fr',
+    );
+    expect(values.wod_results).toEqual({
+      grace: { rx: true, minutes: '7', seconds: '5' },
+      cindy: { rx: false, rounds: '12', reps: '0' },
+      tabata: { rx: false, reps: '0' },
+    });
+    const sent = schema.parse({
+      ...values,
+      wod_choices: { box: forTime, gym: amrap, club: tabata },
+    });
+    expect(sent.wod_results).toEqual([
+      { wod_id: 'grace', rx: true, time_seconds: 425 },
+      { wod_id: 'cindy', rx: false, rounds: 12, reps: 0 },
+      { wod_id: 'tabata', rx: false, reps: 0 },
+    ]);
+  });
+
+  it('fills in a time not finished at the cap as the reps done', () => {
+    const notFinished = { wod_id: 'grace', scoring: 'time', rx: false, rounds: null } as const;
+    const values = activityFormValues(
+      { ...RUN_RECORDED, wod_results: [{ ...notFinished, time_seconds: null, reps: 28 }] },
+      'America/Toronto',
+      'en',
+    );
+    expect(values.wod_results).toEqual({ grace: { rx: false, not_finished: true, reps: '28' } });
+  });
+
+  it('fills in a time of whole minutes with seconds 0', () => {
+    const tenMinutes = { wod_id: 'grace', scoring: 'time', rx: true, time_seconds: 600 } as const;
+    const values = activityFormValues(
+      { ...RUN_RECORDED, wod_results: [{ ...tenMinutes, rounds: null, reps: null }] },
+      'America/Toronto',
+      'en',
+    );
+    expect(values.wod_results).toEqual({ grace: { rx: true, minutes: '10', seconds: '0' } });
   });
 });
 

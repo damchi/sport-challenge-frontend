@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { RecordedScore } from '../activity';
+import type { RecordedResult, RecordedScore } from '../activity';
 import { toZonedDateTime, zonedDateTime } from '../challengeWindow';
 import {
   roundsScoreSchema,
@@ -428,6 +428,11 @@ interface RecordedWodScore extends RecordedScore {
   load_unit: 'kg' | 'lbs' | null;
 }
 
+/** A recorded typed WOD result, with its WOD's scoring. */
+interface RecordedWodResult extends RecordedResult {
+  scoring: ResultWod['scoring'];
+}
+
 /** A recorded activity, as far as its entry goes. */
 export interface RecordedActivity {
   sport_code: string;
@@ -437,6 +442,7 @@ export interface RecordedActivity {
   distance_meters: number | null;
   elevation_gain_meters: number | null;
   scores?: readonly RecordedWodScore[];
+  wod_results?: readonly RecordedWodResult[];
 }
 
 // A decimal as typed in the user's language, `digits` decimals at most.
@@ -445,18 +451,32 @@ function decimal(value: number | null, digits: number, locale: string) {
   return value === null ? '' : new Intl.NumberFormat(locale, options).format(value);
 }
 
-// A recorded score as the fields of its type hold it: a time without one is
-// not finished at the cap, its reps typed instead.
-function fieldsOf(score: RecordedWodScore, locale: string) {
-  const { rx, time_seconds: time } = score;
-  const text = (value: number | null) => String(value ?? '');
-  switch (score.score_type) {
+const text = (value: number | null) => String(value ?? '');
+
+// A recorded result as the fields of its scoring hold it: a time without one
+// is not finished at the cap, its reps typed instead.
+function resultFieldsOf(result: Omit<RecordedWodResult, 'wod_id'>) {
+  const { rx, time_seconds: time } = result;
+  switch (result.scoring) {
     case 'time':
       return time === null
-        ? { rx, not_finished: true, reps: text(score.reps) }
+        ? { rx, not_finished: true, reps: text(result.reps) }
         : { rx, minutes: text(Math.floor(time / 60)), seconds: text(time % 60) };
     case 'rounds_reps':
-      return { rx, rounds: text(score.rounds), reps: text(score.reps) };
+      return { rx, rounds: text(result.rounds), reps: text(result.reps) };
+    case 'reps':
+      return { rx, reps: text(result.reps) };
+  }
+}
+
+// A recorded score as the fields of its type hold it: a time or rounds and
+// reps score holds the same fields as a result.
+function fieldsOf(score: RecordedWodScore, locale: string) {
+  const { rx } = score;
+  switch (score.score_type) {
+    case 'time':
+    case 'rounds_reps':
+      return resultFieldsOf({ ...score, scoring: score.score_type });
     case 'reps':
     case 'calories':
       return { rx, value: text(score.reps ?? score.calories) };
@@ -471,7 +491,7 @@ function fieldsOf(score: RecordedWodScore, locale: string) {
  * What the form holds to change a recorded activity: its start read in
  * `timeZone` (day, hour and minutes, as entered), its duration in parts, its distance
  * in km written in the user's language, its elevation gain in meters, its
- * WOD scores by WOD then by part.
+ * WOD scores by WOD then by part, its typed WOD results by WOD.
  */
 export function activityFormValues(
   activity: RecordedActivity,
@@ -507,6 +527,11 @@ export function activityFormValues(
           [score.wod_id]: { ...typed[score.wod_id], [score.part_id]: fieldsOf(score, locale) },
         }),
         {},
+      ),
+    }),
+    ...(activity.wod_results && {
+      wod_results: Object.fromEntries(
+        activity.wod_results.map((result) => [result.wod_id, resultFieldsOf(result)]),
       ),
     }),
   };
