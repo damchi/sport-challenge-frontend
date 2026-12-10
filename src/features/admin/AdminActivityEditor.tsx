@@ -314,14 +314,15 @@ function Flow({
               setEntry(recorded(fields));
               setTyped(typedEntry(input));
               // A recorded WOD refused: the preview again without it, if the admin agrees.
+              const kept = keptScores(wodChallenges);
               await sendKeepingWod(
-                (scores) =>
+                (keep) =>
                   new Promise<void>((resolve, reject) => {
+                    const scores = keep ? [...chosen, ...kept] : chosen;
                     asked.current = scores.length > 0 ? { ...fields, scores } : fields;
                     showPreview({ onShown: resolve, onRefused: reject });
                   }),
-                chosen,
-                keptScores(wodChallenges),
+                kept.length > 0,
               );
             }}
           />

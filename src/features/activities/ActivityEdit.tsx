@@ -5,7 +5,7 @@ import { useParams } from 'react-router';
 import { useMyActivities, useUpdateActivity, type Activity } from '../../api/hooks/useActivities';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { isActivityId, scoresToKeep } from '../../domain/activity';
+import { isActivityId, resultsToKeep, scoresToKeep } from '../../domain/activity';
 import { activityFormValues, type ActivityCreateValues } from '../../domain/schemas/activity';
 import { ActivityFormFields } from './ActivityForm';
 import { ActivitySaved } from './ActivitySaved';
@@ -84,21 +84,29 @@ function ActivityEditContent({
   if (loaded.state !== 'ready') return loaded.view;
 
   const replace = async (values: ActivityCreateValues, wodChallenges: readonly string[]) => {
-    // Scores left out are removed: those of a challenge whose WOD is not shown
-    // (another sport, another window, loading) go back as recorded, the API judges.
-    const kept = scoresToKeep(
-      (activity.scores ?? []).filter((score) => !wodChallenges.includes(score.challenge_id)),
-    );
+    // Scores and results left out are removed: those of a challenge whose WOD
+    // is not shown (another sport, another window, loading) go back as
+    // recorded, the API judges.
+    const notShown = ({ challenge_id }: { challenge_id: string }) =>
+      !wodChallenges.includes(challenge_id);
+    const keptScores = scoresToKeep((activity.scores ?? []).filter(notShown));
+    const keptResults = resultsToKeep((activity.wod_results ?? []).filter(notShown));
     await sendKeepingWod(
-      async (scores) =>
+      async (keep) => {
+        const scores = [...(values.scores ?? []), ...(keep ? keptScores : [])];
+        const results = [...(values.wod_results ?? []), ...(keep ? keptResults : [])];
         setSaved(
           await updateActivity.mutateAsync({
             activityId,
-            activity: { ...values, ...(scores.length > 0 && { scores }) },
+            activity: {
+              ...values,
+              ...(scores.length > 0 && { scores }),
+              ...(results.length > 0 && { wod_results: results }),
+            },
           }),
-        ),
-      values.scores ?? [],
-      kept,
+        );
+      },
+      keptScores.length + keptResults.length > 0,
     );
   };
 
