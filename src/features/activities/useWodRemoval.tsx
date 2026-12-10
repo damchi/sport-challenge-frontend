@@ -8,34 +8,29 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 const LOST_WOD = new Set(['scores_not_allowed', 'wod_other_week', 'wod_part_unavailable']);
 
 /**
- * A change that sends back the recorded WOD scores (`kept`) beside those
- * chosen: refused for a WOD it can no longer carry, it asks in `dialog`
- * whether to remove that WOD, and sends again without its scores. Kept, the
- * WOD is refused: nothing is removed without agreement. `scope` holds the
- * dialog's words.
+ * A change that sends back the recorded WOD scores and results (`send(true)`)
+ * beside those chosen, when it `keeps` any: refused for a WOD it can no longer
+ * carry, it asks in `dialog` whether to remove that WOD, and sends again
+ * without them (`send(false)`). Kept, the WOD is refused: nothing is removed
+ * without agreement. `scope` holds the dialog's words.
  */
 export function useWodRemoval(scope: string) {
   const { t } = useTranslation();
   // The refusal of a recorded WOD, and the answer to its removal.
   const [removal, setRemoval] = useState<{ code: string; answer: (remove: boolean) => void }>();
 
-  const sendKeepingWod = async <Chosen, Kept>(
-    send: (scores: (Chosen | Kept)[]) => Promise<void>,
-    chosen: Chosen[],
-    kept: Kept[],
-  ) => {
+  const sendKeepingWod = async (send: (keep: boolean) => Promise<void>, keeps: boolean) => {
     try {
-      await send([...chosen, ...kept]);
+      await send(keeps);
     } catch (error) {
       // No recorded WOD sent back, nothing to remove: the refusal is another one.
-      if (kept.length === 0 || !(error instanceof ApiError && LOST_WOD.has(error.code)))
-        throw error;
+      if (!keeps || !(error instanceof ApiError && LOST_WOD.has(error.code))) throw error;
       const { code } = error;
       const remove = await new Promise<boolean>((resolve) => setRemoval({ code, answer: resolve }));
       setRemoval(undefined);
       // Kept, the WOD is refused: the form says why and keeps the entry.
       if (!remove) throw error;
-      await send(chosen);
+      await send(false);
     }
   };
 

@@ -7,6 +7,7 @@ import {
   isActivityId,
   isSportCode,
   keptSport,
+  resultsToKeep,
   scoresToKeep,
   sortSportsForEntry,
   weekAt,
@@ -218,6 +219,29 @@ describe('scoresToKeep', () => {
       { part_id: 'part-1', rx: false, ...noValue, calories: 25 },
     ]);
     expect(kept.map((score) => score.part_id)).toEqual(['part-2', 'part-1']);
+  });
+});
+
+describe('resultsToKeep', () => {
+  it('keeps every value of a result, a zero too, and leaves out one not entered', () => {
+    const kept = resultsToKeep([
+      { wod_id: 'cindy', rx: false, time_seconds: null, rounds: 12, reps: 0 },
+      { wod_id: 'grace', rx: true, time_seconds: 425, rounds: null, reps: null },
+    ]);
+    expect(JSON.parse(JSON.stringify(kept))).toEqual([
+      { wod_id: 'cindy', rx: false, rounds: 12, reps: 0 },
+      { wod_id: 'grace', rx: true, time_seconds: 425 },
+    ]);
+  });
+});
+
+describe('resultsToKeep: limits', () => {
+  it('returns nothing for no result, and keeps a time of 0', () => {
+    expect(resultsToKeep([])).toEqual([]);
+    const [kept] = resultsToKeep([
+      { wod_id: 'fran', rx: false, time_seconds: 0, rounds: null, reps: null },
+    ]);
+    expect(kept?.time_seconds).toBe(0);
   });
 });
 

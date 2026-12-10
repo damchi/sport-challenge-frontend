@@ -245,3 +245,17 @@ export interface RecordedResult {
   rounds: number | null;
   reps: number | null;
 }
+
+/**
+ * The typed WOD results an activity carries, as a change sends them back: a
+ * value not entered is left out (undefined, never written in the request).
+ */
+export function resultsToKeep(results: readonly RecordedResult[]) {
+  return results.map((result) => ({
+    wod_id: result.wod_id,
+    rx: result.rx,
+    time_seconds: result.time_seconds ?? undefined,
+    rounds: result.rounds ?? undefined,
+    reps: result.reps ?? undefined,
+  }));
+}

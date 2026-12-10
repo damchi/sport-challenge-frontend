@@ -15,6 +15,7 @@ import { ActivityEdit } from './ActivityEdit';
 
 type ActivityPage = components['schemas']['ActivityPage'];
 type WODScore = components['schemas']['WODScore'];
+type WODResult = components['schemas']['WODResult'];
 
 const RUN_ID = '00000000-0000-4000-8000-0000000001a1';
 
@@ -474,6 +475,18 @@ describe('ActivityEdit', () => {
         expect(sent[0]?.body.wod_results).toEqual([{ wod_id: 'grace', rx: true, ...values }]);
         expect(sent[0]?.body).not.toHaveProperty('scores');
       });
+
+      it('sends it back as recorded once its challenge is no longer shown', async () => {
+        const sent = await openWithResult(amrap, { rounds: 5, reps: 25 });
+        fireEvent.click(screen.getByRole('radio', { name: 'Yoga' }));
+        fireEvent.click(save());
+
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body.sport_code).toBe('yoga');
+        expect(sent[0]?.body.wod_results).toEqual([
+          { wod_id: 'grace', rx: true, rounds: 5, reps: 25 },
+        ]);
+      });
     });
 
     it.each([
@@ -493,15 +506,23 @@ describe('ActivityEdit', () => {
 
     describe('no longer allowed by the change', () => {
       const removal = (name = 'Retirer le WOD ?') => screen.findByRole('dialog', { name });
+      // A session carrying only the result of a typed WOD, no part score.
+      const graceResult: WODResult = {
+        ...{ challenge_id: '00000000-0000-4000-8000-000000000002', wod_id: 'grace' },
+        ...{ wod_title: 'Grace', day: '2026-11-18', format: 'amrap', variant: null },
+        ...{ scoring: 'rounds_reps', rx: true, time_seconds: null, rounds: 5, reps: 25 },
+      };
+      const withResult = { ...crossfit, scores: [], wod_results: [graceResult] };
 
-      /** The first change, to yoga, refused with `code`, the next one saved. */
+      /** The first change of `activity`, to yoga, refused with `code`, the next one saved. */
       async function refusedOnce(
         code: string,
         submit = 'Enregistrer les modifications',
         next = (body: Omit<ActivityCreate, 'scores' | 'wod_results'>): Response =>
           HttpResponse.json<Activity>({ ...run, ...body }),
+        activity = crossfit,
       ) {
-        listing([crossfit]);
+        listing([activity]);
         const sent = replaceWith((body) => (sent.length === 1 ? refusal(code, 422) : next(body)));
         renderEdit();
         fireEvent.click(await screen.findByRole('radio', { name: 'Yoga' }));
@@ -529,6 +550,20 @@ describe('ActivityEdit', () => {
         expect(sent[1]?.body.sport_code).toBe('yoga');
       });
 
+      it('removes the result of a typed WOD the same way, once agreed', async () => {
+        const sent = await refusedOnce('scores_not_allowed', undefined, undefined, withResult);
+
+        const remove = { name: 'Retirer le WOD et enregistrer' };
+        fireEvent.click(within(await removal()).getByRole('button', remove));
+
+        expect(await screen.findByText('Activité modifiée.')).toBeInTheDocument();
+        expect(sent[0]?.body.wod_results).toEqual([
+          { wod_id: 'grace', rx: true, rounds: 5, reps: 25 },
+        ]);
+        expect(sent[1]?.body).not.toHaveProperty('wod_results');
+        expect(sent[1]?.body).not.toHaveProperty('scores');
+      });
+
       it('removes nothing when refused: the form keeps the entry and says why', async () => {
         const sent = await refusedOnce('scores_not_allowed');
 
@@ -539,6 +574,15 @@ describe('ActivityEdit', () => {
         );
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(screen.getByRole('radio', { name: 'Yoga' })).toBeChecked();
+        expect(sent).toHaveLength(1);
+      });
+
+      it('keeps the result when the removal is declined: nothing is sent without it', async () => {
+        const sent = await refusedOnce('scores_not_allowed', undefined, undefined, withResult);
+
+        fireEvent.click(within(await removal()).getByRole('button', { name: 'Garder le WOD' }));
+
+        expect(await screen.findByRole('alert')).toBeInTheDocument();
         expect(sent).toHaveLength(1);
       });
 
