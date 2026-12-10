@@ -85,7 +85,7 @@
       "win": "Most sessions wins."
     },
     "wod": {
-      "text": "Creators publish the WODs as the challenge goes, one a day at most. You log one a day, any of that week's. Each part has its ranking: the top 10 scores from 25 down to 1 point, and Rx ranks ahead of Scaled.",
+      "text": "Creators publish the WODs as the challenge goes, one a day at most. You log one a day, any of that week's. Each WOD has its type (AMRAP, For Time, EMOM or Tabata); in each ranking, its top 10 scores from 25 down to 1 point, the week adds up its WODs, and Rx ranks ahead of Scaled.",
       "win": "Most points wins, in three rankings:",
       "division": "your division",
       "scratch": "Scratch",

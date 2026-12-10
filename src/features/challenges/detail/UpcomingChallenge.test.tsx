@@ -354,8 +354,8 @@ describe('UpcomingChallenge', () => {
       texts: [
         /deux séances le même jour comptent pour deux/,
         'Le plus de séances gagne',
-        /hommes, femmes et scratch.*Rx passe devant Scaled/,
-        /^Top 10 de chaque partie et classement.* 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point$/,
+        /^Chaque WOD a trois classements.*hommes, femmes et scratch.*Rx passe devant Scaled.*AMRAP, For Time, EMOM ou Tabata/,
+        /^Top 10 de chaque WOD.* 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point\. La semaine additionne ses WODs\.$/,
         /un seul par jour/,
         /provisoires jusqu'au lendemain de la fin de la semaine, à 7.h, heure du défi$/,
         'Le plus de points gagne, dans chaque classement',
@@ -367,8 +367,8 @@ describe('UpcomingChallenge', () => {
       names: ['Attendance', 'WOD'],
       texts: [
         'The most sessions wins',
-        /men, women and scratch.*Rx ranks ahead of Scaled/,
-        /^Top 10 of each part and ranking: 25, 18, 15, 12, 10, 8, 6, 4, 2 and 1 point$/,
+        /^Each WOD has three rankings: men, women and scratch.*Rx ranks ahead of Scaled.*AMRAP, For Time, EMOM or Tabata/,
+        /^Top 10 of each WOD: 25, 18, 15, 12, 10, 8, 6, 4, 2 and 1 point\. The week adds up its WODs\.$/,
         /only one per day/,
         /provisional until the day after the week ends, at 7 a.m., challenge time$/,
       ],

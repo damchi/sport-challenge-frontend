@@ -400,7 +400,7 @@
     },
     "parts": {
       "title": "Parties",
-      "hint": "Chaque partie a ses classements, hommes, femmes et scratch : les 10 premiers de chacun marquent des points.",
+      "hint": "Les parties décrivent les étapes du WOD, dans l'ordre : le classement porte sur le WOD entier.",
       "add": "Ajouter une partie",
       "added": "Partie {{letter}} ajoutée.",
       "removed": "Partie {{letter}} retirée.",
@@ -416,7 +416,7 @@
     "preview": "Aperçu dans le programme",
     "tips": {
       "visible": "Les participants voient le WOD dès sa publication s'il est de la semaine en cours, sinon au début de sa semaine.",
-      "locked": "Après le premier score, une partie ne se modifie plus, sauf sa description.",
+      "locked": "Après le premier score, le type du WOD et ses réglages, son jour et le nombre de parties ne changent plus ; le reste se modifie encore.",
       "loads": "Écris les charges hommes et femmes dans la description, par exemple 315/205 lb."
     },
     "delete": {
@@ -1004,8 +1004,8 @@
       },
       "wod": {
         "name": "WOD",
-        "explanation": "Chaque partie d'un WOD a trois classements : hommes, femmes et scratch (tout le monde). Rx passe devant Scaled. Dans chacun, le total des points acquis fait le rang.",
-        "scale": "Top 10 de chaque partie et classement : 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point",
+        "explanation": "Chaque WOD a trois classements : hommes, femmes et scratch (tout le monde). Rx passe devant Scaled, et le top 10 de chacun marque des points. À la semaine et au général, le total des points acquis fait le rang. Le type du WOD (AMRAP, For Time, EMOM ou Tabata) dit ce que tu saisis et qui gagne : son texte s'affiche à la saisie du score.",
+        "scale": "Top 10 de chaque WOD : 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point. La semaine additionne ses WODs.",
         "week": "Un WOD se fait n'importe quel jour de sa semaine, un seul par jour : les autres séances du jour ne comptent que pour la présence",
         "provisional": "Les points restent provisoires jusqu'au lendemain de la fin de la semaine, à 7 h, heure du défi"
       }

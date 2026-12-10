@@ -676,7 +676,9 @@ describe('ChallengeCreateWizard', () => {
 
         fireEvent.change(screen.getByRole('combobox'), { target: { value: 'crossfit' } });
         expect(step().getByText(/The most sessions wins/)).toBeInTheDocument();
-        expect(step().getByText(/^Top 10 of each part and ranking/)).toBeInTheDocument();
+        expect(
+          step().getByText(/^Top 10 of each WOD: .* The week adds up its WODs\.$/),
+        ).toBeInTheDocument();
         expect(step().getByText(/^You will add the WODs.*and in scratch/s)).toBeInTheDocument();
       } finally {
         await i18n.changeLanguage('fr');
@@ -1312,7 +1314,9 @@ describe('ChallengeCreateWizard', () => {
       expect(step().queryByRole('heading', { name: 'Temps cumulé' })).not.toBeInTheDocument();
       expect(step().getByRole('heading', { name: 'WOD' })).toBeInTheDocument();
       expect(step().getByText('Toujours incluse')).toBeInTheDocument();
-      expect(step().getByText(/^Top 10 de chaque partie et classement/)).toBeInTheDocument();
+      expect(
+        step().getByText(/^Top 10 de chaque WOD.* La semaine additionne ses WODs\.$/),
+      ).toBeInTheDocument();
       // In the step on a phone, beside it on a large screen.
       expect(screen.getAllByText(/^Tu ajouteras les WOD.*et au scratch/s)).toHaveLength(2);
       expect(screen.getByRole('complementary')).toHaveTextContent(/PrésenceWODSport de référence/);
@@ -1327,7 +1331,7 @@ describe('ChallengeCreateWizard', () => {
       next();
       await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
       expect(row('Présence')).toHaveTextContent(/^IncluseChaque séance de CrossFit compte/);
-      expect(row('WOD')).toHaveTextContent(/^InclusChaque partie d'un WOD a trois classements/);
+      expect(row('WOD')).toHaveTextContent(/^InclusChaque WOD a trois classements/);
       for (const label of ['Temps cumulé', 'Grand prix', 'Coefficients']) {
         expect(step().queryByText(label, { selector: 'dt' })).not.toBeInTheDocument();
       }
