@@ -2,7 +2,8 @@ import type { TFunction } from 'i18next';
 import type { Activity } from '../../api/hooks/useActivities';
 import type { WODPart } from '../../api/hooks/useChallenges';
 import { formatLoad, formatScoreMeters } from '../../domain/format/wodScore';
-import { formatStopwatch, hoursAndMinutes } from '../../domain/format/duration';
+import { formatStopwatch } from '../../domain/format/duration';
+import { spokenDuration } from './wodResultValue';
 
 type ScoreValues = Pick<
   NonNullable<Activity['scores']>[number],
@@ -51,18 +52,7 @@ export function spokenWodScoreValue(
   score: Pick<ScoreValues, 'time_seconds' | 'reps'>,
   t: TFunction,
 ): string | undefined {
-  if (score.time_seconds !== null) {
-    const { hours, minutes } = hoursAndMinutes(score.time_seconds);
-    const seconds = score.time_seconds % 60;
-    return [
-      ...(hours > 0 ? [t('activities.spoken.hours', { count: hours })] : []),
-      ...(minutes > 0 ? [t('activities.spoken.minutes', { count: minutes })] : []),
-      // "0 seconde" rather than nothing for a time under a second.
-      ...(seconds > 0 || score.time_seconds < 60
-        ? [t('activities.spoken.seconds', { count: seconds })]
-        : []),
-    ].join(' ');
-  }
+  if (score.time_seconds !== null) return spokenDuration(score.time_seconds, t);
   if (isCapScore(part, score)) {
     return t('wodScores.spokenCap', { reps: t('wodScore.value.reps', { count: score.reps ?? 0 }) });
   }

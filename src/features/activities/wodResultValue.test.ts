@@ -1,0 +1,49 @@
+import i18n from 'i18next';
+import { loadLanguage } from '../../i18n';
+import { wodResultValue, type WodResult } from './wodResultValue';
+
+type Values = Pick<WodResult, 'scoring' | 'variant' | 'time_seconds' | 'rounds' | 'reps'>;
+
+const nothing = { variant: null, time_seconds: null, rounds: null, reps: null };
+const forTime: Values = { ...nothing, scoring: 'time' };
+const amrap: Values = { ...nothing, scoring: 'rounds_reps' };
+const emom = (variant: Values['variant']): Values => ({
+  ...nothing,
+  scoring: variant === 'max_reps' ? 'reps' : variant === 'death_by' ? 'rounds_reps' : 'time',
+  variant,
+});
+const tabata = (variant: Values['variant']): Values => ({ ...nothing, scoring: 'reps', variant });
+
+// Intl and the texts separate a number from its unit by a no-break space.
+const plain = (text: string | undefined) => text?.replace(/\s/gu, ' ');
+
+describe('wodResultValue', () => {
+  beforeAll(() => Promise.all([loadLanguage('fr'), loadLanguage('en')]));
+
+  it.each<[Values, string, string]>([
+    [{ ...forTime, time_seconds: 761 }, '12:41', '12:41'],
+    [{ ...forTime, time_seconds: 3900 }, '1:05:00', '1:05:00'],
+    [{ ...forTime, reps: 143 }, 'Pas fini · 143 reps', 'Not finished · 143 reps'],
+    [{ ...amrap, rounds: 5, reps: 25 }, '5 + 25', '5 + 25'],
+    [{ ...amrap, rounds: 1_200, reps: 0 }, '1 200 + 0', '1,200 + 0'],
+    [{ ...emom('death_by'), rounds: 9, reps: 4 }, '9 min + 4 reps', '9 min + 4 reps'],
+    [{ ...emom('max_reps'), reps: 86 }, '86 reps', '86 reps'],
+    [{ ...emom('cumulative_time'), time_seconds: 192 }, '3:12 de travail', '3:12 of work'],
+    [{ ...tabata('total'), reps: 86 }, '86 reps', '86 reps'],
+    [{ ...tabata('lowest_interval'), reps: 1 }, '1 rep', '1 rep'],
+  ])('writes %j as "%s" in French, "%s" in English', (result, french, english) => {
+    expect(plain(wodResultValue(result, i18n.getFixedT('fr')).written)).toBe(french);
+    expect(plain(wodResultValue(result, i18n.getFixedT('en')).written)).toBe(english);
+  });
+
+  it.each<[Values, string | undefined]>([
+    [{ ...forTime, time_seconds: 761 }, '12 minutes 41 secondes'],
+    [{ ...forTime, reps: 143 }, 'Pas fini au cap, 143 reps'],
+    [{ ...amrap, rounds: 5, reps: 25 }, '5 tours et 25 reps'],
+    [{ ...emom('death_by'), rounds: 1, reps: 0 }, '1 minute et 0 rep'],
+    [{ ...emom('cumulative_time'), time_seconds: 192 }, '3 minutes 12 secondes de travail'],
+    [{ ...tabata('total'), reps: 86 }, undefined],
+  ])('reads %j out as "%s"', (result, spoken) => {
+    expect(plain(wodResultValue(result, i18n.getFixedT('fr')).spoken)).toBe(spoken);
+  });
+});
