@@ -501,6 +501,16 @@
       "range": "Enter a time from 1 s to 240 min, in minutes and seconds (59 s at most).",
       "cap": "Enter a time from 1 s up to the time cap, in minutes and seconds (59 s at most).",
       "duration": "Enter a time from 1 s up to the length of the EMOM, in minutes and seconds (59 s at most)."
+    },
+    "value": {
+      "notFinished": "Not finished · {{reps}}",
+      "spokenNotFinished": "Not finished at the cap, {{reps}}",
+      "roundsReps": "{{rounds, number}} + {{reps, number}}",
+      "minutesReps": "{{minutes, number}} min + {{reps}}",
+      "workTime": "{{time}} of work",
+      "spokenAnd": "{{first}} and {{second}}",
+      "rounds_one": "{{count, number}} round",
+      "rounds_other": "{{count, number}} rounds"
     }
   },
   "wodScore": {
