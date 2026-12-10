@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import type { Leaderboard, LeaderboardEntry, OverallEntry } from '../../api/hooks/useChallenges';
 import { Avatar } from '../../components/Avatar';
 import { displayName } from '../../domain/displayName';
-import { EliminationProgress } from './EliminationProgress';
+import { EliminationProgress, TotalProgress } from './EliminationProgress';
 import { hasMedal, MEDAL_COLORS, MEDAL_COLUMN } from './medals';
 import { ProvisionalPoints } from './ProvisionalPoints';
 import { useEntryValue } from './useEntryValue';
@@ -152,7 +152,10 @@ export function EmptyPodium() {
   );
 }
 
-/** A card of a category's podium, with the participant's value. */
+/**
+ * A card of a category's podium, with the participant's value, and in the
+ * elimination the total progress that ranks them.
+ */
 export function PodiumCard({ entry, type, ...props }: RankedProps) {
   const value = useEntryValue(type, entry.value);
   return (
@@ -161,6 +164,7 @@ export function PodiumCard({ entry, type, ...props }: RankedProps) {
         {value}
         <ProvisionalPoints points={entry.provisional_points} />
       </span>
+      {entry.elimination && <TotalProgress meters={entry.elimination.progress_meters} />}
     </PodiumBox>
   );
 }
