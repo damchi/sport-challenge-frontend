@@ -5,6 +5,8 @@ import { CategoryParams } from './CategoryParams';
 import { CATEGORY_ICONS } from './categoryIcons';
 import { useCategoryExplanation, useCategoryName } from './categoryNames';
 
+type CategoryType = ChallengeDetail['categories'][number]['type'];
+
 const CARD = 'rounded-card border p-4 lg:p-5';
 const ICON = 'flex size-9 flex-none items-center justify-center rounded-row text-accent';
 
@@ -18,6 +20,11 @@ export function HowToWin({ challenge }: { challenge: ChallengeDetail }) {
   const categoryName = useCategoryName(challenge.reference_sport);
   const explanation = useCategoryExplanation();
   const ordered = [...challenge.categories].sort((a, b) => a.position - b.position);
+  // A challenge finished before the total progress rule ranks its survivors by cumulated km.
+  const winsKey = (type: CategoryType) =>
+    type === 'elimination' && challenge.elimination_ranking === 'cumulative_distance'
+      ? 'eliminationCumulative'
+      : type;
   return (
     <section aria-labelledby="how-to-win">
       <h2 id="how-to-win" className="font-display text-xl font-bold">
@@ -62,13 +69,14 @@ export function HowToWin({ challenge }: { challenge: ChallengeDetail }) {
                   category.type,
                   challenge.reference_sport,
                   challenge.elimination_first_week_minimum_meters,
+                  challenge.elimination_ranking,
                 )}
               </p>
               <div className="mb-3">
                 <CategoryParams category={category} />
               </div>
               <p className="mt-auto border-t border-border pt-3 font-semibold">
-                {t(`challengeDetail.upcoming.howToWin.wins.${category.type}`)}
+                {t(`challengeDetail.upcoming.howToWin.wins.${winsKey(category.type)}`)}
               </p>
             </li>
           );

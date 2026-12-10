@@ -250,11 +250,26 @@ describe('UpcomingChallenge', () => {
       "Le plus d'or gagne, puis le plus d'argent, puis le plus de bronze",
       'Le plus de temps cumulé, tous sports confondus, gagne',
       'Le plus de km gagne',
-      'Le plus de km cumulés, parmi ceux encore en lice, gagne',
+      'La plus forte progression totale, parmi ceux encore en lice, gagne',
       'Le plus de points gagne',
     ]) {
       expect(within(howToWin).getByText(wins)).toBeInTheDocument();
     }
+    expect(
+      within(howToWin).getByText(/La plus forte progression gagne : chaque semaine, l'écart en km/),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the cumulated km for an elimination ranked before the total progress', async () => {
+    answer({ elimination_ranking: 'cumulative_distance' });
+    renderAt(`/challenges/${id}`);
+
+    const howToWin = (await screen.findByRole('heading', { name: 'Comment on gagne' }))
+      .parentElement as HTMLElement;
+    expect(
+      within(howToWin).getByText('Le plus de km cumulés, parmi ceux encore en lice, gagne'),
+    ).toBeInTheDocument();
+    expect(within(howToWin).queryByText(/progression/)).not.toBeInTheDocument();
   });
 
   it('says how the total elevation gain is won, without settings', async () => {

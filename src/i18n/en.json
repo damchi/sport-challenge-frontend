@@ -564,6 +564,7 @@
         "explanation": "{{sport}} only, in real distance. Each week, you must at least match the previous week plus an increase, or you are eliminated from this category.",
         "firstWeekMinimum": "In week 1, you need at least {{minimum}}, unless you join after the challenge starts.",
         "firstWeekFree": "No elimination in week 1.",
+        "totalProgress": "The biggest progress wins: each week, the difference in km from your starting week adds up.",
         "example": "{{done}} in week {{week}} → at least <b>{{needed}}</b> in week {{next}}",
         "exampleTitle": "Example"
       },
@@ -602,7 +603,7 @@
       "excludedFeminine": "Not included",
       "timeDetail": "Every sport included",
       "distanceDetail": "Every sport, in real km",
-      "eliminationDetail": "{{sport}} only, at least {{minimum}} in week 1",
+      "eliminationDetail": "{{sport}} only, at least {{minimum}} in week 1 · biggest progress wins",
       "elevationDetail": "Every sport, in real meters",
       "podium_5": "Top 5 · 10 to 2 points",
       "podium_10": "Top 10 · 25 to 1 point",
@@ -813,7 +814,8 @@
           "overall": "The most gold wins, then the most silver, then the most bronze",
           "cumulative_time": "The most total time, all sports together, wins",
           "cumulative_distance": "The most km wins",
-          "elimination": "The most km among those still in wins",
+          "elimination": "The biggest total progress among those still in wins",
+          "eliminationCumulative": "The most km among those still in wins",
           "points": "The most points wins",
           "cumulative_elevation": "The most meters of elevation gain wins"
         }
@@ -876,7 +878,8 @@
       "progress": "{{done}} of {{minimum}} this week",
       "totalProgress": "{{progress}} of progress",
       "firstWeek": "The first minimum applies in week 2.",
-      "rule": "Next week's minimum = your distance this week + {{step}}. Go beyond the minimum and your distance becomes the new base."
+      "rule": "Next week's minimum = your distance this week + {{step}}. Go beyond the minimum and your distance becomes the new base.",
+      "ranking": "Your starting week is week 1, or the week you joined. With equal progress, the most total km comes first."
     },
     "overall": {
       "name": "Overall",

@@ -15,7 +15,7 @@ import {
 import { formatKm } from '../../../domain/format/distance';
 import { POINTS_CRITERIA, type ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { CATEGORY_ICONS } from '../detail/categoryIcons';
-import { useCategoryExplanation } from '../detail/categoryNames';
+import { type EliminationRanking, useCategoryExplanation } from '../detail/categoryNames';
 import { ChangedPill } from './ChangedPill';
 import { FieldError } from './FieldError';
 import { choiceCardClass, describedBy, inputClass } from './fields';
@@ -38,14 +38,17 @@ const EXAMPLE_ABOVE_MINIMUM_KM = 3;
  * elevation gain have none).
  * `sportsWaiting`: Next was pressed before the sports could be shown, which
  * the step explains. `firstWeekMinimumMeters`: the minimum of week 1 the
- * elimination explains, when it is known (a challenge being created).
+ * elimination explains, when it is known (a challenge being created), and
+ * `eliminationRanking`, how it ranks its survivors, likewise.
  */
 export function CategoriesStep({
   sportsWaiting,
   firstWeekMinimumMeters,
+  eliminationRanking,
 }: {
   sportsWaiting: boolean;
   firstWeekMinimumMeters?: number;
+  eliminationRanking?: EliminationRanking;
 }) {
   const { t } = useTranslation();
   const sports = useSports();
@@ -61,7 +64,11 @@ export function CategoriesStep({
         <LoadingState />
       ) : sports.data ? (
         // A failed refresh keeps the catalogue: the global banner says so.
-        <Categories sports={sports.data} firstWeekMinimumMeters={firstWeekMinimumMeters} />
+        <Categories
+          sports={sports.data}
+          firstWeekMinimumMeters={firstWeekMinimumMeters}
+          eliminationRanking={eliminationRanking}
+        />
       ) : (
         <ErrorState error={sports.error} onRetry={() => void sports.refetch()} />
       )}
@@ -167,9 +174,11 @@ function CategoryCard({
 function Categories({
   sports,
   firstWeekMinimumMeters,
+  eliminationRanking,
 }: {
   sports: Sports;
   firstWeekMinimumMeters?: number;
+  eliminationRanking?: EliminationRanking;
 }) {
   const explanation = useCategoryExplanation();
   const { t, i18n } = useTranslation();
@@ -300,7 +309,12 @@ function Categories({
             name={t('challengeDetail.categories.elimination', {
               sport: sportName(reference),
             })}
-            explanation={explanation('elimination', reference, firstWeekMinimumMeters)}
+            explanation={explanation(
+              'elimination',
+              reference,
+              firstWeekMinimumMeters,
+              eliminationRanking,
+            )}
             toggle="elimination"
             on={elimination}
             offered={withDistance}
