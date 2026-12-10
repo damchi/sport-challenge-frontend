@@ -295,6 +295,22 @@ describe('carriedWods', () => {
     ];
     expect([...carriedWods(sessions, 'box')]).toEqual([['fran', '2026-11-17T23:00:00Z']]);
   });
+
+  it("reads a typed WOD's result as part scores, each WOD once", () => {
+    const sessions = [
+      { started_at: '2026-11-17T23:00:00Z', wod_results: [score('other', 'murph')] },
+      {
+        started_at: '2026-11-18T23:00:00Z',
+        scores: [score('box', 'fran')],
+        wod_results: [score('box', 'grace')],
+      },
+      { started_at: '2026-11-19T23:00:00Z', wod_results: [score('box', 'grace')] },
+    ];
+    expect([...carriedWods(sessions, 'box')]).toEqual([
+      ['fran', '2026-11-18T23:00:00Z'],
+      ['grace', '2026-11-18T23:00:00Z'],
+    ]);
+  });
 });
 
 describe('wodOfTheDay', () => {
@@ -326,5 +342,18 @@ describe('wodOfTheDay', () => {
 
   it('finds none without a WOD of the challenge that day', () => {
     expect(ofTheDay('2026-11-17T23:30:00Z', 'UTC', 'gone')).toBeUndefined();
+  });
+
+  it("finds a typed WOD's result of that day as part scores", () => {
+    const typed = [
+      { started_at: '2026-11-16T23:05:00Z', wod_results: [score('box', '2026-11-15')] },
+      { started_at: '2026-11-17T23:05:00Z', wod_results: [score('box', '2026-11-16')] },
+    ];
+    const at = (instant: string) => wodOfTheDay(typed, 'box', new Date(instant), 'America/Toronto');
+    expect(at('2026-11-18T01:30:00Z')).toEqual({
+      day: '2026-11-16',
+      startedAt: '2026-11-17T23:05:00Z',
+    });
+    expect(wodOfTheDay(typed, 'other', new Date('2026-11-18T01:30:00Z'), 'UTC')).toBeUndefined();
   });
 });

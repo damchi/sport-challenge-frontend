@@ -65,21 +65,35 @@ export function crossfitChallengesAt<
 }
 
 /**
- * The WODs of a challenge these sessions already carry, each with the start
- * of its session: a WOD is carried once only, whatever the day of its
- * session (README backend §2.5, Q3).
+ * A session's WODs: its part scores and its typed WODs' results alike (a
+ * WOD has one or the other, never both).
+ */
+function sessionWods<Wod>(session: {
+  scores?: readonly Wod[];
+  wod_results?: readonly Wod[];
+}): Wod[] {
+  return [...(session.scores ?? []), ...(session.wod_results ?? [])];
+}
+
+/**
+ * The WODs of a challenge these sessions already carry, by part scores or a
+ * typed WOD's result, each with the start of its session: a WOD is carried
+ * once only, whatever the day of its session (README backend §2.5, Q3).
  */
 export function carriedWods(
   sessions: readonly {
     started_at: string;
     scores?: readonly { challenge_id: string; wod_id: string }[];
+    wod_results?: readonly { challenge_id: string; wod_id: string }[];
   }[],
   challengeId: string,
 ): Map<string, string> {
   const carried = new Map<string, string>();
-  for (const { started_at, scores = [] } of sessions) {
-    for (const { challenge_id, wod_id } of scores) {
-      if (challenge_id === challengeId && !carried.has(wod_id)) carried.set(wod_id, started_at);
+  for (const session of sessions) {
+    for (const { challenge_id, wod_id } of sessionWods(session)) {
+      if (challenge_id === challengeId && !carried.has(wod_id)) {
+        carried.set(wod_id, session.started_at);
+      }
     }
   }
   return carried;
@@ -87,24 +101,26 @@ export function carriedWods(
 
 /**
  * Finds the WOD of a challenge that a session of the same day as `start`, in
- * the challenge's `timeZone`, already carries, and returns its day with the
- * start of that session: one session a day carries a WOD of a challenge, the
- * others count for the attendance only (README backend §2.5, Q3).
+ * the challenge's `timeZone`, already carries, by part scores or a typed
+ * WOD's result, and returns its day with the start of that session: one
+ * session a day carries a WOD of a challenge, the others count for the
+ * attendance only (README backend §2.5, Q3).
  */
 export function wodOfTheDay(
   sessions: readonly {
     started_at: string;
     scores?: readonly { challenge_id: string; day: string }[];
+    wod_results?: readonly { challenge_id: string; day: string }[];
   }[],
   challengeId: string,
   start: Date,
   timeZone: string,
 ): { day: string; startedAt: string } | undefined {
   const startDay = localDate(start, timeZone);
-  for (const { started_at, scores = [] } of sessions) {
-    const score = scores.find(({ challenge_id }) => challenge_id === challengeId);
-    if (score && localDate(new Date(started_at), timeZone) === startDay) {
-      return { day: score.day, startedAt: started_at };
+  for (const session of sessions) {
+    const wod = sessionWods(session).find(({ challenge_id }) => challenge_id === challengeId);
+    if (wod && localDate(new Date(session.started_at), timeZone) === startDay) {
+      return { day: wod.day, startedAt: session.started_at };
     }
   }
   return undefined;
