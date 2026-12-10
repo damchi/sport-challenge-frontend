@@ -305,14 +305,20 @@ export function ActivityFormFields({
   }, [hasElevation, form]);
 
   // validation_failed names the refused fields: each shows an error where it
-  // is entered, a score's found by the `activity` sent. A refusal of its WODs
+  // is entered, a score's or a WOD result's found by the `activity` sent. A refusal of its WODs
   // is said in their section, other codes above the button.
   const showError = (error: unknown, activity: ActivityCreateValues) => {
     const wods = Object.values(form.getValues('wod_choices') ?? {});
     if (error instanceof ApiError && error.code === 'validation_failed') {
       const fields = (error.params.fields ?? '')
         .split(',')
-        .map((field) => activityFormFieldOf(field.trim(), { scores: activity.scores, wods }))
+        .map((field) =>
+          activityFormFieldOf(field.trim(), {
+            scores: activity.scores,
+            wod_results: activity.wod_results,
+            wods,
+          }),
+        )
         .filter((field) => field !== undefined);
       // The first refused field takes the focus.
       fields.forEach((field, index) =>

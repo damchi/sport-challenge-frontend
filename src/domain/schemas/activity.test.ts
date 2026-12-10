@@ -501,6 +501,55 @@ describe('WOD results', () => {
       ['wod_results.tabata.reps', 'wodResult.reps'],
     ]);
   });
+
+  it('finds the form field of a refused result, by the WOD sent at its index', () => {
+    const sent = {
+      wod_results: [
+        { wod_id: 'grace', time_seconds: 425 },
+        { wod_id: 'cindy' },
+        { wod_id: 'tabata' },
+        { wod_id: 'grace' },
+      ],
+      wods: [null, forTime, amrap, tabata],
+    };
+    const fieldOf = (serverField: string) => activityFormFieldOf(serverField, sent);
+    // A time shows its minutes; not finished at its cap, sent without a time,
+    // the reps done.
+    expect(fieldOf('wod_results.0.time_seconds')).toBe('wod_results.grace.minutes');
+    expect(fieldOf('wod_results.0.reps')).toBe('wod_results.grace.minutes');
+    expect(fieldOf('wod_results.3.time_seconds')).toBe('wod_results.grace.reps');
+    expect(fieldOf('wod_results.3')).toBe('wod_results.grace.reps');
+    // Rounds and reps: the rounds unless the reps are named.
+    expect(fieldOf('wod_results.1.rounds')).toBe('wod_results.cindy.rounds');
+    expect(fieldOf('wod_results.1')).toBe('wod_results.cindy.rounds');
+    expect(fieldOf('wod_results.1.reps')).toBe('wod_results.cindy.reps');
+    expect(fieldOf('wod_results.2.reps')).toBe('wod_results.tabata.reps');
+    expect(fieldOf('wod_results.2')).toBe('wod_results.tabata.reps');
+  });
+
+  it('ignores a refused result of an unknown index, a malformed field or a WOD not typed or not chosen', () => {
+    const sent = {
+      wod_results: [{ wod_id: 'grace' }, { wod_id: 'fran' }, { wod_id: 'cindy' }],
+      wods: [forTime, parted],
+    };
+    expect(activityFormFieldOf('wod_results.3.reps', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.x.reps', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.0.reps.extra', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.0.', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.1.reps', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.2.rounds', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.0.reps', { wods: [forTime] })).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.0.reps')).toBeUndefined();
+  });
+
+  it('ignores a refused result of a negative or decimal index, or an index sent while no WOD is chosen', () => {
+    const sent = { wod_results: [{ wod_id: 'grace' }], wods: [forTime] };
+    expect(activityFormFieldOf('wod_results.-1.reps', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.0.5.reps', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.0.reps', { ...sent, wods: [null] })).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.0.reps', { ...sent, wods: [] })).toBeUndefined();
+  });
 });
 
 describe('takesElevation', () => {
