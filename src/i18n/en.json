@@ -276,15 +276,6 @@
     "today": "Today",
     "coming": "{{label}} (upcoming)",
     "notFound": "This program isn't available.",
-    "score": {
-      "time": "Time",
-      "rounds_reps": "Rounds + reps",
-      "reps": "Reps",
-      "calories": "Calories",
-      "load": "Load",
-      "height_distance": "Height or distance · m"
-    },
-    "timeCap": "Time · {{cap}} cap",
     "format": {
       "duration": "{{format}} {{duration}}",
       "cap": "{{format}} · {{cap}} cap",
@@ -433,8 +424,6 @@
     "dayTaken": "You already recorded a WOD that day in this challenge: the one for <b>{{day}}</b>, in your session at {{time}}.",
     "attendanceOnly": "This session counts for your attendance.",
     "weekLocked": "This date's week is over in this challenge: the session can no longer be recorded in it. Check the start date.",
-    "value": "Score of part {{letter}}",
-    "level": "Part {{letter}}: Rx or Scaled",
     "resultLevel": "Rx or Scaled",
     "result": {
       "amrap": { "rounds": "Rounds", "reps": "Reps of the round started" },
@@ -453,23 +442,8 @@
       "lowest_interval": { "reps": "Your smallest set" }
     },
     "notFinished": "Not finished before the cap",
-    "field": {
-      "minutes": "Minutes of part {{letter}}",
-      "seconds": "Seconds of part {{letter}}",
-      "rounds": "Rounds of part {{letter}}",
-      "reps": "Reps of part {{letter}}"
-    },
     "rx": "Rx",
-    "scaled": "Scaled",
-    "unit": {
-      "reps": "reps",
-      "calories": "cal",
-      "kg": "kg",
-      "lbs": "lb",
-      "height_distance": "m",
-      "rounds": "rounds",
-      "capReps": "reps done"
-    }
+    "scaled": "Scaled"
   },
   "wodResult": {
     "reps": "Enter a whole number of reps, from 0 to 10,000.",

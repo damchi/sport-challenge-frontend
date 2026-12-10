@@ -284,15 +284,6 @@
     "today": "Aujourd'hui",
     "coming": "{{label}} (à venir)",
     "notFound": "Ce programme n'est pas disponible.",
-    "score": {
-      "time": "Temps",
-      "rounds_reps": "Rounds + reps",
-      "reps": "Reps",
-      "calories": "Calories",
-      "load": "Charge",
-      "height_distance": "Hauteur ou distance · m"
-    },
-    "timeCap": "Temps · cap {{cap}}",
     "format": {
       "duration": "{{format}} {{duration}}",
       "cap": "{{format}} · cap {{cap}}",
@@ -441,8 +432,6 @@
     "dayTaken": "Tu as déjà enregistré un WOD ce jour-là dans ce défi : celui du <b>{{day}}</b>, dans ta séance de {{time}}.",
     "attendanceOnly": "Cette séance compte pour ta présence.",
     "weekLocked": "La semaine de cette date est terminée dans ce défi : la séance ne peut plus y être enregistrée. Vérifie la date de début.",
-    "value": "Score de la partie {{letter}}",
-    "level": "Partie {{letter}} : Rx ou Scaled",
     "resultLevel": "Rx ou Scaled",
     "result": {
       "amrap": { "rounds": "Tours", "reps": "Reps du tour entamé" },
@@ -461,23 +450,8 @@
       "lowest_interval": { "reps": "Ta plus petite série" }
     },
     "notFinished": "Pas fini avant le cap",
-    "field": {
-      "minutes": "Minutes de la partie {{letter}}",
-      "seconds": "Secondes de la partie {{letter}}",
-      "rounds": "Rounds de la partie {{letter}}",
-      "reps": "Reps de la partie {{letter}}"
-    },
     "rx": "Rx",
-    "scaled": "Scaled",
-    "unit": {
-      "reps": "reps",
-      "calories": "cal",
-      "kg": "kg",
-      "lbs": "lb",
-      "height_distance": "m",
-      "rounds": "rounds",
-      "capReps": "reps faites"
-    }
+    "scaled": "Scaled"
   },
   "wodResult": {
     "reps": "Indique un nombre entier de reps, de 0 à 10 000.",

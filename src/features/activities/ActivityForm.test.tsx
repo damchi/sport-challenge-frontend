@@ -10,7 +10,6 @@ import { AppProviders } from '../../test/AppProviders';
 import { createFakeAuth } from '../../test/fakeAuth';
 import { failure, refreshAll } from '../../test/refresh';
 import { createTestQueryClient } from '../../test/render';
-import { partLetter } from '../../domain/format/wodScore';
 import { ActivityForm } from './ActivityForm';
 import type { BackLink } from './useEntryOrigin';
 
@@ -1503,20 +1502,15 @@ describe('ActivityForm', () => {
       });
     });
 
-    describe('the parts of the chosen WOD', () => {
-      const types = [['reps'], ['calories'], ['load', 'lbs'], ['load', 'kg'], ['height_distance']];
-      const parts = [...types, ['time'], ['rounds_reps']].map(
-        ([score_type, load_unit = null], index) => ({
-          id: `part-${index}`,
-          position: index + 1,
-          description: `Part ${index + 1}`,
-          // The time with a cap of 8 min.
-          ...{ score_type, load_unit, time_cap_seconds: index === 5 ? 480 : null, editable: true },
-        }),
-      );
+    describe('the WOD chosen', () => {
+      // Fran as a Tabata: its result, a total of reps.
+      const tabata = { format: 'tabata', variant: 'total', scoring: 'reps' };
+      const part = { id: 'part-0', position: 1, description: 'Thrusters', score_type: null };
+      const parts = [{ ...part, load_unit: null, time_cap_seconds: null, editable: true }];
+      const typedFran = { ...wod, ...tabata, duration_seconds: null, time_cap_seconds: null };
       const chooseFran = async () => {
         listWods.mockImplementation(() =>
-          HttpResponse.json({ wods: [{ ...wod, parts }, wods[2]] }),
+          HttpResponse.json({ wods: [{ ...typedFran, parts }, wods[2]] }),
         );
         mine(() => page([crossfit]));
         details([crossfit]);
@@ -1525,64 +1519,14 @@ describe('ActivityForm', () => {
         typeStart('2026-11-19', '07:30');
         fireEvent.click(await screen.findByRole('radio', { name: /Fran/ }));
       };
-      const value = (letter: string) =>
-        screen.getByRole('textbox', { name: `Score de la partie ${letter}` });
-      const field = (name: string) => screen.getByRole('textbox', { name });
-      const level = (letter: string, name: string) => {
-        const group = screen.getByRole('group', { name: `Partie ${letter} : Rx ou Scaled` });
-        return within(group).getByRole('radio', { name });
-      };
+      const total = () => screen.getByRole('textbox', { name: 'Total des 8 intervalles' });
+      const level = (name: string) =>
+        within(screen.getByRole('group', { name: 'Rx ou Scaled' })).getByRole('radio', { name });
 
-      it('shows each one, with a field in its unit and Rx or Scaled', async () => {
+      it('keeps its result while the day is typed again at the keyboard, in the same week', async () => {
         await chooseFran();
-        const descriptions = [
-          'Reps reps',
-          'Calories cal',
-          'Charge lb',
-          'Charge kg',
-          'Hauteur ou distance · m m',
-        ];
-        descriptions.forEach((description, index) =>
-          expect(value(partLetter(index + 1))).toHaveAccessibleDescription(description),
-        );
-        expect(level('A', 'Scaled')).toBeChecked();
-        expect(field('Minutes de la partie F')).toHaveAccessibleDescription(
-          /^Temps · cap 8\smin min$/,
-        );
-        expect(field('Secondes de la partie F')).toHaveAccessibleDescription(
-          /^Temps · cap 8\smin s$/,
-        );
-        expect(field('Rounds de la partie G')).toHaveAccessibleDescription('Rounds + reps rounds');
-        expect(field('Reps de la partie G')).toHaveAccessibleDescription('Rounds + reps reps');
-        // Not finished at the cap: the reps done instead of the time.
-        fireEvent.click(screen.getByRole('checkbox', { name: 'Pas fini avant le cap' }));
-        expect(screen.queryByRole('textbox', { name: 'Minutes de la partie F' })).toBeNull();
-        expect(field('Reps de la partie F')).toHaveAccessibleDescription(
-          /^Temps · cap 8\smin reps faites$/,
-        );
-        await act(() => i18n.changeLanguage('en'));
-        expect(screen.getByRole('checkbox', { name: 'Not finished before the cap' })).toBeChecked();
-        expect(field('Reps of part F')).toHaveAccessibleDescription(
-          /^Time · 8\smin cap reps done$/,
-        );
-        expect(field('Rounds of part G')).toBeInTheDocument();
-        expect(screen.getByRole('textbox', { name: 'Score of part A' })).toBeInTheDocument();
-        expect(screen.getByRole('group', { name: 'Part A: Rx or Scaled' })).toBeInTheDocument();
-        await act(() => i18n.changeLanguage('fr'));
-        // Another WOD chosen, what was typed goes.
-        type(value('A'), '124');
-        fireEvent.click(level('A', 'Rx'));
-        expect(level('A', 'Rx')).toBeChecked();
-        fireEvent.click(radio(crossfit.title, /Murph/));
-        fireEvent.click(radio(crossfit.title, /Fran/));
-        expect(value('A')).toHaveValue('');
-        expect(level('A', 'Scaled')).toBeChecked();
-      });
-
-      it('keeps them while the day is typed again at the keyboard, in the same week', async () => {
-        await chooseFran();
-        type(value('A'), '124');
-        fireEvent.click(level('A', 'Rx'));
+        type(total(), '124');
+        fireEvent.click(level('Rx'));
         // 19 typed again as 18 goes through the 1st, in another week.
         const retype = (day: string) => fireEvent.change(startDate(), { target: { value: day } });
         fireEvent.keyDown(startDate(), { key: '1' });
@@ -1590,12 +1534,12 @@ describe('ActivityForm', () => {
         retype('2026-11-18');
         fireEvent.blur(startDate());
         expect(radio(crossfit.title, /Fran/)).toBeChecked();
-        expect(value('A')).toHaveValue('124');
-        expect(level('A', 'Rx')).toBeChecked();
+        expect(total()).toHaveValue('124');
+        expect(level('Rx')).toBeChecked();
         // Left in another week, then back: no choice left.
         fireEvent.keyDown(startDate(), { key: '2' });
         retype('2026-11-12');
-        expect(value('A')).toHaveValue('124');
+        expect(total()).toHaveValue('124');
         fireEvent.blur(startDate());
         expect(screen.queryByRole('radio', { name: /Fran/ })).not.toBeInTheDocument();
         type(startDate(), '2026-11-19');
@@ -1608,11 +1552,11 @@ describe('ActivityForm', () => {
         expect(screen.queryByRole('radio', { name: /Fran/ })).not.toBeInTheDocument();
       });
 
-      it('sends none of them when Enter sends a day typed in another week', async () => {
+      it('sends no result when Enter sends a day typed in another week', async () => {
         await chooseFran();
         const sent = recordWith(() => recorded());
         type(minutes(), '45');
-        type(value('A'), '124');
+        type(total(), '124');
         fireEvent.keyDown(startDate(), { key: '1' });
         fireEvent.change(startDate(), { target: { value: '2026-11-12' } });
         // Enter lets the WODs follow the day before the form is sent.
@@ -1620,115 +1564,36 @@ describe('ActivityForm', () => {
         fireEvent.submit(startDate());
         await waitFor(() => expect(sent).toHaveLength(1));
         expect(sent[0]?.body.started_at).toMatch(/^2026-11-12/);
-        expect(sent[0]?.body.scores).toBeUndefined();
+        expect(sent[0]?.body.wod_results).toBeUndefined();
       });
 
-      it('sends the scores typed, each by its rules, an empty part left out', async () => {
-        await chooseFran();
-        const sent = recordWith(() => recorded());
-        type(minutes(), '45');
-        type(value('A'), '100');
-        fireEvent.click(level('A', 'Rx'));
-        ['', '61,25', '40,125', '1,5'].forEach((typed, index) =>
-          type(value(partLetter(index + 2)), typed),
+      it('leaves out a WOD no longer offered once the program reloads', async () => {
+        const queryClient = createTestQueryClient();
+        listWods.mockImplementation(() =>
+          HttpResponse.json({ wods: [{ ...typedFran, parts }, wods[2]] }),
         );
-        type(field('Minutes de la partie F'), '7');
-        type(field('Secondes de la partie F'), '5');
-        type(field('Rounds de la partie G'), '6');
-        type(field('Reps de la partie G'), '14');
+        mine(() => page([crossfit]));
+        details([crossfit]);
+        renderForm({ queryClient });
+        await pick('CrossFit');
+        typeStart('2026-11-19', '07:30');
+        type(minutes(), '45');
+        fireEvent.click(await screen.findByRole('radio', { name: /Fran/ }));
+        type(total(), '100');
+        listWods.mockImplementation(() => HttpResponse.json({ wods: [wods[2]] }));
+        await refreshAll(queryClient);
+        expect(screen.getByRole('region', { name: 'Résumé' })).not.toHaveTextContent('Fran');
+        expect(radio(crossfit.title, /Aucun WOD/)).toBeChecked();
+        const sent = recordWith(() => recorded());
         fireEvent.click(save());
         await waitFor(() => expect(sent).toHaveLength(1));
-        expect(sent[0]?.body.scores).toEqual([
-          { part_id: 'part-0', rx: true, reps: 100 },
-          { part_id: 'part-2', rx: false, load: 61.25 },
-          { part_id: 'part-3', rx: false, load: 40.125 },
-          { part_id: 'part-4', rx: false, height_distance_meters: 1.5 },
-          { part_id: 'part-5', rx: false, time_seconds: 425 },
-          { part_id: 'part-6', rx: false, rounds: 6, reps: 14 },
-        ]);
-      });
-
-      describe('once the program reloads', () => {
-        /**
-         * Fran chosen with the parts `before`, `typed` in its part A, then the
-         * program reloaded with Fran's parts `after` (Fran gone when null).
-         */
-        async function reloadFran(before: typeof parts, typed: string, after: typeof parts | null) {
-          const queryClient = createTestQueryClient();
-          listWods.mockImplementation(() =>
-            HttpResponse.json({ wods: [{ ...wod, parts: before }, wods[2]] }),
-          );
-          mine(() => page([crossfit]));
-          details([crossfit]);
-          renderForm({ queryClient });
-          await pick('CrossFit');
-          typeStart('2026-11-19', '07:30');
-          type(minutes(), '45');
-          fireEvent.click(await screen.findByRole('radio', { name: /Fran/ }));
-          type(value('A'), typed);
-          listWods.mockImplementation(() =>
-            HttpResponse.json({ wods: after ? [{ ...wod, parts: after }, wods[2]] : [wods[2]] }),
-          );
-          await refreshAll(queryClient);
-        }
-        // The part of `parts` at `index`, as Fran's part A.
-        const partA = (index: number) =>
-          parts.slice(index, index + 1).map((part) => ({ ...part, id: 'part-0', position: 1 }));
-        const [repsPart, lbsPart, kgPart, timePart] = [partA(0), partA(2), partA(3), partA(5)];
-        const summary = () => screen.getByRole('region', { name: 'Résumé' });
-
-        it('sends and sums up a part added meanwhile', async () => {
-          await reloadFran(repsPart, '100', parts.slice(0, 2));
-          const sent = recordWith(() => recorded());
-          type(value('B'), '12');
-          expect(summary()).toHaveTextContent('B. Part 2');
-          fireEvent.click(save());
-          await waitFor(() => expect(sent).toHaveLength(1));
-          expect(sent[0]?.body.scores).toEqual([
-            { part_id: 'part-0', rx: false, reps: 100 },
-            { part_id: 'part-1', rx: false, calories: 12 },
-          ]);
-        });
-
-        it('checks a part by its new score type', async () => {
-          await reloadFran(repsPart, '100', timePart);
-          const sent = recordWith(() => recorded());
-          type(field('Minutes de la partie A'), '7');
-          type(field('Secondes de la partie A'), '5');
-          fireEvent.click(save());
-          await waitFor(() => expect(sent).toHaveLength(1));
-          expect(sent[0]?.body.scores).toEqual([
-            { part_id: 'part-0', rx: false, time_seconds: 425 },
-          ]);
-        });
-
-        it('checks a load by its new unit, saying so', async () => {
-          await reloadFran(kgPart, '40,125', lbsPart);
-          const sent = recordWith(() => recorded());
-          fireEvent.click(save());
-          expect(
-            await screen.findByText(
-              'Indique une charge en lb, de 0,01 à 1 102,31, avec 2 décimales au plus.',
-            ),
-          ).toBeInTheDocument();
-          expect(sent).toHaveLength(0);
-        });
-
-        it('leaves out a WOD no longer offered', async () => {
-          await reloadFran(repsPart, '100', null);
-          expect(summary()).not.toHaveTextContent('Fran');
-          expect(radio(crossfit.title, /Aucun WOD/)).toBeChecked();
-          const sent = recordWith(() => recorded());
-          fireEvent.click(save());
-          await waitFor(() => expect(sent).toHaveLength(1));
-          expect(sent[0]?.body.scores).toBeUndefined();
-        });
+        expect(sent[0]?.body.wod_results).toBeUndefined();
       });
 
       describe('sent again after an attempt that got no clear answer', () => {
         /**
          * The first attempt fails as if unanswered; the next ones get back
-         * the entry as sent, the scores never shown: with 200, the one
+         * the entry as sent, the result never shown: with 200, the one
          * recorded at the first attempt, with 201, recorded only now.
          */
         function echoedAfterNoAnswer(status = 200) {
@@ -1763,11 +1628,11 @@ describe('ActivityForm', () => {
           return { sent, patched };
         }
 
-        it('sends the scores by a change, the entry otherwise the same', async () => {
+        it('sends the result by a change, the entry otherwise the same', async () => {
           await chooseFran();
           const { sent, patched } = echoedAfterNoAnswer();
           type(minutes(), '45');
-          type(value('A'), '100');
+          type(total(), '100');
           fireEvent.click(save());
           await screen.findByRole('alert');
           fireEvent.click(save());
@@ -1775,14 +1640,14 @@ describe('ActivityForm', () => {
           expect(await screen.findByText('Activité enregistrée.')).toBeInTheDocument();
           expect(sent.map(({ key }) => key)).toEqual([KEY, KEY]);
           expect(patched).toHaveLength(1);
-          expect(patched[0]?.scores).toEqual([{ part_id: 'part-0', rx: false, reps: 100 }]);
+          expect(patched[0]?.wod_results).toEqual([{ wod_id: 'fran', rx: false, reps: 100 }]);
         });
 
         it('sends no change when only this attempt recorded them', async () => {
           await chooseFran();
           const { patched } = echoedAfterNoAnswer(201);
           type(minutes(), '45');
-          type(value('A'), '100');
+          type(total(), '100');
           fireEvent.click(save());
           await screen.findByRole('alert');
           fireEvent.click(save());
@@ -1791,11 +1656,11 @@ describe('ActivityForm', () => {
           expect(patched).toHaveLength(0);
         });
 
-        it('removes by a change the scores sent before, none sent again', async () => {
+        it('removes by a change the result sent before, none sent again', async () => {
           await chooseFran();
           const { patched } = echoedAfterNoAnswer();
           type(minutes(), '45');
-          type(value('A'), '100');
+          type(total(), '100');
           fireEvent.click(save());
           await screen.findByRole('alert');
           fireEvent.click(radio(crossfit.title, /Aucun WOD/));
@@ -1803,11 +1668,11 @@ describe('ActivityForm', () => {
 
           expect(await screen.findByText('Activité enregistrée.')).toBeInTheDocument();
           expect(patched).toHaveLength(1);
-          expect(patched[0]).not.toHaveProperty('scores');
+          expect(patched[0]).not.toHaveProperty('wod_results');
         });
       });
 
-      it('sums up the attendance, then the WOD chosen with its scores', async () => {
+      it('sums up the attendance, then the WOD chosen', async () => {
         await chooseFran();
         const summary = screen.getByRole('region', { name: 'Résumé' });
         const rows = () =>
@@ -1815,21 +1680,9 @@ describe('ActivityForm', () => {
             .getAllByRole('term')
             .slice(2)
             .map((term) => [term.textContent, term.nextElementSibling?.textContent]);
-        type(value('A'), '100');
-        fireEvent.click(level('A', 'Rx'));
-        type(value('B'), '0');
-        fireEvent.click(screen.getByRole('checkbox', { name: 'Pas fini avant le cap' }));
-        type(field('Reps de la partie F'), '92');
-        type(field('Rounds de la partie G'), '6');
-        type(field('Reps de la partie G'), '14');
+        type(total(), '100');
         expect(within(summary).getByRole('heading', { level: 3 })).toHaveTextContent('Fran');
-        // A wrong score is left out.
-        expect(rows()).toEqual([
-          ['Présence', '+1 séance'],
-          ['A. Part 1', '100\u00a0reps · Rx'],
-          ['F. Part 6', 'Cap · 92\u00a0reps · Scaled'],
-          ['G. Part 7', '6\u00a0rounds + 14\u00a0reps · Scaled'],
-        ]);
+        expect(rows()).toEqual([['Présence', '+1 séance']]);
         expect(summary).toHaveTextContent(/Un seul WOD par jour dans chaque défi CrossFit/);
         await act(() => i18n.changeLanguage('en'));
         expect(rows()[0]).toEqual(['Attendance', '+1 session']);
@@ -1845,66 +1698,6 @@ describe('ActivityForm', () => {
         expect(within(summary).queryByText('Présence')).not.toBeInTheDocument();
       });
 
-      it('says a refused score under its field, which takes the focus', async () => {
-        await chooseFran();
-        const sent = recordWith(() => recorded());
-        type(minutes(), '45');
-        type(value('A'), '100');
-        type(value('B'), '0');
-        fireEvent.click(save());
-        await waitFor(() => expect(value('B')).toHaveFocus());
-        expect(value('B')).toBeInvalid();
-        expect(value('B')).toHaveAccessibleDescription(
-          'Calories cal Indique un nombre entier de calories, de 1 à 10 000.',
-        );
-        expect(sent).toHaveLength(0);
-      });
-
-      it('refuses a time over the cap on its minutes, and sends the reps done at it', async () => {
-        await chooseFran();
-        const sent = recordWith(() => recorded());
-        type(minutes(), '45');
-        type(field('Minutes de la partie F'), '9');
-        fireEvent.click(save());
-        await waitFor(() => expect(field('Minutes de la partie F')).toHaveFocus());
-        expect(field('Minutes de la partie F')).toHaveAccessibleDescription(
-          /^Temps · cap 8\smin min Indique un temps entre 1\ss et le time cap/,
-        );
-        fireEvent.click(screen.getByRole('checkbox', { name: 'Pas fini avant le cap' }));
-        type(field('Reps de la partie F'), '92');
-        fireEvent.click(save());
-        await waitFor(() => expect(sent).toHaveLength(1));
-        expect(sent[0]?.body.scores).toEqual([{ part_id: 'part-5', rx: false, reps: 92 }]);
-      });
-
-      it('marks the score the server refuses, in a later part, which takes the focus', async () => {
-        await chooseFran();
-        refuse('validation_failed', 400, { fields: 'scores.1.load' });
-        type(minutes(), '45');
-        type(value('A'), '100');
-        type(value('C'), '61,25');
-        fireEvent.click(save());
-        await waitFor(() => expect(value('C')).toHaveFocus());
-        expect(value('C')).toBeInvalid();
-        expect(value('C')).toHaveAccessibleDescription('Charge lb Valeur refusée. Vérifie-la.');
-        expect(value('A')).toBeValid();
-        expect(screen.getByText(/Certaines informations sont invalides/)).toBeInTheDocument();
-      });
-
-      it('marks a refused score not finished at its cap on its reps, which take the focus', async () => {
-        await chooseFran();
-        refuse('validation_failed', 400, { fields: 'scores.0' });
-        type(minutes(), '45');
-        fireEvent.click(screen.getByRole('checkbox', { name: 'Pas fini avant le cap' }));
-        type(field('Reps de la partie F'), '92');
-        fireEvent.click(save());
-        await waitFor(() => expect(field('Reps de la partie F')).toHaveFocus());
-        expect(field('Reps de la partie F')).toBeInvalid();
-        expect(field('Reps de la partie F')).toHaveAccessibleDescription(
-          /Valeur refusée\. Vérifie-la\.$/,
-        );
-      });
-
       it.each([
         ['wod_already_entered', 422, 'Tu as déjà saisi ce WOD dans une autre activité'],
         ['score_already_entered', 409, 'Tu as déjà saisi ce WOD dans une autre activité'],
@@ -1915,7 +1708,7 @@ describe('ActivityForm', () => {
         await chooseFran();
         refuse(code, status);
         type(minutes(), '45');
-        type(value('A'), '100');
+        type(total(), '100');
         fireEvent.click(save());
         const section = within(screen.getByRole('region', { name }));
         const alert = await section.findByRole('alert');
@@ -1932,7 +1725,7 @@ describe('ActivityForm', () => {
         await chooseFran();
         refuse('wod_other_week');
         type(minutes(), '45');
-        type(value('A'), '100');
+        type(total(), '100');
         fireEvent.click(save());
         await screen.findByRole('alert');
         await act(() => i18n.changeLanguage('en'));
@@ -1942,7 +1735,7 @@ describe('ActivityForm', () => {
         await act(() => i18n.changeLanguage('fr'));
       });
 
-      it('asks for a score, or « Aucun WOD », once a WOD is chosen', async () => {
+      it('asks for a result, or « Aucun WOD », once a WOD is chosen', async () => {
         await chooseFran();
         const sent = recordWith(() => recorded());
         type(minutes(), '45');
@@ -1959,7 +1752,7 @@ describe('ActivityForm', () => {
         fireEvent.click(radio(crossfit.title, /^Aucun WOD/));
         fireEvent.click(save());
         await waitFor(() => expect(sent).toHaveLength(1));
-        expect(sent[0]?.body).not.toHaveProperty('scores');
+        expect(sent[0]?.body).not.toHaveProperty('wod_results');
       });
     });
 
@@ -2008,7 +1801,6 @@ describe('ActivityForm', () => {
         expect(screen.getByText('Thrusters')).toBeInTheDocument();
         labels.split('|').forEach((name) => expect(field(name)).toBeInTheDocument());
         expect(level('Scaled')).toBeChecked();
-        expect(screen.queryByRole('group', { name: /^Partie A/ })).not.toBeInTheDocument();
       });
 
       it.each([
