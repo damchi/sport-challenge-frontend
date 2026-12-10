@@ -90,7 +90,10 @@ describe('LandingPage', () => {
       title: 'Le défi CrossFit',
       categories: ['Présence', 'WOD'],
       rankings: ['Hommes ta division', 'Femmes ta division', 'Scratch tout le monde'],
-      rules: [/comptent pour deux\.$/, /un par jour au plus\..*Rx passe devant Scaled\.$/],
+      rules: [
+        /comptent pour deux\.$/,
+        /un par jour au plus\..*son top 10 marque de 25 à 1 point, la semaine additionne ses WODs, et Rx passe devant Scaled\.$/,
+      ],
       always: 'Toujours incluse',
     },
     {
@@ -98,7 +101,10 @@ describe('LandingPage', () => {
       title: 'The CrossFit challenge',
       categories: ['Attendance', 'WOD'],
       rankings: ['Men your division', 'Women your division', 'Scratch everyone'],
-      rules: [/count as two\.$/, /one a day at most\..*Rx ranks ahead of Scaled\.$/],
+      rules: [
+        /count as two\.$/,
+        /one a day at most\..*its top 10 scores from 25 down to 1 point, the week adds up its WODs, and Rx ranks ahead of Scaled\.$/,
+      ],
       always: 'Always included',
     },
   ])(

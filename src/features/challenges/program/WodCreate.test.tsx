@@ -205,7 +205,9 @@ describe('WodCreate', () => {
     const add = await screen.findByRole('button', { name: 'Ajouter une partie' });
     expect(screen.getByRole('heading', { name: 'Parties' })).toBeInTheDocument();
     expect(
-      screen.getByText(/hommes, femmes et scratch : les 10 premiers de chacun/),
+      screen.getByText(
+        /^Les parties décrivent les étapes du WOD.*le classement porte sur le WOD entier\.$/,
+      ),
     ).toBeInTheDocument();
     fireEvent.click(add);
     const second = within(await screen.findByRole('region', { name: 'Partie B' }));
@@ -348,7 +350,8 @@ describe('WodCreate', () => {
   it('says what to know before publishing', async () => {
     const visible =
       "Les participants voient le WOD dès sa publication s'il est de la semaine en cours, sinon au début de sa semaine.";
-    const locked = 'Après le premier score, une partie ne se modifie plus, sauf sa description.';
+    const locked =
+      'Après le premier score, le type du WOD et ses réglages, son jour et le nombre de parties ne changent plus ; le reste se modifie encore.';
     open({});
     const tips = await screen.findByRole('region', { name: 'Bon à savoir' });
     expect(tips).toHaveTextContent(
@@ -365,7 +368,11 @@ describe('WodCreate', () => {
     expect(screen.getByRole('region', { name: 'Part A' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'WOD name (optional)' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Parts' })).toBeInTheDocument();
-    expect(screen.getByText(/men, women and scratch: the top 10 of each/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /^The parts describe the steps of the WOD.*the ranking covers the whole WOD\.$/,
+      ),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Add a part' }));
     expect(await screen.findByRole('region', { name: 'Part B' })).toBeInTheDocument();
     expect(screen.getByText('Part B added.')).toBeInTheDocument();
