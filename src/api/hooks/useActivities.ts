@@ -7,6 +7,7 @@ import { queryKeys } from '../queryKeys';
 export type ActivityCreate = components['schemas']['ActivityCreate'];
 export type Activity = components['schemas']['Activity'];
 export type ActivityContribution = components['schemas']['ActivityContribution'];
+export type ActivityLock = components['schemas']['ActivityLock'];
 export type ActivitySummary = components['schemas']['ActivitySummary'];
 export type ActivityWeekTotals = components['schemas']['ActivityWeek'];
 export type ChallengeActivity = components['schemas']['ChallengeActivity'];
@@ -55,6 +56,27 @@ export function useMyActivitiesBetween(from: string | undefined, to: string | un
         cursor = data.next_cursor ?? undefined;
       } while (cursor);
       return activities;
+    },
+  });
+}
+
+/**
+ * Until when a session of the user starting at `start` (ISO) may change: the
+ * earliest lock of its week among the challenges where it counts, with that
+ * challenge's time zone; null when it counts in none (204).
+ */
+export function useMyActivityLock(start: string) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.activities.lock(start),
+    queryFn: async ({ signal }): Promise<ActivityLock | null> => {
+      const { data, response } = await client.GET('/api/v1/me/activities/lock', {
+        params: { query: { start } },
+        signal,
+      });
+      if (response.status === 204) return null;
+      if (!data) throw new Error('Empty activity lock');
+      return data;
     },
   });
 }

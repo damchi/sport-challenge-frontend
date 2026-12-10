@@ -651,11 +651,7 @@ describe('ChallengeDetailView', () => {
       reference_sport: 'ride',
       categories: [
         { type: 'cumulative_time', position: 1, params: {} },
-        {
-          type: 'cumulative_distance',
-          position: 2,
-          params: { factors: { ride: 1, run: 1, rowing: 1 } },
-        },
+        { type: 'cumulative_distance', position: 2, params: {} },
         { type: 'elimination', position: 3, params: { sport: 'ride', step_meters: 10_000 } },
       ],
     });
@@ -679,7 +675,6 @@ describe('ChallengeDetailView', () => {
             criteria: ['longest_distance', 'session_count'],
             podium: 10,
             min_session_seconds: 1200,
-            factors: { run: 1, ride: 0.3 },
           },
         },
       ],
@@ -762,7 +757,6 @@ describe('ChallengeDetailView', () => {
             criteria: ['longest_duration', 'longest_distance'],
             podium: 5,
             min_session_seconds: 1200,
-            factors: { run: 1, ride: 0.3 },
           },
         },
       ],

@@ -565,6 +565,11 @@ describe('AdminActivityEditor', () => {
     });
 
     it('sums up the WOD chosen without the deadline of its scores', async () => {
+      // A lock the admin's own account would have: never asked for.
+      const asked = vi.fn(() =>
+        HttpResponse.json({ locks_at: '2099-01-05T12:00:00Z', timezone: 'America/Montreal' }),
+      );
+      server.use(http.get('*/api/v1/me/activities/lock', asked));
       serve();
       renderEditor(`/admin/users/${marie.id}/activities/new`);
       await fillSession();
@@ -577,6 +582,7 @@ describe('AdminActivityEditor', () => {
         'les autres séances de ce compte ce jour-là y compteront pour sa présence',
       );
       expect(summary).not.toHaveTextContent(/Scores modifiables/);
+      expect(asked).not.toHaveBeenCalled();
     });
 
     it('sends the scores with the preview and the change, in a locked week', async () => {

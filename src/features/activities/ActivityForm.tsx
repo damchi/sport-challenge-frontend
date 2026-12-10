@@ -644,7 +644,7 @@ export function ActivityFormFields({
             control={form.control}
             timeZone={timeZone}
             hasDistance={hasDistance}
-            wodSource={wodSource}
+            now={now}
             forAdmin={forAdmin}
           />
         </div>

@@ -831,9 +831,11 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      l'allure et la vitesse calculées après l'enregistrement. Séance CrossFit
      dans un défi CrossFit : « Présence · +1 séance », puis chaque WOD choisi
      et le score de ses parties avec Rx ou Scaled, et le rappel d'un seul WOD
-     par jour à la place de cette phrase (SC-WEB-206). Sous chaque WOD,
-     « Scores modifiables jusqu'à … » : le `locks_at` de la semaine du défi
-     qui contient le début, dans son fuseau, nommé s'il diffère (SC-WEB-244).
+     par jour à la place de cette phrase (SC-WEB-206). Sous les WOD
+     choisis, une seule fois, « Scores modifiables jusqu'à … » : l'échéance
+     que donne l'API, le plus proche des verrous des défis où la séance
+     compte, dans le fuseau qu'elle donne, nommé s'il diffère ; rien si elle
+     est déjà passée (SC-WEB-341).
      Pour l'admin, qui saisit même dans une semaine verrouillée, cette
      échéance n'est pas affichée, et le rappel d'un seul WOD par jour parle
      des séances du compte (décision du 2026-12-04, SC-WEB-294). Semaine

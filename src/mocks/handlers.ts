@@ -215,11 +215,7 @@ function mockCategories(
       reference_sport: 'ride',
       categories: [
         time,
-        {
-          type: 'cumulative_distance',
-          position: 2,
-          params: { factors: { ride: 1, run: 1, rowing: 1, walk: 1 } },
-        },
+        { type: 'cumulative_distance', position: 2, params: {} },
         { type: 'elimination', position: 3, params: { sport: 'ride', step_meters: 10_000 } },
       ],
     };
@@ -228,11 +224,7 @@ function mockCategories(
     reference_sport: 'run',
     categories: [
       time,
-      {
-        type: 'cumulative_distance',
-        position: 2,
-        params: { factors: { run: 1, ride: 0.3, rowing: 0.5, walk: 1 } },
-      },
+      { type: 'cumulative_distance', position: 2, params: {} },
       { type: 'elimination', position: 3, params: { sport: 'run', step_meters: 2000 } },
     ],
   };
@@ -1137,53 +1129,46 @@ export const handlers = [
         {
           code: 'climbing',
           distance_mode: 'none',
-          suggested_factor: null,
           elevation_allowed: false,
         },
         {
           code: 'crossfit',
           distance_mode: 'none',
-          suggested_factor: null,
           elevation_allowed: false,
         },
-        { code: 'hike', distance_mode: 'required', suggested_factor: 1, elevation_allowed: true },
-        { code: 'hyrox', distance_mode: 'optional', suggested_factor: 1, elevation_allowed: false },
-        { code: 'other', distance_mode: 'optional', suggested_factor: 1, elevation_allowed: true },
+        { code: 'hike', distance_mode: 'required', elevation_allowed: true },
+        { code: 'hyrox', distance_mode: 'optional', elevation_allowed: false },
+        { code: 'other', distance_mode: 'optional', elevation_allowed: true },
         {
           code: 'paragliding',
           distance_mode: 'required',
-          suggested_factor: 0.3,
           elevation_allowed: false,
         },
-        { code: 'ride', distance_mode: 'required', suggested_factor: 0.3, elevation_allowed: true },
+        { code: 'ride', distance_mode: 'required', elevation_allowed: true },
         {
           code: 'roller',
           distance_mode: 'required',
-          suggested_factor: 0.5,
           elevation_allowed: true,
         },
         {
           code: 'rowing',
           distance_mode: 'required',
-          suggested_factor: 0.5,
           elevation_allowed: false,
         },
-        { code: 'run', distance_mode: 'required', suggested_factor: 1, elevation_allowed: true },
+        { code: 'run', distance_mode: 'required', elevation_allowed: true },
         {
           code: 'strength',
           distance_mode: 'none',
-          suggested_factor: null,
           elevation_allowed: false,
         },
-        { code: 'swim', distance_mode: 'required', suggested_factor: 1, elevation_allowed: false },
-        { code: 'walk', distance_mode: 'required', suggested_factor: 1, elevation_allowed: true },
+        { code: 'swim', distance_mode: 'required', elevation_allowed: false },
+        { code: 'walk', distance_mode: 'required', elevation_allowed: true },
         {
           code: 'xc_ski',
           distance_mode: 'required',
-          suggested_factor: 0.5,
           elevation_allowed: true,
         },
-        { code: 'yoga', distance_mode: 'none', suggested_factor: null, elevation_allowed: false },
+        { code: 'yoga', distance_mode: 'none', elevation_allowed: false },
       ],
     }),
   ),
@@ -1220,6 +1205,8 @@ export const handlers = [
     const next = from + size < kept.length ? String(from + size) : null;
     return HttpResponse.json<ActivityPage>({ items, next_cursor: next });
   }),
+  // A session that counts in no challenge: no lock.
+  http.get('*/api/v1/me/activities/lock', () => new HttpResponse(null, { status: 204 })),
   // The current week of the real clock (the mock activities may be older).
   http.get('*/api/v1/me/activities/summary', ({ request }) => {
     const timeZone = new URL(request.url).searchParams.get('tz') ?? 'UTC';
@@ -1315,13 +1302,7 @@ export const handlers = [
         categories: [
           { type: 'cumulative_time', position: 1, params: {} },
           ...(body.categories?.cumulative_distance
-            ? [
-                {
-                  type: 'cumulative_distance' as const,
-                  position: 2,
-                  params: { factors: { ride: 0.3, ...body.distance_factors } },
-                },
-              ]
+            ? [{ type: 'cumulative_distance' as const, position: 2, params: {} }]
             : []),
           ...(body.categories?.elimination
             ? [
