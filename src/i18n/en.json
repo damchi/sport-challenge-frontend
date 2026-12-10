@@ -476,6 +476,16 @@
       "capReps": "reps done"
     }
   },
+  "wodResult": {
+    "reps": "Enter a whole number of reps, from 0 to 10,000.",
+    "rounds": "Enter a whole number of rounds, from 0 to 10,000.",
+    "minutes": "Enter a whole number of minutes done, up to the length of the EMOM.",
+    "time": {
+      "range": "Enter a time from 1 s to 240 min, in minutes and seconds (59 s at most).",
+      "cap": "Enter a time from 1 s up to the time cap, in minutes and seconds (59 s at most).",
+      "duration": "Enter a time from 1 s up to the length of the EMOM, in minutes and seconds (59 s at most)."
+    }
+  },
   "wodScore": {
     "reps": "Enter a whole number of reps, from 1 to 10,000.",
     "calories": "Enter a whole number of calories, from 1 to 10,000.",
