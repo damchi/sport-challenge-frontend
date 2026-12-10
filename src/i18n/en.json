@@ -457,6 +457,14 @@
     "weekLocked": "This date's week is over in this challenge: the session can no longer be recorded in it. Check the start date.",
     "value": "Score of part {{letter}}",
     "level": "Part {{letter}}: Rx or Scaled",
+    "resultLevel": "Rx or Scaled",
+    "result": {
+      "amrap": { "rounds": "Rounds", "reps": "Reps of the round started" },
+      "death_by": { "rounds": "Minutes completed", "reps": "Reps of the minute missed" },
+      "max_reps": { "reps": "Reps of the second movement" },
+      "total": { "reps": "Total over the 8 intervals" },
+      "lowest_interval": { "reps": "Your smallest set" }
+    },
     "notFinished": "Not finished before the cap",
     "field": {
       "minutes": "Minutes of part {{letter}}",
