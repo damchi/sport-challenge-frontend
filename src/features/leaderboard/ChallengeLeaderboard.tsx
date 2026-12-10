@@ -110,7 +110,7 @@ export function ChallengeLeaderboard() {
 
   // Without a choice in the address, the whole leaderboard (loaded above) says
   // which ranking of the WOD is the user's; when it failed, an error, never a
-  // wrong division (decision of 2026-12-08, as the ranking of a WOD's part).
+  // wrong division (decision of 2026-12-08).
   // « Par WOD » shows no division.
   const divisionUnknown =
     type === 'wod' &&
