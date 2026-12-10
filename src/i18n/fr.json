@@ -468,6 +468,15 @@
     "resultLevel": "Rx ou Scaled",
     "result": {
       "amrap": { "rounds": "Tours", "reps": "Reps du tour entamé" },
+      "for_time": {
+        "minutes": "Temps : minutes",
+        "seconds": "Temps : secondes",
+        "reps": "Reps faites au cap"
+      },
+      "cumulative_time": {
+        "minutes": "Temps cumulé : minutes",
+        "seconds": "Temps cumulé : secondes"
+      },
       "death_by": { "rounds": "Minutes réussies", "reps": "Reps de la minute ratée" },
       "max_reps": { "reps": "Reps du second mouvement" },
       "total": { "reps": "Total des 8 intervalles" },

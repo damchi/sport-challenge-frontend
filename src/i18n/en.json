@@ -460,6 +460,15 @@
     "resultLevel": "Rx or Scaled",
     "result": {
       "amrap": { "rounds": "Rounds", "reps": "Reps of the round started" },
+      "for_time": {
+        "minutes": "Time: minutes",
+        "seconds": "Time: seconds",
+        "reps": "Reps done at the cap"
+      },
+      "cumulative_time": {
+        "minutes": "Cumulative time: minutes",
+        "seconds": "Cumulative time: seconds"
+      },
       "death_by": { "rounds": "Minutes completed", "reps": "Reps of the minute missed" },
       "max_reps": { "reps": "Reps of the second movement" },
       "total": { "reps": "Total over the 8 intervals" },
