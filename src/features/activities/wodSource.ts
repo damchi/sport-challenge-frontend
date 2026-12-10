@@ -52,7 +52,7 @@ export type WodSource = {
   useSessionsBetween: (
     from: string | undefined,
     to: string | undefined,
-  ) => SourceQuery<readonly Pick<Activity, 'id' | 'started_at' | 'scores'>[]>;
+  ) => SourceQuery<readonly Pick<Activity, 'id' | 'started_at' | 'scores' | 'wod_results'>[]>;
 };
 
 /** The signed-in user's own challenges and sessions. */
