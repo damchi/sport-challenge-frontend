@@ -262,53 +262,6 @@ export function useParticipantPoints(challengeId: string, userId: string | null)
 }
 
 /**
- * The ranking of a part of a WOD in one `division`, page by page (cursor) of
- * `size` after its podium, with the user's line (`me`) wherever it is: rank,
- * points and, for the members and the admins, the score (Q15). A participant
- * without a score is not listed. Each size is cached on its own, under the
- * leaderboard; a stale cursor starts it again, as `useCategoryLeaderboard`.
- */
-export function useWodPartLeaderboard(
-  challengeId: string,
-  wodId: string,
-  partId: string,
-  division: WodDivision,
-  size: PageSize,
-) {
-  const client = useApiClient();
-  const queryKey = queryKeys.challenges.wodPartLeaderboard(
-    challengeId,
-    wodId,
-    partId,
-    division,
-    size,
-  );
-  const query = useInfiniteQuery({
-    queryKey,
-    staleTime: staleTimes.leaderboard,
-    meta: { restartsOnInvalidCursor: true },
-    initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam, signal }) => {
-      const { data } = await client.GET(
-        '/api/v1/challenges/{challengeId}/wods/{wodId}/parts/{partId}/leaderboard',
-        {
-          params: {
-            path: { challengeId, wodId, partId },
-            query: { division, limit: pageLimit(size), cursor: pageParam },
-          },
-          signal,
-        },
-      );
-      const ranking = data?.categories[0];
-      if (!ranking) throw new Error('Empty part leaderboard page');
-      return { ...ranking, computed_at: data.computed_at };
-    },
-    getNextPageParam: (page) => page.next_cursor ?? undefined,
-  });
-  return useRestartOnStaleCursor(query, queryKey);
-}
-
-/**
  * The ranking of one category, page by page (cursor) of `size` after its
  * podium, which every page gives whole (ties included), with the user's line
  * (`me`) wherever it is; the WOD has a ranking per `division`, always given

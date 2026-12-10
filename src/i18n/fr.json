@@ -304,25 +304,7 @@
     }
   },
   "wodRanking": {
-    "title": "Classement du WOD",
-    "parts": "Partie du WOD",
-    "part": "Partie {{letter}}",
-    "score": "Score :",
-    "empty": "Personne n'a encore de score dans ce classement.",
-    "provisional": "points provisoires",
-    "finalAt": "Les points deviennent définitifs {{date}}.",
-    "unscored": "Pas encore de score",
-    "until": "jusqu'au {{date}}",
-    "rule": {
-      "time": "Le plus rapide gagne.",
-      "cappedTime": "Le plus rapide gagne ; dans Rx comme dans Scaled, qui n'a pas fini au cap passe après, aux reps.",
-      "rounds_reps": "Le plus de rounds gagne, puis le plus de reps.",
-      "reps": "Le plus de reps gagne.",
-      "calories": "Le plus de calories gagne.",
-      "load": "La charge la plus lourde gagne.",
-      "height_distance": "La plus grande hauteur ou distance gagne.",
-      "rx": "Rx passe devant Scaled."
-    }
+    "title": "Classement du WOD"
   },
   "wodForm": {
     "heading": "Ajouter un WOD",

@@ -296,25 +296,7 @@
     }
   },
   "wodRanking": {
-    "title": "WOD ranking",
-    "parts": "Part of the WOD",
-    "part": "Part {{letter}}",
-    "score": "Score:",
-    "empty": "No one has a score in this ranking yet.",
-    "provisional": "provisional points",
-    "finalAt": "The points become final on {{date}}.",
-    "unscored": "No score yet",
-    "until": "until {{date}}",
-    "rule": {
-      "time": "Fastest wins.",
-      "cappedTime": "Fastest wins; in Rx as in Scaled, anyone not done at the cap comes after, by reps.",
-      "rounds_reps": "Most rounds win, then most reps.",
-      "reps": "Most reps win.",
-      "calories": "Most calories win.",
-      "load": "Heaviest load wins.",
-      "height_distance": "Greatest height or distance wins.",
-      "rx": "Rx comes before Scaled."
-    }
+    "title": "WOD ranking"
   },
   "wodForm": {
     "heading": "Add a WOD",

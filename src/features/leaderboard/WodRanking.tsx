@@ -1,33 +1,21 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { ApiError } from '../../api/errors';
-import {
-  useChallenge,
-  useWods,
-  type ChallengeDetail,
-  type WOD,
-  type WODPart,
-  type WodDivision,
-} from '../../api/hooks/useChallenges';
+import { useChallenge, useWods, type ChallengeDetail } from '../../api/hooks/useChallenges';
 import { PageTitle } from '../../components/Page';
-import { Segmented } from '../../components/Segmented';
 import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { isChallengeId, weekOfDay } from '../../domain/challenge';
 import { challengeStartDay } from '../../domain/format/challengeDates';
-import { partLetter } from '../../domain/format/wodScore';
 import { ChallengeNotFound } from '../challenges/detail/ChallengeNotFound';
 import { BackLink } from '../challenges/program/WodCreate';
-import { WodParts } from '../challenges/program/WodParts';
-import { WodPartRanking } from './WodPartRanking';
+import { WodDetails } from '../challenges/program/WodDetails';
 
 /**
  * Page of the ranking of a WOD (`wodId` of the path): its title, the way back
- * to its week of the program, the choice of its part when it has several, its
- * card and its rankings. The ranking chosen (men, women, scratch) is kept
- * from a part to the next.
+ * to its week of the program and its card.
  */
 export function WodRanking() {
   const { challengeId } = useParams();
@@ -93,7 +81,6 @@ function WodRankingContent({ challenge }: { challenge: ChallengeDetail }) {
   // A calendar day, read as it is written.
   const day = challengeStartDay(wod.day, 'UTC', i18n.resolvedLanguage ?? 'fr');
   const week = weekOfDay(challenge, wod.day);
-  const locksAt = challenge.weeks.find(({ number }) => number === week)?.locks_at;
   return (
     <>
       <BackLink
@@ -103,73 +90,10 @@ function WodRankingContent({ challenge }: { challenge: ChallengeDetail }) {
         className="mb-2 inline-flex"
       />
       <PageTitle>{wod.title ?? t('wodScores.untitled', { day })}</PageTitle>
-      <Parts
-        challengeId={challenge.id}
-        wod={wod}
-        lock={locksAt === undefined ? undefined : { at: locksAt, timeZone: challenge.timezone }}
-      />
+      <div className="mt-6 rounded-card border border-border bg-surface p-4 *:first:mt-0">
+        {/* Its title is the page's. */}
+        <WodDetails wod={{ ...wod, title: null }} />
+      </div>
     </>
-  );
-}
-
-/** The choice of the part, when the WOD has several, then its card and rankings. */
-function Parts({
-  challengeId,
-  wod,
-  lock,
-}: {
-  challengeId: string;
-  wod: WOD;
-  lock: { at: string; timeZone: string } | undefined;
-}) {
-  const { t } = useTranslation();
-  const [partId, setPartId] = useState(wod.parts[0]?.id);
-  const [division, setDivision] = useState<WodDivision | null>(null);
-  const part = wod.parts.find(({ id }) => id === partId) ?? wod.parts[0];
-  if (!part) return null;
-  const letters = new Map(wod.parts.map(({ id, position }) => [id, partLetter(position)]));
-  return (
-    <>
-      {wod.parts.length > 1 && (
-        <div className="mt-6">
-          <Segmented
-            legend={t('wodRanking.parts')}
-            hideLegend
-            options={wod.parts.map(({ id }) => id)}
-            selected={part.id}
-            onSelect={setPartId}
-            label={(id) => t('wodRanking.part', { letter: letters.get(id) })}
-          />
-        </div>
-      )}
-      <PartCard part={part} />
-      <WodPartRanking
-        key={part.id}
-        challengeId={challengeId}
-        wodId={wod.id}
-        part={part}
-        division={division}
-        onDivision={setDivision}
-        lock={lock}
-      />
-    </>
-  );
-}
-
-/** A part as the program shows it, then how its ranking is won. */
-function PartCard({ part }: { part: WODPart }) {
-  const { t } = useTranslation();
-  const rule = part.score_type === 'time' && part.time_cap_seconds ? 'cappedTime' : part.score_type;
-  return (
-    <div
-      role="group"
-      aria-label={t('wodRanking.part', { letter: partLetter(part.position) })}
-      className="mt-4 rounded-card border border-border bg-surface p-4 *:first:mt-0"
-    >
-      <WodParts parts={[part]} />
-      <p className="mt-3 font-semibold">
-        {t(`wodRanking.rule.${rule}`)} {t('wodRanking.rule.rx')}
-      </p>
-    </div>
   );
 }
