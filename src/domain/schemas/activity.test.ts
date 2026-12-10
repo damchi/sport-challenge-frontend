@@ -575,6 +575,7 @@ describe('WOD results', () => {
     // the reps done.
     expect(fieldOf('wod_results.0.time_seconds')).toBe('wod_results.grace.minutes');
     expect(fieldOf('wod_results.0.reps')).toBe('wod_results.grace.minutes');
+    expect(fieldOf('wod_results.0')).toBe('wod_results.grace.minutes');
     expect(fieldOf('wod_results.3.time_seconds')).toBe('wod_results.grace.reps');
     expect(fieldOf('wod_results.3')).toBe('wod_results.grace.reps');
     // Rounds and reps: the rounds unless the reps are named.
