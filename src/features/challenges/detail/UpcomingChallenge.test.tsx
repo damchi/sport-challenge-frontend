@@ -324,7 +324,7 @@ describe('UpcomingChallenge', () => {
     for (const wins of [
       "Le plus d'or gagne, puis le plus d'argent, puis le plus de bronze",
       'Le plus de temps cumulé, tous sports confondus, gagne',
-      'Le plus de km équivalents gagne',
+      'Le plus de km gagne',
       'Le plus de km cumulés, parmi ceux encore en lice, gagne',
       'Le plus de points gagne',
     ]) {
@@ -346,7 +346,7 @@ describe('UpcomingChallenge', () => {
     const card = within(howToWin).getByRole('heading', { level: 3, name: 'D+ cumulé' })
       .parentElement as HTMLElement;
     expect(card).toHaveTextContent(
-      'D+ cumuléLe dénivelé positif de toutes les activités qui en ont un, tous sports confondus, en mètres réels, sans coefficient.Le plus de mètres de dénivelé positif gagne',
+      'D+ cumuléLe dénivelé positif de toutes les activités qui en ont un, tous sports confondus, en mètres réels.Le plus de mètres de dénivelé positif gagne',
     );
   });
 
@@ -399,7 +399,7 @@ describe('UpcomingChallenge', () => {
     for (const text of expected.texts) expect(howToWin.getByText(text)).toBeInTheDocument();
   });
 
-  it('gives the frozen settings of the categories, the factors only in the details', async () => {
+  it('gives the frozen settings of the categories, without distance factors', async () => {
     answer();
     renderAt(`/challenges/${id}`);
 
@@ -415,7 +415,7 @@ describe('UpcomingChallenge', () => {
     expect(within(howToWin).queryByText(/×0,3/)).not.toBeInTheDocument();
   });
 
-  it('shows the details and the distance factors, the reference first', async () => {
+  it('shows the details, without the distance factors the API still sends', async () => {
     answer();
     renderAt(`/challenges/${id}`);
 
@@ -431,18 +431,7 @@ describe('UpcomingChallenge', () => {
       ['Invitations', 'Les participants peuvent inviter'],
       ['Sport de référence', 'Course'],
     ]);
-    const factors = within(details)
-      .getAllByRole('listitem')
-      .map((item) => item.textContent);
-    expect(factors).toEqual(['Course ×1', 'Aviron ×0,5', 'Vélo ×0,3']);
-  });
-
-  it('lists no factors for a challenge without distance', async () => {
-    answer({ categories: [{ type: 'cumulative_time', position: 1, params: {} }] });
-    renderAt(`/challenges/${id}`);
-
-    const details = await screen.findByRole('region', { name: 'Détails' });
-    expect(within(details).queryByText('Coefficients de distance')).not.toBeInTheDocument();
+    expect(within(details).queryByText(/×/)).not.toBeInTheDocument();
   });
 
   it('reminds a creator what can still change, and opens the edition', async () => {

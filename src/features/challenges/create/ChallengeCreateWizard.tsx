@@ -28,7 +28,6 @@ import { DurationStep } from './DurationStep';
 import { InfoStep } from './InfoStep';
 import { RecapStep } from './RecapStep';
 import { useLeaveWarning } from './useLeaveWarning';
-import { useSportName } from './useSportName';
 import { HOME_PATH } from '../../../lib/paths';
 
 // Fields checked before leaving each step, in step order; the recap sends the
@@ -46,7 +45,6 @@ const STEP_FIELDS = [
     'points_podium',
     'points_min_session_minutes',
     'cumulative_elevation',
-    'factors',
   ],
 ] as const;
 
@@ -60,7 +58,6 @@ const FIELD_LABELS: Record<string, string> = {
   start_date: 'challengeCreate.fields.startDate.label',
   timezone: 'challengeCreate.fields.timezone.label',
   reference_sport: 'challengeCreate.fields.referenceSport.label',
-  factors: 'challengeCreate.fields.factors.label',
   elimination_step_km: 'challengeCreate.fields.eliminationStep.label',
   points_criteria: 'challengeCreate.fields.pointsCriteria.label',
   points_podium: 'challengeCreate.fields.pointsPodium.label',
@@ -89,7 +86,6 @@ export function ChallengeCreateWizard({
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const sportName = useSportName();
   const sports = useSports();
   const createChallenge = useCreateChallenge();
   const [createdId, setCreatedId] = useState<string>();
@@ -124,7 +120,6 @@ export function ChallengeCreateWizard({
       points_criteria: [],
       points_min_session_minutes: DEFAULT_MIN_SESSION_MINUTES,
       cumulative_elevation: false,
-      factors: {},
     },
   });
   const crossfit = useWatch({ control: form.control, name: 'reference_sport' }) === CROSSFIT;
@@ -140,19 +135,12 @@ export function ChallengeCreateWizard({
     if (createdId) void navigate(`/challenges/${encodeURIComponent(createdId)}`, { replace: true });
   }, [createdId, navigate]);
 
-  const label = (field: string) =>
-    field.startsWith('factors.')
-      ? sportName(field.slice('factors.'.length))
-      : t(FIELD_LABELS[field] ?? field);
+  const label = (field: string) => t(FIELD_LABELS[field] ?? field);
 
   // The recap checks the whole form once more: a value refused at that point
   // (the steps let none through, so a safety net) is named, never silent.
   const showInvalid = (errors: FieldErrors<ChallengeCreateInput>) => {
-    const fields = Object.keys(errors).flatMap((field) =>
-      field === 'factors'
-        ? Object.keys(errors.factors ?? {}).map((code) => `factors.${code}`)
-        : [field],
-    );
+    const fields = Object.keys(errors);
     setSubmitError(t('challengeCreate.submit.check', { fields: fields.map(label).join(', ') }));
   };
 
@@ -165,8 +153,8 @@ export function ChallengeCreateWizard({
         .map((field) => formFieldOf(field))
         .filter((field): field is string => field !== undefined);
       for (const field of fields) {
-        // formFieldOf only gives fields of this form (a factor of a listed
-        // sport at most): the cast names its type, it adds none.
+        // formFieldOf only gives fields of this form: the cast names its
+        // type, it adds none.
         form.setError(field as FieldPath<ChallengeCreateInput>, {
           message: 'challengeCreate.fields.serverInvalid',
         });
@@ -204,7 +192,7 @@ export function ChallengeCreateWizard({
   const validateStep = async (index: number) => {
     const fields = STEP_FIELDS[index];
     const valid = fields ? await form.trigger(fields, { shouldFocus: true }) : true;
-    // The reference and the factors are seen before going on: not while
+    // The reference is seen before going on: not while
     // the catalogue is loading or failed. The step then says why it stays.
     if (fields?.some((field) => field === 'reference_sport') && !sports.data) {
       setSportsWaiting(true);

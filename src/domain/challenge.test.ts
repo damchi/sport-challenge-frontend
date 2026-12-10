@@ -10,7 +10,6 @@ import {
   wodDays,
   freeWodDays,
   challengeActions,
-  shownFactors,
 } from './challenge';
 
 describe('isChallengeId', () => {
@@ -212,26 +211,5 @@ describe('challengeActions', () => {
     [{ my_role: 'outsider', my_status: null, status: 'ongoing' }, []],
   ] as const)('gives %o the actions %o', (challenge, actions) => {
     expect(challengeActions(challenge)).toEqual(actions);
-  });
-});
-
-describe('shownFactors', () => {
-  const distance = { type: 'cumulative_distance', params: { factors: { run: 1, ride: 0.3 } } };
-  const points = (criteria: string[]) => ({
-    type: 'points',
-    params: { criteria, factors: { run: 1, walk: 0.5 } },
-  });
-
-  it('gives the factors of the total distance first', () => {
-    expect(shownFactors([points(['longest_distance']), distance])).toEqual({ run: 1, ride: 0.3 });
-  });
-
-  it('gives those of the points when a criterion uses the distance', () => {
-    expect(shownFactors([points(['longest_distance'])])).toEqual({ run: 1, walk: 0.5 });
-  });
-
-  it('gives none otherwise', () => {
-    expect(shownFactors([points(['session_count'])])).toBeUndefined();
-    expect(shownFactors([{ type: 'cumulative_time', params: {} }])).toBeUndefined();
   });
 });

@@ -120,17 +120,18 @@ describe('LandingPage', () => {
     },
   );
 
-  it('gives Hyrox, paragliding and CrossFit their catalogue factor', () => {
+  it('counts Hyrox and paragliding in km and CrossFit in time, without factor', () => {
     renderLanding();
-    const list = screen.getByRole('list', { name: 'Coefficients de distance par sport' });
+    const list = screen.getByRole('list', { name: 'Ce que compte chaque sport' });
     const chip = (name: string) =>
       within(list)
         .getAllByRole('listitem')
         .find((item) => item.textContent?.startsWith(name));
 
-    expect(chip('Hyrox')).toHaveTextContent('Hyrox×1');
-    expect(chip('Parapente')).toHaveTextContent('Parapente×0,3');
+    expect(chip('Hyrox')).toHaveTextContent('Hyroxkm');
+    expect(chip('Parapente')).toHaveTextContent('Parapentekm');
     expect(chip('CrossFit')).toHaveTextContent('CrossFittemps · Présence · WOD');
+    expect(document.body).not.toHaveTextContent(/×|coefficient/i);
   });
 
   it.each([
@@ -257,8 +258,9 @@ describe('LandingPage', () => {
 
   it('switches to English, numbers included', async () => {
     renderLanding();
-    // Cycling and paragliding.
-    expect(screen.getAllByText('×0,3')).toHaveLength(2);
+    expect(
+      screen.getByText(/^Chaque km compte pour 1 km, quel que soit le sport/),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('radio', { name: 'English' }));
 
@@ -268,7 +270,8 @@ describe('LandingPage', () => {
         name: 'Challenge your friends, week after week.',
       }),
     ).toBeInTheDocument();
-    expect(screen.getAllByText('×0.3')).toHaveLength(2);
+    expect(screen.getByText(/^Every km counts as 1 km, whatever the sport/)).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/×|factor/i);
     expect(screen.getByText(/^Week 3 of 4 · ends Sunday, Nov(\.)? 29/)).toBeInTheDocument();
   });
 

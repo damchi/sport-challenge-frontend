@@ -580,7 +580,6 @@ describe('ChallengeDetailView', () => {
       within(section).getByText('Le plus de temps cumulé, tous sports confondus, gagne'),
     ).toBeInTheDocument();
     expect(within(section).getByText('Incrément X : 2 km')).toBeInTheDocument();
-    // Listed once, in the details.
     expect(within(section).queryByText(/×0,3/)).not.toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Sections du défi' })).toBeInTheDocument();
   });
@@ -603,7 +602,7 @@ describe('ChallengeDetailView', () => {
     },
   );
 
-  it('shows the details of an ongoing challenge, read only, with its factors', async () => {
+  it('shows the details of an ongoing challenge, read only, without factors', async () => {
     answer({ visibility: 'private' });
     renderAt(`/challenges/${id}`);
 
@@ -616,12 +615,7 @@ describe('ChallengeDetailView', () => {
       ['Invitations', 'Les participants peuvent inviter'],
       ['Sport de référence', 'Course'],
     ]);
-    expect(
-      within(details)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
-    ).toEqual(['Course ×1', 'Aviron ×0,5', 'Marche ×1', 'Vélo ×0,3']);
-    expect(within(details).getByText('Référence : course (×1).')).toBeInTheDocument();
+    expect(within(details).queryByText(/×/)).not.toBeInTheDocument();
     expect(within(details).queryByRole('textbox')).not.toBeInTheDocument();
   });
 
@@ -636,11 +630,6 @@ describe('ChallengeDetailView', () => {
         '1 catégorie, avec son classement et son podium. Fixée à la création.',
       ),
     ).toBeInTheDocument();
-    expect(
-      within(await screen.findByRole('region', { name: 'Détails' })).queryByText(
-        'Coefficients de distance',
-      ),
-    ).not.toBeInTheDocument();
   });
 
   it('shows two categories in their order, without the missing one', async () => {
@@ -657,7 +646,7 @@ describe('ChallengeDetailView', () => {
     expect(within(section).getByText('Incrément X : 3 km')).toBeInTheDocument();
   });
 
-  it('names the reference sport of a cycling challenge, in the elimination and the factors', async () => {
+  it('names the reference sport of a cycling challenge, in the elimination and the details', async () => {
     answer({
       reference_sport: 'ride',
       categories: [
@@ -676,11 +665,10 @@ describe('ChallengeDetailView', () => {
     expect(within(section).getByText('Vélo avec élimination')).toBeInTheDocument();
     expect(within(section).getByText(/^Vélo seulement, en distance réelle/)).toBeInTheDocument();
     const details = await screen.findByRole('region', { name: 'Détails' });
-    expect(within(details).getByText('Référence : vélo (×1).')).toBeInTheDocument();
-    expect(within(details).getAllByRole('listitem')[0]).toHaveTextContent('Vélo ×1');
+    expect(detailRows(details)).toContainEqual(['Sport de référence', 'Vélo']);
   });
 
-  it('shows the criteria, the scale and the minimum of the points, and their factors', async () => {
+  it('shows the criteria, the scale and the minimum of the points, without factors', async () => {
     answer({
       categories: [
         { type: 'cumulative_time', position: 1, params: {} },
@@ -700,20 +688,15 @@ describe('ChallengeDetailView', () => {
 
     const section = await howToWin();
     for (const text of [
-      'Séance la plus longue en distance équivalente',
+      'Séance la plus longue en distance',
       'Nombre de séances',
       'Top 10 de chaque semaine et critère : 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point',
       'Une séance compte à partir de 20 min',
     ]) {
       expect(within(section).getByText(text)).toBeInTheDocument();
     }
-    // The factors of the points, without a total distance: in the details.
     const details = await screen.findByRole('region', { name: 'Détails' });
-    expect(
-      within(details)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent),
-    ).toEqual(['Course ×1', 'Vélo ×0,3']);
+    expect(within(details).queryByText(/×/)).not.toBeInTheDocument();
   });
 
   it('explains the elevation gain of the week among the criteria of the points', async () => {
@@ -733,7 +716,7 @@ describe('ChallengeDetailView', () => {
     expect(within(section).getByText('D+ de la semaine')).toBeInTheDocument();
     expect(
       within(section).getByText(
-        'Le D+ de la semaine se cumule sur tous les sports qui en ont un, en mètres réels, sans coefficient',
+        'Le D+ de la semaine se cumule sur tous les sports qui en ont un, en mètres réels',
       ),
     ).toBeInTheDocument();
     expect(within(section).queryByText(/Une séance compte/)).not.toBeInTheDocument();
@@ -757,32 +740,15 @@ describe('ChallengeDetailView', () => {
     expect(within(section).getByText('Elevation gain of the week')).toBeInTheDocument();
     expect(
       within(section).getByText(
-        'The elevation gain of the week adds up every sport that has one, in real meters, without factor',
+        'The elevation gain of the week adds up every sport that has one, in real meters',
       ),
     ).toBeInTheDocument();
     expect(within(section).getByText('Fastest run')).toBeInTheDocument();
     expect(
       within(section).getByText(
-        'The fastest run keeps the best pace of a single run, in real distance, without factor, whatever the reference sport',
+        'The fastest run keeps the best pace of a single run, in real distance, whatever the reference sport',
       ),
     ).toBeInTheDocument();
-  });
-
-  it('lists no factors for points that do not use the distance', async () => {
-    answer({
-      categories: [
-        { type: 'cumulative_time', position: 1, params: {} },
-        {
-          type: 'points',
-          position: 4,
-          params: { criteria: ['session_count'], podium: 5, factors: { run: 1, ride: 0.3 } },
-        },
-      ],
-    });
-    renderAt(`/challenges/${id}`);
-
-    const details = await screen.findByRole('region', { name: 'Détails' });
-    expect(within(details).queryByText('Coefficients de distance')).not.toBeInTheDocument();
   });
 
   it('gives no minimum session without the number of sessions', async () => {

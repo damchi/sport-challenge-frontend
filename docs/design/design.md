@@ -557,8 +557,7 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      ex æquo compris, « Le plus d'or gagne, puis… »), puis une carte par
      catégorie (règle, réglages figés, « Le plus de … gagne ») ; colonne de
      droite, « Détails » (période, durée, fuseau, visibilité, invitations,
-     sport de référence, coefficients en pastilles) ; en mobile, dans cet
-     ordre sous le classement.
+     sport de référence) ; en mobile, dans cet ordre sous le classement.
      Mêmes encarts que la page d'un défi à venir (décision du 2026-11-22).
    - Défi CrossFit : les cartes « Présence » (icône `calendar-check`) et
      « WOD » (icône `dumbbell`, barème et règles en liste) de « Comment on
@@ -729,10 +728,9 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      commencé, puis une carte par catégorie : icône, règle, « Le plus de …
      gagne »).
      Colonne latérale : « Détails » (période, durée, fuseau, visibilité,
-     invitations, sport de référence, coefficients en pastilles, la
-     référence en accent) puis, pour un créateur, la carte pointillée « Tu as
-     créé ce défi » (titre et description modifiables) avec « Modifier le
-     défi ». En mobile, tout s'empile dans cet ordre.
+     invitations, sport de référence) puis, pour un créateur, la carte
+     pointillée « Tu as créé ce défi » (titre et description modifiables)
+     avec « Modifier le défi ». En mobile, tout s'empile dans cet ordre.
    - L'encart du lien d'invitation de la maquette n'est pas fait.
    - Onglet « Activités » et activités d'un participant (maquettes `Web ·
      Activités du défi avec scores de WOD@2x.png` et `Mobile · Activités d'un
@@ -780,8 +778,7 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
    - Catégories (« Comment on gagne ») : sport de référence, puis une carte
      par catégorie (icône, nom, règle, interrupteur ; temps cumulé « Toujours
      inclus ») avec ses réglages dedans une fois activée ; critères du Grand
-     prix en puces à cocher, barème en cartes radio ; coefficients de
-     distance en pastilles, saisis après « Personnaliser ».
+     prix en puces à cocher, barème en cartes radio.
    - Vérifier (« Tout vérifier ») : sections Infos, Dates, Catégories avec
      « Modifier » (retour à l'étape, saisie gardée), lignes libellé / valeur /
      précision (libellé à gauche en web), avertissement sur les réglages

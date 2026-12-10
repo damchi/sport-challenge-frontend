@@ -3,12 +3,10 @@ import type { ChallengeCreateValues } from './schemas/challenge';
 // From the creation form to the request, and back for the fields the server
 // refuses. Pure functions, free of the API types.
 
-/** A sport of the catalogue, as far as the reference and the factors go. */
+/** A sport of the catalogue, as far as the reference goes. */
 export interface CatalogueSport {
   code: string;
   distance_mode: 'required' | 'none' | 'optional';
-  /** Suggested factor, against the run; null for a sport without distance. */
-  suggested_factor: number | null;
 }
 
 /**
@@ -25,7 +23,7 @@ export const DEFAULT_MIN_SESSION_MINUTES = 20;
  */
 export const ELIMINATION_FIRST_WEEK_MINIMUM_METERS = 1000;
 
-/** The sport whose distances every other is brought back to, by default. */
+/** The reference sport, by default. */
 export const DEFAULT_REFERENCE_SPORT = 'run';
 
 /** The reference of a challenge with the attendance and the WOD alone (API contract). */
@@ -89,65 +87,6 @@ export function withoutDistanceChoices<C extends string>(values: {
 }
 
 /**
- * Suggested factor of a sport brought back to the reference, the backend's
- * rule: min(1, factor / factor of the reference), two decimals (half up),
- * never under 0.1. The catalogue's factors are against the run. Computed in
- * hundredths, in integers, as the backend does, so the rounding is the same.
- * A reference without a positive factor counts as ×1, as in the backend
- * (`referenceFactors`): the catalogue gives one to every reference sport.
- */
-export function relativeFactor(factor: number, referenceFactor: number): number {
-  const hundredths = Math.round(factor * 100);
-  const referenceHundredths = Math.round(referenceFactor * 100);
-  const reference = referenceHundredths > 0 ? referenceHundredths : 100;
-  // Half up: floor(100 f / ref + 1/2).
-  const ratio = Math.floor((200 * hundredths + reference) / (2 * reference));
-  return Math.min(Math.max(ratio, 10), 100) / 100;
-}
-
-/** A sport whose factor the creator may change, with its suggestion. */
-export interface FactorSport {
-  code: string;
-  suggested: number;
-}
-
-/**
- * Sports whose factor the creator may change: those with a distance, but the
- * reference, which always counts ×1 (API contract). Catalogue order.
- */
-export function factorSports(sports: readonly CatalogueSport[], reference: string): FactorSport[] {
-  const referenceFactor = sports.find((sport) => sport.code === reference)?.suggested_factor ?? 1;
-  return sports.flatMap(({ code, suggested_factor: factor }) =>
-    factor === null || code === reference
-      ? []
-      : [{ code, suggested: relativeFactor(factor, referenceFactor) }],
-  );
-}
-
-/**
- * The factors once the reference changes from `from` to `to`: a factor still
- * at its former suggestion, never set, or the former reference's (which had
- * no field) takes the new one; a factor the creator changed stays as they
- * set it. Only the changed entries are given.
- */
-export function rebaseFactors(
-  factors: Readonly<Record<string, number>>,
-  sports: readonly CatalogueSport[],
-  from: string,
-  to: string,
-): Record<string, number> {
-  const before = new Map(factorSports(sports, from).map((sport) => [sport.code, sport.suggested]));
-  const changes: Record<string, number> = {};
-  for (const { code, suggested } of factorSports(sports, to)) {
-    const current = factors[code];
-    if (current === undefined || code === from || current === before.get(code)) {
-      if (current !== suggested) changes[code] = suggested;
-    }
-  }
-  return changes;
-}
-
-/**
  * Sports in the order the user reads them: by name in their language, the
  * free "other" sport last. `name` gives a sport's name.
  */
@@ -159,21 +98,6 @@ export function sortSportsByName<S extends { code: string }>(
   const rank = (sport: S) => (sport.code === 'other' ? 1 : 0);
   return [...sports].sort(
     (a, b) => rank(a) - rank(b) || name(a.code).localeCompare(name(b.code), locale),
-  );
-}
-
-/**
- * Whether the distance factors count: for the cumulative distance and for
- * the points' longest session by distance (API contract, `distance_factors`).
- */
-export function usesDistanceFactors(values: {
-  cumulative_distance: boolean;
-  points: boolean;
-  points_criteria: readonly string[];
-}): boolean {
-  return (
-    values.cumulative_distance ||
-    (values.points && values.points_criteria.includes('longest_distance'))
   );
 }
 
@@ -221,22 +145,13 @@ export function challengeCategories(values: CategoryChoices, withElimination: bo
 
 /**
  * The creation request. The cumulative time is always there: only the
- * categories chosen are sent (`challengeCategories`). The factors go with the categories that use
- * them, and only those the creator changed from the suggestions brought back
- * to the reference.
+ * categories chosen are sent (`challengeCategories`); every km counts as
+ * one, whatever the sport (README §2).
  */
 export function challengeCreateRequest(
   values: ChallengeCreateValues,
   sports: readonly CatalogueSport[],
 ) {
-  const suggested = new Map(
-    factorSports(sports, values.reference_sport).map((sport) => [sport.code, sport.suggested]),
-  );
-  const changed = usesDistanceFactors(values)
-    ? Object.entries(values.factors).filter(
-        ([code, factor]) => suggested.has(code) && suggested.get(code) !== factor,
-      )
-    : [];
   const categories = challengeCategories(
     values,
     referenceHasDistance(sports, values.reference_sport),
@@ -251,7 +166,6 @@ export function challengeCreateRequest(
     weeks: values.weeks,
     reference_sport: values.reference_sport,
     ...(Object.keys(categories).length > 0 && { categories }),
-    ...(changed.length > 0 && { distance_factors: Object.fromEntries(changed) }),
   };
 }
 
@@ -266,10 +180,9 @@ const POINTS_FIELDS: Record<string, string> = {
  * The form field of a field the server refused (`params.fields` of
  * validation_failed): "categories.elimination.step_meters" is X in km,
  * "categories.points.*" a setting of the points, "categories.cumulative_elevation"
- * the total elevation gain itself (it has no settings), "distance_factors.ride" a
- * factor, "distance_factors" the factors as a whole; the cumulative distance and
- * the elimination are refused as a whole too. Undefined for a field
- * the form lacks.
+ * the total elevation gain itself (it has no settings); the cumulative
+ * distance and the elimination are refused as a whole too. Undefined for a
+ * field the form lacks.
  */
 export function formFieldOf(serverField: string): string | undefined {
   if (serverField === 'categories.elimination.step_meters') return 'elimination_step_km';
@@ -280,10 +193,6 @@ export function formFieldOf(serverField: string): string | undefined {
   if (category) return category[1];
   const points = POINTS_FIELDS[serverField];
   if (points) return points;
-  if (serverField === 'distance_factors') return 'factors';
-  if (serverField.startsWith('distance_factors.')) {
-    return `factors.${serverField.slice('distance_factors.'.length)}`;
-  }
   return [
     'title',
     'description',

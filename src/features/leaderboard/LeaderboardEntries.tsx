@@ -28,8 +28,6 @@ interface EntryProps {
 interface RankedProps extends EntryProps {
   /** Another participant holds the same rank. */
   tied: boolean;
-  /** The sport the cumulative distance is brought back to; none for a WOD. */
-  referenceSport?: string;
   /** What the participant did, before the points (a part of a WOD). */
   score?: ReactNode;
 }
@@ -160,8 +158,8 @@ export function EmptyPodium() {
 }
 
 /** A card of a category's podium, with the participant's value. */
-export function PodiumCard({ entry, type, referenceSport, score, ...props }: RankedProps) {
-  const value = useEntryValue(type, entry.value, referenceSport);
+export function PodiumCard({ entry, type, score, ...props }: RankedProps) {
+  const value = useEntryValue(type, entry.value);
   return (
     <PodiumBox entry={entry} {...props}>
       {score}
@@ -177,19 +175,10 @@ export function PodiumCard({ entry, type, referenceSport, score, ...props }: Ran
  * A row of the full ranking: the rank written as text (1, 1, 3), as the
  * server gives it, and in the elimination the week of the participant.
  */
-export function LeaderboardRow({
-  entry,
-  type,
-  me,
-  href,
-  onOpen,
-  tied,
-  referenceSport,
-  score,
-}: RankedProps) {
+export function LeaderboardRow({ entry, type, me, href, onOpen, tied, score }: RankedProps) {
   const { t } = useTranslation();
   const name = useEntryName(entry.user, me);
-  const value = useEntryValue(type, entry.value, referenceSport);
+  const value = useEntryValue(type, entry.value);
   const atRisk = entry.elimination?.status === 'at_risk';
   return (
     <EntryBox

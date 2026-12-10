@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import { useSports } from '../../../api/hooks/useSports';
@@ -8,15 +8,12 @@ import { LoadingState } from '../../../components/states/LoadingState';
 import {
   CROSSFIT,
   criterionOffered,
-  factorSports,
-  rebaseFactors,
   referenceHasDistance,
   referenceSports,
   sortSportsByName,
-  usesDistanceFactors,
   withoutDistanceChoices,
 } from '../../../domain/challengeCreate';
-import { formatFactor, formatKm } from '../../../domain/format/distance';
+import { formatKm } from '../../../domain/format/distance';
 import { POINTS_CRITERIA, type ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { CATEGORY_ICONS } from '../detail/categoryIcons';
 import { useCategoryExplanation } from '../detail/categoryNames';
@@ -39,10 +36,7 @@ const EXAMPLE_ABOVE_MINIMUM_KM = 3;
  * each. The cumulative time is always there; the others are switched on at
  * will, their settings inside their card: the elimination's weekly increase,
  * the points' criteria and scale (the cumulative distance and the total
- * elevation gain have none). The
- * distance factors show once the cumulative distance or the longest session
- * by distance is chosen: the catalogue's suggestions brought back to the
- * reference, which follow it when it changes unless the creator set them.
+ * elevation gain have none).
  * `sportsWaiting`: Next was pressed before the sports could be shown, which
  * the step explains. `kept`: see `referenceSports`. CrossFit has its own cards.
  * `firstWeekMinimumMeters`: the minimum of week 1 the elimination explains,
@@ -219,7 +213,7 @@ function Categories({
   const referenceError = errors.reference_sport?.message;
   const stepError = errors.elimination_step_km?.message;
   const criteriaError = errors.points_criteria?.message;
-  // The criteria that do not use the equivalent distance say how they count.
+  // The criteria that are not about distance say how they count.
   const criteriaHints = [
     criteria.includes('weekly_elevation') && 'weeklyElevation',
     criteria.includes('fastest_run') && 'fastestRun',
@@ -249,18 +243,7 @@ function Categories({
           aria-describedby={describedBy('reference_sport', referenceError)}
           className={`${inputClass} h-13 w-full`}
           {...register('reference_sport', {
-            // The suggestions follow the reference; a factor the creator
-            // set stays as is.
             onChange: (event: { target: { value: string } }) => {
-              const changes = rebaseFactors(
-                getValues('factors'),
-                sports,
-                reference,
-                event.target.value,
-              );
-              for (const [code, factor] of Object.entries(changes)) {
-                setValue(`factors.${code}`, factor);
-              }
               // Unchecked, hidden, then offered again unchecked.
               if (!referenceHasDistance(sports, event.target.value)) {
                 const choices = withoutDistanceChoices(getValues());
@@ -523,123 +506,6 @@ function Categories({
           </CategoryCard>
         </ol>
       </section>
-
-      {usesDistanceFactors({
-        cumulative_distance: distance,
-        points,
-        points_criteria: criteria,
-      }) && <DistanceFactors sports={sports} reference={reference} />}
     </>
-  );
-}
-
-/**
- * The distance factors, for every category that uses them: the reference
- * counts ×1, the other distance sports start at their suggestion. Shown as
- * pills, until the creator asks to customize them (or the server refused
- * one, which then needs its field).
- */
-function DistanceFactors({ sports, reference }: { sports: Sports; reference: string }) {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.resolvedLanguage ?? 'fr';
-  const sportName = useSportName();
-  const [customizing, setCustomizing] = useState(false);
-  const {
-    register,
-    control,
-    formState: { errors },
-  } = useFormContext<ChallengeCreateInput>();
-  const factors = useWatch({ control, name: 'factors' });
-  // Refused as a whole by the server. Typed as a sport's error too, the
-  // factors being keyed by code.
-  const factorsMessage = errors.factors?.message;
-  const factorsError = typeof factorsMessage === 'string' ? factorsMessage : undefined;
-  const open = customizing || errors.factors !== undefined;
-  const others = sortSportsByName(factorSports(sports, reference), sportName, locale);
-  const referencePill = t('challengeCreate.recap.referenceFactor', {
-    sport: sportName(reference),
-    factor: formatFactor(1, locale),
-  });
-
-  return (
-    <section aria-labelledby="factors-title" className="rounded-card border border-border p-4">
-      <div className="flex items-start justify-between gap-3">
-        <h3 id="factors-title" className="font-display text-lg font-bold">
-          {t('challengeCreate.fields.factors.label')}
-        </h3>
-        {!open && (
-          <button
-            type="button"
-            onClick={() => setCustomizing(true)}
-            aria-describedby="factors-title"
-            className="-my-2 inline-flex h-11 flex-none items-center font-semibold text-accent underline underline-offset-4 hover-link"
-          >
-            {t('challengeCreate.fields.factors.customize')}
-          </button>
-        )}
-      </div>
-      <p className="mt-2 text-muted">{t('challengeCreate.fields.factors.intro')}</p>
-      <ChangedPill field="factors" className="mt-2" />
-
-      {open ? (
-        <fieldset
-          aria-labelledby="factors-title"
-          aria-describedby={factorsError ? 'factors-hint factors-error' : 'factors-hint'}
-          className="mt-4"
-        >
-          <p id="factors-hint" className="text-sm text-muted">
-            {t('challengeCreate.fields.factors.hint')}
-          </p>
-          <FieldError id="factors-error" message={factorsError} />
-          <ul className="mt-3 flex max-w-sm flex-col gap-3">
-            <li className="flex min-h-11 items-center font-semibold">{referencePill}</li>
-            {others.map(({ code, suggested }) => {
-              const id = `factor-${code}`;
-              const error = errors.factors?.[code]?.message;
-              return (
-                <li key={code}>
-                  <div className="flex items-center gap-3">
-                    <label htmlFor={id} className="min-w-0 flex-1">
-                      {sportName(code)}
-                    </label>
-                    <input
-                      id={id}
-                      type="number"
-                      inputMode="decimal"
-                      min={0.1}
-                      max={2}
-                      step={0.01}
-                      // Read by the form when the field first registers:
-                      // the suggestion until the creator changes it.
-                      defaultValue={factors[code] ?? suggested}
-                      aria-invalid={error ? true : undefined}
-                      aria-describedby={describedBy(id, error)}
-                      className={`${inputClass} mt-0! h-11 w-24 flex-none text-right`}
-                      {...register(`factors.${code}`, { valueAsNumber: true })}
-                    />
-                  </div>
-                  <p id={`${id}-hint`} className="mt-1 text-sm text-muted">
-                    {t('challengeCreate.fields.factors.suggested', {
-                      factor: formatFactor(suggested, locale),
-                    })}
-                  </p>
-                  <FieldError id={`${id}-error`} message={error} />
-                  <ChangedPill field={`factors.${code}`} className="mt-1" />
-                </li>
-              );
-            })}
-          </ul>
-        </fieldset>
-      ) : (
-        <ul className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
-          <li className="rounded-full bg-accent px-3 py-1 text-on-accent">{referencePill}</li>
-          {others.map(({ code, suggested }) => (
-            <li key={code} className="rounded-full bg-segment px-3 py-1">
-              {`${sportName(code)} ${formatFactor(factors[code] ?? suggested, locale)}`}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }

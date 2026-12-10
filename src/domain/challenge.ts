@@ -168,23 +168,3 @@ export function challengeActions(challenge: {
   if (challenge.my_status === 'active' && challenge.status !== 'finished') actions.push('abandon');
   return actions;
 }
-
-/** Distance factors by sport code, as the contract gives them. */
-export type DistanceFactors = Record<string, number>;
-
-/**
- * The distance factors a challenge shows: those of its total distance, else
- * those of its points when a criterion uses them (the longest session by
- * distance), else none.
- */
-export function shownFactors(
-  categories: readonly {
-    type: string;
-    params: { factors?: DistanceFactors; criteria?: readonly string[] };
-  }[],
-): DistanceFactors | undefined {
-  const distance = categories.find((category) => category.type === 'cumulative_distance');
-  if (distance) return distance.params.factors;
-  const points = categories.find((category) => category.type === 'points')?.params;
-  return points?.criteria?.includes('longest_distance') ? points.factors : undefined;
-}

@@ -293,14 +293,14 @@ describe('ChallengeLeaderboard', () => {
     );
 
     fireEvent.click(categories.getByRole('button', { name: 'Distance cumulée' }));
-    expect(within(await section('Podium')).getByText('12,5 km éq. course')).toBeInTheDocument();
+    expect(within(await section('Podium')).getByText('12,5 km')).toBeInTheDocument();
     expect(router.state.location.search).toBe('?category=cumulative_distance');
 
     fireEvent.click(categories.getByRole('button', { name: 'Course avec élimination' }));
     expect(within(await section('Podium')).getByText('8 km')).toBeInTheDocument();
   });
 
-  it('names the reference sport of a cycling challenge in its tabs and values', async () => {
+  it('names the reference sport of a cycling challenge in its tabs, not in its km', async () => {
     answer({
       my_role: 'outsider',
       my_status: null,
@@ -314,7 +314,7 @@ describe('ChallengeLeaderboard', () => {
     leaderboard(threeCategories);
     renderAt(`/challenges/${id}?category=cumulative_distance`);
 
-    expect(within(await section('Podium')).getByText('12,5 km éq. vélo')).toBeInTheDocument();
+    expect(within(await section('Podium')).getByText('12,5 km')).toBeInTheDocument();
     const categories = within(screen.getByRole('group', { name: 'Catégorie du classement' }));
     expect(categories.getByRole('button', { name: 'Vélo avec élimination' })).toBeInTheDocument();
   });
@@ -738,7 +738,7 @@ describe('ChallengeLeaderboard', () => {
     // The challenge's page names the categories too: the leaderboard's own words.
     expect(
       within(await section('Classement · D+ cumulé')).getByText(
-        'Le dénivelé positif de toutes les activités qui en ont un, tous sports confondus, en mètres réels, sans coefficient.',
+        'Le dénivelé positif de toutes les activités qui en ont un, tous sports confondus, en mètres réels.',
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'D+ cumulé' })).toHaveAttribute(

@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { usesDistanceFactors } from '../challengeCreate';
 import {
   isCalendarDate,
   isStartDateInRange,
@@ -35,10 +34,6 @@ export const POINTS_CRITERIA = [
 /** Duration bounds of the contract, in weeks (decision of 2026-12-01). */
 export const MIN_WEEKS = 1;
 export const MAX_WEEKS = 52;
-
-/** Distance factor bounds of the contract. */
-export const MIN_FACTOR = 0.1;
-export const MAX_FACTOR = 2;
 
 /** Longest title the contract takes, in characters (code points). */
 export const TITLE_MAX_LENGTH = 80;
@@ -96,7 +91,7 @@ export function challengeCreateSchema(now: Date, { pastStart = false } = {}) {
       // The cumulative time is always there; the others are chosen.
       cumulative_distance: z.boolean(),
       elimination: z.boolean(),
-      // No settings: real meters, without factor.
+      // No settings: real meters.
       cumulative_elevation: z.boolean(),
       // Increment X of the elimination, in km with one decimal: sent in
       // meters (1 to 100 000). Checked below, with the elimination only: an
@@ -110,9 +105,6 @@ export function challengeCreateSchema(now: Date, { pastStart = false } = {}) {
       points_podium: z.enum(['5', '10']).nullish(),
       // Whole minutes, 1 to 180; an empty field reads NaN.
       points_min_session_minutes: z.union([z.number(), z.nan()]),
-      // Distance factor by sport code, 0.1 to 2 with two decimals at most.
-      // Checked below, when a category uses them.
-      factors: z.record(z.string(), z.union([z.number(), z.nan()])),
     })
     .superRefine((values, context) => {
       const km = values.elimination_step_km;
@@ -150,18 +142,6 @@ export function challengeCreateSchema(now: Date, { pastStart = false } = {}) {
             code: 'custom',
             path: ['points_min_session_minutes'],
             message: 'challengeCreate.fields.minSession.range',
-          });
-        }
-      }
-      if (!usesDistanceFactors(values)) return;
-      for (const [code, factor] of Object.entries(values.factors)) {
-        // The reference keeps no field: it always counts ×1.
-        if (code === values.reference_sport) continue;
-        if (!(factor >= MIN_FACTOR && factor <= MAX_FACTOR && hasDecimals(factor, 2))) {
-          context.addIssue({
-            code: 'custom',
-            path: ['factors', code],
-            message: 'challengeCreate.fields.factors.range',
           });
         }
       }

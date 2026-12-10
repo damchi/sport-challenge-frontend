@@ -1,4 +1,4 @@
-import { formatEnteredKm, formatFactor, formatKm, formatMeters, formatSpeed } from './distance';
+import { formatEnteredKm, formatKm, formatMeters, formatSpeed } from './distance';
 
 describe('formatKm', () => {
   it('writes km in the language, one decimal for short distances', () => {
@@ -12,14 +12,6 @@ describe('formatKm', () => {
   it('drops the decimals from 100 km', () => {
     expect(formatKm(100.4, 'en')).toBe('100 km');
     expect(formatKm(1234.5, 'fr')).toBe('1 235 km');
-  });
-});
-
-describe('formatFactor', () => {
-  it('writes the factor in the language', () => {
-    expect(formatFactor(0.3, 'fr')).toBe('×0,3');
-    expect(formatFactor(0.25, 'en')).toBe('×0.25');
-    expect(formatFactor(1, 'fr')).toBe('×1');
   });
 });
 

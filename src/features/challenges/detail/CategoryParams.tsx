@@ -7,9 +7,8 @@ type Category = ChallengeDetail['categories'][number];
 /**
  * Settings of a category, frozen at creation, as the server sends them: the
  * elimination's X, the Grand prix's criteria, scale, minimum session and the
- * explanation of the weekly elevation criterion. The distance factors are
- * listed once, in the challenge's details. The WOD has no setting: its scale
- * and its rules, the same in every CrossFit challenge.
+ * explanation of the weekly elevation criterion. The WOD has no setting: its
+ * scale and its rules, the same in every CrossFit challenge.
  */
 export function CategoryParams({ category }: { category: Category }) {
   const { t, i18n } = useTranslation();

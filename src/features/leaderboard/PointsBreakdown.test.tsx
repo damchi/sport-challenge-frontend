@@ -291,7 +291,7 @@ describe('PointsBreakdownSheet', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the km equivalent to the reference sport, the meters climbed and the pace', async () => {
+  it('shows the real km, the meters climbed and the pace', async () => {
     answer();
     leaderboard();
     breakdown({
@@ -311,7 +311,7 @@ describe('PointsBreakdownSheet', () => {
     const sheet = await open(/julie/);
     const week = await within(sheet).findByRole('region', { name: 'Semaine 1' });
     expect(week).toHaveTextContent(
-      'Séance la plus longue en distance équivalente12,5 km éq. course · 3e de la semaine6 pts',
+      'Séance la plus longue en distance12,5 km · 3e de la semaine6 pts',
     );
     expect(week).toHaveTextContent(/D\+ de la semaine1\s250 m D\+ · 1er de la semaine10 pts/);
     expect(week).toHaveTextContent('Sortie course la plus rapide4:52 /km · 2e de la semaine8 pts');
@@ -446,11 +446,19 @@ describe('PointsBreakdownSheet', () => {
     server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
     answer();
     leaderboard();
-    breakdown();
+    breakdown({
+      weeks: [
+        {
+          ...week1,
+          criteria: [{ criterion: 'longest_distance', rank: 1, value: 12_500, points: 10 }],
+        },
+      ],
+    });
     renderAt(`/challenges/${id}?category=points`);
 
     const sheet = await open(/julie/);
     expect(sheet).toHaveAccessibleName("julie's points");
+    expect(await within(sheet).findByText('12.5 km · 1st of the week')).toBeInTheDocument();
     expect(await within(sheet).findByText('18 pts secured')).toBeInTheDocument();
     const week = within(sheet).getByRole('region', { name: 'Week 1' });
     expect(week).toHaveTextContent('1st of the week');
