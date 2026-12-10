@@ -1,7 +1,14 @@
 import { z } from 'zod';
 import type { RecordedScore } from '../activity';
 import { toZonedDateTime, zonedDateTime } from '../challengeWindow';
-import { roundsScoreSchema, timeScoreSchema, wodScoreSchema, type OneValuePart } from './score';
+import {
+  roundsScoreSchema,
+  timeScoreSchema,
+  wodResultSchema,
+  wodScoreSchema,
+  type OneValuePart,
+  type ResultWod,
+} from './score';
 import { characterCount, hasOnlyAllowedCharacters, visibleCount } from './text';
 
 // Activity entry rules of the API contract (ActivityCreate). The form holds
@@ -56,11 +63,16 @@ function distanceMeters(value: string): number | undefined {
   return Math.round(Number(text.replace(',', '.')) * 1000);
 }
 
-/** A WOD chosen for a session, as far as its scores and its summary go. */
-export interface ChosenWod {
-  id: string;
+/**
+ * A WOD chosen for a session, as far as its scores, its result and its
+ * summary go. A typed WOD (with a `format`, README backend §2.3) takes a
+ * result by its `scoring`; one of the model before, a score by part.
+ */
+export interface ChosenWod extends Omit<ResultWod, 'scoring'> {
   day: string;
   title: string | null;
+  format: 'amrap' | 'for_time' | 'emom' | 'tabata' | null;
+  scoring: ResultWod['scoring'] | null;
   // A part without a score type (a typed WOD's, README backend §2.5) has no
   // score of its own.
   parts: readonly (Omit<OneValuePart, 'score_type'> & {
@@ -86,6 +98,15 @@ const typedScore = z
 
 type TypedScores = Record<string, z.infer<typeof typedScore>> | undefined;
 
+// What is typed for a typed WOD's result: the fields of its scoring only.
+const typedResult = typedScore.omit({ value: true });
+
+// The typed WOD that `wod` is, null for one of the model before.
+function resultWodOf(wod: ChosenWod): ResultWod | null {
+  const { scoring } = wod;
+  return wod.format && scoring ? { ...wod, scoring } : null;
+}
+
 // The rules of the score of `part`, by its type.
 function scoreSchema({ score_type: type, ...part }: ScoredPart) {
   if (type === 'time') return timeScoreSchema(part);
@@ -106,6 +127,32 @@ function partScores(wod: ChosenWod, typed: TypedScores) {
     const input = typed?.[part.id];
     return input ? [{ part, result: scoreSchema(part).safeParse(input) }] : [];
   });
+}
+
+type TypedResults = Record<string, z.infer<typeof typedResult>> | undefined;
+
+// The result typed for `wod`, read by its rules; undefined for a WOD of the
+// model before, or one without fields.
+function wodResult(wod: ChosenWod, typed: TypedResults) {
+  const resultWod = resultWodOf(wod);
+  const input = typed?.[wod.id];
+  return resultWod && input ? wodResultSchema(resultWod).safeParse(input) : undefined;
+}
+
+// What is typed for `wod`, each with its form field: its result for a typed
+// WOD, the scores of its parts otherwise.
+function wodEntries(
+  wod: ChosenWod,
+  typed: { wod_scores?: Record<string, TypedScores>; wod_results?: TypedResults },
+) {
+  if (resultWodOf(wod)) {
+    const result = wodResult(wod, typed.wod_results);
+    return result ? [{ path: ['wod_results', wod.id], result }] : [];
+  }
+  return partScores(wod, typed.wod_scores?.[wod.id]).map(({ part, result }) => ({
+    path: ['wod_scores', wod.id, part.id],
+    result,
+  }));
 }
 
 /** The valid scores typed for `wod`, each with its part; an empty or wrong one is left out. */
@@ -218,6 +265,8 @@ export function activityCreateSchema(
       // the parts shown only.
       wod_choices: z.record(z.string(), z.custom<ChosenWod | null>()).optional(),
       wod_scores: z.record(z.string(), z.record(z.string(), typedScore)).optional(),
+      // What is typed for the result of a typed WOD, by WOD.
+      wod_results: z.record(z.string(), typedResult).optional(),
     })
     .superRefine((input, context) => {
       const issue = (path: string, message: string) =>
@@ -275,23 +324,20 @@ export function activityCreateSchema(
         issue('elevation_m', 'activityForm.fields.elevation.range');
       }
 
-      // Each part typed is checked, on its field; a WOD chosen needs a score.
+      // Each part or result typed is checked, on its field; a WOD chosen
+      // needs a score or a result.
       Object.entries(input.wod_choices ?? {}).forEach(([challengeId, wod]) => {
         if (!wod) return;
-        const scores = partScores(wod, input.wod_scores?.[wod.id]);
-        scores.forEach(({ part, result }) =>
+        const checked = wodEntries(wod, input);
+        checked.forEach(({ path: field, result }) =>
           result.error?.issues.forEach(({ path, message }) =>
-            context.addIssue({
-              code: 'custom',
-              path: ['wod_scores', wod.id, part.id, ...path],
-              message,
-            }),
+            context.addIssue({ code: 'custom', path: [...field, ...path], message }),
           ),
         );
         // Not for a WOD gone, its fields with it.
         if (
-          scores.length > 0 &&
-          scores.every(({ result }) => result.success && result.data === undefined)
+          checked.length > 0 &&
+          checked.every(({ result }) => result.success && result.data === undefined)
         ) {
           context.addIssue({
             code: 'custom',
@@ -309,11 +355,13 @@ export function activityCreateSchema(
       const climb = elevation === undefined ? undefined : elevationMeters(elevation);
       // Valid by now: the refinement above passed.
       const start = startOf(input, timeZone) ?? new Date(Number.NaN);
-      const scores = Object.values(input.wod_choices ?? {}).flatMap((wod) =>
-        wod
-          ? partScores(wod, input.wod_scores?.[wod.id]).flatMap(({ result }) => result.data ?? [])
-          : [],
+      const wods = Object.values(input.wod_choices ?? {}).filter((wod) => wod !== null);
+      const scores = wods.flatMap((wod) =>
+        resultWodOf(wod)
+          ? []
+          : partScores(wod, input.wod_scores?.[wod.id]).flatMap(({ result }) => result.data ?? []),
       );
+      const results = wods.flatMap((wod) => wodResult(wod, input.wod_results)?.data ?? []);
       return {
         sport_code: input.sport_code,
         ...(input.sport_code === 'other' && { sport_label: cleanSportLabel(input.sport_label) }),
@@ -322,6 +370,7 @@ export function activityCreateSchema(
         ...(meters !== undefined && { distance_meters: meters }),
         ...(climb !== undefined && { elevation_gain_meters: climb }),
         ...(scores.length > 0 && { scores }),
+        ...(results.length > 0 && { wod_results: results }),
       };
     });
 }
