@@ -22,20 +22,30 @@ export function WodDetails({
 }: {
   wod: Pick<WOD, 'title' | 'description'> & ShownFormat & { parts: ShownPart[] };
 }) {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.resolvedLanguage ?? 'fr';
   return (
     <>
       {/* A WOD of the model before typed WODs has none: its parts say how they are scored. */}
-      {wod.format && (
-        <p className="mt-2 inline-block rounded-full bg-segment px-3 py-1 text-xs font-semibold">
-          {formatLabel(wod.format, wod, t, locale)}
-        </p>
-      )}
+      {wod.format && <WodFormatPill format={wod.format} settings={wod} />}
       {wod.title && <p className={`mt-2 font-bold ${WRITTEN}`}>{wod.title}</p>}
       {wod.description && <p className={`mt-1 text-muted ${WRITTEN}`}>{wod.description}</p>}
       {wod.parts.length > 0 && <WodParts parts={wod.parts} />}
     </>
+  );
+}
+
+/** The `format` of a WOD with its `settings`, in a pill. */
+export function WodFormatPill({
+  format,
+  settings,
+}: {
+  format: NonNullable<WOD['format']>;
+  settings: ShownFormat;
+}) {
+  const { t, i18n } = useTranslation();
+  return (
+    <p className="mt-2 inline-block rounded-full bg-segment px-3 py-1 text-xs font-semibold">
+      {formatLabel(format, settings, t, i18n.resolvedLanguage ?? 'fr')}
+    </p>
   );
 }
 

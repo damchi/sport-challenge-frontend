@@ -1915,6 +1915,118 @@ describe('ActivityForm', () => {
       });
     });
 
+    describe('the result of a typed WOD', () => {
+      const typed = { duration_seconds: null, time_cap_seconds: null, variant: null };
+      const part = { id: 'p', position: 1, description: 'Thrusters', score_type: null };
+      const amrap = { ...typed, format: 'amrap', scoring: 'rounds_reps', duration_seconds: 1200 };
+      const emom = { ...typed, format: 'emom', duration_seconds: 720 };
+      const deathBy = { ...emom, variant: 'death_by', scoring: 'rounds_reps' };
+      const tabata = { ...typed, format: 'tabata', variant: 'total', scoring: 'reps' };
+      const maxReps = { ...emom, variant: 'max_reps', scoring: 'reps' };
+      const lowest = { ...tabata, variant: 'lowest_interval' };
+      const chooseTyped = async (format: object) => {
+        const parts = [{ ...part, load_unit: null, time_cap_seconds: null, editable: true }];
+        listWods.mockImplementation(() =>
+          HttpResponse.json({ wods: [{ ...wod, ...format, parts }] }),
+        );
+        mine(() => page([crossfit]));
+        details([crossfit]);
+        renderForm();
+        await pick('CrossFit');
+        typeStart('2026-11-19', '07:30');
+        fireEvent.click(await screen.findByRole('radio', { name: /Fran/ }));
+        type(minutes(), '45');
+      };
+      const field = (name: string) => screen.getByRole('textbox', { name });
+      const level = (name: string) =>
+        within(screen.getByRole('group', { name: 'Rx ou Scaled' })).getByRole('radio', { name });
+
+      // The fields' labels, separated by « | ».
+      it.each([
+        [amrap, 'AMRAP 20 min', /^Le plus de tours/, 'Tours|Reps du tour entamé'],
+        [
+          deathBy,
+          'EMOM 12 min · Death by',
+          /^Minute 1/,
+          'Minutes réussies|Reps de la minute ratée',
+        ],
+        [maxReps, 'EMOM 12 min · Max reps', /second mouvement jusqu/, 'Reps du second mouvement'],
+        [tabata, 'Tabata · Total', /sur les 8 intervalles/, 'Total des 8 intervalles'],
+        [lowest, 'Tabata · Pire intervalle', /plus petite série\. Le/, 'Ta plus petite série'],
+      ])('shows its type, text, parts and fields (%#)', async (format, label, text, labels) => {
+        await chooseTyped(format);
+        expect(screen.getByText(label)).toBeInTheDocument();
+        expect(screen.getByText(text)).toBeInTheDocument();
+        expect(screen.getByText('Thrusters')).toBeInTheDocument();
+        labels.split('|').forEach((name) => expect(field(name)).toBeInTheDocument());
+        expect(level('Scaled')).toBeChecked();
+        expect(screen.queryByRole('group', { name: /^Partie A/ })).not.toBeInTheDocument();
+      });
+
+      it.each([
+        [amrap, { Tours: '5', 'Reps du tour entamé': '25' }, { rounds: 5, reps: 25 }],
+        [
+          deathBy,
+          { 'Minutes réussies': '12', 'Reps de la minute ratée': '4' },
+          { rounds: 12, reps: 4 },
+        ],
+        [tabata, { 'Total des 8 intervalles': '86' }, { reps: 86 }],
+      ])('sends its result, in place of part scores (%#)', async (format, typedValues, result) => {
+        await chooseTyped(format);
+        const sent = recordWith(() => recorded());
+        Object.entries(typedValues).forEach(([name, value]) => type(field(name), value));
+        fireEvent.click(level('Rx'));
+        fireEvent.click(save());
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body.wod_results).toEqual([{ wod_id: 'fran', rx: true, ...result }]);
+        expect(sent[0]?.body).not.toHaveProperty('scores');
+      });
+
+      it('asks nothing yet of a WOD in time, which sends no result', async () => {
+        await chooseTyped({ ...typed, format: 'for_time', scoring: 'time', time_cap_seconds: 600 });
+        const sent = recordWith(() => recorded());
+        expect(screen.queryByRole('group', { name: 'Rx ou Scaled' })).not.toBeInTheDocument();
+        fireEvent.click(save());
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body).not.toHaveProperty('wod_results');
+      });
+
+      it('says a value out of bounds under its field, which takes the focus', async () => {
+        await chooseTyped(deathBy);
+        const sent = recordWith(() => recorded());
+        type(field('Minutes réussies'), '13');
+        fireEvent.click(save());
+        await waitFor(() => expect(field('Minutes réussies')).toHaveFocus());
+        expect(field('Minutes réussies')).toHaveAccessibleDescription(
+          "Indique un nombre entier de minutes réussies, au plus la durée de l'EMOM.",
+        );
+        expect(field('Reps de la minute ratée')).toBeValid();
+        expect(sent).toHaveLength(0);
+      });
+
+      it('says a refusal of the WOD in « Scores de WOD »', async () => {
+        await chooseTyped(tabata);
+        refuse('wod_already_entered');
+        type(field('Total des 8 intervalles'), '86');
+        fireEvent.click(save());
+        const alert = await within(screen.getByRole('region', { name })).findByRole('alert');
+        expect(alert).toHaveTextContent('Tu as déjà saisi ce WOD dans une autre activité');
+      });
+
+      it('asks for a result, or « Aucun WOD », which sends none', async () => {
+        await chooseTyped(amrap);
+        const sent = recordWith(() => recorded());
+        fireEvent.click(save());
+        await waitFor(() => expect(radio(crossfit.title, /Fran/)).toHaveFocus());
+        type(field('Tours'), '5');
+        fireEvent.click(radio(crossfit.title, /^Aucun WOD/));
+        expect(screen.queryByRole('textbox', { name: 'Tours' })).not.toBeInTheDocument();
+        fireEvent.click(save());
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body).not.toHaveProperty('wod_results');
+      });
+    });
+
     it('retries the WODs that failed, and says a week without one', async () => {
       listWods.mockImplementationOnce(() => failure(500));
       mine(() => page([crossfit]));

@@ -333,8 +333,9 @@ export function ActivityFormFields({
           ? { key: weekLockedKey, values: {} }
           : errorMessage(error, (candidate) => i18n.exists(candidate), errorScope)
         : { key: 'errors.unknown', values: {} };
-    // Without scores sent, no WOD section to say it in: above the button.
-    if (error instanceof ApiError && WOD_REFUSALS.has(error.code) && activity.scores) {
+    // Without scores or results sent, no WOD section to say it in: above the button.
+    const wodsSent = activity.scores ?? activity.wod_results;
+    if (error instanceof ApiError && WOD_REFUSALS.has(error.code) && wodsSent) {
       setWodRefusal({ key, values });
       return;
     }

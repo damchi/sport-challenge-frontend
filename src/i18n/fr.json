@@ -465,6 +465,14 @@
     "weekLocked": "La semaine de cette date est terminée dans ce défi : la séance ne peut plus y être enregistrée. Vérifie la date de début.",
     "value": "Score de la partie {{letter}}",
     "level": "Partie {{letter}} : Rx ou Scaled",
+    "resultLevel": "Rx ou Scaled",
+    "result": {
+      "amrap": { "rounds": "Tours", "reps": "Reps du tour entamé" },
+      "death_by": { "rounds": "Minutes réussies", "reps": "Reps de la minute ratée" },
+      "max_reps": { "reps": "Reps du second mouvement" },
+      "total": { "reps": "Total des 8 intervalles" },
+      "lowest_interval": { "reps": "Ta plus petite série" }
+    },
     "notFinished": "Pas fini avant le cap",
     "field": {
       "minutes": "Minutes de la partie {{letter}}",

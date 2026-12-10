@@ -21,6 +21,7 @@ import { partLetter } from '../../domain/format/wodScore';
 import type { ActivityCreateInput } from '../../domain/schemas/activity';
 import { FieldError } from '../challenges/create/FieldError';
 import { choiceFrameClass, inputClass, unitClass } from '../challenges/create/fields';
+import { WodResultFields } from './WodResultFields';
 import type { WodChallenge, WodSource } from './wodSource';
 
 /**
@@ -365,7 +366,12 @@ function WodChoice({
             </span>
           </label>
           {/* Another WOD chosen, these fields go, and what they held. */}
-          {chosenWod && id === chosenWod.id && (
+          {chosenWod?.id === id && chosenWod.format && chosenWod.scoring && (
+            <WodResultFields
+              wod={{ ...chosenWod, format: chosenWod.format, scoring: chosenWod.scoring }}
+            />
+          )}
+          {chosenWod?.id === id && !chosenWod.format && (
             <ol className="px-4 pb-4">
               {/* A part without a score type has no score of its own. */}
               {chosenWod.parts
