@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { useController, useFormContext, useFormState } from 'react-hook-form';
+import { useController, useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type { WOD } from '../../api/hooks/useChallenges';
 import { Segmented } from '../../components/Segmented';
@@ -11,42 +11,46 @@ import { WodParts } from '../challenges/program/WodParts';
 
 const LEVELS = ['rx', 'scaled'] as const;
 
-type ResultField = 'rounds' | 'reps';
+type ResultField = 'minutes' | 'seconds' | 'rounds' | 'reps';
 
-// The fields of a scoring; a time's come with SC-WEB-390.
-const RESULT_FIELDS: Record<NonNullable<WOD['scoring']>, ResultField[]> = {
-  time: [],
-  rounds_reps: ['rounds', 'reps'],
-  reps: ['reps'],
+type TypedWod = WOD & {
+  format: NonNullable<WOD['format']>;
+  scoring: NonNullable<WOD['scoring']>;
 };
+
+// The fields of a scoring: the reps done replace a time not finished at the cap.
+function resultFields(scoring: TypedWod['scoring'], atCap: boolean): ResultField[] {
+  if (scoring === 'rounds_reps') return ['rounds', 'reps'];
+  if (scoring === 'reps') return ['reps'];
+  return atCap ? ['reps'] : ['minutes', 'seconds'];
+}
 
 /**
  * A typed WOD chosen for a session (README backend §2.3, Q-C): its type with
  * its variant, the text that explains it (its variant's for an EMOM or a
  * Tabata), its parts read only, then the fields of its result by its
  * scoring, each named by its variant or type, and Rx or Scaled (Scaled at first).
+ * The pill recalls the time cap of a For Time or the duration of an EMOM.
  */
-export function WodResultFields({
-  wod,
-}: {
-  wod: WOD & { format: NonNullable<WOD['format']>; scoring: NonNullable<WOD['scoring']> };
-}) {
+export function WodResultFields({ wod }: { wod: TypedWod }) {
   const { t } = useTranslation();
-  const fields = RESULT_FIELDS[wod.scoring];
   const kind = wod.variant ? `variant.${wod.variant}` : `format.${wod.format}`;
   return (
     <div className="px-4 pb-4">
       <WodFormatPill format={wod.format} settings={wod} />
       <p className="mt-2 text-sm text-muted">{t(`wodForm.${kind}.text`)}</p>
       {wod.parts.length > 0 && <WodParts parts={wod.parts} />}
-      {/* A time's fields come with SC-WEB-390: until then, nothing to enter nor to ask. */}
-      {fields.length > 0 && <ResultEntry wod={wod} fields={fields} />}
+      <ResultEntry wod={wod} />
     </div>
   );
 }
 
-/** The `fields` of the result of `wod`, each named by its variant or type, and Rx or Scaled. */
-function ResultEntry({ wod, fields }: { wod: WOD; fields: ResultField[] }) {
+/**
+ * The fields of the result of `wod`, each named by its variant or type, and
+ * Rx or Scaled. A For Time with a cap can be « not finished »: its reps done
+ * are typed instead of its time.
+ */
+function ResultEntry({ wod }: { wod: TypedWod }) {
   const { t } = useTranslation();
   const id = useId();
   const path = `wod_results.${wod.id}` as const;
@@ -57,8 +61,23 @@ function ResultEntry({ wod, fields }: { wod: WOD; fields: ResultField[] }) {
     defaultValue: false,
     shouldUnregister: true,
   });
+  const capped = wod.scoring === 'time' && wod.time_cap_seconds !== null;
+  const atCap = useWatch<ActivityCreateInput, `${typeof path}.not_finished`>({
+    name: `${path}.not_finished`,
+  });
+  const fields = resultFields(wod.scoring, capped && atCap === true);
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
+      {capped && (
+        <label className="flex min-h-11 cursor-pointer items-center gap-3">
+          <input
+            type="checkbox"
+            className="size-5 flex-none accent-accent"
+            {...register(`${path}.not_finished`, { shouldUnregister: true })}
+          />
+          {t('sessionWods.notFinished')}
+        </label>
+      )}
       <div className="flex flex-wrap gap-3">
         {fields.map((field) => {
           const message = errors?.[field]?.message;

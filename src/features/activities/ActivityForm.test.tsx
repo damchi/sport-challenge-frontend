@@ -1982,13 +1982,81 @@ describe('ActivityForm', () => {
         expect(sent[0]?.body).not.toHaveProperty('scores');
       });
 
-      it('asks nothing yet of a WOD in time, which sends no result', async () => {
-        await chooseTyped({ ...typed, format: 'for_time', scoring: 'time', time_cap_seconds: 600 });
-        const sent = recordWith(() => recorded());
-        expect(screen.queryByRole('group', { name: 'Rx ou Scaled' })).not.toBeInTheDocument();
-        fireEvent.click(save());
-        await waitFor(() => expect(sent).toHaveLength(1));
-        expect(sent[0]?.body).not.toHaveProperty('wod_results');
+      describe('in time', () => {
+        const forTime = { ...typed, format: 'for_time', scoring: 'time', time_cap_seconds: 600 };
+        const cumulative = { ...emom, variant: 'cumulative_time', scoring: 'time' };
+        const notFinished = () => screen.queryByRole('checkbox', { name: 'Pas fini avant le cap' });
+        const typeTime = (minutesValue: string, secondsValue: string, kind = 'Temps') => {
+          type(field(`${kind} : minutes`), minutesValue);
+          type(field(`${kind} : secondes`), secondsValue);
+        };
+
+        it.each([
+          ['9', '59', { time_seconds: 599 }],
+          // Equal to the time cap, the WOD is finished.
+          ['10', '0', { time_seconds: 600 }],
+        ])('sends a For Time finished in %s:%s', async (minutesValue, secondsValue, result) => {
+          await chooseTyped(forTime);
+          const sent = recordWith(() => recorded());
+          expect(screen.getByText('For Time · cap 10 min')).toBeInTheDocument();
+          typeTime(minutesValue, secondsValue);
+          fireEvent.click(save());
+          await waitFor(() => expect(sent).toHaveLength(1));
+          expect(sent[0]?.body.wod_results).toEqual([{ wod_id: 'fran', rx: false, ...result }]);
+        });
+
+        it('sends the reps done of a For Time not finished, in place of its time', async () => {
+          await chooseTyped(forTime);
+          const sent = recordWith(() => recorded());
+          fireEvent.click(notFinished() as HTMLElement);
+          expect(
+            screen.queryByRole('textbox', { name: 'Temps : minutes' }),
+          ).not.toBeInTheDocument();
+          type(field('Reps faites au cap'), '92');
+          fireEvent.click(save());
+          await waitFor(() => expect(sent).toHaveLength(1));
+          expect(sent[0]?.body.wod_results).toEqual([{ wod_id: 'fran', rx: false, reps: 92 }]);
+        });
+
+        it('has no « not finished » box for a For Time without a time cap', async () => {
+          await chooseTyped({ ...forTime, time_cap_seconds: null });
+          const sent = recordWith(() => recorded());
+          expect(notFinished()).not.toBeInTheDocument();
+          typeTime('25', '30');
+          fireEvent.click(save());
+          await waitFor(() => expect(sent).toHaveLength(1));
+          expect(sent[0]?.body.wod_results).toEqual([
+            { wod_id: 'fran', rx: false, time_seconds: 1530 },
+          ]);
+        });
+
+        // Only a For Time has a time cap to not finish before.
+        it.each([
+          ['For Time', forTime, 'Temps', '10', 'For Time · cap 10 min', 'le time cap', true],
+          [
+            'EMOM',
+            cumulative,
+            'Temps cumulé',
+            '12',
+            'EMOM 12 min · Temps cumulé',
+            'la durée',
+            false,
+          ],
+        ])(
+          'refuses a time over the limit of an %s under its field',
+          async (_name, format, kind, limitMinutes, pill, text, hasCap) => {
+            await chooseTyped(format);
+            const sent = recordWith(() => recorded());
+            expect(screen.getByText(pill)).toBeInTheDocument();
+            if (hasCap) expect(notFinished()).toBeInTheDocument();
+            else expect(notFinished()).not.toBeInTheDocument();
+            typeTime(limitMinutes, '1', kind);
+            fireEvent.click(save());
+            await waitFor(() => expect(field(`${kind} : minutes`)).toHaveFocus());
+            expect(field(`${kind} : minutes`)).toHaveAccessibleDescription(new RegExp(text));
+            expect(sent).toHaveLength(0);
+          },
+        );
       });
 
       it('says a value out of bounds under its field, which takes the focus', async () => {
