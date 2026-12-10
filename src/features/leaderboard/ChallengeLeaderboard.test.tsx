@@ -787,7 +787,7 @@ describe('ChallengeLeaderboard, elimination', () => {
     // The rule, above the ranking and in the list of categories.
     expect(
       await screen.findAllByText(
-        /de cette catégorie\. En semaine 1, il faut au moins 1 km, sauf si l'on arrive après le début du défi\. La plus forte progression gagne/,
+        /de cette catégorie\. En semaine 1, il faut au moins 1 km, sauf si l'on arrive après le début du défi\. La plus forte progression gagne : chaque semaine, l'écart en km avec ta semaine de départ s'additionne\.$/,
       ),
     ).not.toHaveLength(0);
     expect(screen.queryByText(/Le premier minimum s'applique/)).not.toBeInTheDocument();
@@ -865,7 +865,9 @@ describe('ChallengeLeaderboard, elimination', () => {
       await screen.findByText("Le premier minimum s'applique en semaine 2."),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByText(/de cette catégorie\. Pas d'élimination en semaine 1\. La plus forte/),
+      screen.getAllByText(
+        /de cette catégorie\. Pas d'élimination en semaine 1\. La plus forte progression gagne : chaque semaine, l'écart en km avec ta semaine de départ s'additionne\.$/,
+      ),
     ).not.toHaveLength(0);
     const ranking = await section('Suite du classement');
     expect(within(ranking).queryByText(/cette semaine/)).not.toBeInTheDocument();
