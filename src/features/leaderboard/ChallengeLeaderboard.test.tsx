@@ -701,6 +701,57 @@ describe('ChallengeLeaderboard, elimination', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows under the value of each survivor of the podium the score that ranks them', async () => {
+    answer({ current_week: 3 });
+    leaderboard([
+      {
+        type: 'elimination',
+        ranked_count: 0,
+        entries: [
+          runner('julie', 1, 30_000, { progress_meters: 43_000 }),
+          runner('marc', 2, 35_000, { progress_meters: 0 }),
+          runner('sofia', 3, 20_000, { progress_meters: -10_000 }),
+        ],
+      },
+    ]);
+    renderAt(at);
+
+    const podium = within(await section('Podium')).getAllByRole('listitem');
+    const [first, second, third] = podium as [HTMLElement, HTMLElement, HTMLElement];
+    for (const [card, value, total] of [
+      [first, '30 km', '+43 km de progression'],
+      [second, '35 km', '0 km de progression'],
+      [third, '20 km', '-10 km de progression'],
+    ] as const) {
+      // The value stays, the score that ranks is written under it.
+      expect(within(card).getByText(value)).toBeInTheDocument();
+      expect(within(card).getByText(total)).toBeInTheDocument();
+    }
+  });
+
+  it('shows no score on the podium when the server gives none, nor in another category', async () => {
+    // An outsider, so the tabs choose the category (no cards of their own).
+    answer({ my_role: 'outsider', my_status: null, current_week: 3, ...timeAnd('elimination') });
+    leaderboard([
+      { type: 'cumulative_time', ranked_count: 0, entries: time },
+      {
+        type: 'elimination',
+        ranked_count: 0,
+        entries: [runner('julie', 1, 30_000, { progress_meters: null })],
+      },
+    ]);
+    renderAt(at);
+
+    const podium = await section('Podium');
+    expect(within(podium).getByText('30 km')).toBeInTheDocument();
+    expect(within(podium).queryByText(/de progression/)).not.toBeInTheDocument();
+
+    const categories = within(screen.getByRole('group', { name: 'Catégorie du classement' }));
+    fireEvent.click(categories.getByRole('button', { name: 'Temps cumulé' }));
+    expect(await within(await section('Podium')).findByText('sofia')).toBeInTheDocument();
+    expect(screen.queryByText(/de progression/)).not.toBeInTheDocument();
+  });
+
   it.each([
     ['America/Montreal', /^Semaine 3 · se termine dimanche 22 novembre à 23:59$/],
     ['Europe/Paris', /^Semaine 3 · se termine dimanche 22 novembre à 23:59, \S/],
