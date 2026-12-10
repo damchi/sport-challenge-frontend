@@ -24,6 +24,8 @@ export const queryKeys = {
       ['activities', 'weeks', timeZone, sport ?? 'all'] as const,
     // Started in `[from, to)`.
     between: (from: string, to: string) => ['activities', 'between', from, to] as const,
+    // Until when a session starting at `start` (ISO) may change.
+    lock: (start: string) => ['activities', 'lock', start] as const,
   },
   invitations: {
     // The preview of a link; the token stays in memory only (gcTime 0).

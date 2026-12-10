@@ -1,6 +1,6 @@
 import { useWatch, type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { weekAt } from '../../domain/activity';
+import { useMyActivityLock } from '../../api/hooks/useActivities';
 import { partLetter } from '../../domain/format/wodScore';
 import {
   challengeInstant,
@@ -13,7 +13,6 @@ import {
   type ActivityCreateValues,
 } from '../../domain/schemas/activity';
 import { wodScoreValue } from './wodScoreValue';
-import type { WodSource } from './wodSource';
 
 // A score as the API gives it: the values its type does not take are null.
 const NO_VALUES = {
@@ -28,20 +27,20 @@ const NO_VALUES = {
 /**
  * The WODs chosen in the summary: the title, else the day ("WOD du mardi
  * 1 déc."), then each part with a valid score, its value and Rx or Scaled,
- * and until when the scores can change, read from `source`. Nothing without
- * a WOD chosen. `timeZone` is the one the `start` is entered in. `forAdmin`,
- * no deadline is shown: an admin can change the scores after it (decision of
- * 2026-12-04).
+ * and under them until when the scores can change, once, unless past at
+ * `now`. Nothing without a WOD chosen. `timeZone` is the one the `start` is
+ * entered in. `forAdmin`, no deadline is shown: an admin can change the
+ * scores after it (decision of 2026-12-04).
  */
 export function WodsSummary({
   control,
-  source,
+  now,
   start,
   timeZone,
   forAdmin,
 }: {
   control: Control<ActivityCreateInput, unknown, ActivityCreateValues>;
-  source: WodSource;
+  now: () => Date;
   start: Date;
   timeZone: string;
   forAdmin: boolean;
@@ -49,10 +48,8 @@ export function WodsSummary({
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const [choices, scores] = useWatch({ control, name: ['wod_choices', 'wod_scores'] });
-  const chosen = Object.entries(choices ?? {}).flatMap(([challengeId, wod]) =>
-    wod ? [{ challengeId, wod }] : [],
-  );
-  return chosen.map(({ challengeId, wod }) => (
+  const chosen = Object.values(choices ?? {}).flatMap((wod) => (wod ? [wod] : []));
+  const wods = chosen.map((wod) => (
     <div key={wod.id} className="border-b border-border py-3">
       <h3 className="text-muted [overflow-wrap:anywhere]">
         {wod.title ??
@@ -72,44 +69,43 @@ export function WodsSummary({
           </div>
         ))}
       </dl>
-      {!forAdmin && (
-        <ScoresDeadline
-          source={source}
-          challengeId={challengeId}
-          start={start}
-          timeZone={timeZone}
-        />
-      )}
     </div>
   ));
+  return (
+    <>
+      {wods}
+      {!forAdmin && wods.length > 0 && (
+        <ScoresDeadline now={now} start={start} timeZone={timeZone} />
+      )}
+    </>
+  );
 }
 
 /**
- * Until when the scores can change: the lock of the challenge's week that
- * holds `start`, from the server, in the challenge's time zone, named when
- * it is not `timeZone`. Nothing while the challenge loads.
+ * Until when the scores can change: the earliest lock among the challenges
+ * where the session counts, from the server, in the time zone it gives,
+ * named when it is not `timeZone`. Nothing while it loads, when it fails,
+ * when the session counts in no challenge, or once past at `now` (decision
+ * of 2026-12-09).
  */
 function ScoresDeadline({
-  source,
-  challengeId,
+  now,
   start,
   timeZone,
 }: {
-  source: WodSource;
-  challengeId: string;
+  now: () => Date;
   start: Date;
   timeZone: string;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
-  const challenge = source.useChallenge(challengeId).data;
-  const week = challenge && weekAt(challenge.weeks, start);
-  if (!challenge || !week) return null;
-  const zone = otherTimeZoneName(challenge.timezone, timeZone, locale);
+  const lock = useMyActivityLock(start.toISOString()).data;
+  if (!lock || Date.parse(lock.locks_at) <= now().getTime()) return null;
+  const zone = otherTimeZoneName(lock.timezone, timeZone, locale);
   return (
     <p className="mt-2 text-sm text-muted">
       {t('activityForm.summary.scoresUntil', {
-        deadline: challengeInstant(week.locks_at, challenge.timezone, locale),
+        deadline: challengeInstant(lock.locks_at, lock.timezone, locale),
       })}
       {zone && <span className="block">{zone}</span>}
     </p>

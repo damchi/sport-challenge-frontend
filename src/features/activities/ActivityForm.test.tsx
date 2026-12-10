@@ -1148,7 +1148,18 @@ describe('ActivityForm', () => {
       expect(weeks()[0]).toBe('Semaine du 16 nov.');
     });
 
-    it('says until when the scores of each challenge with a WOD can change', async () => {
+    it('says until when the scores can change, once, as the server gives it', async () => {
+      let lock: { locks_at: string; timezone: string } | null = {
+        locks_at: '2026-11-16T12:00:00Z',
+        timezone: 'America/Montreal',
+      };
+      const starts: (string | null)[] = [];
+      server.use(
+        http.get('*/api/v1/me/activities/lock', ({ request }) => {
+          starts.push(new URL(request.url).searchParams.get('start'));
+          return lock ? HttpResponse.json(lock) : new HttpResponse(null, { status: 204 });
+        }),
+      );
       mine(() => page([crossfit, tokyo]));
       details([crossfit, tokyo]);
       renderForm({ now: SUNDAY });
@@ -1162,21 +1173,39 @@ describe('ActivityForm', () => {
           .queryAllByText(/^Scores (modifiables|can be changed)/)
           .map((deadline) => deadline.textContent);
       // Montréal, the time zone of the entry: not named.
-      expect(deadlines()).toEqual(["Scores modifiables jusqu'à lundi 16 novembre à 07 h."]);
-      fireEvent.click(radio(tokyo.title, /Fran/));
-      await waitFor(() => expect(deadlines()).toHaveLength(2));
-      expect(deadlines()[1]).toMatch(
-        /^Scores modifiables jusqu'à lundi 23 novembre à 07 h\..*Japon/,
+      await waitFor(() =>
+        expect(deadlines()).toEqual(["Scores modifiables jusqu'à lundi 16 novembre à 07 h."]),
       );
+      expect(starts).toContain('2026-11-15T16:00:00.000Z');
+      // Two challenges with a WOD, their locks apart: the server's, once.
+      fireEvent.click(radio(tokyo.title, /Fran/));
+      expect(deadlines()).toEqual(["Scores modifiables jusqu'à lundi 16 novembre à 07 h."]);
       await act(() => i18n.changeLanguage('en'));
-      expect(deadlines()).toEqual([
-        'Scores can be changed until Monday, November 16 at 7 AM.',
-        expect.stringMatching(/^Scores can be changed until Monday, November 23 at 7 AM\..*Japan/),
-      ]);
+      expect(deadlines()).toEqual(['Scores can be changed until Monday, November 16 at 7 AM.']);
       await act(() => i18n.changeLanguage('fr'));
       fireEvent.click(radio(crossfit.title, /^Aucun WOD/));
-      expect(deadlines()).toHaveLength(1);
       fireEvent.click(radio(tokyo.title, /^Aucun WOD/));
+      expect(deadlines()).toEqual([]);
+      // Another start, locked first in Tokyo: its time zone named.
+      lock = { locks_at: '2026-11-22T22:00:00Z', timezone: 'Asia/Tokyo' };
+      typeStart('2026-11-15', '11:30');
+      fireEvent.click(await screen.findByRole('radio', { name: /5 km run/ }));
+      await waitFor(() =>
+        expect(deadlines()).toEqual([
+          expect.stringMatching(/^Scores modifiables jusqu'à lundi 23 novembre à 07 h\..*Japon/),
+        ]),
+      );
+      // A lock already past at NOW: no deadline.
+      lock = { locks_at: '2026-11-15T17:00:00Z', timezone: 'America/Montreal' };
+      typeStart('2026-11-15', '11:45');
+      fireEvent.click(await screen.findByRole('radio', { name: /5 km run/ }));
+      await waitFor(() => expect(starts).toContain('2026-11-15T16:45:00.000Z'));
+      expect(deadlines()).toEqual([]);
+      // A session that counts in no challenge (204): no deadline.
+      lock = null;
+      typeStart('2026-11-15', '12:00');
+      fireEvent.click(await screen.findByRole('radio', { name: /5 km run/ }));
+      await waitFor(() => expect(starts).toContain('2026-11-15T17:00:00.000Z'));
       expect(deadlines()).toEqual([]);
     });
 
@@ -1754,7 +1783,6 @@ describe('ActivityForm', () => {
           ['G. Part 7', '6\u00a0rounds + 14\u00a0reps · Scaled'],
         ]);
         expect(summary).toHaveTextContent(/Un seul WOD par jour dans chaque défi CrossFit/);
-        expect(summary).toHaveTextContent("Scores modifiables jusqu'à lundi 23 novembre à 07 h.");
         await act(() => i18n.changeLanguage('en'));
         expect(rows()[0]).toEqual(['Attendance', '+1 session']);
         expect(summary).toHaveTextContent(/Only one WOD per day in each CrossFit challenge/);
@@ -1917,6 +1945,11 @@ describe('ActivityForm', () => {
       });
 
       it('says so in place of its WODs, with neither deadline nor attendance', async () => {
+        server.use(
+          http.get('*/api/v1/me/activities/lock', () =>
+            HttpResponse.json({ locks_at: '2026-11-23T12:00:00Z', timezone: crossfit.timezone }),
+          ),
+        );
         mine(() => page([crossfit]));
         details([crossfit]);
         renderForm({ now: new Date(LOCKS_AT) });
@@ -1925,7 +1958,7 @@ describe('ActivityForm', () => {
         typeStart('2026-11-19', '07:30');
         fireEvent.click(await screen.findByRole('radio', { name: /Fran/ }));
         const summary = within(screen.getByRole('region', { name: 'Résumé' }));
-        expect(summary.getByText(/^Scores modifiables/)).toBeInTheDocument();
+        expect(await summary.findByText(/^Scores modifiables/)).toBeInTheDocument();
         typeStart('2026-11-12', '07:30');
         expect(await screen.findByText(locked)).toHaveTextContent(
           'La semaine de cette date est terminée dans ce défi : la séance ne peut plus y être ' +
@@ -2011,7 +2044,7 @@ describe('ActivityForm', () => {
         fail
           ? HttpResponse.json({ error: { code: 'internal_error', message: 'x' } }, { status: 500 })
           : HttpResponse.json({
-              sports: [{ code: 'run', distance_mode: 'required', suggested_factor: 1 }],
+              sports: [{ code: 'run', distance_mode: 'required' }],
             }),
       ),
     );

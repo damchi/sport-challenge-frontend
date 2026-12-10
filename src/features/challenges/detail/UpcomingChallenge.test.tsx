@@ -32,11 +32,7 @@ const upcoming: ChallengeDetail = {
   reference_sport: 'run',
   categories: [
     { type: 'cumulative_time', position: 1, params: {} },
-    {
-      type: 'cumulative_distance',
-      position: 2,
-      params: { factors: { run: 1, ride: 0.3, rowing: 0.5 } },
-    },
+    { type: 'cumulative_distance', position: 2, params: {} },
     { type: 'elimination', position: 3, params: { sport: 'run', step_meters: 2000 } },
     { type: 'points', position: 4, params: { criteria: ['longest_duration'], podium: 10 } },
   ],
@@ -415,7 +411,7 @@ describe('UpcomingChallenge', () => {
     expect(within(howToWin).queryByText(/×0,3/)).not.toBeInTheDocument();
   });
 
-  it('shows the details, without the distance factors the API still sends', async () => {
+  it('shows the details, without distance factors', async () => {
     answer();
     renderAt(`/challenges/${id}`);
 

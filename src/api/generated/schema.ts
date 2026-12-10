@@ -157,6 +157,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/activities/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tell until when a CrossFit session may change
+         * @description For a CrossFit session of the authenticated user starting at
+         *     `start`, recorded or not, the instant from which it (its WOD scores
+         *     and results included) may no longer be recorded or changed
+         *     (`week_locked`): the earliest lock of its week among the challenges
+         *     where it would count, CrossFit or not (or left once that week was
+         *     locked), with that challenge's time zone. It may be past.
+         */
+        get: operations["getMyActivityLock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/activities/weeks": {
         parameters: {
             query?: never;
@@ -189,9 +214,7 @@ export interface paths {
         };
         /**
          * List the sports
-         * @description Catalogue of sports, sorted by code. The apps translate the codes and
-         *     prefill the distance factors of the challenge creation form with the
-         *     suggested ones; the creator may change them.
+         * @description Catalogue of sports, sorted by code. The apps translate the codes.
          */
         get: operations["getSports"];
         put?: never;
@@ -236,10 +259,9 @@ export interface paths {
          *     in `categories`; the creator becomes its first participant. Requires a
          *     complete profile (`profile_incomplete`).
          *     The window starts at local midnight of `start_date` in `timezone` and
-         *     lasts `weeks` local weeks. Distance factors not given keep the
-         *     catalogue's suggested factor brought back to `reference_sport`; all
-         *     are frozen at creation, like the reference sport, and the minimum
-         *     of week 1 of the elimination (`elimination_first_week_minimum_meters`).
+         *     lasts `weeks` local weeks. The reference sport is frozen at creation,
+         *     and so is the minimum of week 1 of the elimination
+         *     (`elimination_first_week_minimum_meters`).
          *     A one-week challenge may have an elimination.
          */
         post: operations["createChallenge"];
@@ -718,16 +740,19 @@ export interface paths {
          *     sets them: an omitted title or description is removed, the parts are
          *     matched by their ids (README §2.5): one without an id is new, those left out are
          *     removed, and reordering keeps each score on its part. Creators only,
-         *     even after abandoning. Once a score of a part counts (its author
-         *     ranked in the week of the WOD: an active participant, or one who left
-         *     at or after that week locked), it moves within its week only, keeping
-         *     its scores (a day in another week answers `wod_scored`, Q-H), no part
-         *     is added or removed, and such a part changes its description only
-         *     (Q9, Q10); scores that no longer count go with a new score type, a
-         *     time cap they do not fit or a day in another week, and stay with a new
-         *     unit. Once its week is locked, nothing changes, with or without a
-         *     score. It moves to today or a later day only, but may keep a past day:
-         *     a new past day of a week not locked answers `validation_failed`
+         *     even after abandoning. Once a result of it or a score of a part
+         *     counts (its author ranked in the week of the WOD: an active
+         *     participant, or one who left at or after that week locked), it moves
+         *     within its week only, keeping its results and scores, and keeps its
+         *     format, variant, duration, time cap and parts (422 `wod_scored`, Q-H);
+         *     a part a score of which counts changes its description only (422
+         *     `wod_part_scored`, Q9, Q10). Its title, its descriptions and the
+         *     order of its parts change until its week is locked. Scores that no
+         *     longer count go with a new score type, a time cap they do not fit or a
+         *     day in another week, and stay with a new unit. Once its week is
+         *     locked, nothing changes, with or without a score. It moves to today
+         *     or a later day only, but may keep a past day: a new past day of a
+         *     week not locked answers `validation_failed`
          *     (`params.fields` = `day`); one of a locked week, 422 `week_locked`.
          *
          *     Refusals, in this order: a body that does not match the schema (400),
@@ -737,7 +762,7 @@ export interface paths {
          *     day of a locked week), a typed WOD sent without `format` (400
          *     `validation_failed` on `format`), then the locks (400
          *     `validation_failed` for an unknown or repeated part id, 422
-         *     `week_locked`, then, once a score
+         *     `week_locked`, then, once a result or a score
          *     counts, `wod_scored` and `wod_part_scored`, then 400
          *     `validation_failed` for a new past day) and the day (409
          *     `wod_day_taken`).
@@ -1008,10 +1033,8 @@ export interface paths {
          *     rules, but the first day, which may be in the past (at most a year
          *     ahead, as at creation). A field left out keeps its value. The
          *     cumulative time is always there: `categories` replaces the optional
-         *     categories, those it leaves out being removed. A new reference sport
-         *     starts again from the suggested factors brought back to it; otherwise
-         *     the factors of the challenge stay. `distance_factors` then replaces
-         *     those it names. A new first day or time zone moves the expiry of the
+         *     categories, those it leaves out being removed. A new first day or
+         *     time zone moves the expiry of the
          *     invitation links not revoked to the new end of week 1. One week with
          *     an elimination, kept or added, in a challenge whose week 1 is not
          *     judged (started before week 1 was judged) answers 400 `validation_failed` on
@@ -1887,9 +1910,8 @@ export interface components {
              */
             categories?: components["schemas"]["CategoriesCreate"];
             /**
-             * @description As at creation; a new one starts again from the suggested factors.
-             *     A challenge does not enter `crossfit` nor leave it (400
-             *     `validation_failed` on `reference_sport`); `crossfit` may be
+             * @description As at creation. A challenge does not enter `crossfit` nor leave it
+             *     (400 `validation_failed` on `reference_sport`); `crossfit` may be
              *     sent again to a CrossFit challenge.
              *     Moving to a sport without distance is refused while the challenge
              *     keeps a category or a criterion that needs one (send `categories`
@@ -1897,18 +1919,6 @@ export interface components {
              * @example run
              */
             reference_sport?: string;
-            /**
-             * @description Factors that replace those of the challenge, by sport code, with
-             *     the rules of the creation: distance sports only, 0.1 to 2, two
-             *     decimals at most, the reference sport refused; only with the
-             *     cumulative distance or the `longest_distance` criterion.
-             * @example {
-             *       "ride": 0.25
-             *     }
-             */
-            distance_factors?: {
-                [key: string]: number;
-            };
         };
         /** @description An admin change that carries nothing but its reason. */
         AdminCorrectionReason: {
@@ -2137,8 +2147,7 @@ export interface components {
         };
         /**
          * @description The reference sport before and after the change: a change of the
-         *     settings may move it, and the elimination and the equivalent
-         *     distance are named after it.
+         *     settings may move it, and the elimination is named after it.
          */
         AdminReferenceSportChange: {
             before: string;
@@ -2287,7 +2296,7 @@ export interface components {
             /** @description IANA time zone of the challenge, the one its days and weeks follow. */
             timezone: string;
             /**
-             * @description Code of the sport the distances are brought back to and the elimination is run in, as `ChallengeSummary.reference_sport`.
+             * @description Code of the sport the elimination is run in, as `ChallengeSummary.reference_sport`.
              * @example ride
              */
             reference_sport: string;
@@ -2544,12 +2553,6 @@ export interface components {
              */
             distance_mode: "required" | "none" | "optional";
             /**
-             * Format: double
-             * @description Suggested distance factor (0.1 to 2, two decimals); null for sports without distance.
-             * @example 0.3
-             */
-            suggested_factor: number | null;
-            /**
              * @description Whether an activity of this sport may have an elevation gain
              *     (`elevation_gain_meters`), with a distance; always false for a
              *     sport without distance.
@@ -2659,10 +2662,12 @@ export interface components {
              *     of the challenge, on the first day of the next week), with or
              *     without a score; false from then on (README §2.5, SC-API-288, Q-H).
              *
-             *     It does not cover what a score that counts freezes before that
-             *     lock: its week, the list of its parts and its deletion (422
-             *     `wod_scored`), and the score type, time cap and unit of a part
-             *     (that part's `editable`).
+             *     It does not cover what a result of it or a score of a part that
+             *     counts freezes before that lock: its week, its format, variant,
+             *     duration and time cap, and the list of its parts (422
+             *     `wod_scored`); what a score of a part that counts freezes too: its
+             *     deletion (422 `wod_scored`), and the score type, time cap and unit
+             *     of that part (that part's `editable`).
              */
             editable: boolean;
         };
@@ -2736,40 +2741,23 @@ export interface components {
             weeks: number;
             categories?: components["schemas"]["CategoriesCreate"];
             /**
-             * @description Code of the sport the distances are brought back to and the
-             *     elimination is run in: a sport of the catalogue whose distance is
+             * @description Code of the sport the elimination is run in: a sport of the
+             *     catalogue whose distance is
              *     required or none (`distance_mode` `required` or `none`), otherwise
              *     400 `validation_failed` on `reference_sport`. `crossfit` gives the
              *     `attendance` and `wod` categories alone: 400 `validation_failed`
              *     names each category chosen (`categories.cumulative_distance`,
              *     `categories.cumulative_elevation`, `categories.elimination`,
-             *     `categories.points`) and `distance_factors` (README §2.1). Else,
+             *     `categories.points`; README §2.1). Else,
              *     without distance, 400 `validation_failed` names each choice that needs one:
              *     `categories.cumulative_distance`, `categories.cumulative_elevation`,
              *     `categories.elimination`, `categories.points.criteria` (with
-             *     `longest_distance`, `weekly_elevation` or `fastest_run`) and
-             *     `distance_factors`. `run` when absent; `null` is refused (no
+             *     `longest_distance`, `weekly_elevation` or `fastest_run`). `run`
+             *     when absent; `null` is refused (no
              *     default in the schema, which would replace it).
              * @example run
              */
             reference_sport?: string;
-            /**
-             * @description Factors chosen by the creator, by sport code (distance sports only,
-             *     0.1 to 2, two decimals at most), for the cumulative distance and
-             *     the `longest_distance` criterion of the points category: without
-             *     either, or with a reference sport without distance, sending them
-             *     answers 400 `validation_failed` on `distance_factors`. Send only
-             *     the factors the creator changed: sports not given keep their suggested factor brought back
-             *     to the reference sport, min(1, factor / factor of the reference),
-             *     rounded to two decimals and never under 0.1. The reference sport is
-             *     refused, even at 1: it always counts x1.
-             * @example {
-             *       "ride": 0.25
-             *     }
-             */
-            distance_factors?: {
-                [key: string]: number;
-            };
         };
         /**
          * @description The optional categories the creator chooses, each present to be
@@ -2784,12 +2772,15 @@ export interface components {
             points?: components["schemas"]["PointsCreate"];
             cumulative_elevation?: components["schemas"]["CumulativeElevationCreate"];
         };
-        /** @description Cumulative distance, with the factors of `distance_factors`; no settings of its own. */
+        /**
+         * @description Cumulative distance: the real distance of every activity that has
+         *     one, whatever its sport (1 km counts 1 km); no settings of its own.
+         */
         CumulativeDistanceCreate: Record<string, never>;
         /**
          * @description Cumulative elevation gain: the elevation gains of the activities of
-         *     every sport that takes one, in real meters, without factor (an
-         *     activity without is 0 m); no settings.
+         *     every sport that takes one, in real meters (an activity without is
+         *     0 m); no settings.
          */
         CumulativeElevationCreate: Record<string, never>;
         /** @description Elimination, run in the reference sport. */
@@ -2804,14 +2795,12 @@ export interface components {
         PointsCreate: {
             /**
              * @description The longest session by duration (every sport), the longest
-             *     session by equivalent distance (with the factors of
-             *     `distance_factors`), the number of sessions of at least
-             *     `min_session_minutes`, the elevation gain of the week (every
-             *     sport that takes one, in real meters, without factor), the
-             *     fastest run (the lowest pace of a single `run` session with a
-             *     distance, in seconds per km, real distance without factor, the
-             *     lowest winning; it needs no `distance_factors`). At least one,
-             *     each once.
+             *     session by real distance (every sport with a distance), the
+             *     number of sessions of at least `min_session_minutes`, the
+             *     elevation gain of the week (every sport that takes one, in real
+             *     meters), the fastest run (the lowest pace of a single `run`
+             *     session with a distance, in seconds per km, the lowest winning).
+             *     At least one, each once.
              */
             criteria: ("longest_duration" | "longest_distance" | "session_count" | "weekly_elevation" | "fastest_run")[];
             /**
@@ -2834,7 +2823,7 @@ export interface components {
             visibility: "public" | "private";
             members_can_invite: boolean;
             timezone: string;
-            /** @description Code of the sport the distances are brought back to and the elimination is run in. */
+            /** @description Code of the sport the elimination is run in. */
             reference_sport: string;
             /**
              * Format: date-time
@@ -2872,13 +2861,6 @@ export interface components {
         };
         /** @description Frozen settings of the category. */
         CategoryParams: {
-            /**
-             * @description cumulative_distance, and points with the `longest_distance`
-             *     criterion: distance factor by sport code.
-             */
-            factors?: {
-                [key: string]: number;
-            };
             /** @description Elimination category only, the reference sport of the challenge. */
             sport?: string;
             /** @description Elimination category only, increment X in meters. */
@@ -3142,7 +3124,7 @@ export interface components {
              */
             rank: number | null;
             /**
-             * @description Seconds (`longest_duration`), equivalent meters
+             * @description Seconds (`longest_duration`), meters
              *     (`longest_distance`), sessions (`session_count`), meters of
              *     elevation gain (`weekly_elevation`) or seconds per km
              *     (`fastest_run`). Null for a reader who may
@@ -3240,7 +3222,7 @@ export interface components {
             visibility: "public" | "private";
             timezone: string;
             /**
-             * @description Code of the sport the distances are brought back to and the elimination is run in.
+             * @description Code of the sport the elimination is run in.
              * @example ride
              */
             reference_sport: string;
@@ -3356,7 +3338,7 @@ export interface components {
             visibility: "public" | "private";
             members_can_invite: boolean;
             timezone: string;
-            /** @description Code of the sport the distances are brought back to and the elimination is run in. */
+            /** @description Code of the sport the elimination is run in. */
             reference_sport: string;
             /** Format: date-time */
             starts_at: string;
@@ -3478,8 +3460,6 @@ export interface components {
             elimination_step_meters?: unknown;
             /** @description Frozen at creation; sending it answers 422 `field_not_editable`, and `null` 400 `validation_failed`. */
             reference_sport?: unknown;
-            /** @description Frozen at creation; sending it answers 422 `field_not_editable`, and `null` 400 `validation_failed`. */
-            distance_factors?: unknown;
             /** @description Frozen at creation; sending it answers 422 `field_not_editable`, and `null` 400 `validation_failed`. */
             categories?: unknown;
             /** @description Frozen at creation; sending it answers 422 `field_not_editable`, and `null` 400 `validation_failed`. */
@@ -3767,11 +3747,9 @@ export interface components {
             challenge_title: string;
             /**
              * @description The distance brought to the cumulative distance category: the
-             *     distance times the factor of the sport in this challenge, rounded
-             *     to the meter (half up) as the ranking rounds a total. Null when
-             *     the challenge has no cumulative distance category, the sport no
-             *     factor in this challenge, or the activity no distance. The ranking rounds the total once, so it may differ by
-             *     a meter or so from the sum of these values.
+             *     real distance of the activity, whatever its sport. Null when the
+             *     challenge has no cumulative distance category or the activity no
+             *     distance.
              */
             distance_meters: number | null;
             /** @description The duration brought to the cumulative time category. */
@@ -3839,6 +3817,15 @@ export interface components {
             /** @description Code of the catalogue; every activity of the sport `other` counts under `other`, whatever its label. */
             sport_code: string;
             count: number;
+        };
+        ActivityLock: {
+            /**
+             * Format: date-time
+             * @description From when the session may no longer change.
+             */
+            locks_at: string;
+            /** @description IANA time zone of the challenge giving `locks_at`. */
+            timezone: string;
         };
         ActivitySummary: {
             current_week: components["schemas"]["CurrentActivityWeek"];
@@ -4355,6 +4342,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ActivitySummary"];
                 };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getMyActivityLock: {
+        parameters: {
+            query: {
+                /** @description When the session starts. */
+                start: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Until when the session may change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityLock"];
+                };
+            };
+            /** @description The session would be locked in no challenge. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
@@ -5217,7 +5238,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Not a CrossFit challenge (`not_crossfit_challenge`), the week of the WOD or of its new day is locked (`week_locked`), or a score of a part counts and the day leaves its week or a part is added or removed (`wod_scored`), or the score type, time cap or unit of such a part does (`wod_part_scored`). */
+            /** @description Not a CrossFit challenge (`not_crossfit_challenge`), the week of the WOD or of its new day is locked (`week_locked`), or a result of the WOD or a score of a part counts and the day leaves its week, the format, variant, duration or time cap changes, or a part is added or removed (`wod_scored`), or the score type, time cap or unit of a part a score of which counts does (`wod_part_scored`). */
             422: {
                 headers: {
                     [name: string]: unknown;

@@ -11,15 +11,14 @@ import {
 } from '../../domain/schemas/activity';
 import { useSportName } from '../challenges/create/useSportName';
 import { WodsSummary } from './WodsSummary';
-import type { WodSource } from './wodSource';
 
 /**
  * The entry so far, each line once it reads as a value: sport, start (in
  * `timeZone`), duration, distance (for a sport with km). No pace nor speed:
  * the API computes them once recorded (owner's decision of 2026-11-22).
  * A CrossFit session in a CrossFit challenge adds one attendance, then the
- * WODs chosen with their scores and until when they can change, read from
- * `wodSource`, and the reminder of one WOD a day; `forAdmin`, for the
+ * WODs chosen with their scores and until when they can change, unless
+ * past at `now`, and the reminder of one WOD a day; `forAdmin`, for the
  * account's session, says no deadline and speaks of its sessions and
  * challenges. Beside the form (from `lg`), it also says what happens next.
  */
@@ -27,13 +26,13 @@ export function ActivitySummary({
   control,
   timeZone,
   hasDistance,
-  wodSource,
+  now,
   forAdmin = false,
 }: {
   control: Control<ActivityCreateInput, unknown, ActivityCreateValues>;
   timeZone: string;
   hasDistance: boolean;
-  wodSource?: WodSource;
+  now: () => Date;
   forAdmin?: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -101,10 +100,10 @@ export function ActivitySummary({
         <p className="mt-2 text-muted">{t('activityForm.summary.empty')}</p>
       )}
       {/* With a start, so after its rows. */}
-      {counts && wodSource && draft.start && (
+      {counts && draft.start && (
         <WodsSummary
           control={control}
-          source={wodSource}
+          now={now}
           start={draft.start}
           timeZone={timeZone}
           forAdmin={forAdmin}

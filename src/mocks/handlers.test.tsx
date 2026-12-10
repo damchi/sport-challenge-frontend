@@ -111,7 +111,7 @@ describe('the sports mock', () => {
     server.use(
       http.get('*/api/v1/sports', () =>
         HttpResponse.json({
-          sports: [{ code: 'swim', distance_mode: 'required', suggested_factor: 1 }],
+          sports: [{ code: 'swim', distance_mode: 'required' }],
         }),
       ),
     );
