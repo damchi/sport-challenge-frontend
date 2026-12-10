@@ -1982,6 +1982,21 @@ describe('ActivityForm', () => {
         expect(sent[0]?.body).not.toHaveProperty('scores');
       });
 
+      it('marks the result field the server refuses, which takes the focus', async () => {
+        await chooseTyped(amrap);
+        refuse('validation_failed', 400, { fields: 'wod_results.0.reps' });
+        type(field('Tours'), '5');
+        type(field('Reps du tour entamé'), '25');
+        fireEvent.click(save());
+        await waitFor(() => expect(field('Reps du tour entamé')).toHaveFocus());
+        expect(field('Reps du tour entamé')).toBeInvalid();
+        expect(field('Reps du tour entamé')).toHaveAccessibleDescription(
+          'Valeur refusée. Vérifie-la.',
+        );
+        expect(field('Tours')).toBeValid();
+        expect(screen.getByText(/Certaines informations sont invalides/)).toBeInTheDocument();
+      });
+
       describe('in time', () => {
         const forTime = { ...typed, format: 'for_time', scoring: 'time', time_cap_seconds: 600 };
         const cumulative = { ...emom, variant: 'cumulative_time', scoring: 'time' };

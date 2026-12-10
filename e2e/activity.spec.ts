@@ -1,5 +1,9 @@
-import { mockActivities } from '../src/mocks/handlers';
+import { http, HttpResponse } from 'msw';
+import type { components } from '../src/api/generated/schema';
+import { mockActivities, mockCrossfitChallengeId, mockWods } from '../src/mocks/handlers';
 import { expect, signInAt, test } from './fixtures';
+
+type Wod = components['schemas']['WOD'];
 
 test('a user records an activity with an idempotency key', async ({ page }) => {
   await signInAt(page, '/activities/new');
@@ -104,3 +108,88 @@ test('a user edits, then deletes an activity of this week', async ({ page }) => 
   expect((await deleting).url()).toMatch(new RegExp(`/api/v1/activities/${activity.id}$`));
   await expect(page.getByText('Activité supprimée.')).toBeVisible();
 });
+
+const [fran] = mockWods;
+if (!fran) throw new Error('No WOD in the mocks');
+// What a typed WOD has in place of the WOD of the mocks: no settings of
+// another type, and parts that only describe its exercises.
+const typedWod = {
+  variant: null,
+  duration_seconds: null,
+  time_cap_seconds: null,
+  parts: fran.parts.map((part) => ({ ...part, score_type: null, time_cap_seconds: null })),
+};
+
+interface ResultCase {
+  name: string;
+  wod: Partial<Wod>;
+  notFinished?: boolean;
+  /** The values typed, by the labels of their fields. */
+  fieldValues: Record<string, string>;
+  expectedResult: Record<string, number>;
+}
+
+const resultCases: ResultCase[] = [
+  {
+    name: 'an AMRAP',
+    wod: { ...typedWod, format: 'amrap', scoring: 'rounds_reps', duration_seconds: 1200 },
+    fieldValues: { Tours: '5', 'Reps du tour entamé': '25' },
+    expectedResult: { rounds: 5, reps: 25 },
+  },
+  {
+    name: 'a For Time not finished at its cap',
+    wod: { ...typedWod, format: 'for_time', scoring: 'time', time_cap_seconds: 600 },
+    notFinished: true,
+    fieldValues: { 'Reps faites au cap': '92' },
+    expectedResult: { reps: 92 },
+  },
+  {
+    name: 'a Tabata',
+    wod: { ...typedWod, format: 'tabata', variant: 'total', scoring: 'reps' },
+    fieldValues: { 'Total des 8 intervalles': '86' },
+    expectedResult: { reps: 86 },
+  },
+];
+
+for (const { name, wod, notFinished, fieldValues, expectedResult } of resultCases) {
+  test(`a CrossFit session sends the result of ${name}`, async ({ page, network }) => {
+    network.use(
+      http.get(`*/api/v1/challenges/${mockCrossfitChallengeId}/wods`, () =>
+        HttpResponse.json({ wods: [{ ...fran, ...wod }] }),
+      ),
+    );
+    await signInAt(page, '/activities/new');
+
+    await page
+      .locator('label')
+      .filter({ hasText: /^CrossFit$/ })
+      .click();
+    await page.getByLabel('Date', { exact: true }).fill('2026-11-19');
+    await page.getByRole('textbox', { name: 'Heure de début' }).fill('7');
+    await page.getByRole('textbox', { name: 'Minutes de début' }).fill('30');
+    await page.getByRole('textbox', { name: 'Minutes', exact: true }).fill('45');
+    await page.getByRole('radio', { name: /Fran/ }).check();
+    if (notFinished) {
+      await page.getByRole('checkbox', { name: 'Pas fini avant le cap' }).check();
+    }
+    for (const [label, value] of Object.entries(fieldValues)) {
+      await page.getByRole('textbox', { name: label, exact: true }).fill(value);
+    }
+    // The radio of the level hides under its label.
+    const level = page.getByRole('group', { name: 'Rx ou Scaled' });
+    await level.getByText('Rx', { exact: true }).click();
+    await expect(level.getByRole('radio', { name: 'Rx', exact: true })).toBeChecked();
+    const recording = page.waitForRequest(
+      (request) => request.method() === 'POST' && request.url().endsWith('/api/v1/activities'),
+    );
+    await page.getByRole('button', { name: "Enregistrer l'activité" }).click();
+
+    const body: unknown = (await recording).postDataJSON();
+    expect(body).toMatchObject({
+      sport_code: 'crossfit',
+      wod_results: [{ wod_id: fran.id, rx: true, ...expectedResult }],
+    });
+    expect(body).not.toHaveProperty('scores');
+    await expect(page.getByText('Activité enregistrée.')).toBeVisible();
+  });
+}

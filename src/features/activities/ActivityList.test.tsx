@@ -378,6 +378,58 @@ describe('ActivityList', () => {
         },
       ]);
     });
+
+    // A typed WOD's result: a For Time not finished at the cap, titled, Scaled.
+    const forTime: NonNullable<Activity['wod_results']>[number] = {
+      challenge_id: OPEN,
+      wod_id: '00000000-0000-4000-8000-0000000006a3',
+      wod_title: 'Grace',
+      day: '2026-12-01',
+      format: 'for_time',
+      variant: null,
+      scoring: 'time',
+      rx: false,
+      time_seconds: null,
+      rounds: null,
+      reps: 143,
+    };
+    // An untitled AMRAP of the box challenge, Rx.
+    const amrap = {
+      ...forTime,
+      challenge_id: BOX,
+      wod_id: '00000000-0000-4000-8000-0000000006a4',
+      wod_title: null,
+      format: 'amrap',
+      scoring: 'rounds_reps',
+      rx: true,
+      rounds: 5,
+      reps: 25,
+    } as const;
+
+    /** Each line of the result boxes; the value's is written, then heard, then Rx or Scaled. */
+    const resultsOf = (activity: HTMLElement) =>
+      within(activity)
+        .queryAllByRole('heading', { level: 4 })
+        .map((heading) =>
+          [...(heading.parentElement as HTMLElement).children].map((line) =>
+            line.textContent?.replace(/\s+/g, ' '),
+          ),
+        );
+
+    it("shows a typed WOD's result in its format, with its title, day and format", async () => {
+      listing([{ ...crossfit, scores: [], wod_results: [forTime, amrap] }]);
+      renderList();
+
+      expect(resultsOf(await item('CrossFit'))).toEqual([
+        ['WOD du mardi 1 déc. · Hiver à la box', 'AMRAP', '5 + 255 tours et 25 repsRx'],
+        [
+          'Grace · Open entre amis',
+          'mardi 1 déc.',
+          'For Time',
+          'Pas fini · 143 repsPas fini au cap, 143 repsScaled',
+        ],
+      ]);
+    });
   });
 
   it('shows the label of the sport "other", no distance, and neither pace nor speed without one', async () => {
