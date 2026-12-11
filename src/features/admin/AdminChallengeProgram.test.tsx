@@ -93,11 +93,9 @@ describe('AdminChallengeProgram', () => {
   });
 
   it('links each WOD, scored in a locked week included, to its change', async () => {
-    const fields = { description: 'For time', time_cap_seconds: null, load_unit: null };
+    const fields = { description: 'For time', name: null, kind: null, coach_note: null };
     const locked = { id: 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e', position: 1, ...fields };
-    serveProgram('crossfit', [
-      { ...fran, parts: [{ ...locked, score_type: 'time', editable: false }] },
-    ]);
+    serveProgram('crossfit', [{ ...fran, parts: [{ ...locked, editable: false }] }]);
     renderSheet();
 
     const part = await program();
@@ -205,10 +203,8 @@ describe('AdminChallengeProgram', () => {
   it('deletes a WOD, scored in a locked week: preview, reason, then the sheet again', async () => {
     // A part no longer editable: scored, or its week locked.
     const locked = { id: 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e', position: 1 };
-    const fields = { description: 'For time', time_cap_seconds: null, load_unit: null };
-    serveProgram('crossfit', [
-      { ...fran, parts: [{ ...locked, ...fields, score_type: 'time', editable: false }] },
-    ]);
+    const fields = { description: 'For time', name: null, kind: null, coach_note: null };
+    serveProgram('crossfit', [{ ...fran, parts: [{ ...locked, ...fields, editable: false }] }]);
     const sent = vi.fn();
     server.events.on('request:start', ({ request }) => {
       if (request.method === 'DELETE') sent(new URL(request.url).pathname);

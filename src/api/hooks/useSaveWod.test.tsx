@@ -15,7 +15,9 @@ const wod: WODCreate = {
   day: '2026-12-04',
   title: 'Fran',
   description: 'For time',
-  parts: [{ description: '21-15-9', score_type: 'time', time_cap_seconds: 600 }],
+  format: 'for_time',
+  time_cap_seconds: 600,
+  parts: [{ description: '21-15-9' }],
 };
 
 function setup() {

@@ -809,7 +809,7 @@ describe('ChallengeDetailView', () => {
   });
 
   describe('program', () => {
-    const part = { id: 'p1', position: 1, description: 'Pull-ups', score_type: 'reps' };
+    const part = { id: 'p1', position: 1, description: 'Pull-ups' };
     const wod = {
       id: 'w1',
       day: '2026-10-27',

@@ -19,9 +19,7 @@ const part = (letter: string, position: number, editable = false): WOD['parts'][
   id: `00000000-0000-4000-8000-0000000000a${position}`,
   position,
   description: `Partie ${letter}`,
-  score_type: null,
-  time_cap_seconds: null,
-  load_unit: null,
+  ...{ name: null, kind: null, coach_note: null },
   editable,
 });
 // In the first week (locked): part A scored, and another WOD the next day, not

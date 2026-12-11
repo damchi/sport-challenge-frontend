@@ -24,7 +24,7 @@ export function WodDetails({
 }) {
   return (
     <>
-      {/* A WOD of the model before typed WODs has no format pill. */}
+      {/* A WOD being written may have no format yet. */}
       {wod.format && <WodFormatPill format={wod.format} settings={wod} />}
       {wod.title && <p className={`mt-2 font-bold ${WRITTEN}`}>{wod.title}</p>}
       {wod.description && <p className={`mt-1 text-muted ${WRITTEN}`}>{wod.description}</p>}

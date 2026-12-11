@@ -1458,8 +1458,8 @@ describe('ActivityForm', () => {
     describe('the WOD chosen', () => {
       // Fran as a Tabata: its result, a total of reps.
       const tabata = { format: 'tabata', variant: 'total', scoring: 'reps' };
-      const part = { id: 'part-0', position: 1, description: 'Thrusters', score_type: null };
-      const parts = [{ ...part, load_unit: null, time_cap_seconds: null, editable: true }];
+      const part = { id: 'part-0', position: 1, description: 'Thrusters' };
+      const parts = [{ ...part, name: null, kind: null, coach_note: null, editable: true }];
       const typedFran = { ...wod, ...tabata, duration_seconds: null, time_cap_seconds: null };
       const chooseFran = async () => {
         listWods.mockImplementation(() =>
@@ -1711,7 +1711,7 @@ describe('ActivityForm', () => {
 
     describe('the result of a typed WOD', () => {
       const typed = { duration_seconds: null, time_cap_seconds: null, variant: null };
-      const part = { id: 'p', position: 1, description: 'Thrusters', score_type: null };
+      const part = { id: 'p', position: 1, description: 'Thrusters' };
       const amrap = { ...typed, format: 'amrap', scoring: 'rounds_reps', duration_seconds: 1200 };
       const emom = { ...typed, format: 'emom', duration_seconds: 720 };
       const deathBy = { ...emom, variant: 'death_by', scoring: 'rounds_reps' };
@@ -1719,7 +1719,7 @@ describe('ActivityForm', () => {
       const maxReps = { ...emom, variant: 'max_reps', scoring: 'reps' };
       const lowest = { ...tabata, variant: 'lowest_interval' };
       const chooseTyped = async (format: object) => {
-        const parts = [{ ...part, load_unit: null, time_cap_seconds: null, editable: true }];
+        const parts = [{ ...part, name: null, kind: null, coach_note: null, editable: true }];
         listWods.mockImplementation(() =>
           HttpResponse.json({ wods: [{ ...wod, ...format, parts }] }),
         );

@@ -306,7 +306,6 @@ describe('WOD results', () => {
     expect(sent(tabata, { reps: '0', rx: false })).toMatchObject({
       wod_results: [{ wod_id: 'tabata', rx: false, reps: 0 }],
     });
-    expect(sent(tabata, { reps: '0', rx: false })).not.toHaveProperty('scores');
   });
 
   it('sends a result for each challenge, none for a WOD without a format', () => {
@@ -324,7 +323,6 @@ describe('WOD results', () => {
       { wod_id: 'grace', rx: true, time_seconds: 540 },
       { wod_id: 'cindy', rx: false, rounds: 20, reps: 0 },
     ]);
-    expect(values).not.toHaveProperty('scores');
   });
 
   it('takes no result of a WOD without a format: nothing sent, no issue, with or without fields', () => {

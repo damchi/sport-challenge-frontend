@@ -51,6 +51,7 @@ function ranking(
 ) {
   return {
     computed_at: '2026-11-24T12:00:00Z',
+    wod: null,
     week: null,
     categories: [
       {
