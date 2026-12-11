@@ -597,6 +597,7 @@
       "wod_day_taken": "Ce jour a maintenant un WOD : reviens à la saisie et choisis un autre jour.",
       "not_crossfit_challenge": "Ce défi n'est pas un défi CrossFit : il n'a pas de WOD.",
       "wod_session_separated": "Ce WOD garde des scores qui comptent : il ne change de jour que dans la semaine de ces scores. Choisis un jour de cette semaine.",
+      "wod_scored": "Ce changement rendrait invalide un résultat qui compte : corrige d'abord ce résultat, puis relance l'aperçu.",
       "challenge_not_found": "Ce défi n'existe plus ou a été supprimé."
     }
   },

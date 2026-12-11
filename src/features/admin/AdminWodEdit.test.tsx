@@ -296,6 +296,17 @@ describe('AdminWodEdit', () => {
     expect(day).toHaveFocus();
   });
 
+  it('says a change breaking a result that counts is refused, in admin words', async () => {
+    open(fran.id, () =>
+      HttpResponse.json({ error: { code: 'wod_scored', message: '' } }, { status: 422 }),
+    );
+    fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: '2026-11-16' } });
+    fireEvent.click(previewButton());
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Ce changement rendrait invalide un résultat qui compte : corrige d'abord ce résultat",
+    );
+  });
+
   it('reloads the program after a WOD scored meanwhile, every free day still offered', async () => {
     let sendings = 0;
     open(cindy.id, () =>

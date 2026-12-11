@@ -47,7 +47,7 @@
     "wod_not_found": "Ce WOD n'existe plus.",
     "wod_other_week": "Le WOD de cette activité est dans une autre semaine que sa date de début. Vérifie-la.",
     "wod_part_unavailable": "Le WOD de cette activité n'est plus disponible, ou elle ne compte pas dans son défi à cette date.",
-    "wod_scored": "Une partie de ce WOD a déjà un score : son jour ne change plus et ses parties ne s'ajoutent ni ne se retirent plus."
+    "wod_scored": "Un résultat de ce WOD compte déjà : il ne change plus de semaine, son type et ses réglages ne changent plus, et ses parties ne s'ajoutent ni ne se retirent plus."
   },
   "errorPage": {
     "title": "Oups, cette page n'a pas pu s'afficher",
@@ -409,7 +409,7 @@
       "title": "Supprimer ce WOD ?",
       "message": "Il disparaît du programme de tous les participants. C'est définitif.",
       "scored": "Une partie a déjà un score : le WOD ne se supprime plus.",
-      "wod_scored": "Une partie de ce WOD a déjà un score : il ne se supprime plus.",
+      "wod_scored": "Un résultat de ce WOD compte déjà : il ne se supprime plus.",
       "week_locked": "La semaine de ce WOD est terminée : il ne se supprime plus."
     },
     "leave": {

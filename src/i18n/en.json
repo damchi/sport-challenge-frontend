@@ -47,7 +47,7 @@
     "wod_not_found": "This WOD no longer exists.",
     "wod_other_week": "This activity's WOD is in a different week from its start date. Check the date.",
     "wod_part_unavailable": "This activity's WOD is no longer available, or the activity does not count in its challenge on this date.",
-    "wod_scored": "A part of this WOD already has a score: its day can't change and parts can't be added or removed anymore."
+    "wod_scored": "A result of this WOD already counts: it can't leave its week, its type and settings can't change, and parts can't be added or removed anymore."
   },
   "errorPage": {
     "title": "Oops, this page couldn't be displayed",
@@ -401,7 +401,7 @@
       "title": "Delete this WOD?",
       "message": "It disappears from every participant's program. This can't be undone.",
       "scored": "A part already has a score: the WOD can't be deleted anymore.",
-      "wod_scored": "A part of this WOD already has a score: it can't be deleted anymore.",
+      "wod_scored": "A result of this WOD already counts: it can't be deleted anymore.",
       "week_locked": "The week of this WOD is over: it can't be deleted anymore."
     },
     "leave": {
