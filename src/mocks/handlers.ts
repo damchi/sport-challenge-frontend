@@ -161,6 +161,15 @@ export const mockChallenges: ChallengeSummary[] = [
   },
 ];
 
+/** The scoring of a WOD (README backend §2.3, Q-C): by its format, an EMOM's by its variant. */
+function mockScoringOf(format: Wod['format'], variant: Wod['variant']): Wod['scoring'] {
+  if (format === 'emom') {
+    if (variant === 'death_by') return 'rounds_reps';
+    return variant === 'cumulative_time' ? 'time' : 'reps';
+  }
+  return format === 'for_time' ? 'time' : format === 'amrap' ? 'rounds_reps' : 'reps';
+}
+
 /** The program of the CrossFit challenge: a WOD on the Tuesday of the current week. */
 export const mockWods: Wod[] = [
   {
@@ -976,10 +985,8 @@ export const handlers = [
         variant: body.variant ?? null,
         duration_seconds: body.duration_seconds ?? null,
         time_cap_seconds: body.time_cap_seconds ?? null,
-        // A plausible one by format (an EMOM's depends on its variant, not judged here).
-        scoring: (
-          { for_time: 'time', amrap: 'rounds_reps', emom: 'reps', tabata: 'reps' } as const
-        )[body.format],
+        // As the server judges it: by its format, an EMOM's by its variant.
+        scoring: mockScoringOf(body.format, body.variant ?? null),
         parts: body.parts.map((part, index) => ({
           id: `00000000-0000-4000-8000-0000000000d${index}`,
           position: index + 1,
