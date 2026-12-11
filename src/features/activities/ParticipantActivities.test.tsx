@@ -208,32 +208,6 @@ describe('ParticipantActivities', () => {
     );
   });
 
-  it('shows the scores of the WOD done in a session', async () => {
-    answer();
-    const score = {
-      challenge_id: id,
-      wod_id: '00000000-0000-4000-8000-0000000005a1',
-      wod_title: 'Fran',
-      day: '2026-12-01',
-      part_id: '00000000-0000-4000-8000-0000000005b1',
-      part_position: 1,
-      score_type: 'time',
-      load_unit: null,
-      rx: true,
-      time_seconds: 702,
-      rounds: null,
-      reps: null,
-      calories: null,
-      load: null,
-      height_distance_meters: null,
-    } as const;
-    listing([{ ...run, sport_code: 'crossfit', scores: [score] }]);
-    renderAt(path);
-
-    const wod = within(await list()).getByRole('heading', { level: 3, name: 'Fran' });
-    expect(wod.nextElementSibling?.textContent).toBe('A11:4211 minutes 42 secondesRx');
-  });
-
   it('opens for a creator too', async () => {
     answer({ my_role: 'creator' });
     listing([run]);

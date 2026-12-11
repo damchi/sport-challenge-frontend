@@ -122,7 +122,7 @@ export function SessionWods({
 const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
 /** The session changed, as far as its WODs go. */
-export type EditedSession = Pick<Activity, 'id' | 'scores' | 'wod_results'>;
+export type EditedSession = Pick<Activity, 'id' | 'wod_results'>;
 
 /** The WOD id chosen in each challenge, null for none. */
 export type ChosenWods = Readonly<Record<string, string | null>>;
@@ -221,10 +221,8 @@ function SessionChallenge({
           recorded={
             chosenWods && challenge.id in chosenWods
               ? (chosenWods[challenge.id] ?? undefined)
-              : // Part scores of the old model, or a result: never both.
-                [...(edited?.scores ?? []), ...(edited?.wod_results ?? [])].find(
-                  (recorded) => recorded.challenge_id === challenge.id,
-                )?.wod_id
+              : edited?.wod_results?.find((recorded) => recorded.challenge_id === challenge.id)
+                  ?.wod_id
           }
           timeZone={challenge.timezone}
           forAdmin={forAdmin}
@@ -352,7 +350,7 @@ function WodChoice({
                 // « Aucun WOD » checked once the chosen one is gone, as sent.
                 checked={id === chosen}
                 onChange={() => choice.field.onChange(wods.find((wod) => wod.id === id) ?? null)}
-                // A WOD chosen without a score takes the focus.
+                // A WOD chosen without a result takes the focus.
                 ref={chosenWod && id === chosenWod.id ? choice.field.ref : undefined}
                 className="mt-0.5 size-5 flex-none accent-accent"
               />

@@ -19,7 +19,7 @@ export function wodResultValue(
   result: Pick<WodResult, 'scoring' | 'variant' | 'time_seconds' | 'rounds' | 'reps'>,
   t: TFunction,
 ): ResultValue {
-  const reps = t('wodScore.value.reps', { count: result.reps ?? 0 });
+  const reps = t('wodResult.value.reps', { count: result.reps ?? 0 });
   if (result.scoring === 'reps') return { written: reps };
   if (result.scoring === 'time') {
     if (result.time_seconds === null) {

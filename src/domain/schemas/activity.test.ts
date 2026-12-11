@@ -6,7 +6,6 @@ import {
   cleanSportLabel,
   clockTime,
   takesElevation,
-  typedWodScores,
   type ActivityCreateInput,
   type ActivitySport,
   type ChosenWod,
@@ -271,140 +270,6 @@ describe('elevation gain', () => {
   });
 });
 
-describe('WOD scores', () => {
-  const fran: ChosenWod = {
-    id: 'fran',
-    day: '2026-11-16',
-    title: 'Fran',
-    format: null,
-    variant: null,
-    scoring: null,
-    duration_seconds: null,
-    time_cap_seconds: null,
-    parts: (
-      [
-        { id: 'a', score_type: 'reps', load_unit: null, time_cap_seconds: null },
-        { id: 'b', score_type: 'calories', load_unit: null, time_cap_seconds: null },
-        { id: 'c', score_type: 'load', load_unit: 'lbs', time_cap_seconds: null },
-        { id: 'd', score_type: 'time', load_unit: null, time_cap_seconds: null },
-        { id: 'e', score_type: 'time', load_unit: null, time_cap_seconds: 480 },
-        { id: 'f', score_type: 'rounds_reps', load_unit: null, time_cap_seconds: null },
-      ] as const
-    ).map((part, index) => ({ ...part, position: index + 1, description: part.id })),
-  };
-  const typed = (scores: NonNullable<ActivityCreateInput['wod_scores']>[string]) => ({
-    ...valid,
-    wod_choices: { box: fran, other: null },
-    wod_scores: { fran: scores },
-  });
-
-  it('sends those typed, each by its rules, an empty part left out', () => {
-    const scores = { a: { value: '100', rx: false }, b: { value: ' ', rx: false } };
-    expect(schema.parse(typed({ ...scores, c: { value: '61,25', rx: true } })).scores).toEqual([
-      { part_id: 'a', rx: false, reps: 100 },
-      { part_id: 'c', rx: true, load: 61.25 },
-    ]);
-    expect(schema.parse({ ...valid, wod_choices: { box: null } })).not.toHaveProperty('scores');
-  });
-
-  it('finds the form field of a refused score, by the part sent at its index', () => {
-    const sent = {
-      scores: [
-        ...['a', 'c'].map((part_id) => ({ part_id })),
-        { part_id: 'e', time_seconds: 300 },
-        { part_id: 'f' },
-      ],
-      wods: [null, fran],
-    };
-    const fieldOf = (serverField: string) => activityFormFieldOf(serverField, sent);
-    expect(fieldOf('scores.0.reps')).toBe('wod_scores.fran.a.value');
-    expect(fieldOf('scores.1.load')).toBe('wod_scores.fran.c.value');
-    // A time shows its minutes; not finished at its cap, sent without a time,
-    // the reps done, its only field shown.
-    expect(fieldOf('scores.2.time_seconds')).toBe('wod_scores.fran.e.minutes');
-    expect(fieldOf('scores.2')).toBe('wod_scores.fran.e.minutes');
-    // Finished, even at 0 s: the minutes, whichever field the server names.
-    const finishedAtZero = { ...sent, scores: [{ part_id: 'e', time_seconds: 0 }] };
-    expect(activityFormFieldOf('scores.0.reps', finishedAtZero)).toBe('wod_scores.fran.e.minutes');
-    expect(activityFormFieldOf('scores.0', finishedAtZero)).toBe('wod_scores.fran.e.minutes');
-    const unfinished = { ...sent, scores: [{ part_id: 'e' }] };
-    expect(activityFormFieldOf('scores.0', unfinished)).toBe('wod_scores.fran.e.reps');
-    expect(activityFormFieldOf('scores.0.reps', unfinished)).toBe('wod_scores.fran.e.reps');
-    expect(activityFormFieldOf('scores.0.time_seconds', unfinished)).toBe('wod_scores.fran.e.reps');
-    expect(fieldOf('scores.3.rounds')).toBe('wod_scores.fran.f.rounds');
-    expect(fieldOf('scores.3.reps')).toBe('wod_scores.fran.f.reps');
-    // The score itself: its first field.
-    expect(fieldOf('scores.3')).toBe('wod_scores.fran.f.rounds');
-    expect(fieldOf('scores.4.reps')).toBeUndefined();
-    expect(fieldOf('scores')).toBeUndefined();
-    expect(activityFormFieldOf('scores.0.reps')).toBeUndefined();
-  });
-
-  it('ignores a refused score that no chosen WOD owns, or a malformed field', () => {
-    const sent = { scores: [{ part_id: 'zzz' }, { part_id: 'a' }], wods: [fran] };
-    expect(activityFormFieldOf('scores.0.reps', sent)).toBeUndefined();
-    expect(activityFormFieldOf('scores.x.reps', sent)).toBeUndefined();
-    expect(activityFormFieldOf('scores.1.reps.extra', sent)).toBeUndefined();
-    expect(activityFormFieldOf('scores.1.', sent)).toBeUndefined();
-    expect(activityFormFieldOf('scores.1.reps', { wods: [fran] })).toBeUndefined();
-  });
-
-  it('reads a time, the reps done at the cap and rounds + reps', () => {
-    const scores = {
-      d: { minutes: '11', seconds: '42', rx: true },
-      e: { not_finished: true, reps: '92', rx: true },
-      f: { rounds: '6', reps: '14', rx: false },
-    };
-    expect(schema.parse(typed(scores)).scores).toEqual([
-      { part_id: 'd', rx: true, time_seconds: 702 },
-      { part_id: 'e', rx: true, reps: 92 },
-      { part_id: 'f', rx: false, rounds: 6, reps: 14 },
-    ]);
-  });
-
-  it('says a refused score on its field, and asks for one once a WOD is chosen', () => {
-    const issues = (value: string) =>
-      schema
-        .safeParse(typed({ b: { value, rx: false } }))
-        .error?.issues.map(({ path, message }) => [path.join('.'), message]);
-    expect(issues('0')).toEqual([['wod_scores.fran.b.value', 'wodScore.calories']]);
-    expect(issues('')).toEqual([['wod_choices.box', 'sessionWods.noScore']]);
-    const overCap = schema.safeParse(typed({ e: { minutes: '9', seconds: '', rx: false } }));
-    expect(overCap.error?.issues[0]?.path.join('.')).toBe('wod_scores.fran.e.minutes');
-    const noReps = schema.safeParse(typed({ e: { not_finished: true, reps: '', rx: false } }));
-    expect(noReps.error?.issues[0]?.path.join('.')).toBe('wod_scores.fran.e.reps');
-    const timeOnly = { ...fran, id: 'run', parts: fran.parts.slice(3, 4) };
-    expect(schema.safeParse({ ...valid, wod_choices: { box: timeOnly } }).success).toBe(true);
-  });
-  it('typedWodScores keeps the valid parts, in order, and leaves out empty, wrong or untyped ones', () => {
-    const result = typedWodScores(fran, {
-      a: { value: ' ', rx: false },
-      b: { value: '0', rx: false },
-      e: { not_finished: true, reps: '92', rx: true },
-      f: { rounds: '6', reps: '14', rx: false },
-    });
-    expect(result.map(({ part, score }) => [part.id, score.rx])).toEqual([
-      ['e', true],
-      ['f', false],
-    ]);
-    expect(typedWodScores(fran, undefined)).toEqual([]);
-  });
-  it('ignores a part without a score type, typed or not', () => {
-    const [partA] = fran.parts;
-    if (!partA) throw new Error('No part');
-    const typedWod: ChosenWod = {
-      ...fran,
-      parts: [{ ...partA, id: 'x', score_type: null }, partA],
-    };
-    const scores = { x: { value: '5', rx: false }, a: { value: '7', rx: false } };
-    expect(typedWodScores(typedWod, scores).map(({ part }) => part.id)).toEqual(['a']);
-    expect(
-      schema.parse({ ...valid, wod_choices: { box: typedWod }, wod_scores: { fran: scores } })
-        .scores,
-    ).toEqual([{ part_id: 'a', rx: false, reps: 7 }]);
-  });
-});
-
 describe('WOD results', () => {
   const untyped = { format: null, variant: null, duration_seconds: null, time_cap_seconds: null };
   const wodOf = (id: string, typed: Partial<ChosenWod>): ChosenWod => ({
@@ -412,25 +277,13 @@ describe('WOD results', () => {
     day: '2026-11-16',
     title: null,
     scoring: null,
-    parts: [],
     ...untyped,
     ...typed,
   });
   const forTime = wodOf('grace', { format: 'for_time', scoring: 'time', time_cap_seconds: 600 });
   const amrap = wodOf('cindy', { format: 'amrap', scoring: 'rounds_reps', duration_seconds: 1200 });
   const tabata = wodOf('tabata', { format: 'tabata', variant: 'total', scoring: 'reps' });
-  const parted = wodOf('fran', {
-    parts: [
-      {
-        id: 'a',
-        position: 1,
-        description: 'a',
-        score_type: 'reps',
-        load_unit: null,
-        time_cap_seconds: null,
-      },
-    ],
-  });
+  const formatless = wodOf('fran', {});
   const entry = (
     wod_choices: Record<string, ChosenWod | null>,
     wod_results: NonNullable<ActivityCreateInput['wod_results']>,
@@ -456,33 +309,30 @@ describe('WOD results', () => {
     expect(sent(tabata, { reps: '0', rx: false })).not.toHaveProperty('scores');
   });
 
-  it('sends a result for each challenge, and the part scores of a WOD of the model before', () => {
-    const values = schema.parse({
-      ...entry(
-        { box: forTime, gym: amrap, club: parted, none: null },
+  it('sends a result for each challenge, none for a WOD without a format', () => {
+    const values = schema.parse(
+      entry(
+        { box: forTime, gym: amrap, club: formatless, none: null },
         {
           grace: { minutes: '9', rx: true },
           cindy: { rounds: '20', rx: false },
           fran: { reps: '5', rx: false },
         },
       ),
-      wod_scores: { fran: { a: { value: '30', rx: true } } },
-    });
+    );
     expect(values.wod_results).toEqual([
       { wod_id: 'grace', rx: true, time_seconds: 540 },
       { wod_id: 'cindy', rx: false, rounds: 20, reps: 0 },
     ]);
-    expect(values.scores).toEqual([{ part_id: 'a', rx: true, reps: 30 }]);
+    expect(values).not.toHaveProperty('scores');
   });
 
-  it('sends no part score for a typed WOD', () => {
-    const typedParts = { ...parted, id: 'grace', format: 'for_time', scoring: 'time' } as const;
-    const values = schema.parse({
-      ...entry({ box: typedParts }, { grace: { minutes: '9', rx: true } }),
-      wod_scores: { grace: { a: { value: '30', rx: true } } },
-    });
-    expect(values).not.toHaveProperty('scores');
-    expect(values.wod_results).toEqual([{ wod_id: 'grace', rx: true, time_seconds: 540 }]);
+  it('takes no result of a WOD without a format: nothing sent, no issue, with or without fields', () => {
+    expect(schema.parse(entry({ box: formatless }, {}))).not.toHaveProperty('wod_results');
+    expect(
+      schema.parse(entry({ box: formatless }, { fran: { reps: '', rx: false } })),
+    ).not.toHaveProperty('wod_results');
+    expect(issues(entry({ box: formatless }, { fran: { reps: '', rx: false } }))).toBeUndefined();
   });
 
   it('asks for a result once a typed WOD is chosen', () => {
@@ -589,7 +439,7 @@ describe('WOD results', () => {
   it('ignores a refused result of an unknown index, a malformed field or a WOD not typed or not chosen', () => {
     const sent = {
       wod_results: [{ wod_id: 'grace' }, { wod_id: 'fran' }, { wod_id: 'cindy' }],
-      wods: [forTime, parted],
+      wods: [forTime, formatless],
     };
     expect(activityFormFieldOf('wod_results.3.reps', sent)).toBeUndefined();
     expect(activityFormFieldOf('wod_results.x.reps', sent)).toBeUndefined();
@@ -600,6 +450,13 @@ describe('WOD results', () => {
     expect(activityFormFieldOf('wod_results.2.rounds', sent)).toBeUndefined();
     expect(activityFormFieldOf('wod_results.0.reps', { wods: [forTime] })).toBeUndefined();
     expect(activityFormFieldOf('wod_results.0.reps')).toBeUndefined();
+  });
+
+  it('ignores a refused field of the old part-score model, even at a known index', () => {
+    const sent = { wod_results: [{ wod_id: 'grace' }], wods: [forTime] };
+    expect(activityFormFieldOf('scores.0', sent)).toBeUndefined();
+    expect(activityFormFieldOf('scores.0.time_seconds', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_scores.0.reps', sent)).toBeUndefined();
   });
 
   it('ignores a refused result of a negative or decimal index, or an index sent while no WOD is chosen', () => {

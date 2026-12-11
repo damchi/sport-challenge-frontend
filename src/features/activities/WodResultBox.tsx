@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { challengeStartDay } from '../../domain/format/challengeDates';
 import { WodFormatPill } from '../challenges/program/WodDetails';
 import { wodResultValue, type WodResult } from './wodResultValue';
-import { RxBadge } from './WodScores';
 
 /**
  * The result of a typed WOD of an activity: the WOD's title and its day
@@ -46,5 +45,17 @@ export function WodResultBox({
         <RxBadge rx={result.rx} />
       </p>
     </div>
+  );
+}
+
+/** Rx (as prescribed), filled, or Scaled, outlined. */
+function RxBadge({ rx }: { rx: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <span
+      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${rx ? 'bg-segment' : 'border border-muted'}`}
+    >
+      {t(rx ? 'wodScores.rx' : 'wodScores.scaled')}
+    </span>
   );
 }

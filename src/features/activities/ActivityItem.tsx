@@ -15,13 +15,12 @@ import { activityWods } from './activityWods';
 import { ElevationGain } from './ElevationGain';
 import { SportIcon } from './SportIcon';
 import { WodResultBox } from './WodResultBox';
-import { WodScores } from './WodScores';
 
 /**
  * An activity of the user, one row of its week: sport (marked "manual"), its
  * start in `timeZone` ("today", "yesterday" seen at `now`), the challenges
  * where it counts, its duration, distance, the pace and speed the API computes and its elevation
- * gain, then the scores or the result of each WOD it carries, with its challenge's title
+ * gain, then the result of each WOD it carries, with its challenge's title
  * (none for a challenge left). While the server says it is not `locked`, a
  * "…" menu changes or deletes it (deleting asks first, then `onDeleted` is told); a locked one
  * says its week is judged.
@@ -161,18 +160,9 @@ export function ActivityItem({
         {/* Under the details and their stats; two WODs side by side from `lg`. */}
         {wods.length > 0 && (
           <div className="grid gap-x-3 lg:basis-full lg:grid-cols-[repeat(2,minmax(0,20rem))]">
-            {wods.map(({ wodId, scores, result, challengeTitle }) =>
-              result ? (
-                <WodResultBox
-                  key={wodId}
-                  result={result}
-                  challengeTitle={challengeTitle}
-                  level={4}
-                />
-              ) : (
-                <WodScores key={wodId} scores={scores} challengeTitle={challengeTitle} level={4} />
-              ),
-            )}
+            {wods.map(({ wodId, result, challengeTitle }) => (
+              <WodResultBox key={wodId} result={result} challengeTitle={challengeTitle} level={4} />
+            ))}
           </div>
         )}
         {deleteActivity.isPending && (

@@ -36,7 +36,7 @@ export function useMyActivities(sport: string | undefined, size: PageSize) {
 
 /**
  * The user's activities started in `[from, to)`, every page, each with its
- * WOD scores. Waits while a bound is not known.
+ * WOD results. Waits while a bound is not known.
  */
 export function useMyActivitiesBetween(from: string | undefined, to: string | undefined) {
   const client = useApiClient();

@@ -1,14 +1,7 @@
 import { z } from 'zod';
-import type { RecordedResult, RecordedScore } from '../activity';
+import type { RecordedResult } from '../activity';
 import { toZonedDateTime, zonedDateTime } from '../challengeWindow';
-import {
-  roundsScoreSchema,
-  timeScoreSchema,
-  wodResultSchema,
-  wodScoreSchema,
-  type OneValuePart,
-  type ResultWod,
-} from './score';
+import { wodResultSchema, type ResultWod } from './score';
 import { characterCount, hasOnlyAllowedCharacters, visibleCount } from './text';
 
 // Activity entry rules of the API contract (ActivityCreate). The form holds
@@ -64,29 +57,20 @@ function distanceMeters(value: string): number | undefined {
 }
 
 /**
- * A WOD chosen for a session, as far as its scores, its result and its
- * summary go. A typed WOD (with a `format`, README backend §2.3) takes a
- * result by its `scoring`; one of the model before, a score by part.
+ * A WOD chosen for a session, as far as its result and its summary go. A
+ * typed WOD (with a `format`, README backend §2.3) takes a result by its
+ * `scoring`; one without takes none.
  */
 export interface ChosenWod extends Omit<ResultWod, 'scoring'> {
   day: string;
   title: string | null;
   format: 'amrap' | 'for_time' | 'emom' | 'tabata' | null;
   scoring: ResultWod['scoring'] | null;
-  // A part without a score type (a typed WOD's, README backend §2.5) has no
-  // score of its own.
-  parts: readonly (Omit<OneValuePart, 'score_type'> & {
-    score_type: OneValuePart['score_type'] | 'time' | 'rounds_reps' | null;
-    time_cap_seconds: number | null;
-    position: number;
-    description: string;
-  })[];
 }
 
-// What is typed for a part: the fields of its score type only.
-const typedScore = z
+// What is typed for a typed WOD's result: the fields of its scoring only.
+const typedResult = z
   .object({
-    value: z.string(),
     minutes: z.string(),
     seconds: z.string(),
     not_finished: z.boolean(),
@@ -96,70 +80,20 @@ const typedScore = z
   .partial()
   .extend({ rx: z.boolean() });
 
-type TypedScores = Record<string, z.infer<typeof typedScore>> | undefined;
-
-// What is typed for a typed WOD's result: the fields of its scoring only.
-const typedResult = typedScore.omit({ value: true });
-
-// The typed WOD that `wod` is, null for one of the model before.
+// The typed WOD that `wod` is, null for one without a format.
 function resultWodOf(wod: ChosenWod): ResultWod | null {
   const { scoring } = wod;
   return wod.format && scoring ? { ...wod, scoring } : null;
 }
 
-// The rules of the score of `part`, by its type.
-function scoreSchema({ score_type: type, ...part }: ScoredPart) {
-  if (type === 'time') return timeScoreSchema(part);
-  if (type === 'rounds_reps') return roundsScoreSchema(part);
-  return wodScoreSchema({ ...part, score_type: type });
-}
-
-type ScoredPart = ChosenWod['parts'][number] & {
-  score_type: NonNullable<ChosenWod['parts'][number]['score_type']>;
-};
-
-const isScored = (part: ChosenWod['parts'][number]): part is ScoredPart => part.score_type !== null;
-
-// The scores typed for `wod`, part by part, each read by its rules; an empty
-// part, or one without a score type, has none.
-function partScores(wod: ChosenWod, typed: TypedScores) {
-  return wod.parts.filter(isScored).flatMap((part) => {
-    const input = typed?.[part.id];
-    return input ? [{ part, result: scoreSchema(part).safeParse(input) }] : [];
-  });
-}
-
 type TypedResults = Record<string, z.infer<typeof typedResult>> | undefined;
 
-// The result typed for `wod`, read by its rules; undefined for a WOD of the
-// model before, or one without fields.
+// The result typed for `wod`, read by its rules; undefined for a WOD
+// without a format, or one without fields.
 function wodResult(wod: ChosenWod, typed: TypedResults) {
   const resultWod = resultWodOf(wod);
   const input = typed?.[wod.id];
   return resultWod && input ? wodResultSchema(resultWod).safeParse(input) : undefined;
-}
-
-// What is typed for `wod`, each with its form field: its result for a typed
-// WOD, the scores of its parts otherwise.
-function wodEntries(
-  wod: ChosenWod,
-  typed: { wod_scores?: Record<string, TypedScores>; wod_results?: TypedResults },
-) {
-  if (resultWodOf(wod)) {
-    const result = wodResult(wod, typed.wod_results);
-    return result ? [{ path: ['wod_results', wod.id], result }] : [];
-  }
-  return partScores(wod, typed.wod_scores?.[wod.id]).map(({ part, result }) => ({
-    path: ['wod_scores', wod.id, part.id],
-    result,
-  }));
-}
-
-/** The valid scores typed for `wod`, each with its part; an empty or wrong one is left out. */
-export function typedWodScores(wod: ChosenWod, typed: TypedScores) {
-  return partScores(wod, typed).flatMap(({ part, result }) =>
-    result.data ? [{ part, score: result.data }] : [],
-  );
 }
 
 /**
@@ -261,11 +195,9 @@ export function activityCreateSchema(
       distance_km: z.string(),
       elevation_m: z.string(),
       // In « Scores de WOD »: the WOD chosen in each CrossFit challenge of the
-      // session (null for none), then what is typed, by WOD then by part, for
-      // the parts shown only.
+      // session (null for none), then what is typed for the result of a
+      // typed WOD, by WOD.
       wod_choices: z.record(z.string(), z.custom<ChosenWod | null>()).optional(),
-      wod_scores: z.record(z.string(), z.record(z.string(), typedScore)).optional(),
-      // What is typed for the result of a typed WOD, by WOD.
       wod_results: z.record(z.string(), typedResult).optional(),
     })
     .superRefine((input, context) => {
@@ -324,21 +256,16 @@ export function activityCreateSchema(
         issue('elevation_m', 'activityForm.fields.elevation.range');
       }
 
-      // Each part or result typed is checked, on its field; a WOD chosen
-      // needs a score or a result.
+      // Each result typed is checked, on its field; a WOD chosen needs a
+      // result.
       Object.entries(input.wod_choices ?? {}).forEach(([challengeId, wod]) => {
         if (!wod) return;
-        const checked = wodEntries(wod, input);
-        checked.forEach(({ path: field, result }) =>
-          result.error?.issues.forEach(({ path, message }) =>
-            context.addIssue({ code: 'custom', path: [...field, ...path], message }),
-          ),
+        const result = wodResult(wod, input.wod_results);
+        result?.error?.issues.forEach(({ path, message }) =>
+          context.addIssue({ code: 'custom', path: ['wod_results', wod.id, ...path], message }),
         );
         // Not for a WOD gone, its fields with it.
-        if (
-          checked.length > 0 &&
-          checked.every(({ result }) => result.success && result.data === undefined)
-        ) {
+        if (result?.success && result.data === undefined) {
           context.addIssue({
             code: 'custom',
             path: ['wod_choices', challengeId],
@@ -356,11 +283,6 @@ export function activityCreateSchema(
       // Valid by now: the refinement above passed.
       const start = startOf(input, timeZone) ?? new Date(Number.NaN);
       const wods = Object.values(input.wod_choices ?? {}).filter((wod) => wod !== null);
-      const scores = wods.flatMap((wod) =>
-        resultWodOf(wod)
-          ? []
-          : partScores(wod, input.wod_scores?.[wod.id]).flatMap(({ result }) => result.data ?? []),
-      );
       const results = wods.flatMap((wod) => wodResult(wod, input.wod_results)?.data ?? []);
       return {
         sport_code: input.sport_code,
@@ -369,7 +291,6 @@ export function activityCreateSchema(
         duration_seconds: durationSeconds(input.hours, input.minutes, input.seconds) ?? 0,
         ...(meters !== undefined && { distance_meters: meters }),
         ...(climb !== undefined && { elevation_gain_meters: climb }),
-        ...(scores.length > 0 && { scores }),
         ...(results.length > 0 && { wod_results: results }),
       };
     });
@@ -421,13 +342,6 @@ export function activityDraft(input: ActivityCreateInput, timeZone: string): Act
   };
 }
 
-/** A recorded WOD score, with its WOD and its part's type. */
-interface RecordedWodScore extends RecordedScore {
-  wod_id: string;
-  score_type: ScoredPart['score_type'];
-  load_unit: 'kg' | 'lbs' | null;
-}
-
 /** A recorded typed WOD result, with its WOD's scoring. */
 interface RecordedWodResult extends RecordedResult {
   scoring: ResultWod['scoring'];
@@ -441,7 +355,6 @@ export interface RecordedActivity {
   duration_seconds: number;
   distance_meters: number | null;
   elevation_gain_meters: number | null;
-  scores?: readonly RecordedWodScore[];
   wod_results?: readonly RecordedWodResult[];
 }
 
@@ -469,29 +382,11 @@ function resultFieldsOf(result: Omit<RecordedWodResult, 'wod_id'>) {
   }
 }
 
-// A recorded score as the fields of its type hold it: a time or rounds and
-// reps score holds the same fields as a result.
-function fieldsOf(score: RecordedWodScore, locale: string) {
-  const { rx } = score;
-  switch (score.score_type) {
-    case 'time':
-    case 'rounds_reps':
-      return resultFieldsOf({ ...score, scoring: score.score_type });
-    case 'reps':
-    case 'calories':
-      return { rx, value: text(score.reps ?? score.calories) };
-    case 'load':
-      return { rx, value: decimal(score.load, score.load_unit === 'lbs' ? 2 : 3, locale) };
-    case 'height_distance':
-      return { rx, value: decimal(score.height_distance_meters, 2, locale) };
-  }
-}
-
 /**
  * What the form holds to change a recorded activity: its start read in
  * `timeZone` (day, hour and minutes, as entered), its duration in parts, its distance
  * in km written in the user's language, its elevation gain in meters, its
- * WOD scores by WOD then by part, its typed WOD results by WOD.
+ * typed WOD results by WOD.
  */
 export function activityFormValues(
   activity: RecordedActivity,
@@ -520,15 +415,6 @@ export function activityFormValues(
     seconds: part(duration % 60),
     distance_km: decimal(meters && meters / 1000, 3, locale),
     elevation_m: elevation === null ? '' : String(elevation),
-    ...(activity.scores && {
-      wod_scores: activity.scores.reduce<NonNullable<ActivityCreateInput['wod_scores']>>(
-        (typed, score) => ({
-          ...typed,
-          [score.wod_id]: { ...typed[score.wod_id], [score.part_id]: fieldsOf(score, locale) },
-        }),
-        {},
-      ),
-    }),
     ...(activity.wod_results && {
       wod_results: Object.fromEntries(
         activity.wod_results.map((result) => [result.wod_id, resultFieldsOf(result)]),
@@ -551,19 +437,10 @@ const FORM_FIELDS = {
 
 export type ActivityFormField = (typeof FORM_FIELDS)[keyof typeof FORM_FIELDS];
 
-type ScoreFormField = `wod_scores.${string}.${string}.${'value' | 'minutes' | 'rounds' | 'reps'}`;
-
 type ResultFormField = `wod_results.${string}.${'minutes' | 'rounds' | 'reps'}`;
 
-// A score of the request: `scores.<index>`, then its field, if named.
-const SCORE_FIELD = /^scores\.(\d+)(?:\.(\w+))?$/;
 // A typed WOD's result of the request: `wod_results.<index>`, then its field, if named.
 const RESULT_FIELD = /^wod_results\.(\d+)(?:\.(\w+))?$/;
-
-interface SentScore {
-  part_id: string;
-  time_seconds?: number;
-}
 
 interface SentResult {
   wod_id: string;
@@ -571,60 +448,42 @@ interface SentResult {
 }
 
 interface SentActivity {
-  scores?: readonly SentScore[];
   wod_results?: readonly SentResult[];
   wods: readonly (ChosenWod | null)[];
 }
 
-// The form field of a score's field, by the type of its part: a time shows
-// its minutes and seconds, or, sent without one (not finished at its cap),
-// the reps done.
-function scoreFieldOf(
-  type: ChosenWod['parts'][number]['score_type'],
-  score: { time_seconds?: number },
-  serverField?: string,
-) {
-  if (type === 'time') return score.time_seconds === undefined ? 'reps' : 'minutes';
-  if (type === 'rounds_reps') return serverField === 'reps' ? 'reps' : 'rounds';
-  return 'value';
-}
-
-// The form field of a refused score, `scores.<index>.<field>`, by its part.
-function scoreFormFieldOf(serverField: string, sent?: SentActivity): ScoreFormField | undefined {
-  const [, index, field] = SCORE_FIELD.exec(serverField) ?? [];
-  const score = index === undefined ? undefined : sent?.scores?.[Number(index)];
-  for (const wod of sent?.wods ?? []) {
-    const part = wod?.parts.find((candidate) => candidate.id === score?.part_id);
-    if (wod && part && score)
-      return `wod_scores.${wod.id}.${part.id}.${scoreFieldOf(part.score_type, score, field)}`;
-  }
-  return undefined;
-}
-
-// The form field of a refused result, `wod_results.<index>.<field>`, by its
-// typed WOD: as a score's of the same type, a result in reps on its reps.
+// The form field of a refused result, `wod_results.<index>.<field>`, by the
+// scoring of its typed WOD: a time shows its minutes and seconds, or, sent
+// without one (not finished at its cap), the reps done.
 function resultFormFieldOf(serverField: string, sent?: SentActivity): ResultFormField | undefined {
   const [, index, field] = RESULT_FIELD.exec(serverField) ?? [];
   const result = index === undefined ? undefined : sent?.wod_results?.[Number(index)];
   const wod = sent?.wods.find((candidate) => result && candidate?.id === result.wod_id);
   const resultWod = wod && resultWodOf(wod);
   if (!result || !resultWod) return undefined;
-  const formField = scoreFieldOf(resultWod.scoring, result, field);
-  return `wod_results.${resultWod.id}.${formField === 'value' ? 'reps' : formField}`;
+  const path = `wod_results.${resultWod.id}` as const;
+  switch (resultWod.scoring) {
+    case 'time':
+      return `${path}.${result.time_seconds === undefined ? 'reps' : 'minutes'}`;
+    case 'rounds_reps':
+      return `${path}.${field === 'reps' ? 'reps' : 'rounds'}`;
+    case 'reps':
+      return `${path}.reps`;
+  }
 }
 
 /**
  * The form field of a field the server refused (`params.fields` of
- * validation_failed). A score's, `scores.<index>.<field>`, or a typed WOD's
- * result's, `wod_results.<index>.<field>`, is found by the `scores` or
- * `wod_results` sent and the `wods` chosen. Undefined for a field the form lacks.
+ * validation_failed). A typed WOD's result's, `wod_results.<index>.<field>`,
+ * is found by the `wod_results` sent and the `wods` chosen. Undefined for a
+ * field the form lacks.
  */
 export function activityFormFieldOf(
   serverField: string,
   sent?: SentActivity,
-): ActivityFormField | ScoreFormField | ResultFormField | undefined {
+): ActivityFormField | ResultFormField | undefined {
   if (Object.hasOwn(FORM_FIELDS, serverField)) {
     return FORM_FIELDS[serverField as keyof typeof FORM_FIELDS];
   }
-  return scoreFormFieldOf(serverField, sent) ?? resultFormFieldOf(serverField, sent);
+  return resultFormFieldOf(serverField, sent);
 }

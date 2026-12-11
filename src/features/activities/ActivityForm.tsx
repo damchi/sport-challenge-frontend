@@ -63,10 +63,6 @@ const WOD_REFUSALS = new Set([
   'wod_other_week',
   'wod_part_unavailable',
 ]);
-// The entry carries WOD scores or results, which the server's answer never shows.
-const wodsSentWith = (activity: ActivityCreateValues) =>
-  activity.scores !== undefined || activity.wod_results !== undefined;
-
 // A section's title: "Sport", "Début", "Durée", "Distance".
 const legendClass = 'font-display text-lg font-bold';
 // A sport to pick: accent once chosen, the ring adding the second pixel
@@ -102,8 +98,8 @@ export function ActivityForm({
   const [idempotencyKey, setIdempotencyKey] = useState(makeKey);
   // An attempt with this key got no clear answer: it may have been recorded.
   const uncertain = useRef(false);
-  // One of those attempts carried WOD scores or results, which no answer shows.
-  const uncertainWods = useRef(false);
+  // One of those attempts carried WOD results, which no answer shows.
+  const uncertainResults = useRef(false);
   const [saved, setSaved] = useState<Activity>();
   // Why the entry corrected after an uncertain attempt was not applied.
   const [correctionRefused, setCorrectionRefused] = useState<string>();
@@ -140,18 +136,18 @@ export function ActivityForm({
       // been: the same key comes again, so nothing is recorded twice.
       if (!(error instanceof ApiError && REFUSED_FOR_GOOD.has(error.status))) {
         uncertain.current = true;
-        uncertainWods.current ||= wodsSentWith(activity);
+        uncertainResults.current ||= activity.wod_results !== undefined;
       } else if (!uncertain.current || error.code === 'activity_not_found') {
         setIdempotencyKey(makeKey());
         uncertain.current = false;
-        uncertainWods.current = false;
+        uncertainResults.current = false;
       }
       throw error;
     }
-    // Given back, an attempt recorded before: its scores or results, never
-    // shown, may not be this entry's once some were sent.
-    const wodsSent = wodsSentWith(activity) || uncertainWods.current;
-    if (!uncertain.current || !replayed || (!wodsSent && holdsEntry(created, activity))) {
+    // Given back, an attempt recorded before: its WOD results, never shown,
+    // may not be this entry's once some were sent.
+    const resultsSent = activity.wod_results !== undefined || uncertainResults.current;
+    if (!uncertain.current || !replayed || (!resultsSent && holdsEntry(created, activity))) {
       setSaved(created);
       return;
     }
@@ -308,7 +304,7 @@ export function ActivityFormFields({
   }, [hasElevation, form]);
 
   // validation_failed names the refused fields: each shows an error where it
-  // is entered, a score's or a WOD result's found by the `activity` sent. A refusal of its WODs
+  // is entered, a WOD result's found by the `activity` sent. A refusal of its WODs
   // is said in their section, other codes above the button.
   const showError = (error: unknown, activity: ActivityCreateValues) => {
     const wods = Object.values(form.getValues('wod_choices') ?? {});
@@ -316,11 +312,7 @@ export function ActivityFormFields({
       const fields = (error.params.fields ?? '')
         .split(',')
         .map((field) =>
-          activityFormFieldOf(field.trim(), {
-            scores: activity.scores,
-            wod_results: activity.wod_results,
-            wods,
-          }),
+          activityFormFieldOf(field.trim(), { wod_results: activity.wod_results, wods }),
         )
         .filter((field) => field !== undefined);
       // The first refused field takes the focus.
@@ -342,9 +334,8 @@ export function ActivityFormFields({
           ? { key: weekLockedKey, values: {} }
           : errorMessage(error, (candidate) => i18n.exists(candidate), errorScope)
         : { key: 'errors.unknown', values: {} };
-    // Without scores or results sent, no WOD section to say it in: above the button.
-    const wodsSent = activity.scores ?? activity.wod_results;
-    if (error instanceof ApiError && WOD_REFUSALS.has(error.code) && wodsSent) {
+    // Without results sent, no WOD section to say it in: above the button.
+    if (error instanceof ApiError && WOD_REFUSALS.has(error.code) && activity.wod_results) {
       setWodRefusal({ key, values });
       return;
     }
