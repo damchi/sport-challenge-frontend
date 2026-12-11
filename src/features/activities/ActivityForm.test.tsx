@@ -838,11 +838,8 @@ describe('ActivityForm', () => {
     expect(sent.map(({ key }) => key)).toEqual([KEY, KEY]);
   });
 
-  it.each([
-    ['activity_overlap', 422],
-    ['score_already_entered', 409],
-  ])('sends a corrected entry with a new key once refused (%s)', async (code, status) => {
-    const sent = refuse(code, status);
+  it('sends a corrected entry with a new key once refused', async () => {
+    const sent = refuse('activity_overlap', 422);
     renderForm();
     await fill();
     fireEvent.click(save());
@@ -1653,7 +1650,6 @@ describe('ActivityForm', () => {
 
       it.each([
         ['wod_already_entered', 422, 'Tu as déjà saisi ce WOD dans une autre activité'],
-        ['score_already_entered', 409, 'Tu as déjà saisi ce WOD dans une autre activité'],
         ['wod_day_already_entered', 422, 'Tu as déjà un WOD ce jour-là dans ce défi'],
         ['wod_other_week', 422, 'Le WOD de cette activité est dans une autre semaine'],
         ['wod_part_unavailable', 422, "Le WOD de cette activité n'est plus disponible"],

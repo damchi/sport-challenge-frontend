@@ -58,7 +58,6 @@ const DURATION_UNITS = {
 // Refusals of the WODs a session carries: said in « Scores de WOD ».
 const WOD_REFUSALS = new Set([
   'wod_already_entered',
-  'score_already_entered',
   'wod_day_already_entered',
   'wod_other_week',
   'wod_part_unavailable',

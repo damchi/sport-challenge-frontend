@@ -86,7 +86,6 @@ describe('useCreateActivity', () => {
     ['wod_already_entered', 422],
     ['wod_day_already_entered', 422],
     ['week_locked', 422],
-    ['score_already_entered', 409],
   ])('reloads the activities and the challenges when refused (%s)', async (code, status) => {
     const { keys, wrapper, invalidated } = setup();
     const { result } = renderHook(() => useCreateActivity(), { wrapper });
