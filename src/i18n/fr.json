@@ -36,7 +36,6 @@
     "rate_limited": "Trop de requêtes. Réessaie dans un instant.",
     "rate_limited_delay": "Trop de requêtes. Réessaie dans {{retry_after}} s.",
     "registration_closed": "Les inscriptions à ce défi sont closes depuis la fin de la semaine 1.",
-    "score_already_entered": "Tu as déjà saisi ce WOD dans une autre activité : il se saisit une seule fois.",
     "scores_not_allowed": "Cette activité contient les scores d'un WOD : son sport doit rester CrossFit.",
     "token_expired": "Ta session a pris fin. Reconnecte-toi.",
     "unauthenticated": "Ta session a pris fin. Reconnecte-toi.",
@@ -47,7 +46,6 @@
     "wod_day_already_entered": "Tu as déjà un WOD ce jour-là dans ce défi : un seul par jour. Vérifie la date de début.",
     "wod_not_found": "Ce WOD n'existe plus.",
     "wod_other_week": "Le WOD de cette activité est dans une autre semaine que sa date de début. Vérifie-la.",
-    "wod_part_scored": "Une partie de ce WOD a déjà un score : seule sa description peut encore changer.",
     "wod_part_unavailable": "Le WOD de cette activité n'est plus disponible, ou elle ne compte pas dans son défi à cette date.",
     "wod_scored": "Une partie de ce WOD a déjà un score : son jour ne change plus et ses parties ne s'ajoutent ni ne se retirent plus."
   },

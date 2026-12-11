@@ -7,7 +7,7 @@ import type { CorrectionBody } from './useAdminCorrection';
 
 // Refusals of an admin WOD change meaning the program shown is out of date
 // (not those of a creator's: an admin may change a scored or locked week).
-const ADMIN_STALE_PROGRAM = new Set(['wod_day_taken', 'wod_session_separated', 'wod_part_scored']);
+const ADMIN_STALE_PROGRAM = new Set(['wod_day_taken', 'wod_session_separated']);
 
 /**
  * Wraps an admin WOD change of `challengeId`: when the server refuses it

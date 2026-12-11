@@ -508,8 +508,7 @@
       "user_not_found": "This account no longer exists.",
       "activity_not_found": "This activity no longer exists: it may have been deleted in the meantime.",
       "wod_day_already_entered": "This account already has a WOD that day in this challenge: only one per day. Check the start date.",
-      "wod_already_entered": "This account already entered this WOD in another activity: it is entered only once.",
-      "score_already_entered": "This account already entered this WOD in another activity: it is entered only once."
+      "wod_already_entered": "This account already entered this WOD in another activity: it is entered only once."
     },
     "zoned": "{{start}} ({{zone}})",
     "sessionWods": {
@@ -595,7 +594,6 @@
       "wod_day_taken": "This day now has a WOD: go back to the entry and choose another day.",
       "not_crossfit_challenge": "This challenge is not a CrossFit challenge: it has no WOD.",
       "wod_session_separated": "This WOD keeps scores that count: it only moves to another day of the week of these scores. Choose a day of that week.",
-      "wod_part_scored": "A score of a part no longer fits its time cap: a time is over the new cap, or a “not finished before the cap” score would be left without a cap. Lengthen the time cap without removing it, or correct that score first.",
       "challenge_not_found": "This challenge no longer exists or was deleted."
     }
   },

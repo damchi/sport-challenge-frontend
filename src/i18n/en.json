@@ -36,7 +36,6 @@
     "rate_limited": "Too many requests. Try again in a moment.",
     "rate_limited_delay": "Too many requests. Try again in {{retry_after}} s.",
     "registration_closed": "Registration for this challenge closed at the end of week 1.",
-    "score_already_entered": "You already entered this WOD in another activity: it is entered only once.",
     "scores_not_allowed": "This activity holds the scores of a WOD: its sport must stay CrossFit.",
     "token_expired": "Your session has ended. Sign in again.",
     "unauthenticated": "Your session has ended. Sign in again.",
@@ -47,7 +46,6 @@
     "wod_day_already_entered": "You already have a WOD that day in this challenge: only one per day. Check the start date.",
     "wod_not_found": "This WOD no longer exists.",
     "wod_other_week": "This activity's WOD is in a different week from its start date. Check the date.",
-    "wod_part_scored": "A part of this WOD already has a score: only its description can still change.",
     "wod_part_unavailable": "This activity's WOD is no longer available, or the activity does not count in its challenge on this date.",
     "wod_scored": "A part of this WOD already has a score: its day can't change and parts can't be added or removed anymore."
   },

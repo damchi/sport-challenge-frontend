@@ -511,21 +511,6 @@ describe('WodEdit', () => {
     expect(challengeLoaded).not.toHaveBeenCalled();
   });
 
-  it('refuses a part scored meanwhile, its fields left free', async () => {
-    open(`${programPath}/${later.id}/edit`);
-    server.use(
-      http.patch('*/api/v1/challenges/:challengeId/wods/:wodId', () =>
-        HttpResponse.json({ error: { code: 'wod_part_scored', message: '' } }, { status: 422 }),
-      ),
-    );
-    fireEvent.click(await screen.findByRole('radio', { name: 'Tabata' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Une partie de ce WOD a déjà un score : seule sa description peut encore changer.',
-    );
-    expect(screen.getByRole('radio', { name: 'Tabata' })).toBeEnabled();
-  });
-
   it('says the WOD deleted meanwhile is gone, then leaves without a warning', async () => {
     open(`${programPath}/${later.id}/edit`);
     const title = await screen.findByRole('textbox', { name: 'Nom du WOD (facultatif)' });

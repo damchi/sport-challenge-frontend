@@ -121,10 +121,10 @@ export function WodForm({
       : partCards.current[index]
     )?.focus();
   }, [focusedPart]);
-  // As opened: a score sent meanwhile is refused by the server (wod_scored,
-  // wod_part_scored), the fields left free to undo the change. A scored part
-  // changes its description only, found by its id so its lock follows it when
-  // moved; once one is, none is added or removed (README backend §2.5).
+  // As opened: a score sent meanwhile is refused by the server (wod_scored),
+  // the fields left free to undo the change. A scored part changes its
+  // description only, found by its id so its lock follows it when moved; once
+  // one is, none is added or removed (README backend §2.5).
   const [lockedIds] = useState(
     () =>
       new Set<string | undefined>(

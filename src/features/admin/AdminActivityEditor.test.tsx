@@ -248,7 +248,6 @@ describe('AdminActivityEditor', () => {
     it.each([
       ['wod_day_already_entered', 422, 'Ce compte a déjà un WOD ce jour-là dans ce défi'],
       ['wod_already_entered', 422, 'Ce compte a déjà saisi ce WOD'],
-      ['score_already_entered', 409, 'Ce compte a déjà saisi ce WOD'],
     ])('says why the server refuses its WOD (%s)', async (code, status, message) => {
       serve(() => HttpResponse.json({ error: { code, message: 'Refused' } }, { status }));
       renderEditor(`/admin/users/${marie.id}/activities/${crossfit.id}`);

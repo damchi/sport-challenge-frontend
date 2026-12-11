@@ -428,10 +428,9 @@ describe('ActivityEdit', () => {
     it.each([
       ['wod_day_already_entered', /déjà un WOD ce jour-là/],
       ['wod_already_entered', /déjà saisi ce WOD/],
-      ['score_already_entered', /déjà saisi ce WOD/],
     ])('says why the change is refused with them (%s)', async (code, message) => {
       listing([crossfit]);
-      replaceWith(() => refusal(code, code === 'score_already_entered' ? 409 : 422));
+      replaceWith(() => refusal(code, 422));
       renderEdit();
       await screen.findByRole('radio', { name: 'CrossFit', checked: true });
 
