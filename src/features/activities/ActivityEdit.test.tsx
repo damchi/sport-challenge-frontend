@@ -58,7 +58,7 @@ function listing(...pages: Activity[][]) {
  * Answers the change with `respond`, keeping each request's id and body. The
  * API's answer does not show the results sent.
  */
-function replaceWith(respond: (body: Omit<ActivityCreate, 'scores' | 'wod_results'>) => Response) {
+function replaceWith(respond: (body: Omit<ActivityCreate, 'wod_results'>) => Response) {
   const sent: { id: string; body: ActivityCreate }[] = [];
   server.use(
     http.patch('*/api/v1/activities/:activityId', async ({ params, request }) => {
@@ -300,8 +300,8 @@ describe('ActivityEdit', () => {
       // Wednesday's WOD and Thursday's, Tabatas: a total of reps.
       const tabata = { format: 'tabata', variant: 'total', scoring: 'reps' } as const;
       const typed = { ...tabata, duration_seconds: null, time_cap_seconds: null };
-      const part = { id: 'part', position: 1, description: 'Thrusters', score_type: null };
-      const parts = [{ ...part, time_cap_seconds: null, load_unit: null }];
+      const part = { id: 'part', position: 1, description: 'Thrusters' };
+      const parts = [{ ...part, name: null, kind: null, coach_note: null }];
       const wods = [
         { id: 'fran', day: '2026-11-18', title: 'Fran', description: '21-15-9', ...typed, parts },
         { id: 'murph', day: '2026-11-19', title: 'Murph', description: 'Run', ...typed, parts },
@@ -313,7 +313,7 @@ describe('ActivityEdit', () => {
 
       /** The session opened among `others`: its week holds it, Fran not closed. */
       async function openWithResult(others: Activity[] = []) {
-        listing([{ ...crossfit, scores: [], wod_results: [result] }, ...others]);
+        listing([{ ...crossfit, wod_results: [result] }, ...others]);
         const sent = replaceWith((body) => HttpResponse.json<Activity>({ ...crossfit, ...body }));
         server.use(
           http.get('*/api/v1/challenges', () =>
@@ -330,7 +330,7 @@ describe('ActivityEdit', () => {
         // Wednesday 9:00 in Montréal, Murph's day.
         const other = { ...crossfit, id: 'other', started_at: '2026-11-18T14:00:00Z' };
         const sent = await openWithResult([
-          { ...other, scores: [], wod_results: [{ ...result, wod_id: 'murph' }] },
+          { ...other, wod_results: [{ ...result, wod_id: 'murph' }] },
         ]);
         // Wednesday 13:30 in Paris, 7:30 in Montréal.
         fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-18' } });
@@ -360,8 +360,8 @@ describe('ActivityEdit', () => {
       const forTime = { ...typed, format: 'for_time', scoring: 'time', time_cap_seconds: 600 };
       const amrap = { ...typed, format: 'amrap', scoring: 'rounds_reps', duration_seconds: 1200 };
       const tabata = { ...typed, format: 'tabata', variant: 'total', scoring: 'reps' };
-      const part = { id: 'p', position: 1, description: 'Thrusters', score_type: null };
-      const parts = [{ ...part, load_unit: null, time_cap_seconds: null, editable: true }];
+      const part = { id: 'p', position: 1, description: 'Thrusters' };
+      const parts = [{ ...part, name: null, kind: null, coach_note: null, editable: true }];
       const field = (name: string) => screen.getByRole('textbox', { name });
       const noValue = { time_seconds: null, rounds: null, reps: null };
 
@@ -447,7 +447,7 @@ describe('ActivityEdit', () => {
       async function refusedOnce(
         code: string,
         submit = 'Enregistrer les modifications',
-        next = (body: Omit<ActivityCreate, 'scores' | 'wod_results'>): Response =>
+        next = (body: Omit<ActivityCreate, 'wod_results'>): Response =>
           HttpResponse.json<Activity>({ ...run, ...body }),
       ) {
         listing([crossfit]);

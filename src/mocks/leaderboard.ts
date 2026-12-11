@@ -120,6 +120,7 @@ export function answerLeaderboard(
   const overall = crossfit ? null : overallOf(categories);
   return {
     computed_at: computedAt,
+    wod: null,
     week: week === null ? null : { number: Number(week), locked: Number(week) < 3 },
     categories: shown.map((category) => ({
       ...category,

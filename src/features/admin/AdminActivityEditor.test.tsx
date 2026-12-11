@@ -35,6 +35,7 @@ interface Sent {
 function correction(dryRun: boolean): AdminCorrection {
   const ranking = {
     computed_at: '2026-11-24T12:00:00Z',
+    wod: null,
     week: null,
     categories: [],
     overall: null,
@@ -234,7 +235,7 @@ describe('AdminActivityEditor', () => {
       elevation_gain_meters: null,
       created_at: locked.started_at,
       admin_change: null,
-      scores: [],
+      wod_results: [],
     };
     beforeEach(() => {
       server.use(
@@ -332,8 +333,8 @@ describe('AdminActivityEditor', () => {
       abandoned_at: participant_status === 'abandoned' ? '2026-11-03T14:00:00Z' : null,
     });
     const part = {
-      ...{ id: 'part-a', position: 1, description: '50 burpees', score_type: null },
-      ...{ time_cap_seconds: null, load_unit: null, editable: true },
+      ...{ id: 'part-a', position: 1, description: '50 burpees' },
+      ...{ name: null, kind: null, coach_note: null, editable: true },
     };
     // The WODs of the week of 9 November, locked since the 16th, Tabatas: a total of reps.
     const tabata = { format: 'tabata', variant: 'total', scoring: 'reps' } as const;
@@ -348,7 +349,6 @@ describe('AdminActivityEditor', () => {
       ...locked,
       ...{ sport_code: 'crossfit', distance_meters: null, elevation_gain_meters: null },
       ...{ created_at: locked.started_at, admin_change: null },
-      scores: [],
       wod_results: [
         {
           ...{ challenge_id: first.id, wod_id: 'fran', wod_title: 'Fran', day: '2026-11-09' },

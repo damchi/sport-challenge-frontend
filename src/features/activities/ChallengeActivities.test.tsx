@@ -33,7 +33,7 @@ const run: ChallengeActivity = {
   pace_seconds_per_km: 333,
   contributions: [],
   locked: false,
-  scores: [],
+  wod_results: [],
   user: {
     id: '10000000-0000-4000-8000-000000000001',
     pseudo: 'marie_92',

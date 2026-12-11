@@ -167,8 +167,8 @@ export interface paths {
         /**
          * Tell until when a CrossFit session may change
          * @description For a CrossFit session of the authenticated user starting at
-         *     `start`, recorded or not, the instant from which it (its WOD scores
-         *     and results included) may no longer be recorded or changed
+         *     `start`, recorded or not, the instant from which it (its WOD results
+         *     included) may no longer be recorded or changed
          *     (`week_locked`): the earliest lock of its week among the challenges
          *     where it would count, CrossFit or not (or left once that week was
          *     locked), with that challenge's time zone. It may be past.
@@ -725,11 +725,12 @@ export interface paths {
         /**
          * Delete a WOD
          * @description Deletes a WOD of a CrossFit challenge and its parts (README §2.5).
-         *     Creators only, even after abandoning; never once a score of a part
-         *     counts (Q9), its author ranked in the week of the WOD (an active
-         *     participant, or one who left at or after that week locked), nor once
-         *     its week is locked, with or without a score. The scores that no longer
-         *     count go with it.
+         *     Creators only, even after abandoning; never once one of its results
+         *     counts (422 wod_scored, Q-H), its author ranked
+         *     in the week of the WOD (an active participant, or one who left at or
+         *     after that week locked), nor once its week is locked, with or without
+         *     a result (422 week_locked, checked first). The results and scores that
+         *     no longer count go with it.
          */
         delete: operations["deleteWod"];
         options?: never;
@@ -740,16 +741,16 @@ export interface paths {
          *     sets them: an omitted title or description is removed, the parts are
          *     matched by their ids (README §2.5): one without an id is new, those left out are
          *     removed, and reordering keeps each score on its part. Creators only,
-         *     even after abandoning. Once a result of it or a score of a part
-         *     counts (its author ranked in the week of the WOD: an active
-         *     participant, or one who left at or after that week locked), it moves
-         *     within its week only, keeping its results and scores, and keeps its
-         *     format, variant, duration, time cap and parts (422 `wod_scored`, Q-H);
-         *     a part a score of which counts changes its description only (422
-         *     `wod_part_scored`, Q9, Q10). Its title, its descriptions and the
-         *     order of its parts change until its week is locked. Scores that no
-         *     longer count go with a new score type, a time cap they do not fit or a
-         *     day in another week, and stay with a new unit. Once its week is
+         *     even after abandoning. Once a result of it counts (its author ranked
+         *     in the week of the WOD: an active participant, or one who left at or
+         *     after that week locked), it moves within its week only, keeping its
+         *     results, and keeps its format, variant, duration, time cap and list
+         *     of parts (422 `wod_scored`, Q-H). Its title, its descriptions, the
+         *     order of its parts and their names, kinds and coach notes change
+         *     until its week is locked. Results that no longer
+         *     count go with a day in another week, or with a format, variant,
+         *     duration or time cap they are no longer valid for, and stay
+         *     otherwise; a reinstatement does not bring them back. Once its week is
          *     locked, nothing changes, with or without a score. It moves to today
          *     or a later day only, but may keep a past day: a new past day of a
          *     week not locked answers `validation_failed`
@@ -759,18 +760,16 @@ export interface paths {
          *     the rights (404 `challenge_not_found`, 403 `forbidden`, 422
          *     `not_crossfit_challenge`), the WOD (404 `wod_not_found`, as for its
          *     deletion), the body (400 `validation_failed`, 422 `week_locked` for a
-         *     day of a locked week), a typed WOD sent without `format` (400
-         *     `validation_failed` on `format`), then the locks (400
+         *     day of a locked week), then the locks (400
          *     `validation_failed` for an unknown or repeated part id, 422
-         *     `week_locked`, then, once a result or a score
-         *     counts, `wod_scored` and `wod_part_scored`, then 400
+         *     `week_locked`, then, once a result counts, `wod_scored`, then 400
          *     `validation_failed` for a new past day) and the day (409
          *     `wod_day_taken`).
          */
         patch: operations["updateWod"];
         trace?: never;
     };
-    "/api/v1/challenges/{challengeId}/wods/{wodId}/parts/{partId}/leaderboard": {
+    "/api/v1/challenges/{challengeId}/wods/{wodId}/leaderboard": {
         parameters: {
             query?: never;
             header?: never;
@@ -778,19 +777,22 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get the leaderboard of a part of a WOD
-         * @description The three `wod` rankings (`men`, `women`, `scratch`) of a part, in the
-         *     form, at the instant and for the readers of the leaderboard of the
-         *     challenge (`getLeaderboard`: `division`, pages, `me`). `value` is the
-         *     points of the part, provisional until its week locks, and
-         *     `provisional_points` is null. A participant without a score is not
-         *     listed and has a null `me`, but is in `unscored` until the week of the
-         *     WOD locks; one who left after the week locked keeps their line,
-         *     `abandoned` false. `score` is the score of the line, for the members
-         *     of the challenge and the admins; null for the others. `unscored` is
-         *     given to every reader of the leaderboard.
+         * Get the leaderboard of a typed WOD
+         * @description The three `wod` rankings (`men`, `women`, `scratch`) of a typed WOD, in
+         *     the form, at the instant and for the readers of the leaderboard of the
+         *     challenge (`getLeaderboard`: `division`, pages, `me`), ranked by the
+         *     way the WOD counts (README §2.3, Q-C), which `wod` gives with its
+         *     format and variant. `value` is the points of the WOD, provisional
+         *     until its week locks, and `provisional_points` is null. A participant
+         *     without a result is not listed and has a null `me`, but is in
+         *     `unscored` until the week of the WOD locks; one who left after the
+         *     week locked keeps their line, `abandoned` false. `score` is the result of the line
+         *     (`time_seconds`, or `reps` when stopped at the time cap; `rounds` and
+         *     `reps`; `reps`; and `rx`), for the members of the challenge and the
+         *     admins; null for the others. `unscored` is given to every reader of
+         *     the leaderboard until the week of the WOD locks.
          */
-        get: operations["getWodPartLeaderboard"];
+        get: operations["getWodLeaderboard"];
         put?: never;
         post?: never;
         delete?: never;
@@ -886,9 +888,8 @@ export interface paths {
          *     recorded first, as it is now (replaced since, maybe), even if the
          *     body differs; once that activity is deleted, it answers 404
          *     `activity_not_found` and records nothing. A CrossFit activity may
-         *     carry WOD scores (`scores`) and the results of typed WODs
-         *     (`wod_results`), recorded with it: a refused score or result records
-         *     nothing. The response does not show them.
+         *     carry the results of typed WODs (`wod_results`), recorded with it: a
+         *     refused result records nothing. The response does not show them.
          */
         post: operations["createActivity"];
         delete?: never;
@@ -912,8 +913,8 @@ export interface paths {
         /**
          * Delete an activity
          * @description Author only, as for the update (404 `activity_not_found`). The
-         *     activity stops counting at once and its WOD scores and results are
-         *     deleted with it, those of a deleted challenge included; it is refused
+         *     activity stops counting at once and its WOD results are deleted with
+         *     it, those of a deleted challenge included; it is refused
          *     (`week_locked`) when its week is locked in a challenge where it
          *     counts, or was already locked when the user left a challenge (as at
          *     the creation). Deleting it again answers 404.
@@ -934,11 +935,11 @@ export interface paths {
          *     already locked when the user left a challenge (as at the creation),
          *     and
          *     (`activity_overlap`) when it would overlap another activity of the
-         *     user. `scores` replaces the WOD scores it carries, judged with the new
-         *     sport and `started_at` as at the creation: left out or empty, they are
-         *     removed; `wod_results` replaces its results the same way. Those of a
-         *     deleted challenge, which the lists leave out, stay as they are and
-         *     come back with it if it is restored.
+         *     user. `wod_results` replaces the results of typed WODs it carries,
+         *     judged with the new sport and `started_at` as at the creation: left
+         *     out or empty, they are removed. Those of a deleted challenge, which
+         *     the lists leave out, stay as they are and come back with it if it is
+         *     restored.
          */
         patch: operations["updateActivity"];
         trace?: never;
@@ -1310,17 +1311,18 @@ export interface paths {
          * @description Admin only (404 `not_found` otherwise). Replaces every field of a WOD
          *     at any time, scored or in a locked week included (README §2.12): an
          *     omitted title or description is removed. A part with the `id` of a part of the WOD is
-         *     that part and keeps its scores, unless its score type changes or, for
-         *     the scores that no longer count only, a new time cap makes them
-         *     invalid; one without is new; those left out are removed. The scores
-         *     of a part removed or of another type are deleted, so a body without
-         *     any `id` deletes every score of the WOD: preview it with `dry_run`,
-         *     whose answer shows who would lose points. A day in another week also
-         *     deletes the scores that do not count in its former week. The
+         *     that part; one without is new; those left out are removed. Preview
+         *     it with `dry_run`, whose answer shows who would lose points. A day in another week
+         *     deletes the results that do not count in its former week,
+         *     and a format, variant, duration or time cap the results that do not
+         *     count are no longer valid for deletes them. Once a result counts
+         *     (its author ranked in the week of the WOD, README §2.5), another
+         *     format or variant, even with the same way of counting, or a duration
+         *     or time cap that makes it invalid answers 422 `wod_scored`, and a day
+         *     that takes it out of the week of the session of such a result 422
+         *     `wod_session_separated`. The
          *     activities stay. An unknown or repeated `id` answers 400
-         *     `validation_failed` on `parts.<i>.id`; a typed WOD sent without
-         *     `format`, 400 `validation_failed` on `format` (a typed WOD stays
-         *     typed, README §5.4). Judged again, journal and
+         *     `validation_failed` on `parts.<i>.id`. Judged again, journal and
          *     `dry_run` as for `POST …/participants`.
          */
         patch: operations["updateAdminWod"];
@@ -1531,11 +1533,11 @@ export interface paths {
          *     included (README §2.12), with the validations of `POST /activities`:
          *     the account needs a complete profile (`profile_incomplete`), the
          *     activity never overlaps another of the account (`activity_overlap`),
-         *     and its end is never in the future. Its `scores` follow the rules of
-         *     an entry but the week lock, in the challenges where the activity
-         *     counts, those the account left once that week was locked included.
-         *     Its source is `manual`, as an
-         *     entry by the account; the journal tells them apart. An unknown or
+         *     and its end is never in the future. Its `wod_results` follow the rules
+         *     of `POST /activities`, without the week lock, even in a challenge the
+         *     account left once that week was locked, where they still count. Its
+         *     source is `manual`, as an entry by the account; the journal tells
+         *     them apart. An unknown or
          *     deleted account answers 404 `user_not_found`. Every challenge where
          *     the activity counts (the account an active participant, its window
          *     holding `started_at`, or a challenge the account left once that week
@@ -1590,12 +1592,11 @@ export interface paths {
          * @description Admin only (404 `not_found` otherwise). Replaces the activity, in any
          *     week, locked ones and those of a finished challenge included (README
          *     §2.12), with the validations of `PATCH /activities/{activityId}`: the
-         *     body replaces every field entered, a field left out is cleared, the
-         *     `scores` too (those of a deleted challenge stay, as for
-         *     `updateActivity`): send them all back to keep them, judged as for
-         *     `POST /admin/users/{userId}/activities`. The
-         *     source stays. A missing or deleted activity, or that of a deleted
-         *     account, answers 404 `activity_not_found`. Every challenge where it
+         *     body replaces every field entered, a field left out (`wod_results`
+         *     included: its results are removed, those of a deleted challenge kept)
+         *     is cleared, as for the author. The source stays. A missing or deleted
+         *     activity, or that of a deleted account, answers 404
+         *     `activity_not_found`. Every challenge where it
          *     counts before the change, and after it (a new `started_at` may move
          *     it from a challenge to another), is judged again; journal and
          *     `dry_run` as for `POST /admin/users/{userId}/activities`.
@@ -1650,7 +1651,7 @@ export interface components {
          * @description Stable error codes. Each ticket adds the codes it returns.
          * @enum {string}
          */
-        ErrorCode: "unauthenticated" | "invalid_token" | "token_expired" | "account_deleted" | "account_blocked" | "profile_incomplete" | "challenge_not_found" | "activity_not_found" | "user_not_found" | "invitation_invalid" | "forbidden" | "field_not_editable" | "registration_closed" | "already_participant" | "participation_abandoned" | "challenge_ended" | "cannot_exclude_creator" | "not_active_participant" | "last_creator" | "no_creator" | "distance_required" | "distance_not_allowed" | "elevation_not_allowed" | "week_locked" | "activity_overlap" | "not_crossfit_challenge" | "wod_day_taken" | "wod_scored" | "wod_part_scored" | "wod_not_found" | "wod_already_entered" | "wod_day_already_entered" | "scores_not_allowed" | "wod_part_unavailable" | "wod_other_week" | "score_already_entered" | "wod_outside_challenge" | "wod_session_separated" | "cursor_invalid" | "rate_limited" | "not_found" | "validation_failed" | "busy" | "internal_error";
+        ErrorCode: "unauthenticated" | "invalid_token" | "token_expired" | "account_deleted" | "account_blocked" | "profile_incomplete" | "challenge_not_found" | "activity_not_found" | "user_not_found" | "invitation_invalid" | "forbidden" | "field_not_editable" | "registration_closed" | "already_participant" | "participation_abandoned" | "challenge_ended" | "cannot_exclude_creator" | "not_active_participant" | "last_creator" | "no_creator" | "distance_required" | "distance_not_allowed" | "elevation_not_allowed" | "week_locked" | "activity_overlap" | "not_crossfit_challenge" | "wod_day_taken" | "wod_scored" | "wod_not_found" | "wod_already_entered" | "wod_day_already_entered" | "scores_not_allowed" | "wod_part_unavailable" | "wod_other_week" | "wod_outside_challenge" | "wod_session_separated" | "cursor_invalid" | "rate_limited" | "not_found" | "validation_failed" | "busy" | "internal_error";
         AdminStats: {
             /**
              * Format: date-time
@@ -2005,8 +2006,8 @@ export interface components {
             distance_meters?: number;
             /** @description As in `ActivityCreate`. */
             elevation_gain_meters?: number;
-            /** @description As in `ActivityCreate`, judged on the challenges of the account. */
-            scores?: components["schemas"]["ScoreCreate"][];
+            /** @description As in `ActivityCreate`, without the week lock; on a change, leaving it out removes them (see `updateAdminActivity`). */
+            wod_results?: components["schemas"]["WODResultCreate"][];
         };
         /**
          * @description A WOD added by an admin: the fields of `WODCreate`, with their bounds
@@ -2026,7 +2027,7 @@ export interface components {
             title?: string | null;
             /** @description Optional, absent or `null` for none; when present, as `WODText`. */
             description?: string | null;
-            format?: components["schemas"]["WODFormat"];
+            format: components["schemas"]["WODFormat"];
             variant?: components["schemas"]["WODVariant"];
             /** @description As in `WODCreate`. */
             duration_seconds?: number;
@@ -2049,27 +2050,29 @@ export interface components {
             title?: string | null;
             /** @description Optional, absent or `null` for none; when present, as `WODText`. */
             description?: string | null;
-            format?: components["schemas"]["WODFormat"];
+            format: components["schemas"]["WODFormat"];
             variant?: components["schemas"]["WODVariant"];
             /** @description As in `WODCreate`. */
             duration_seconds?: number;
             /** @description As in `WODCreate`. */
             time_cap_seconds?: number;
-            /** @description Those kept with their `id`; the scores of those left out are deleted. */
+            /** @description Those kept with their `id`, the others removed. */
             parts: components["schemas"]["AdminWODPart"][];
         };
         /** @description A part as in `WODPartCreate`, and the part of the WOD it is. */
         AdminWODPart: {
             /**
              * Format: uuid
-             * @description The part of the WOD kept, with its scores; absent for a new part.
+             * @description The part of the WOD kept; absent for a new part.
              */
             id?: string;
             description: components["schemas"]["WODText"];
-            score_type?: components["schemas"]["ScoreType"];
             /** @description As in `WODPartCreate`. */
-            time_cap_seconds?: number;
-            load_unit?: components["schemas"]["LoadUnit"];
+            name?: string | null;
+            /** @description As in `WODPartCreate`. */
+            kind?: (string & components["schemas"]["WODPartKind"]) | null;
+            /** @description As in `WODPartCreate`. */
+            coach_note?: string | null;
         };
         /**
          * @description Why the admin makes the change, kept in the journal: 3 to 500
@@ -2384,12 +2387,11 @@ export interface components {
              */
             locked: boolean;
             /**
-             * @description The WOD scores the activity carries, possibly none, those of a
-             *     deleted challenge left out, as in the activities of its author.
-             *     `updateAdminActivity` removes those not sent back; `WODScore`
-             *     tells how to send one.
+             * @description As `Activity.wod_results` in the lists: the results of typed WODs
+             *     the activity carries, possibly none, those of a deleted challenge
+             *     left out.
              */
-            scores: components["schemas"]["WODScore"][];
+            wod_results: components["schemas"]["WODResult"][];
             /**
              * @description The last time an admin added or changed the activity, from the
              *     journal (`activity.create`, `activity.update`): its source stays
@@ -2569,7 +2571,7 @@ export interface components {
             title?: string | null;
             /** @description Optional, absent or `null` for none; when present, as `WODText`. */
             description?: string | null;
-            format?: components["schemas"]["WODFormat"];
+            format: components["schemas"]["WODFormat"];
             variant?: components["schemas"]["WODVariant"];
             /** @description The time given of an `amrap` (60 to 14400, to the second) or of an `emom` (whole minutes, 60 to 14400), required for them and refused otherwise (README §2.5, Q-I). */
             duration_seconds?: number;
@@ -2588,7 +2590,7 @@ export interface components {
             title?: string | null;
             /** @description Optional, absent or `null` for none; when present, as `WODText`. */
             description?: string | null;
-            format?: components["schemas"]["WODFormat"];
+            format: components["schemas"]["WODFormat"];
             variant?: components["schemas"]["WODVariant"];
             /** @description As in `WODCreate`. */
             duration_seconds?: number;
@@ -2598,22 +2600,27 @@ export interface components {
             parts: components["schemas"]["AdminWODPart"][];
         };
         /**
-         * @description A part of a WOD without a `format`, scored by its `score_type`
-         *     (required there), or a part of a typed WOD, which only describes its
-         *     exercises (README §2.5, Q-A): its description alone, no score type
-         *     and no score per part. Each field is checked by the
-         *     service: an invalid one, or one set on a part without a score type,
-         *     answers `validation_failed` on `parts.<index>.<field>`.
+         * @description A part of a WOD, which only describes its exercises (README §2.5,
+         *     Q-A): its description, with an optional name, kind and coach note,
+         *     displayed only; no score per part. An invalid field answers
+         *     `validation_failed` on `parts.<index>.<field>`.
          */
         WODPartCreate: {
             description: components["schemas"]["WODText"];
-            score_type?: components["schemas"]["ScoreType"];
-            /** @description Optional, 1 to 14400, for a part scored for `time` only. */
-            time_cap_seconds?: number;
-            load_unit?: components["schemas"]["LoadUnit"];
+            /** @description Optional, absent or `null` for none; 1 to 60 characters once surrounding spaces are removed, on one line, no hidden character (checked by the service), kept trimmed. */
+            name?: string | null;
+            /** @description Optional, absent or `null` for none. */
+            kind?: (string & components["schemas"]["WODPartKind"]) | null;
+            /** @description Optional, absent or `null` for none; something visible, 500 characters at most, no hidden character but line breaks and tabs (checked by the service). */
+            coach_note?: string | null;
         };
         /**
-         * @description The format of the WOD, for all of it (README §2.3, Q-A); its parts then only describe the exercises. Absent, a WOD of the model before typed WODs, each part with a `score_type` (README §5.4), until the format becomes required; a typed WOD stays typed (a change without it answers 400 `validation_failed` on `format`).
+         * @description The nature of a part of a WOD, displayed only (README §2.5).
+         * @enum {string}
+         */
+        WODPartKind: "strength_skill" | "metcon" | "other";
+        /**
+         * @description The format of the WOD, for all of it (README §2.3, Q-A); its parts only describe the exercises. Required to create or change a WOD (400 `validation_failed` on `format` without it), so a typed WOD stays typed (README §5.4).
          * @enum {string}
          */
         WODFormat: "amrap" | "for_time" | "emom" | "tabata";
@@ -2629,13 +2636,6 @@ export interface components {
         WODScoring: "time" | "rounds_reps" | "reps";
         /** @description Something visible, 2000 characters at most, no hidden character but line breaks and tabs (checked by the service). */
         WODText: string;
-        /** @enum {string} */
-        ScoreType: "time" | "rounds_reps" | "reps" | "calories" | "load" | "height_distance";
-        /**
-         * @description Required for a part scored for `load`, refused otherwise.
-         * @enum {string}
-         */
-        LoadUnit: "kg" | "lbs";
         WOD: {
             /** Format: uuid */
             id: string;
@@ -2644,30 +2644,27 @@ export interface components {
             title: string | null;
             /** @description `null` for a WOD without one. */
             description: string | null;
-            /** @description Null for a WOD of the model before typed WODs, its parts with a score type. */
-            format: (string & components["schemas"]["WODFormat"]) | null;
-            /** @description That of an `emom` or a `tabata`; null for the other formats and without a format. */
+            format: components["schemas"]["WODFormat"];
+            /** @description That of an `emom` or a `tabata`; null for the other formats. */
             variant: (string & components["schemas"]["WODVariant"]) | null;
             /** @description The time given of an `amrap` or an `emom`; null otherwise. */
             duration_seconds: number | null;
             /** @description The time cap of a `for_time`; null without one, and for the other formats. */
             time_cap_seconds: number | null;
-            /** @description What a participant enters and how the WOD ranks, from its format and variant (README §2.3, Q-C); null without a format. */
-            scoring: (string & components["schemas"]["WODScoring"]) | null;
+            /** @description What a participant enters and how the WOD ranks, from its format and variant (README §2.3, Q-C). */
+            scoring: components["schemas"]["WODScoring"];
             parts: components["schemas"]["WODPart"][];
             /**
-             * @description Whether its creators may still change its title, its descriptions
-             *     and the order of its parts (`updateWod`), the same for every
+             * @description Whether its creators may still change its title, its descriptions,
+             *     the order of its parts and their names, kinds and coach notes
+             *     (`updateWod`), the same for every
              *     reader. True until the week of its day is locked (7 am, local time
              *     of the challenge, on the first day of the next week), with or
              *     without a score; false from then on (README §2.5, SC-API-288, Q-H).
              *
-             *     It does not cover what a result of it or a score of a part that
-             *     counts freezes before that lock: its week, its format, variant,
-             *     duration and time cap, and the list of its parts (422
-             *     `wod_scored`); what a score of a part that counts freezes too: its
-             *     deletion (422 `wod_scored`), and the score type, time cap and unit
-             *     of that part (that part's `editable`).
+             *     It does not cover what a result of it that counts freezes before
+             *     that lock: its deletion, its week, its format, variant, duration
+             *     and time cap, and the list of its parts (422 `wod_scored`).
              */
             editable: boolean;
         };
@@ -2679,15 +2676,15 @@ export interface components {
             id: string;
             position: number;
             description: string;
-            /** @description Null for a part that only describes the exercises of the WOD, without a score per part. */
-            score_type: (string & components["schemas"]["ScoreType"]) | null;
-            time_cap_seconds: number | null;
-            load_unit: (string & components["schemas"]["LoadUnit"]) | null;
+            /** @description `null` for a part without one. */
+            name: string | null;
+            /** @description `null` for a part without one. */
+            kind: (string & components["schemas"]["WODPartKind"]) | null;
+            /** @description `null` for a part without one. */
+            coach_note: string | null;
             /**
-             * @description Whether its creators may still change its score type, time cap
-             *     and unit: false once a score of it counts (its author ranked in
-             *     the week of its WOD: an active participant, or one who left at or
-             *     after that week locked) or once that week is locked (Q9, Q10).
+             * @description Whether its creators may still change it: false once the week of
+             *     its WOD is locked, as the WOD's `editable` (Q9).
              */
             editable: boolean;
         };
@@ -2933,6 +2930,8 @@ export interface components {
              * @description The instant the ranking was computed at; the weeks locked at it are judged.
              */
             computed_at: string;
+            /** @description The WOD ranked, in the leaderboard of a typed WOD (`getWodLeaderboard`); null for every other ranking. */
+            wod: components["schemas"]["LeaderboardWOD"] | null;
             /**
              * @description The week ranked, with the `week` parameter of `getLeaderboard`;
              *     null for every other ranking.
@@ -2946,6 +2945,12 @@ export interface components {
              *     admin correction: `podium`, `me` and `next_cursor` null.
              */
             overall: components["schemas"]["OverallRanking"] | null;
+        };
+        LeaderboardWOD: {
+            format: components["schemas"]["WODFormat"];
+            /** @description That of an `emom` or a `tabata`; null for the other formats. */
+            variant: (string & components["schemas"]["WODVariant"]) | null;
+            scoring: components["schemas"]["WODScoring"];
         };
         LeaderboardWeek: {
             /** @description The number of the week in the challenge, from 1. */
@@ -3020,7 +3025,7 @@ export interface components {
              * @description How many participants are ranked in the category, abandoned ones
              *     and deleted accounts left out: the `ranked_count` of `MyRanking`,
              *     frozen with the results once the challenge is over. For a week or
-             *     a part of the WOD, how many participants are ranked in it.
+             *     a WOD of the `wod` category, how many participants are ranked in it.
              */
             ranked_count: number;
             /**
@@ -3032,14 +3037,14 @@ export interface components {
             /**
              * @description Without `limit`, every participant but the deleted accounts (those
              *     of the `division` for the `men` and `women` rankings; those ranked
-             *     in it for a week or a part of the WOD); with
+             *     in it for a week or a WOD of the `wod` category); with
              *     `limit`, a page of the lines after the podium. Ranked ones first,
              *     best first; abandoned ones last. `value` is in seconds for
              *     `cumulative_time`, in meters for `cumulative_distance`,
              *     `elimination` and `cumulative_elevation`, in points acquired for
              *     `points`, in CrossFit sessions for `attendance` (a CrossFit
              *     challenge: one mixed ranking, every session counted), in points
-             *     acquired for `wod` (for a week or a part, its points, provisional
+             *     acquired for `wod` (for a week or a WOD, its points, provisional
              *     until the week locks).
              */
             entries: components["schemas"]["LeaderboardEntry"][];
@@ -3047,19 +3052,19 @@ export interface components {
              * @description The line of the user in the category (abandoned included),
              *     wherever it is in the ranking; null when they are not a
              *     participant, not of the `division` of a `wod` ranking, or not
-             *     ranked in the week or the part.
+             *     ranked in the week or the WOD.
              */
             me: components["schemas"]["LeaderboardEntry"] | null;
             /** @description The cursor of the next page of the category; null at the end, and without `limit`. */
             next_cursor: string | null;
             /**
-             * @description In a ranking of a part of a WOD only (`getWodPartLeaderboard`),
-             *     absent elsewhere: the participants who have not left and have no
-             *     score in the part yet, those of the `division` for the `men` and
+             * @description In a ranking of a WOD only (`getWodLeaderboard`), absent
+             *     elsewhere: the participants who have not left and have no result
+             *     in the WOD yet, those of the `division` for the `men` and
              *     `women` rankings, all of them for `scratch` (one without a division
              *     is in `scratch` alone). Whole on every page, sorted by display name
              *     (the pseudo, else the first and last names, case and accents
-             *     ignored); empty once the week of the WOD is locked, when no score
+             *     ignored); empty once the week of the WOD is locked, when no result
              *     can be entered any more, and once the results are frozen.
              */
             unscored?: components["schemas"]["LeaderboardUser"][];
@@ -3150,21 +3155,21 @@ export interface components {
              *     started but not locked yet, not counted in `value` nor in the
              *     rank. Null in the other categories, for a participant who
              *     abandoned, once every started week is locked, in the frozen
-             *     results, and in the rankings of a week or a part of the WOD.
+             *     results, and in the rankings of a week or a WOD of the `wod` category.
              */
             provisional_points: number | null;
             /**
-             * @description Only in the leaderboard of a part of a WOD, for the members of the
-             *     challenge (participants, abandoned included, and creators) and the
-             *     admins; null for the other readers and in the other rankings.
+             * @description Only in the leaderboard of a WOD, for the
+             *     members of the challenge (participants, abandoned included, and
+             *     creators) and the admins; null for the other readers and in the
+             *     other rankings.
              */
             score: components["schemas"]["PartScore"] | null;
         };
         /**
-         * @description The score of a participant on a part of a WOD, with the values of
-         *     `WODScore`, each null when not entered: `time_seconds`, or `reps` when
-         *     stopped at the time cap, for a part for time; `rounds` and `reps` for
-         *     rounds and reps; the value of its score type otherwise.
+         * @description The result of a participant on a WOD, each value null when not
+         *     entered: `time_seconds`, or `reps` when stopped at the time cap, for
+         *     time; `rounds` and `reps` for rounds and reps; `reps` for reps.
          */
         PartScore: {
             /** @description Done as prescribed (Rx); false is Scaled. */
@@ -3172,14 +3177,6 @@ export interface components {
             time_seconds: number | null;
             rounds: number | null;
             reps: number | null;
-            calories: number | null;
-            /**
-             * Format: double
-             * @description In the `load_unit` of the part; in lbs, the load kept in grams rounded to 0.01 lbs.
-             */
-            load: number | null;
-            /** Format: double */
-            height_distance_meters: number | null;
         };
         LeaderboardUser: {
             /** Format: uuid */
@@ -3416,7 +3413,7 @@ export interface components {
              * Format: date-time
              * @description 7 am, local time, the first day of the next week (for the last
              *     week, the first day after the challenge; README §2.3, §2.5): from
-             *     then on, the activities of the week, WOD scores included, can no
+             *     then on, the activities of the week, WOD results included, can no
              *     longer be added, changed or deleted, except by an admin
              *     correction. The same instant as `AdminChallengeWeek.locks_at`.
              */
@@ -3540,18 +3537,10 @@ export interface components {
              */
             elevation_gain_meters?: number;
             /**
-             * @description WOD scores the activity carries, one per part (a part sent twice
-             *     is refused, `validation_failed`); `crossfit` only. On a change,
-             *     leaving it out removes them (see `updateActivity`). 100 is a technical bound.
-             */
-            scores?: components["schemas"]["ScoreCreate"][];
-            /**
-             * @description Results of typed WODs (with a `format`) the activity carries, one
-             *     per WOD (a WOD sent twice is refused, `validation_failed`);
-             *     `crossfit` only. A WOD without a format is scored by its parts
-             *     (`scores`), never here (`validation_failed` on
-             *     `wod_results.<index>.wod_id`). On a change, leaving it out removes
-             *     them (see `updateActivity`). 100 is a technical bound.
+             * @description Results of WODs the activity carries, one per WOD (a WOD sent
+             *     twice is refused, `validation_failed`); `crossfit` only. On a
+             *     change, leaving it out removes them (see `updateActivity`). 100
+             *     is a technical bound.
              */
             wod_results?: components["schemas"]["WODResultCreate"][];
         };
@@ -3582,45 +3571,6 @@ export interface components {
             rounds?: number;
             /** @description Reps done; for `rounds_reps`, those after the last full round. */
             reps?: number;
-        };
-        /**
-         * @description Score of a part of a WOD, with the values its `score_type` takes and
-         *     no other (`validation_failed` on `scores.<index>.<field>`): `time`,
-         *     `time_seconds`, or `reps` instead when the part has a time cap and it
-         *     was not finished; `rounds_reps`, `rounds` and `reps`, one of them at
-         *     least 1; `reps`, `calories` and `load`, the field of that name;
-         *     `height_distance`, `height_distance_meters`. Every other value is
-         *     strictly positive. A part without a `score_type`, as are those of a
-         *     typed WOD, takes no score (`validation_failed` on
-         *     `scores.<index>.part_id`): a typed WOD takes a result
-         *     (`wod_results`).
-         */
-        ScoreCreate: {
-            /**
-             * Format: uuid
-             * @description Part of a WOD (`WODPart.id`), in lowercase.
-             */
-            part_id: string;
-            /** @description Done as prescribed (Rx); false is Scaled. */
-            rx: boolean;
-            /** @description At most the time cap of the part; equal to it, the part is finished. */
-            time_seconds?: number;
-            /** @description Full rounds done. */
-            rounds?: number;
-            /** @description Reps done; for `rounds_reps`, those after the last full round. */
-            reps?: number;
-            /** @description Calories done. */
-            calories?: number;
-            /**
-             * Format: double
-             * @description In the `load_unit` of the part, rounded to the gram, 500 kg at most.
-             */
-            load?: number;
-            /**
-             * Format: double
-             * @description Rounded to the centimetre, 10000 m at most.
-             */
-            height_distance_meters?: number;
         };
         Activity: {
             /** Format: uuid */
@@ -3661,16 +3611,10 @@ export interface components {
             locked: boolean;
             /**
              * @description In the lists only, absent from the answers of the creation and of
-             *     the change: the WOD scores the activity carries, possibly none,
-             *     those of a deleted challenge left out. In the activities of a
-             *     participant in a challenge, only those of its own WODs.
-             */
-            scores?: components["schemas"]["WODScore"][];
-            /**
-             * @description As `scores`: in the lists only, the results of typed WODs the
-             *     activity carries, possibly none, those of a deleted challenge left
-             *     out; in the activities of a participant in a challenge, only those
-             *     of its own WODs.
+             *     the change: the results of typed WODs the activity carries,
+             *     possibly none, those of a deleted challenge left out. In the
+             *     activities of a participant in a challenge, only those of its own
+             *     WODs.
              */
             wod_results?: components["schemas"]["WODResult"][];
         };
@@ -3701,45 +3645,6 @@ export interface components {
             time_seconds: number | null;
             rounds: number | null;
             reps: number | null;
-        };
-        /**
-         * @description Score of a part of a WOD, with the values of `ScoreCreate`, each null
-         *     when not entered. To send it back as a `ScoreCreate`, leave out the
-         *     null ones, `challenge_id`, `wod_id`, `wod_title`, `day`,
-         *     `part_position`, `score_type` and `load_unit`.
-         */
-        WODScore: {
-            /** Format: uuid */
-            challenge_id: string;
-            /** Format: uuid */
-            wod_id: string;
-            /** @description Null when the WOD has no title. */
-            wod_title: string | null;
-            /**
-             * Format: date
-             * @description Local day of the WOD in its challenge.
-             */
-            day: string;
-            /** Format: uuid */
-            part_id: string;
-            /** @description Position of the part in its WOD, from 1. */
-            part_position: number;
-            score_type: components["schemas"]["ScoreType"];
-            /** @description Unit of `load`; null when the part is not scored for `load`. */
-            load_unit: (string & components["schemas"]["LoadUnit"]) | null;
-            /** @description Done as prescribed (Rx); false is Scaled. */
-            rx: boolean;
-            time_seconds: number | null;
-            rounds: number | null;
-            reps: number | null;
-            calories: number | null;
-            /**
-             * Format: double
-             * @description In the `load_unit` of the part; in lbs, the load kept in grams rounded to 0.01 lbs.
-             */
-            load: number | null;
-            /** Format: double */
-            height_distance_meters: number | null;
         };
         ActivityContribution: {
             /** Format: uuid */
@@ -3845,8 +3750,8 @@ export interface components {
         };
         /**
          * @description An activity in the list of a challenge: the fields of `Activity`,
-         *     `contributions` and `locked` read from this challenge only, plus its
-         *     author.
+         *     `contributions`, `locked` and `wod_results` read from this challenge
+         *     only, plus its author.
          */
         ChallengeActivity: {
             /** Format: uuid */
@@ -3884,9 +3789,12 @@ export interface components {
              *     when the week was already locked when they left.
              */
             locked: boolean;
+            /**
+             * @description The results the activity carries for the WODs of this challenge
+             *     only, possibly none.
+             */
+            wod_results: components["schemas"]["WODResult"][];
             user: components["schemas"]["LeaderboardUser"];
-            /** @description The scores of the WODs of this challenge the activity carries, possibly none. */
-            scores: components["schemas"]["WODScore"][];
         };
         ChallengeActivityPage: {
             items: components["schemas"]["ChallengeActivity"][];
@@ -5179,7 +5087,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Not a CrossFit challenge (`not_crossfit_challenge`), a score of a part counts (`wod_scored`), or the week of the WOD is locked (`week_locked`). */
+            /** @description Not a CrossFit challenge (`not_crossfit_challenge`), a result counts (`wod_scored`), or the week of the WOD is locked (`week_locked`). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5238,7 +5146,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Not a CrossFit challenge (`not_crossfit_challenge`), the week of the WOD or of its new day is locked (`week_locked`), or a result of the WOD or a score of a part counts and the day leaves its week, the format, variant, duration or time cap changes, or a part is added or removed (`wod_scored`), or the score type, time cap or unit of a part a score of which counts does (`wod_part_scored`). */
+            /** @description Not a CrossFit challenge (`not_crossfit_challenge`), the week of the WOD or of its new day is locked (`week_locked`), or a result of the WOD counts and the day leaves its week, the format, variant, duration or time cap changes, or a part is added or removed (`wod_scored`). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5251,7 +5159,7 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    getWodPartLeaderboard: {
+    getWodLeaderboard: {
         parameters: {
             query?: {
                 /** @description The ranking to answer alone; without, the three. Required with `cursor`, and that of the cursor. */
@@ -5265,13 +5173,12 @@ export interface operations {
             path: {
                 challengeId: string;
                 wodId: string;
-                partId: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description The rankings of the part. */
+            /** @description The rankings of the WOD, with `wod`. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5292,8 +5199,8 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             /**
              * @description A missing, deleted or hidden challenge (`challenge_not_found`); no
-             *     `wod` category, no such part in that WOD of the challenge, or a
-             *     week not started, for everyone (`not_found`).
+             *     `wod` category, no such WOD in the challenge, or a week not
+             *     started, for everyone (`not_found`).
              */
             404: {
                 headers: {
@@ -5424,15 +5331,6 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["ActivityNotFound"];
-            /** @description The user already entered a score for one of the parts of `scores` (`score_already_entered`). */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
             /**
              * @description The profile is incomplete (`profile_incomplete`), the sport needs
              *     a distance (`distance_required`) or takes none
@@ -5441,25 +5339,20 @@ export interface operations {
              *     activity overlaps another of the user (`activity_overlap`), or
              *     the week of `started_at` is locked in a challenge where the
              *     activity counts, or was already locked when the user left a
-             *     challenge (`week_locked`), or scores or results are sent for a
-             *     sport other than `crossfit` (`scores_not_allowed`), or a score is
-             *     entered for a part that is unknown or of a challenge where the
-             *     activity does not count (`wod_part_unavailable`, alike), for a
-             *     WOD whose day is
-             *     not in the week of its challenge `started_at` is in
-             *     (`wod_other_week`), or for a part of a
-             *     WOD the user already entered on another activity: a WOD is
-             *     entered once, all its parts on one activity
-             *     (`wod_already_entered`), or the activity would carry a second WOD
-             *     of a challenge that day: one WOD a day in each challenge, the
-             *     local day of the challenge the activity starts on, scores and
-             *     results alike (`wod_day_already_entered`). A result of
-             *     `wod_results` follows the same rules, on its WOD: unknown or of
-             *     a challenge where the activity does not count
-             *     (`wod_part_unavailable`), a WOD whose day is not in the week of
-             *     its challenge `started_at` is in (`wod_other_week`), and a WOD
-             *     carried by another activity, by a result or by scores of its
-             *     parts (`wod_already_entered`).
+             *     challenge (`week_locked`), or results are sent for a sport other
+             *     than `crossfit` (`scores_not_allowed`), or a result is entered for
+             *     a WOD that is unknown or of a challenge where the activity does
+             *     not count (`wod_part_unavailable`), whose day is not in the week
+             *     of its challenge `started_at` is in (`wod_other_week`), or that
+             *     the user already entered on another activity: a WOD is entered
+             *     once (`wod_already_entered`), or the activity would carry a
+             *     second WOD of a challenge that day: one WOD a day in each
+             *     challenge, the local day of the challenge the activity starts on
+             *     (`wod_day_already_entered`).
+             *     A refusal `wod_part_unavailable` or `wod_other_week` has the
+             *     code of the first result refused and lists in `params.wods`
+             *     every `wod_id` refused, for either of these codes, in the order
+             *     sent, comma-separated; `scores_not_allowed` has no `params`.
              */
             422: {
                 headers: {
@@ -5534,15 +5427,6 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["ActivityNotFound"];
-            /** @description The user already entered a score for one of the parts of `scores` on another activity (`score_already_entered`). */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
             /**
              * @description The sport needs a distance (`distance_required`) or takes none
              *     (`distance_not_allowed`), an elevation gain is sent for a sport
@@ -5550,11 +5434,11 @@ export interface operations {
              *     would overlap another activity of the user (`activity_overlap`),
              *     or the week of the current or the new `started_at` is locked in
              *     a challenge where the activity counts, or was already locked
-             *     when the user left a challenge (`week_locked`), or a score or a
-             *     result may not be carried by the activity as replaced, as at the
-             *     creation (`scores_not_allowed`, `wod_part_unavailable`,
-             *     `wod_other_week`, `wod_already_entered`,
-             *     `wod_day_already_entered`).
+             *     when the user left a challenge (`week_locked`), or a result may
+             *     not be carried by the activity as replaced, as at the creation
+             *     (`scores_not_allowed`, `wod_part_unavailable`, `wod_other_week`,
+             *     `wod_already_entered`, `wod_day_already_entered`).
+             *     `params.wods` as at the creation.
              */
             422: {
                 headers: {
@@ -6210,15 +6094,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /**
-             * @description Not a CrossFit challenge (`not_crossfit_challenge`), a WOD moved
-             *     to another week while a score that counts stays on one of its
-             *     parts (`wod_session_separated`), or a time cap, changed or
-             *     removed, that a score that counts no longer fits in
-             *     (`wod_part_scored`). Only a score that counts refuses (README
-             *     §2.5, §2.12): the others that the time cap makes invalid are
-             *     deleted.
-             */
+            /** @description Not a CrossFit challenge (`not_crossfit_challenge`), the change breaks a result that counts (`wod_scored`), or moves the WOD out of the week of its session (`wod_session_separated`). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -6582,22 +6458,14 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description The account already entered a score for one of the parts of `scores` on another activity (`score_already_entered`). */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
             /**
              * @description The profile of the account is incomplete (`profile_incomplete`),
              *     the sport needs a distance (`distance_required`) or takes none
              *     (`distance_not_allowed`), an elevation gain is sent for a sport
-             *     or an activity that takes none (`elevation_not_allowed`), the
-             *     activity would overlap another of the account (`activity_overlap`),
-             *     or a score may not be carried by the activity (`scores_not_allowed`,
+             *     or an activity that takes none (`elevation_not_allowed`), or the
+             *     activity would overlap another of the account
+             *     (`activity_overlap`), or a result is refused as in `POST
+             *     /activities`, the week lock aside (`scores_not_allowed`,
              *     `wod_part_unavailable`, `wod_other_week`, `wod_already_entered`,
              *     `wod_day_already_entered`).
              */
@@ -6673,21 +6541,13 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["AdminActivityNotFound"];
-            /** @description The account already entered a score for one of the parts of `scores` on another activity (`score_already_entered`). */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
             /**
              * @description The sport needs a distance (`distance_required`) or takes none
              *     (`distance_not_allowed`), an elevation gain is sent for a sport
-             *     or an activity that takes none (`elevation_not_allowed`), the
-             *     activity would overlap another of the account (`activity_overlap`),
-             *     or a score may not be carried by the activity (`scores_not_allowed`,
+             *     or an activity that takes none (`elevation_not_allowed`), or the
+             *     activity would overlap another of the account
+             *     (`activity_overlap`), or a result is refused as in `POST
+             *     /activities`, the week lock aside (`scores_not_allowed`,
              *     `wod_part_unavailable`, `wod_other_week`, `wod_already_entered`,
              *     `wod_day_already_entered`).
              */

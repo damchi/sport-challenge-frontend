@@ -38,9 +38,7 @@ const part = (position: number): WOD['parts'][number] => ({
   id: `00000000-0000-4000-8000-0000000000a${position}`,
   position,
   description: '21-15-9',
-  score_type: null,
-  time_cap_seconds: null,
-  load_unit: null,
+  ...{ name: null, kind: null, coach_note: null },
   editable: true,
 });
 const fran: WOD = {
@@ -52,7 +50,7 @@ const fran: WOD = {
   variant: null,
   duration_seconds: null,
   time_cap_seconds: 600,
-  scoring: null,
+  scoring: 'time',
   parts: [part(1), part(2)],
   editable: true,
 };

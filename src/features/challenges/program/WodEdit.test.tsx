@@ -38,10 +38,7 @@ const part = (editable: boolean): WOD['parts'][number] => ({
   id: crypto.randomUUID(),
   position: 1,
   description: '21-15-9',
-  // A part of a typed WOD only describes it.
-  score_type: null,
-  time_cap_seconds: null,
-  load_unit: null,
+  ...{ name: null, kind: null, coach_note: null },
   editable,
 });
 const wod = (id: string, day: string, partEditable = true): WOD => ({
@@ -172,16 +169,6 @@ describe('WodEdit', () => {
         ],
       },
     });
-  });
-
-  it('lets the creators choose a format for a scored WOD of the model before typed WODs', async () => {
-    const untyped: WOD = { ...wod('6', '2026-12-06', false), format: null, scoring: null };
-    open(`${programPath}/${untyped.id}/edit`, challenge, [...wods, untyped]);
-    const formats = await screen.findByRole('group', { name: 'Type du WOD' });
-    within(formats)
-      .getAllByRole('radio')
-      .forEach((radio) => expect(radio).toBeEnabled());
-    expect(formats).toHaveAccessibleDescription('Rx passe toujours devant Scaled.');
   });
 
   it('locks the time given of a scored AMRAP, still sent', async () => {

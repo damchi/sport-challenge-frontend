@@ -219,7 +219,7 @@ describe('wodCreateSchema', () => {
   });
 
   it('sends a part with its description only, whatever is left on it', () => {
-    const leftovers = { score_type: 'time', cap_minutes: '10', load_unit: 'kg' };
+    const leftovers = { cap_minutes: '10', duration_minutes: '5' };
     expect(schema.parse({ ...valid, parts: [{ ...part, ...leftovers }] }).parts).toEqual([part]);
   });
 });

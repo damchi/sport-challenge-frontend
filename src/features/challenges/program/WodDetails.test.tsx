@@ -5,10 +5,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { WOD } from '../../../api/hooks/useChallenges';
 import { WodDetails } from './WodDetails';
 
-const untyped = {
+const written = {
   title: 'Fran',
   description: '21-15-9',
-  format: null,
   variant: null,
   duration_seconds: null,
   time_cap_seconds: null,
@@ -18,7 +17,7 @@ const untyped = {
 function renderDetails(changes: Partial<WOD>) {
   render(
     <I18nextProvider i18n={i18n}>
-      <WodDetails wod={{ ...untyped, ...changes }} />
+      <WodDetails wod={{ ...written, ...changes }} />
     </I18nextProvider>,
   );
 }
@@ -59,17 +58,17 @@ describe('WodDetails', () => {
     expect(await screen.findByText(english)).toBeInTheDocument();
   });
 
-  it('shows no format for a WOD of the model before typed WODs', () => {
+  it('shows no format for a WOD written without one yet', () => {
     renderDetails({});
     expect(screen.getByText('Fran').previousSibling).toBeNull();
     expect(screen.queryByText(/AMRAP|For Time|EMOM|Tabata/)).not.toBeInTheDocument();
   });
 
   it('shows a WOD without a description, its title then its parts', () => {
-    const part = { position: 1, description: 'Pull-ups', time_cap_seconds: null, load_unit: null };
+    const part = { position: 1, description: 'Pull-ups', name: null, kind: null, coach_note: null };
     renderDetails({
       description: null,
-      parts: [{ ...part, id: 'p1', score_type: null, editable: true }],
+      parts: [{ ...part, id: 'p1', editable: true }],
     });
     expect(screen.getByText('Fran').nextElementSibling).toHaveTextContent(/^APull-ups$/);
   });

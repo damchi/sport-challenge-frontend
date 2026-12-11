@@ -161,6 +161,15 @@ export const mockChallenges: ChallengeSummary[] = [
   },
 ];
 
+/** The scoring of a WOD (README backend §2.3, Q-C): by its format, an EMOM's by its variant. */
+function mockScoringOf(format: Wod['format'], variant: Wod['variant']): Wod['scoring'] {
+  if (format === 'emom') {
+    if (variant === 'death_by') return 'rounds_reps';
+    return variant === 'cumulative_time' ? 'time' : 'reps';
+  }
+  return format === 'for_time' ? 'time' : format === 'amrap' ? 'rounds_reps' : 'reps';
+}
+
 /** The program of the CrossFit challenge: a WOD on the Tuesday of the current week. */
 export const mockWods: Wod[] = [
   {
@@ -178,9 +187,9 @@ export const mockWods: Wod[] = [
         id: '00000000-0000-4000-8000-0000000000c2',
         position: 1,
         description: '21-15-9 thrusters et tractions',
-        score_type: null,
-        time_cap_seconds: null,
-        load_unit: null,
+        name: null,
+        kind: null,
+        coach_note: null,
         editable: true,
       },
     ],
@@ -815,7 +824,7 @@ export const handlers = [
       created_at: activity.started_at,
       contributions: activity.contributions,
       locked: activity.locked,
-      scores: activity.scores ?? [],
+      wod_results: activity.wod_results ?? [],
       admin_change: null,
     }));
     return HttpResponse.json<AdminActivityPage>(
@@ -944,7 +953,7 @@ export const handlers = [
       const { user_id: id, pseudo, first_name, last_name } = author;
       return {
         ...activity,
-        scores: activity.scores ?? [],
+        wod_results: activity.wod_results ?? [],
         user: { id, pseudo, first_name, last_name, avatar: null },
       };
     });
@@ -972,19 +981,19 @@ export const handlers = [
         day: body.day,
         title: body.title ?? null,
         description: body.description ?? null,
-        format: body.format ?? null,
+        format: body.format,
         variant: body.variant ?? null,
         duration_seconds: body.duration_seconds ?? null,
         time_cap_seconds: body.time_cap_seconds ?? null,
-        // Not judged here: no screen reads it yet.
-        scoring: null,
+        // As the server judges it: by its format, an EMOM's by its variant.
+        scoring: mockScoringOf(body.format, body.variant ?? null),
         parts: body.parts.map((part, index) => ({
           id: `00000000-0000-4000-8000-0000000000d${index}`,
           position: index + 1,
           description: part.description,
-          score_type: part.score_type ?? null,
-          time_cap_seconds: part.time_cap_seconds ?? null,
-          load_unit: part.load_unit ?? null,
+          name: part.name ?? null,
+          kind: part.kind ?? null,
+          coach_note: part.coach_note ?? null,
           editable: true,
         })),
         editable: true,
