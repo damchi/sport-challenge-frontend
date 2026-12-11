@@ -465,25 +465,27 @@ describe('AdminActivityEditor', () => {
       abandoned_at: participant_status === 'abandoned' ? '2026-11-03T14:00:00Z' : null,
     });
     const part = {
-      ...{ id: 'part-a', position: 1, description: '50 burpees', score_type: 'reps' },
+      ...{ id: 'part-a', position: 1, description: '50 burpees', score_type: null },
       ...{ time_cap_seconds: null, load_unit: null, editable: true },
     };
-    // The WODs of the week of 9 November, locked since the 16th.
+    // The WODs of the week of 9 November, locked since the 16th, Tabatas: a total of reps.
+    const tabata = { format: 'tabata', variant: 'total', scoring: 'reps' } as const;
+    const typed = { ...tabata, duration_seconds: null, time_cap_seconds: null, parts: [part] };
     const wods = [
-      { id: 'fran', day: '2026-11-09', title: 'Fran', description: '21-15-9', parts: [part] },
-      { id: 'murph', day: '2026-11-10', title: 'Murph', description: 'Run', parts: [part] },
+      { id: 'fran', day: '2026-11-09', title: 'Fran', description: '21-15-9', ...typed },
+      { id: 'murph', day: '2026-11-10', title: 'Murph', description: 'Run', ...typed },
     ];
+    const total = () => textbox('Total des 8 intervalles');
     // Its session of Monday 9 November, 7:30, already carries Fran.
     const session = {
       ...locked,
       ...{ sport_code: 'crossfit', distance_meters: null, elevation_gain_meters: null },
       ...{ created_at: locked.started_at, admin_change: null },
-      scores: [
+      scores: [],
+      wod_results: [
         {
           ...{ challenge_id: first.id, wod_id: 'fran', wod_title: 'Fran', day: '2026-11-09' },
-          ...{ part_id: 'part-a', part_position: 1, score_type: 'reps' as const, rx: false },
-          ...{ load_unit: null, time_seconds: null, rounds: null, reps: 40, calories: null },
-          ...{ load: null, height_distance_meters: null },
+          ...{ ...tabata, rx: false, time_seconds: null, rounds: null, reps: 40 },
         },
       ],
     };
@@ -492,7 +494,7 @@ describe('AdminActivityEditor', () => {
       ...session,
       id: 'before',
       started_at: '2026-11-03T12:30:00Z',
-      scores: session.scores.map((score) => ({ ...score, wod_id: 'murph' })),
+      wod_results: session.wod_results.map((result) => ({ ...result, wod_id: 'murph' })),
     };
     beforeEach(() => {
       if (!third || !fourth) throw new Error('No mocks');
@@ -574,10 +576,10 @@ describe('AdminActivityEditor', () => {
       renderEditor(`/admin/users/${marie.id}/activities/new`);
       await fillSession();
       fireEvent.click(await screen.findByRole('radio', { name: /Murph/ }));
-      type(textbox('Score de la partie A'), '50');
+      type(total(), '50');
 
       const summary = screen.getByRole('region', { name: 'Résumé' });
-      expect(within(summary).getByText(/50 burpees/)).toBeInTheDocument();
+      expect(within(summary).getByRole('heading', { level: 3 })).toHaveTextContent('Murph');
       expect(summary).toHaveTextContent(
         'les autres séances de ce compte ce jour-là y compteront pour sa présence',
       );
@@ -590,16 +592,16 @@ describe('AdminActivityEditor', () => {
       renderEditor(`/admin/users/${marie.id}/activities/new`);
       await fillSession();
       fireEvent.click(await screen.findByRole('radio', { name: /Murph/ }));
-      type(textbox('Score de la partie A'), '50');
+      type(total(), '50');
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
 
       expect(await screen.findByRole('heading', { level: 3, name: 'Défi 1' })).toBeInTheDocument();
       await confirm("Confirmer l'ajout de l'activité", "Ajouter l'activité");
       expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
-      const scores = [{ part_id: 'part-a', rx: false, reps: 50 }];
-      expect(sent.map(({ body }) => [body.dry_run, body.scores])).toEqual([
-        [true, scores],
-        [false, scores],
+      const results = [{ wod_id: 'murph', rx: false, reps: 50 }];
+      expect(sent.map(({ body }) => [body.dry_run, body.wod_results])).toEqual([
+        [true, results],
+        [false, results],
       ]);
     });
 
@@ -608,16 +610,16 @@ describe('AdminActivityEditor', () => {
       renderEditor(`/admin/users/${marie.id}/activities/new`);
       await fillSession();
       fireEvent.click(await screen.findByRole('radio', { name: /Murph/ }));
-      type(textbox('Score de la partie A'), '50');
+      type(total(), '50');
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
       fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
 
       expect(await screen.findByRole('radio', { name: /Murph/ })).toBeChecked();
-      expect(textbox('Score de la partie A')).toHaveValue('50');
+      expect(total()).toHaveValue('50');
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
       await waitFor(() => expect(sent).toHaveLength(2));
-      const scores = [{ part_id: 'part-a', rx: false, reps: 50 }];
-      expect(sent.map(({ body }) => body.scores)).toEqual([scores, scores]);
+      const results = [{ wod_id: 'murph', rx: false, reps: 50 }];
+      expect(sent.map(({ body }) => body.wod_results)).toEqual([results, results]);
     });
 
     it('sends no WOD score once another sport is chosen back from the preview', async () => {
@@ -626,7 +628,7 @@ describe('AdminActivityEditor', () => {
       renderEditor(`/admin/users/${marie.id}/activities/new`, queryClient);
       await fillSession();
       fireEvent.click(await screen.findByRole('radio', { name: /Murph/ }));
-      type(textbox('Score de la partie A'), '50');
+      type(total(), '50');
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
       // Back to the fields while the WODs load again.
       server.use(http.get('*/api/v1/challenges/:challengeId/wods', () => new Promise(() => {})));
@@ -637,7 +639,7 @@ describe('AdminActivityEditor', () => {
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
 
       await waitFor(() => expect(sent).toHaveLength(2));
-      expect(sent.map(({ body }) => 'scores' in body)).toEqual([true, false]);
+      expect(sent.map(({ body }) => 'wod_results' in body)).toEqual([true, false]);
     });
 
     it('keeps no WOD chosen in a changed one when back from the preview', async () => {
@@ -650,23 +652,23 @@ describe('AdminActivityEditor', () => {
       expect(await screen.findByRole('radio', { name: /Aucun WOD/ })).toBeChecked();
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
       await waitFor(() => expect(sent).toHaveLength(2));
-      expect(sent.map(({ body }) => 'scores' in body)).toEqual([false, false]);
+      expect(sent.map(({ body }) => 'wod_results' in body)).toEqual([false, false]);
     });
 
     it('keeps the corrected scores of a changed one when back from the preview', async () => {
       const sent = serve();
       renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
       expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
-      type(textbox('Score de la partie A'), '45');
+      type(total(), '45');
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
       fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
 
       expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
-      expect(textbox('Score de la partie A')).toHaveValue('45');
+      expect(total()).toHaveValue('45');
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
       await waitFor(() => expect(sent).toHaveLength(2));
-      const scores = [{ part_id: 'part-a', rx: false, reps: 45 }];
-      expect(sent.map(({ body }) => body.scores)).toEqual([scores, scores]);
+      const results = [{ wod_id: 'fran', rx: false, reps: 45 }];
+      expect(sent.map(({ body }) => body.wod_results)).toEqual([results, results]);
     });
 
     it('opens a changed one with its WOD and scores, corrected in a locked week', async () => {
@@ -674,94 +676,21 @@ describe('AdminActivityEditor', () => {
       renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
 
       expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
-      const score = textbox('Score de la partie A');
-      expect(score).toHaveValue('40');
-      type(score, '45');
+      expect(total()).toHaveValue('40');
+      type(total(), '45');
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
 
       expect(await screen.findByRole('heading', { level: 3, name: 'Défi 1' })).toBeInTheDocument();
       await confirm("Confirmer la modification de l'activité", 'Enregistrer la modification');
       expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
-      const scores = [{ part_id: 'part-a', rx: false, reps: 45 }];
-      expect(sent.map(({ method, body }) => [method, body.dry_run, body.scores])).toEqual([
-        ['PATCH', true, scores],
-        ['PATCH', false, scores],
+      const results = [{ wod_id: 'fran', rx: false, reps: 45 }];
+      expect(sent.map(({ method, body }) => [method, body.dry_run, body.wod_results])).toEqual([
+        ['PATCH', true, results],
+        ['PATCH', false, results],
       ]);
     });
 
-    it('sends back as recorded the score of a challenge it left, with the corrected one', async () => {
-      const [fran] = session.scores;
-      if (!fran) throw new Error('No score');
-      const left = {
-        ...fran,
-        challenge_id: second.id,
-        wod_id: 'cindy',
-        part_id: 'part-b',
-        reps: 12,
-      };
-      server.use(
-        http.get('*/api/v1/admin/users/:userId/activities', () =>
-          HttpResponse.json({ items: [{ ...session, scores: [fran, left] }], next_cursor: null }),
-        ),
-      );
-      const sent = serve();
-      renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
-      expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
-      type(textbox('Score de la partie A'), '45');
-      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
-
-      await waitFor(() => expect(sent).toHaveLength(1));
-      expect(sent[0]?.body.scores).toEqual([
-        { part_id: 'part-a', rx: false, reps: 45 },
-        { part_id: 'part-b', rx: false, reps: 12 },
-      ]);
-    });
-
-    it('sends a changed one by the parts its WOD has once the program reloads', async () => {
-      const sent = serve();
-      const queryClient = createTestQueryClient();
-      renderEditor(`/admin/users/${marie.id}/activities/${session.id}`, queryClient);
-      expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
-      type(textbox('Score de la partie A'), '45');
-      // Meanwhile Fran gets a part B.
-      const added = { ...part, id: 'part-b', position: 2, description: '30 pompes' };
-      server.use(
-        http.get('*/api/v1/challenges/:challengeId/wods', () =>
-          HttpResponse.json({ wods: [{ ...wods[0], parts: [part, added] }, wods[1]] }),
-        ),
-      );
-      await refreshAll(queryClient);
-      type(textbox('Score de la partie B'), '12');
-      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
-
-      await waitFor(() => expect(sent).toHaveLength(1));
-      expect(sent[0]?.body.scores).toEqual([
-        { part_id: 'part-a', rx: false, reps: 45 },
-        { part_id: 'part-b', rx: false, reps: 12 },
-      ]);
-    });
-
-    it('drops the score of a part its WOD no longer has once the program reloads', async () => {
-      const sent = serve();
-      const queryClient = createTestQueryClient();
-      renderEditor(`/admin/users/${marie.id}/activities/${session.id}`, queryClient);
-      expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
-      // Meanwhile Fran's part A is replaced by a part B.
-      const other = { ...part, id: 'part-b', description: '30 pompes' };
-      server.use(
-        http.get('*/api/v1/challenges/:challengeId/wods', () =>
-          HttpResponse.json({ wods: [{ ...wods[0], parts: [other] }, wods[1]] }),
-        ),
-      );
-      await refreshAll(queryClient);
-      type(textbox('Score de la partie A'), '12');
-      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
-
-      await waitFor(() => expect(sent).toHaveLength(1));
-      expect(sent[0]?.body.scores).toEqual([{ part_id: 'part-b', rx: false, reps: 12 }]);
-    });
-
-    it('sends no score once its WOD is taken away', async () => {
+    it('sends no result once its WOD is taken away', async () => {
       const sent = serve();
       renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
       fireEvent.click(await screen.findByRole('radio', { name: /Aucun WOD/ }));
@@ -769,7 +698,7 @@ describe('AdminActivityEditor', () => {
 
       await confirm("Confirmer la modification de l'activité", 'Enregistrer la modification');
       expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
-      expect(sent.map(({ body }) => [body.dry_run, 'scores' in body])).toEqual([
+      expect(sent.map(({ body }) => [body.dry_run, 'wod_results' in body])).toEqual([
         [true, false],
         [false, false],
       ]);
@@ -782,7 +711,7 @@ describe('AdminActivityEditor', () => {
         renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
 
         expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
-        expect(textbox('Score of part A')).toHaveValue('40');
+        expect(textbox('Total over the 8 intervals')).toHaveValue('40');
         expect(screen.getByRole('radio', { name: /No WOD/ })).not.toBeChecked();
       } finally {
         await i18n.changeLanguage('fr');

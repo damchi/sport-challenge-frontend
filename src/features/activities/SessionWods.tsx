@@ -1,10 +1,9 @@
 import { Lock } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
-import { useController, useFormContext, useFormState, useWatch } from 'react-hook-form';
+import { useController, useFormContext, useFormState } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
-import type { WOD, WODPart } from '../../api/hooks/useChallenges';
+import type { WOD } from '../../api/hooks/useChallenges';
 import type { Activity } from '../../api/hooks/useActivities';
-import { Segmented } from '../../components/Segmented';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { carriedWods, crossfitChallengesAt, weekAt, wodOfTheDay } from '../../domain/activity';
@@ -16,11 +15,9 @@ import {
   challengeStartDay,
   otherTimeZoneName,
 } from '../../domain/format/challengeDates';
-import { formatTimeCap } from '../../domain/format/duration';
-import { partLetter } from '../../domain/format/wodScore';
 import type { ActivityCreateInput } from '../../domain/schemas/activity';
 import { FieldError } from '../challenges/create/FieldError';
-import { choiceFrameClass, inputClass, unitClass } from '../challenges/create/fields';
+import { choiceFrameClass } from '../challenges/create/fields';
 import { WodResultFields } from './WodResultFields';
 import type { WodChallenge, WodSource } from './wodSource';
 
@@ -224,7 +221,7 @@ function SessionChallenge({
           recorded={
             chosenWods && challenge.id in chosenWods
               ? (chosenWods[challenge.id] ?? undefined)
-              : // A WOD has part scores or a result, never both.
+              : // Part scores of the old model, or a result: never both.
                 [...(edited?.scores ?? []), ...(edited?.wod_results ?? [])].find(
                   (recorded) => recorded.challenge_id === challenge.id,
                 )?.wod_id
@@ -278,7 +275,7 @@ function DayTaken({
 /**
  * One of these WODs, those `carried` closed with the start of their session
  * in `timeZone`; at first the `recorded` one if it is still there, else none.
- * The chosen one, a field of the form, shows its parts.
+ * The chosen one, a field of the form, shows the fields of its result.
  */
 function WodChoice({
   challengeId,
@@ -374,16 +371,6 @@ function WodChoice({
               wod={{ ...chosenWod, format: chosenWod.format, scoring: chosenWod.scoring }}
             />
           )}
-          {chosenWod?.id === id && !chosenWod.format && (
-            <ol className="px-4 pb-4">
-              {/* A part without a score type has no score of its own. */}
-              {chosenWod.parts
-                .filter((part) => part.score_type !== null)
-                .map((part) => (
-                  <WodPartScore key={part.id} wodId={id} part={part} />
-                ))}
-            </ol>
-          )}
         </div>
       ))}
       <FieldError id={`${name}-error`} message={error?.message} />
@@ -409,146 +396,4 @@ function useWodChoice(challengeId: string, initial: WOD | null) {
     setValue(path, getValues(path));
   }, [path, setValue, getValues]);
   return choice;
-}
-
-const LEVELS = ['rx', 'scaled'] as const;
-
-type ScoreField = 'value' | 'minutes' | 'seconds' | 'rounds' | 'reps';
-
-// The fields of a score type: the reps done replace the time not finished at the cap.
-function scoreFields(type: WODPart['score_type'], atCap: boolean): ScoreField[] {
-  if (type === 'rounds_reps') return ['rounds', 'reps'];
-  if (type !== 'time') return ['value'];
-  return atCap ? ['reps'] : ['minutes', 'seconds'];
-}
-
-/**
- * A part of the chosen WOD, its type with its cap. A time with a cap can be
- * « not finished »: its reps done are typed instead.
- */
-function WodPartScore({ wodId, part }: { wodId: string; part: WODPart }) {
-  const { t, i18n } = useTranslation();
-  const id = useId();
-  const letter = partLetter(part.position);
-  const { score_type: type, time_cap_seconds: cap } = part;
-  const path = `wod_scores.${wodId}.${part.id}` as const;
-  const { register } = useFormContext<ActivityCreateInput>();
-  const errors = useFormState<ActivityCreateInput>({ name: path }).errors.wod_scores?.[wodId]?.[
-    part.id
-  ];
-  const atCap = useWatch<ActivityCreateInput, `${typeof path}.not_finished`>({
-    name: `${path}.not_finished`,
-  });
-  const fields = scoreFields(type, cap !== null && atCap === true);
-  return (
-    <li className="mt-4 border-t border-border pt-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <p className="font-bold [overflow-wrap:anywhere] whitespace-pre-line">
-          {letter}. {part.description}
-        </p>
-        <span id={`${id}-type`} className="text-sm text-muted">
-          {type === 'time' && cap !== null
-            ? t('challengeProgram.timeCap', {
-                cap: formatTimeCap(cap, i18n.resolvedLanguage ?? 'fr'),
-              })
-            : t(`challengeProgram.score.${type}`)}
-        </span>
-      </div>
-      {type === 'time' && cap !== null && (
-        <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3">
-          <input
-            type="checkbox"
-            aria-describedby={`${id}-type`}
-            className="size-5 flex-none accent-accent"
-            {...register(`${path}.not_finished`, { shouldUnregister: true })}
-          />
-          {t('sessionWods.notFinished')}
-        </label>
-      )}
-      <ScoreFields wodId={wodId} part={part} id={id} fields={fields} />
-      <FieldError
-        id={`${id}-error`}
-        message={fields.map((field) => errors?.[field]?.message).find(Boolean)}
-      />
-    </li>
-  );
-}
-
-/** The fields of a part's score, each in its unit, and Rx or Scaled (Scaled at first). */
-function ScoreFields({
-  wodId,
-  part,
-  id,
-  fields,
-}: {
-  wodId: string;
-  part: WODPart;
-  id: string;
-  fields: ScoreField[];
-}) {
-  const { t } = useTranslation();
-  const letter = partLetter(part.position);
-  const { score_type: type, load_unit: unit } = part;
-  const path = `wod_scores.${wodId}.${part.id}` as const;
-  const { register, getFieldState, formState } = useFormContext<ActivityCreateInput>();
-  const rx = useController({ name: `${path}.rx`, defaultValue: false, shouldUnregister: true });
-  const units: Record<ScoreField, string> = {
-    value: `sessionWods.unit.${unit ?? type}`,
-    minutes: 'activityForm.fields.duration.unitMinutes',
-    seconds: 'activityForm.fields.duration.unitSeconds',
-    rounds: 'sessionWods.unit.rounds',
-    reps: type === 'time' ? 'sessionWods.unit.capReps' : 'sessionWods.unit.reps',
-  };
-  return (
-    <div className="mt-3 flex flex-col gap-3 md:flex-row">
-      {/* One under the other when the text is enlarged. */}
-      <div className="flex flex-wrap gap-3 md:flex-1">
-        {fields.map((field) => {
-          const { invalid } = getFieldState(`${path}.${field}`, formState);
-          return (
-            <div key={field} className="relative min-w-32 flex-1">
-              <label htmlFor={`${id}-${field}`} className="sr-only">
-                {t(field === 'value' ? 'sessionWods.value' : `sessionWods.field.${field}`, {
-                  letter,
-                })}
-              </label>
-              <input
-                id={`${id}-${field}`}
-                inputMode={
-                  field !== 'value' || type === 'reps' || type === 'calories'
-                    ? 'numeric'
-                    : 'decimal'
-                }
-                autoComplete="off"
-                aria-invalid={invalid ? true : undefined}
-                aria-describedby={`${id}-type ${id}-${field}-unit${invalid ? ` ${id}-error` : ''}`}
-                // « reps faites », the longest unit, is a whole line.
-                className={`${inputClass} mt-0! h-13 w-full ${type === 'time' && field === 'reps' ? 'pr-28' : 'pr-16'}`}
-                {...register(`${path}.${field}`, {
-                  shouldUnregister: true,
-                  // The one error of the part moves between its fields.
-                  deps: fields
-                    .filter((other) => other !== field)
-                    .map((other) => `${path}.${other}` as const),
-                })}
-              />
-              <span id={`${id}-${field}-unit`} className={unitClass}>
-                {t(units[field])}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="md:w-64 md:flex-none">
-        <Segmented
-          legend={t('sessionWods.level', { letter })}
-          options={LEVELS}
-          selected={rx.field.value ? 'rx' : 'scaled'}
-          onSelect={(level) => rx.field.onChange(level === 'rx')}
-          label={(level) => t(`sessionWods.${level}`)}
-          hideLegend
-        />
-      </div>
-    </div>
-  );
 }

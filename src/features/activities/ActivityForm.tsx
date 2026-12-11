@@ -63,6 +63,9 @@ const WOD_REFUSALS = new Set([
   'wod_other_week',
   'wod_part_unavailable',
 ]);
+// The entry carries WOD scores or results, which the server's answer never shows.
+const wodsSentWith = (activity: ActivityCreateValues) =>
+  activity.scores !== undefined || activity.wod_results !== undefined;
 
 // A section's title: "Sport", "Début", "Durée", "Distance".
 const legendClass = 'font-display text-lg font-bold';
@@ -99,8 +102,8 @@ export function ActivityForm({
   const [idempotencyKey, setIdempotencyKey] = useState(makeKey);
   // An attempt with this key got no clear answer: it may have been recorded.
   const uncertain = useRef(false);
-  // One of those attempts carried WOD scores, which no answer shows.
-  const uncertainScores = useRef(false);
+  // One of those attempts carried WOD scores or results, which no answer shows.
+  const uncertainWods = useRef(false);
   const [saved, setSaved] = useState<Activity>();
   // Why the entry corrected after an uncertain attempt was not applied.
   const [correctionRefused, setCorrectionRefused] = useState<string>();
@@ -137,18 +140,18 @@ export function ActivityForm({
       // been: the same key comes again, so nothing is recorded twice.
       if (!(error instanceof ApiError && REFUSED_FOR_GOOD.has(error.status))) {
         uncertain.current = true;
-        uncertainScores.current ||= activity.scores !== undefined;
+        uncertainWods.current ||= wodsSentWith(activity);
       } else if (!uncertain.current || error.code === 'activity_not_found') {
         setIdempotencyKey(makeKey());
         uncertain.current = false;
-        uncertainScores.current = false;
+        uncertainWods.current = false;
       }
       throw error;
     }
-    // Given back, an attempt recorded before: its scores, never shown, may
-    // not be this entry's once some were sent.
-    const scoresSent = activity.scores !== undefined || uncertainScores.current;
-    if (!uncertain.current || !replayed || (!scoresSent && holdsEntry(created, activity))) {
+    // Given back, an attempt recorded before: its scores or results, never
+    // shown, may not be this entry's once some were sent.
+    const wodsSent = wodsSentWith(activity) || uncertainWods.current;
+    if (!uncertain.current || !replayed || (!wodsSent && holdsEntry(created, activity))) {
       setSaved(created);
       return;
     }
