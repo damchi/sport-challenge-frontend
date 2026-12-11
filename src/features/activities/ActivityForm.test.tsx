@@ -898,7 +898,7 @@ describe('ActivityForm', () => {
       expect(screen.queryByText(/ta correction n'a pas été appliquée/)).not.toBeInTheDocument();
     });
 
-    it('sends no change when the same entry, without scores, comes again', async () => {
+    it('sends no change when the same entry, without a WOD result, comes again', async () => {
       const sent = recordedAtFirst();
       const patched = correctWith(() => recorded());
       await sendThenCorrect('45');
@@ -1305,40 +1305,24 @@ describe('ActivityForm', () => {
 
     describe('the WODs already carried', () => {
       /**
-       * My sessions of the week, each carrying a WOD of a challenge, by part
-       * scores or, `typed`, by a typed WOD's result, one a page (its index the
-       * cursor); the bounds asked kept.
+       * My sessions of the week, each carrying a WOD of a challenge by its
+       * result, one a page (its index the cursor); the bounds asked kept.
        */
-      function carrying(
-        ...carried: [startedAt: string, challengeId: string, wodId: string, typed?: 'typed'][]
-      ) {
+      function carrying(...carried: [startedAt: string, challengeId: string, wodId: string][]) {
         const asked: URLSearchParams[] = [];
-        const items = carried.map(([started_at, challenge_id, wod_id, typed], index) => {
+        const items = carried.map(([started_at, challenge_id, wod_id], index) => {
           const wod = { challenge_id, wod_id, wod_title: null, day: '2026-11-16', rx: false };
           return {
             ...{ id: `session-${index}`, sport_code: 'crossfit', sport_label: null, started_at },
             ...{ duration_seconds: 3600, distance_meters: null, elevation_gain_meters: null },
             ...{ source: 'manual' as const, speed_mps: null, pace_seconds_per_km: null },
             ...{ contributions: [], locked: false },
-            ...(typed
-              ? {
-                  wod_results: [
-                    {
-                      ...{ ...wod, format: 'for_time' as const, variant: null },
-                      ...{ scoring: 'time' as const, time_seconds: 425, rounds: null, reps: null },
-                    },
-                  ],
-                }
-              : {
-                  scores: [
-                    {
-                      ...{ ...wod, part_id: 'part', part_position: 1 },
-                      ...{ score_type: 'reps' as const, load_unit: null, time_seconds: null },
-                      ...{ rounds: null, reps: 100, calories: null, load: null },
-                      height_distance_meters: null,
-                    },
-                  ],
-                }),
+            wod_results: [
+              {
+                ...{ ...wod, format: 'for_time' as const, variant: null },
+                ...{ scoring: 'time' as const, time_seconds: 425, rounds: null, reps: null },
+              },
+            ],
           };
         });
         server.use(
@@ -1411,25 +1395,6 @@ describe('ActivityForm', () => {
         expect(asked[0]?.get('to')).toBe(week?.ends_at);
       });
 
-      it('closes a typed WOD another session carries the result of, as one with parts', async () => {
-        // Tuesday 18:00 in Montréal, Wednesday 8:00 in Tokyo, where it is read.
-        carrying(['2026-11-17T23:00:00Z', tokyo.id, 'fran', 'typed']);
-        mine(() => page([tokyo]));
-        details([tokyo]);
-        renderForm();
-        await pick('CrossFit');
-        typeStart('2026-11-19', '07:30');
-        await waitFor(() =>
-          expect(choices(tokyo.title)).toEqual([
-            'dimanche 22 nov. · Murph',
-            'Aucun WOD · présence seulement',
-          ]),
-        );
-        expect(screen.getByText('lundi 16 nov.').closest('label')?.textContent).toBe(
-          'lundi 16 nov. · déjà saisi dans ta séance du mercredi 18 nov., 8:00',
-        );
-      });
-
       /** The box that replaces the WODs of a challenge whose day already carries one. */
       const dayTaken = () => screen.queryByText(/^Tu as déjà enregistré/)?.textContent;
 
@@ -1453,19 +1418,7 @@ describe('ActivityForm', () => {
         type(minutes(), '45');
         fireEvent.click(save());
         await waitFor(() => expect(sent).toHaveLength(1));
-        expect(sent[0]?.body).not.toHaveProperty('scores');
-      });
-
-      it('offers no WOD to a second session of a day whose session carries a typed WOD', async () => {
-        // Thursday 7:00 in Montréal.
-        carrying(['2026-11-19T12:00:00Z', crossfit.id, 'fran', 'typed']);
-        mine(() => page([crossfit]));
-        details([crossfit]);
-        renderForm();
-        await pick('CrossFit');
-        typeStart('2026-11-19', '18:30');
-        await waitFor(() => expect(dayTaken()).toMatch(/dans ta séance de 7:00\./));
-        expect(screen.queryByRole('group', { name: crossfit.title })).not.toBeInTheDocument();
+        expect(sent[0]?.body).not.toHaveProperty('wod_results');
       });
 
       it('counts the attendance with the box alone, without a click', async () => {
@@ -1811,7 +1764,7 @@ describe('ActivityForm', () => {
           { rounds: 12, reps: 4 },
         ],
         [tabata, { 'Total des 8 intervalles': '86' }, { reps: 86 }],
-      ])('sends its result, in place of part scores (%#)', async (format, typedValues, result) => {
+      ])('sends its result (%#)', async (format, typedValues, result) => {
         await chooseTyped(format);
         const sent = recordWith(() => recorded());
         Object.entries(typedValues).forEach(([name, value]) => type(field(name), value));
@@ -1819,7 +1772,6 @@ describe('ActivityForm', () => {
         fireEvent.click(save());
         await waitFor(() => expect(sent).toHaveLength(1));
         expect(sent[0]?.body.wod_results).toEqual([{ wod_id: 'fran', rx: true, ...result }]);
-        expect(sent[0]?.body).not.toHaveProperty('scores');
       });
 
       it('marks the result field the server refuses, which takes the focus', async () => {

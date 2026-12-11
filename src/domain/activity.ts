@@ -65,32 +65,20 @@ export function crossfitChallengesAt<
 }
 
 /**
- * A session's WODs: its part scores and its typed WODs' results alike (a
- * WOD has one or the other, never both).
- */
-function sessionWods<Wod>(session: {
-  scores?: readonly Wod[];
-  wod_results?: readonly Wod[];
-}): Wod[] {
-  return [...(session.scores ?? []), ...(session.wod_results ?? [])];
-}
-
-/**
- * The WODs of a challenge these sessions already carry, by part scores or a
- * typed WOD's result, each with the start of its session: a WOD is carried
- * once only, whatever the day of its session (README backend §2.5, Q3).
+ * The WODs of a challenge these sessions already carry, by a typed WOD's
+ * result, each with the start of its session: a WOD is carried once only,
+ * whatever the day of its session (README backend §2.5, Q3).
  */
 export function carriedWods(
   sessions: readonly {
     started_at: string;
-    scores?: readonly { challenge_id: string; wod_id: string }[];
     wod_results?: readonly { challenge_id: string; wod_id: string }[];
   }[],
   challengeId: string,
 ): Map<string, string> {
   const carried = new Map<string, string>();
   for (const session of sessions) {
-    for (const { challenge_id, wod_id } of sessionWods(session)) {
+    for (const { challenge_id, wod_id } of session.wod_results ?? []) {
       if (challenge_id === challengeId && !carried.has(wod_id)) {
         carried.set(wod_id, session.started_at);
       }
@@ -101,15 +89,14 @@ export function carriedWods(
 
 /**
  * Finds the WOD of a challenge that a session of the same day as `start`, in
- * the challenge's `timeZone`, already carries, by part scores or a typed
- * WOD's result, and returns its day with the start of that session: one
- * session a day carries a WOD of a challenge, the others count for the
- * attendance only (README backend §2.5, Q3).
+ * the challenge's `timeZone`, already carries, by a typed WOD's result, and
+ * returns its day with the start of that session: one session a day carries
+ * a WOD of a challenge, the others count for the attendance only (README
+ * backend §2.5, Q3).
  */
 export function wodOfTheDay(
   sessions: readonly {
     started_at: string;
-    scores?: readonly { challenge_id: string; day: string }[];
     wod_results?: readonly { challenge_id: string; day: string }[];
   }[],
   challengeId: string,
@@ -118,7 +105,7 @@ export function wodOfTheDay(
 ): { day: string; startedAt: string } | undefined {
   const startDay = localDate(start, timeZone);
   for (const session of sessions) {
-    const wod = sessionWods(session).find(({ challenge_id }) => challenge_id === challengeId);
+    const wod = session.wod_results?.find(({ challenge_id }) => challenge_id === challengeId);
     if (wod && localDate(new Date(session.started_at), timeZone) === startDay) {
       return { day: wod.day, startedAt: session.started_at };
     }
@@ -222,35 +209,6 @@ export function holdsEntry(recorded: EntryFields, entry: EntryFields): boolean {
     (recorded.distance_meters ?? null) === (entry.distance_meters ?? null) &&
     (recorded.elevation_gain_meters ?? null) === (entry.elevation_gain_meters ?? null)
   );
-}
-
-/** The values of a WOD score, as recorded: null when not entered. */
-export interface RecordedScore {
-  part_id: string;
-  rx: boolean;
-  time_seconds: number | null;
-  rounds: number | null;
-  reps: number | null;
-  calories: number | null;
-  load: number | null;
-  height_distance_meters: number | null;
-}
-
-/**
- * The WOD scores an activity carries, as a change sends them back: a value
- * not entered is left out (undefined, never written in the request).
- */
-export function scoresToKeep(scores: readonly RecordedScore[]) {
-  return scores.map((score) => ({
-    part_id: score.part_id,
-    rx: score.rx,
-    time_seconds: score.time_seconds ?? undefined,
-    rounds: score.rounds ?? undefined,
-    reps: score.reps ?? undefined,
-    calories: score.calories ?? undefined,
-    load: score.load ?? undefined,
-    height_distance_meters: score.height_distance_meters ?? undefined,
-  }));
 }
 
 /** The values of a typed WOD's result, as recorded: null when not entered. */

@@ -19,7 +19,7 @@ import { REFUSED_FOR_GOOD } from '../../api/hooks/useActivities';
 import { useSports, type Sport } from '../../api/hooks/useSports';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { isActivityId, scoresToKeep } from '../../domain/activity';
+import { isActivityId } from '../../domain/activity';
 import { isUserId } from '../../domain/challenge';
 import { displayName } from '../../domain/displayName';
 import {
@@ -55,7 +55,7 @@ function recorded(values: ActivityCreateValues): RecordedActivity {
 /**
  * The entry typed, its WODs chosen apart: chosen at first once their
  * challenge shows, not form values before. Another sport chosen meanwhile
- * sends none of their scores; a challenge still loading goes back as recorded.
+ * sends none of their results.
  */
 function typedEntry({ wod_choices: choices = {}, ...input }: ActivityCreateInput) {
   const wods: ChosenWods = Object.fromEntries(
@@ -69,10 +69,9 @@ function typedEntry({ wod_choices: choices = {}, ...input }: ActivityCreateInput
  * (mockup « Ajouter une activité »): the entry form of the activities, in any
  * week, locked ones and those of a finished challenge included (only the
  * server refuses, with the rules of any entry); a CrossFit session takes the
- * WOD scores of the account's challenges; changed, it opens with the WODs
- * and scores it carries. Then the preview of every challenge it touches, and
- * the reason. Tests give `now`, the device's time zone and the maker of
- * idempotency keys.
+ * WOD results of the account's challenges. Then the preview of every
+ * challenge it touches, and the reason. Tests give `now`, the device's time
+ * zone and the maker of idempotency keys.
  */
 export function AdminActivityEditor({
   now,
@@ -262,13 +261,6 @@ function Flow({
     }
   };
 
-  // Scores left out are removed: those of a challenge whose WOD is not shown
-  // (another sport, another window, loading) go back as recorded, the API judges.
-  const keptScores = (wodChallenges: readonly string[]) =>
-    scoresToKeep(
-      (activity?.scores ?? []).filter((score) => !wodChallenges.includes(score.challenge_id)),
-    );
-
   return (
     <RecomputeFlow
       change={{
@@ -310,19 +302,19 @@ function Flow({
             wodSource={wodSource}
             edited={activity}
             chosenWods={typed?.wods}
-            save={async ({ scores: chosen = [], ...fields }, wodChallenges, input) => {
+            save={async (fields, _wodChallenges, input) => {
               setEntry(recorded(fields));
               setTyped(typedEntry(input));
-              // A recorded WOD refused: the preview again without it, if the admin agrees.
-              const kept = keptScores(wodChallenges);
+              // No recorded WOD result to send back while the account's
+              // activities lack them in the contract: nothing to remove
+              // either, the « Retirer le WOD ? » dialog waits for SC-WEB-353.
               await sendKeepingWod(
-                (keep) =>
+                () =>
                   new Promise<void>((resolve, reject) => {
-                    const scores = keep ? [...chosen, ...kept] : chosen;
-                    asked.current = scores.length > 0 ? { ...fields, scores } : fields;
+                    asked.current = fields;
                     showPreview({ onShown: resolve, onRefused: reject });
                   }),
-                kept.length > 0,
+                false,
               );
             }}
           />

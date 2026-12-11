@@ -223,11 +223,10 @@ describe('AdminActivityEditor', () => {
       duration_seconds: 3000,
       reason: 'Oubli de saisie',
     });
-    expect(sent[1]?.body).not.toHaveProperty('scores');
+    expect(sent[1]?.body).not.toHaveProperty('wod_results');
   });
 
-  describe('with the scores of a WOD', () => {
-    // The locked activity, a CrossFit session that carries a WOD's score.
+  describe('a CrossFit session of a locked week', () => {
     const crossfit = {
       ...locked,
       sport_code: 'crossfit',
@@ -235,25 +234,7 @@ describe('AdminActivityEditor', () => {
       elevation_gain_meters: null,
       created_at: locked.started_at,
       admin_change: null,
-      scores: [
-        {
-          challenge_id: first.id,
-          wod_id: '00000000-0000-4000-8000-0000000002a1',
-          wod_title: null,
-          day: '2026-11-09',
-          part_id: '00000000-0000-4000-8000-0000000003a1',
-          part_position: 1,
-          score_type: 'rounds_reps' as const,
-          load_unit: null,
-          rx: true,
-          time_seconds: null,
-          rounds: 6,
-          reps: 0,
-          calories: null,
-          load: null,
-          height_distance_meters: null,
-        },
-      ],
+      scores: [],
     };
     beforeEach(() => {
       server.use(
@@ -263,130 +244,16 @@ describe('AdminActivityEditor', () => {
       );
     });
 
-    // Its challenge is not a CrossFit one of the account: no WOD of it is shown,
-    // so the scores go back as recorded.
-    it('sends them back as recorded with the preview and the change, in a locked week', async () => {
-      const sent = serve();
-      renderEditor(`/admin/users/${marie.id}/activities/${crossfit.id}`);
-      type(await screen.findByRole('textbox', { name: 'Minutes' }), '50');
-      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
-
-      await confirm("Confirmer la modification de l'activité", 'Enregistrer la modification');
-      expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
-      const kept = [
-        { part_id: '00000000-0000-4000-8000-0000000003a1', rx: true, rounds: 6, reps: 0 },
-      ];
-      expect(sent.map(({ body }) => [body.dry_run, body.scores])).toEqual([
-        [true, kept],
-        [false, kept],
-      ]);
-    });
-
     it.each([
       ['wod_day_already_entered', 422, 'Ce compte a déjà un WOD ce jour-là dans ce défi'],
       ['wod_already_entered', 422, 'Ce compte a déjà saisi ce WOD'],
       ['score_already_entered', 409, 'Ce compte a déjà saisi ce WOD'],
-    ])('says why the server refuses them (%s)', async (code, status, message) => {
+    ])('says why the server refuses its WOD (%s)', async (code, status, message) => {
       serve(() => HttpResponse.json({ error: { code, message: 'Refused' } }, { status }));
       renderEditor(`/admin/users/${marie.id}/activities/${crossfit.id}`);
       fireEvent.click(await screen.findByRole('button', { name: "Voir l'aperçu" }));
 
       expect(await screen.findByRole('alert')).toHaveTextContent(message);
-    });
-
-    describe('no longer allowed by the change', () => {
-      const removal = (name = 'Retirer le WOD ?') => screen.findByRole('dialog', { name });
-      const kept = [
-        { part_id: '00000000-0000-4000-8000-0000000003a1', rx: true, rounds: 6, reps: 0 },
-      ];
-
-      /** The session changed to yoga: refused with `code` while it sends a score. */
-      const refused = async (code: string) => {
-        const sent = serve(({ body }) =>
-          body.scores
-            ? HttpResponse.json({ error: { code, message: 'Refused' } }, { status: 422 })
-            : undefined,
-        );
-        renderEditor(`/admin/users/${marie.id}/activities/${crossfit.id}`);
-        fireEvent.click(await screen.findByRole('radio', { name: 'Yoga' }));
-        fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
-        return sent;
-      };
-
-      it('previews and makes the change without its scores once the admin agrees', async () => {
-        const sent = await refused('scores_not_allowed');
-        const dialog = await removal();
-        expect(dialog).toHaveTextContent("Cette activité n'est plus du CrossFit");
-        fireEvent.click(
-          within(dialog).getByRole('button', { name: "Retirer le WOD et voir l'aperçu" }),
-        );
-
-        await confirm("Confirmer la modification de l'activité", 'Enregistrer la modification');
-        expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
-        expect(sent.map(({ body }) => [body.dry_run, body.scores])).toEqual([
-          [true, kept],
-          [true, undefined],
-          [false, undefined],
-        ]);
-      });
-
-      it('says why the preview without the WOD is refused in turn', async () => {
-        const sent = serve(({ body }) =>
-          HttpResponse.json(
-            { error: { code: body.scores ? 'scores_not_allowed' : 'activity_overlap' } },
-            { status: 422 },
-          ),
-        );
-        renderEditor(`/admin/users/${marie.id}/activities/${crossfit.id}`);
-        fireEvent.click(await screen.findByRole('radio', { name: 'Yoga' }));
-        fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
-        fireEvent.click(
-          within(await removal()).getByRole('button', { name: "Retirer le WOD et voir l'aperçu" }),
-        );
-
-        expect(await screen.findByRole('alert')).toHaveTextContent(
-          'chevauche une autre activité de ce compte',
-        );
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(sent.map(({ body }) => body.scores)).toEqual([kept, undefined]);
-      });
-
-      // Texts that address no one: the app's own suit the admin.
-      it.each([
-        ['wod_other_week', 'dans une autre semaine que sa date de début'],
-        ['scores_not_allowed', 'son sport doit rester CrossFit'],
-        ['wod_part_unavailable', "Le WOD de cette activité n'est plus disponible"],
-      ])('keeps the refusal and the entry when the WOD is kept (%s)', async (code, message) => {
-        const sent = await refused(code);
-        fireEvent.click(within(await removal()).getByRole('button', { name: 'Garder le WOD' }));
-
-        expect(await screen.findByRole('alert')).toHaveTextContent(message);
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(screen.getByRole('radio', { name: 'Yoga' })).toBeChecked();
-        expect(sent).toHaveLength(1);
-      });
-
-      it('speaks of the account in English', async () => {
-        await i18n.changeLanguage('en');
-        try {
-          serve(() =>
-            HttpResponse.json(
-              { error: { code: 'wod_part_unavailable', message: 'Refused' } },
-              { status: 422 },
-            ),
-          );
-          renderEditor(`/admin/users/${marie.id}/activities/${crossfit.id}`);
-          fireEvent.click(await screen.findByRole('button', { name: 'See the preview' }));
-
-          const dialog = await removal('Remove the WOD?');
-          expect(dialog).toHaveTextContent('this account is no longer in its challenge');
-          expect(
-            within(dialog).getByRole('button', { name: 'Remove the WOD and see the preview' }),
-          ).toBeInTheDocument();
-        } finally {
-          await i18n.changeLanguage('fr');
-        }
-      });
     });
   });
 
@@ -844,7 +711,7 @@ describe('AdminActivityEditor', () => {
     expect(textbox('Minutes')).toHaveValue('46');
   });
 
-  it('says a refused WOD without asking when no score goes back as recorded', async () => {
+  it('says a refused WOD without offering to remove it', async () => {
     serve(() =>
       HttpResponse.json(
         { error: { code: 'scores_not_allowed', message: 'Refused' } },

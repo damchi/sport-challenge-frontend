@@ -8,7 +8,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 const LOST_WOD = new Set(['scores_not_allowed', 'wod_other_week', 'wod_part_unavailable']);
 
 /**
- * A change that sends back the recorded WOD scores and results (`send(true)`)
+ * A change that sends back the recorded WOD results (`send(true)`)
  * beside those chosen, when it `keeps` any: refused for a WOD it can no longer
  * carry, it asks in `dialog` whether to remove that WOD, and sends again
  * without them (`send(false)`). Kept, the WOD is refused: nothing is removed

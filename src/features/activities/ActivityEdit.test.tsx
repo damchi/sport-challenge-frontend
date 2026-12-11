@@ -56,7 +56,7 @@ function listing(...pages: Activity[][]) {
 
 /**
  * Answers the change with `respond`, keeping each request's id and body. The
- * API's answer does not show the scores and results sent.
+ * API's answer does not show the results sent.
  */
 function replaceWith(respond: (body: Omit<ActivityCreate, 'scores' | 'wod_results'>) => Response) {
   const sent: { id: string; body: ActivityCreate }[] = [];
@@ -173,7 +173,7 @@ describe('ActivityEdit', () => {
   });
 
   it('replaces the activity and shows where it now counts', async () => {
-    listing([{ ...run, scores: [] }]);
+    listing([run]);
     const sent = replaceWith((body) =>
       HttpResponse.json<Activity>({
         ...run,
@@ -281,46 +281,18 @@ describe('ActivityEdit', () => {
     expect(sent[0]?.body).not.toHaveProperty('repetitions');
   });
 
-  describe('with the scores of a WOD', () => {
+  describe('with the result of a WOD', () => {
+    const graceResult: WODResult = {
+      ...{ challenge_id: '00000000-0000-4000-8000-000000000002', wod_id: 'grace' },
+      ...{ wod_title: 'Grace', day: '2026-11-18', format: 'amrap', variant: null },
+      ...{ scoring: 'rounds_reps', rx: true, time_seconds: null, rounds: 5, reps: 25 },
+    };
     const crossfit: Activity = {
       ...run,
       sport_code: 'crossfit',
       distance_meters: null,
-      scores: [
-        {
-          challenge_id: '00000000-0000-4000-8000-000000000002',
-          wod_id: '00000000-0000-4000-8000-0000000002a1',
-          wod_title: null,
-          day: '2026-11-18',
-          part_id: '00000000-0000-4000-8000-0000000003a1',
-          part_position: 1,
-          score_type: 'rounds_reps',
-          load_unit: null,
-          rx: true,
-          time_seconds: null,
-          rounds: 6,
-          reps: 0,
-          calories: null,
-          load: null,
-          height_distance_meters: null,
-        },
-      ],
+      wod_results: [graceResult],
     };
-
-    it('sends them back as recorded, even with another sport: the API judges', async () => {
-      listing([crossfit]);
-      const sent = replaceWith((body) => HttpResponse.json<Activity>({ ...crossfit, ...body }));
-      renderEdit();
-
-      fireEvent.click(await screen.findByRole('radio', { name: 'Yoga' }));
-      fireEvent.click(save());
-
-      await waitFor(() => expect(sent).toHaveLength(1));
-      expect(sent[0]?.body.sport_code).toBe('yoga');
-      expect(sent[0]?.body.scores).toEqual([
-        { part_id: '00000000-0000-4000-8000-0000000003a1', rx: true, rounds: 6, reps: 0 },
-      ]);
-    });
 
     describe('in a CrossFit challenge it counts in', () => {
       const box = { ...mockChallenges[1], reference_sport: 'crossfit', my_status: 'active' };
@@ -404,7 +376,7 @@ describe('ActivityEdit', () => {
           ...{ format: format.format, variant: format.variant, scoring: format.scoring },
           ...{ rx: true, ...noValue, ...values },
         } as components['schemas']['WODResult'];
-        listing([{ ...crossfit, scores: [], wod_results: [result] }]);
+        listing([{ ...crossfit, wod_results: [result] }]);
         const sent = replaceWith((body) => HttpResponse.json<Activity>({ ...crossfit, ...body }));
         server.use(
           http.get('*/api/v1/challenges', () =>
@@ -438,7 +410,6 @@ describe('ActivityEdit', () => {
 
         await waitFor(() => expect(sent).toHaveLength(1));
         expect(sent[0]?.body.wod_results).toEqual([{ wod_id: 'grace', rx: true, ...values }]);
-        expect(sent[0]?.body).not.toHaveProperty('scores');
       });
 
       it('sends it back as recorded once its challenge is no longer shown', async () => {
@@ -471,13 +442,6 @@ describe('ActivityEdit', () => {
 
     describe('no longer allowed by the change', () => {
       const removal = (name = 'Retirer le WOD ?') => screen.findByRole('dialog', { name });
-      // A session carrying only the result of a typed WOD, no part score.
-      const graceResult: WODResult = {
-        ...{ challenge_id: '00000000-0000-4000-8000-000000000002', wod_id: 'grace' },
-        ...{ wod_title: 'Grace', day: '2026-11-18', format: 'amrap', variant: null },
-        ...{ scoring: 'rounds_reps', rx: true, time_seconds: null, rounds: 5, reps: 25 },
-      };
-      const withResult = { ...crossfit, scores: [], wod_results: [graceResult] };
 
       /** The first change of `activity`, to yoga, refused with `code`, the next one saved. */
       async function refusedOnce(
@@ -485,9 +449,8 @@ describe('ActivityEdit', () => {
         submit = 'Enregistrer les modifications',
         next = (body: Omit<ActivityCreate, 'scores' | 'wod_results'>): Response =>
           HttpResponse.json<Activity>({ ...run, ...body }),
-        activity = crossfit,
       ) {
-        listing([activity]);
+        listing([crossfit]);
         const sent = replaceWith((body) => (sent.length === 1 ? refusal(code, 422) : next(body)));
         renderEdit();
         fireEvent.click(await screen.findByRole('radio', { name: 'Yoga' }));
@@ -511,22 +474,11 @@ describe('ActivityEdit', () => {
 
         expect(await screen.findByText('Activité modifiée.')).toBeInTheDocument();
         expect(sent).toHaveLength(2);
-        expect(sent[1]?.body).not.toHaveProperty('scores');
-        expect(sent[1]?.body.sport_code).toBe('yoga');
-      });
-
-      it('removes the result of a typed WOD the same way, once agreed', async () => {
-        const sent = await refusedOnce('scores_not_allowed', undefined, undefined, withResult);
-
-        const remove = { name: 'Retirer le WOD et enregistrer' };
-        fireEvent.click(within(await removal()).getByRole('button', remove));
-
-        expect(await screen.findByText('Activité modifiée.')).toBeInTheDocument();
         expect(sent[0]?.body.wod_results).toEqual([
           { wod_id: 'grace', rx: true, rounds: 5, reps: 25 },
         ]);
         expect(sent[1]?.body).not.toHaveProperty('wod_results');
-        expect(sent[1]?.body).not.toHaveProperty('scores');
+        expect(sent[1]?.body.sport_code).toBe('yoga');
       });
 
       it('removes nothing when refused: the form keeps the entry and says why', async () => {
@@ -539,15 +491,6 @@ describe('ActivityEdit', () => {
         );
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(screen.getByRole('radio', { name: 'Yoga' })).toBeChecked();
-        expect(sent).toHaveLength(1);
-      });
-
-      it('keeps the result when the removal is declined: nothing is sent without it', async () => {
-        const sent = await refusedOnce('scores_not_allowed', undefined, undefined, withResult);
-
-        fireEvent.click(within(await removal()).getByRole('button', { name: 'Garder le WOD' }));
-
-        expect(await screen.findByRole('alert')).toBeInTheDocument();
         expect(sent).toHaveLength(1);
       });
 

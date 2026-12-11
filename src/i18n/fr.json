@@ -471,39 +471,16 @@
       "spokenAnd": "{{first}} et {{second}}",
       "rounds_one": "{{count, number}} tour",
       "rounds_many": "{{count, number}} tours",
-      "rounds_other": "{{count, number}} tours"
-    }
-  },
-  "wodScore": {
-    "reps": "Indique un nombre entier de reps, de 1 à 10 000.",
-    "calories": "Indique un nombre entier de calories, de 1 à 10 000.",
-    "load": {
-      "kg": "Indique une charge en kg, de 0,001 à 500, avec 3 décimales au plus.",
-      "lbs": "Indique une charge en lb, de 0,01 à 1 102,31, avec 2 décimales au plus."
-    },
-    "heightDistance": "Indique une hauteur ou une distance en mètres, de 0,01 à 10 000, avec 2 décimales au plus.",
-    "time": {
-      "range": "Indique un temps de 1 s à 240 min, en minutes et secondes (59 s au plus).",
-      "cap": "Indique un temps entre 1 s et le time cap, en minutes et secondes (59 s au plus)."
-    },
-    "roundsReps": "Indique un nombre entier de rounds et de reps, de 0 à 10 000, avec au moins un round ou une rep.",
-    "value": {
-      "cap": "Cap · {{reps}}",
-      "roundsReps": "{{rounds}} + {{reps}}",
-      "rounds_one": "{{count, number}} round",
-      "rounds_many": "{{count, number}} rounds",
-      "rounds_other": "{{count, number}} rounds",
+      "rounds_other": "{{count, number}} tours",
       "reps_one": "{{count, number}} rep",
       "reps_many": "{{count, number}} reps",
-      "reps_other": "{{count, number}} reps",
-      "calories": "{{count, number}} cal"
+      "reps_other": "{{count, number}} reps"
     }
   },
   "wodScores": {
     "untitled": "WOD du {{day}}",
     "rx": "Rx",
-    "scaled": "Scaled",
-    "spokenCap": "Cap atteint, {{reps}}"
+    "scaled": "Scaled"
   },
   "challengeActivities": {
     "label": "Activités du défi",
