@@ -70,8 +70,8 @@ function replaceWith(respond: (body: Omit<ActivityCreate, 'wod_results'>) => Res
   return sent;
 }
 
-function refusal(code: string, status: number) {
-  return HttpResponse.json({ error: { code, message: 'Refused' } }, { status });
+function refusal(code: string, status: number, params?: Record<string, string>) {
+  return HttpResponse.json({ error: { code, message: 'Refused', params } }, { status });
 }
 
 function renderEdit(activityId: string = RUN_ID, queryClient = createTestQueryClient()) {
@@ -365,10 +365,14 @@ describe('ActivityEdit', () => {
       const field = (name: string) => screen.getByRole('textbox', { name });
       const noValue = { time_seconds: null, rounds: null, reps: null };
 
-      /** The session carrying `values` for Grace, of `format`, in the challenge shown. */
+      /**
+       * The session carrying `values` for Grace, of `format`, in the challenge
+       * shown, and the results `others` of challenges not shown.
+       */
       async function openWithResult(
         format: typeof forTime | typeof amrap | typeof tabata,
         values: object,
+        others: WODResult[] = [],
       ) {
         const grace = { id: 'grace', day: '2026-11-18', title: 'Grace', description: '30 C&J' };
         const result = {
@@ -376,7 +380,7 @@ describe('ActivityEdit', () => {
           ...{ format: format.format, variant: format.variant, scoring: format.scoring },
           ...{ rx: true, ...noValue, ...values },
         } as components['schemas']['WODResult'];
-        listing([{ ...crossfit, wod_results: [result] }]);
+        listing([{ ...crossfit, wod_results: [result, ...others] }]);
         const sent = replaceWith((body) => HttpResponse.json<Activity>({ ...crossfit, ...body }));
         server.use(
           http.get('*/api/v1/challenges', () =>
@@ -412,6 +416,23 @@ describe('ActivityEdit', () => {
         expect(sent[0]?.body.wod_results).toEqual([{ wod_id: 'grace', rx: true, ...values }]);
       });
 
+      it('opens no removal when the refusal names the WOD chosen only', async () => {
+        // Murph, of a challenge not shown, goes back as recorded beside Grace.
+        const murph: WODResult = {
+          ...{ challenge_id: '00000000-0000-4000-8000-000000000009', wod_id: 'murph' },
+          ...{ wod_title: 'Murph', day: '2026-11-18', format: 'amrap', variant: null },
+          ...{ scoring: 'rounds_reps', rx: false, time_seconds: null, rounds: 3, reps: 0 },
+        };
+        await openWithResult(amrap, { rounds: 5, reps: 25 }, [murph]);
+        const sent = replaceWith(() => refusal('wod_part_unavailable', 422, { wods: 'grace' }));
+        fireEvent.click(save());
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(/n'est plus disponible/);
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(sent).toHaveLength(1);
+        expect(sent[0]?.body.wod_results?.map(({ wod_id }) => wod_id)).toEqual(['grace', 'murph']);
+      });
+
       it('sends it back as recorded once its challenge is no longer shown', async () => {
         const sent = await openWithResult(amrap, { rounds: 5, reps: 25 });
         fireEvent.click(screen.getByRole('radio', { name: 'Yoga' }));
@@ -442,15 +463,21 @@ describe('ActivityEdit', () => {
     describe('no longer allowed by the change', () => {
       const removal = (name = 'Retirer le WOD ?') => screen.findByRole('dialog', { name });
 
-      /** The first change of `activity`, to yoga, refused with `code`, the next one saved. */
+      /**
+       * The first change of `activity`, to yoga, refused with `code` naming
+       * the WODs `wods` (Grace by default), the next one saved.
+       */
       async function refusedOnce(
         code: string,
         submit = 'Enregistrer les modifications',
         next = (body: Omit<ActivityCreate, 'wod_results'>): Response =>
           HttpResponse.json<Activity>({ ...run, ...body }),
+        { activity = crossfit, wods = 'grace' }: { activity?: Activity; wods?: string } = {},
       ) {
-        listing([crossfit]);
-        const sent = replaceWith((body) => (sent.length === 1 ? refusal(code, 422) : next(body)));
+        listing([activity]);
+        const sent = replaceWith((body) =>
+          sent.length === 1 ? refusal(code, 422, { wods }) : next(body),
+        );
         renderEdit();
         fireEvent.click(await screen.findByRole('radio', { name: 'Yoga' }));
         fireEvent.click(screen.getByRole('button', { name: submit }));
@@ -478,6 +505,57 @@ describe('ActivityEdit', () => {
         ]);
         expect(sent[1]?.body).not.toHaveProperty('wod_results');
         expect(sent[1]?.body.sport_code).toBe('yoga');
+      });
+
+      describe('carrying the results of two challenges', () => {
+        // Grace in one challenge, Murph in another: both sent back as recorded.
+        const murphResult: WODResult = {
+          ...graceResult,
+          challenge_id: '00000000-0000-4000-8000-000000000003',
+          wod_id: 'murph',
+          wod_title: 'Murph',
+        };
+        const both: Activity = { ...crossfit, wod_results: [graceResult, murphResult] };
+        const saved = (body: Omit<ActivityCreate, 'wod_results'>) =>
+          HttpResponse.json<Activity>({ ...run, ...body });
+
+        it('removes only the WOD the refusal names, the other sent again', async () => {
+          const sent = await refusedOnce('wod_part_unavailable', undefined, saved, {
+            activity: both,
+            wods: 'grace',
+          });
+          const remove = { name: 'Retirer le WOD et enregistrer' };
+          fireEvent.click(within(await removal()).getByRole('button', remove));
+
+          expect(await screen.findByText('Activité modifiée.')).toBeInTheDocument();
+          expect(sent.map(({ body }) => body.wod_results?.map(({ wod_id }) => wod_id))).toEqual([
+            ['grace', 'murph'],
+            ['murph'],
+          ]);
+        });
+
+        it('removes them all for another sport', async () => {
+          const sent = await refusedOnce('scores_not_allowed', undefined, saved, {
+            activity: both,
+            wods: '',
+          });
+          const remove = { name: 'Retirer le WOD et enregistrer' };
+          fireEvent.click(within(await removal()).getByRole('button', remove));
+
+          expect(await screen.findByText('Activité modifiée.')).toBeInTheDocument();
+          expect(sent[1]?.body).not.toHaveProperty('wod_results');
+        });
+
+        it('offers no removal when the refusal names none of them, and says why', async () => {
+          const sent = await refusedOnce('wod_other_week', undefined, saved, {
+            activity: both,
+            wods: 'fran',
+          });
+
+          expect(await screen.findByRole('alert')).toHaveTextContent(/autre semaine/);
+          expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+          expect(sent).toHaveLength(1);
+        });
       });
 
       it('removes nothing when refused: the form keeps the entry and says why', async () => {
