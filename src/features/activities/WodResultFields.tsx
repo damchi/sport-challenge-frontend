@@ -13,13 +13,8 @@ const LEVELS = ['rx', 'scaled'] as const;
 
 type ResultField = 'minutes' | 'seconds' | 'rounds' | 'reps';
 
-type TypedWod = WOD & {
-  format: NonNullable<WOD['format']>;
-  scoring: NonNullable<WOD['scoring']>;
-};
-
 // The fields of a scoring: the reps done replace a time not finished at the cap.
-function resultFields(scoring: TypedWod['scoring'], atCap: boolean): ResultField[] {
+function resultFields(scoring: WOD['scoring'], atCap: boolean): ResultField[] {
   if (scoring === 'rounds_reps') return ['rounds', 'reps'];
   if (scoring === 'reps') return ['reps'];
   return atCap ? ['reps'] : ['minutes', 'seconds'];
@@ -32,7 +27,7 @@ function resultFields(scoring: TypedWod['scoring'], atCap: boolean): ResultField
  * scoring, each named by its variant or type, and Rx or Scaled (Scaled at first).
  * The pill recalls the time cap of a For Time or the duration of an EMOM.
  */
-export function WodResultFields({ wod }: { wod: TypedWod }) {
+export function WodResultFields({ wod }: { wod: WOD }) {
   const { t } = useTranslation();
   const typeId = useId();
   const kind = wod.variant ? `variant.${wod.variant}` : `format.${wod.format}`;
@@ -52,7 +47,7 @@ export function WodResultFields({ wod }: { wod: TypedWod }) {
  * are typed instead of its time; the box refers to the pill `typeId`, which
  * gives the cap.
  */
-function ResultEntry({ wod, typeId }: { wod: TypedWod; typeId: string }) {
+function ResultEntry({ wod, typeId }: { wod: WOD; typeId: string }) {
   const { t } = useTranslation();
   const id = useId();
   const path = `wod_results.${wod.id}` as const;

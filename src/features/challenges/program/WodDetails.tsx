@@ -13,7 +13,7 @@ type ShownFormat = Partial<
 >;
 
 /**
- * What a WOD asks, under its day: its format if it has one, its title if
+ * What a WOD asks, under its day: its format once chosen, its title if
  * any, its description and its parts. Being written (WodAside), any of them
  * may still be missing.
  */
@@ -39,7 +39,7 @@ export function WodFormatPill({
   settings,
   id,
 }: {
-  format: NonNullable<WOD['format']>;
+  format: WOD['format'];
   settings: ShownFormat;
   id?: string;
 }) {
@@ -60,7 +60,7 @@ export function WodFormatPill({
  * Max reps », « Tabata · Total ».
  */
 function formatLabel(
-  format: NonNullable<WOD['format']>,
+  format: WOD['format'],
   { variant, duration_seconds: duration, time_cap_seconds: cap }: ShownFormat,
   t: TFunction,
   locale: string,

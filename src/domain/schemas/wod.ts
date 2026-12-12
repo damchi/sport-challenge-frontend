@@ -204,8 +204,7 @@ type PublishedWod = {
   day: string;
   title?: string | null;
   description?: string | null;
-  // Null for a WOD of the model before typed WODs.
-  format: WodFormat | null;
+  format: WodFormat;
   variant?: string | null;
   duration_seconds?: number | null;
   time_cap_seconds?: number | null;
@@ -229,8 +228,7 @@ export function wodInput(wod: PublishedWod): WodInput {
   const [durationMinutes, durationSeconds] = timeText(wod.duration_seconds);
   const [capMinutes, capSeconds] = timeText(wod.time_cap_seconds);
   return {
-    // One without opens with none chosen, as a new WOD.
-    format: format ?? NO_FORMAT,
+    format,
     day,
     title: title ?? '',
     description: description ?? '',

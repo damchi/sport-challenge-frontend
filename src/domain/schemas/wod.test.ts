@@ -279,12 +279,6 @@ describe('wodInput', () => {
     expect(wodInput({ ...published, variant: 'max_reps' }).tabata_variant).toBe('total');
   });
 
-  it('opens a WOD without a format or a description with neither', () => {
-    const input = wodInput({ ...published, format: null, description: null });
-    expect(input.format).toBeUndefined();
-    expect(input.description).toBe('');
-  });
-
   it('opens a WOD without a description, absent or null, and sends it back without', () => {
     const withoutDescription = { ...published, description: undefined };
     for (const wod of [withoutDescription, { ...published, description: null }]) {

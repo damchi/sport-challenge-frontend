@@ -271,19 +271,20 @@ describe('elevation gain', () => {
 });
 
 describe('WOD results', () => {
-  const untyped = { format: null, variant: null, duration_seconds: null, time_cap_seconds: null };
   const wodOf = (id: string, typed: Partial<ChosenWod>): ChosenWod => ({
     id,
     day: '2026-11-16',
     title: null,
-    scoring: null,
-    ...untyped,
+    format: 'for_time',
+    scoring: 'time',
+    variant: null,
+    duration_seconds: null,
+    time_cap_seconds: null,
     ...typed,
   });
   const forTime = wodOf('grace', { format: 'for_time', scoring: 'time', time_cap_seconds: 600 });
   const amrap = wodOf('cindy', { format: 'amrap', scoring: 'rounds_reps', duration_seconds: 1200 });
   const tabata = wodOf('tabata', { format: 'tabata', variant: 'total', scoring: 'reps' });
-  const formatless = wodOf('fran', {});
   const entry = (
     wod_choices: Record<string, ChosenWod | null>,
     wod_results: NonNullable<ActivityCreateInput['wod_results']>,
@@ -308,29 +309,17 @@ describe('WOD results', () => {
     });
   });
 
-  it('sends a result for each challenge, none for a WOD without a format', () => {
+  it('sends a result for each challenge with a WOD chosen', () => {
     const values = schema.parse(
       entry(
-        { box: forTime, gym: amrap, club: formatless, none: null },
-        {
-          grace: { minutes: '9', rx: true },
-          cindy: { rounds: '20', rx: false },
-          fran: { reps: '5', rx: false },
-        },
+        { box: forTime, gym: amrap, none: null },
+        { grace: { minutes: '9', rx: true }, cindy: { rounds: '20', rx: false } },
       ),
     );
     expect(values.wod_results).toEqual([
       { wod_id: 'grace', rx: true, time_seconds: 540 },
       { wod_id: 'cindy', rx: false, rounds: 20, reps: 0 },
     ]);
-  });
-
-  it('takes no result of a WOD without a format: nothing sent, no issue, with or without fields', () => {
-    expect(schema.parse(entry({ box: formatless }, {}))).not.toHaveProperty('wod_results');
-    expect(
-      schema.parse(entry({ box: formatless }, { fran: { reps: '', rx: false } })),
-    ).not.toHaveProperty('wod_results');
-    expect(issues(entry({ box: formatless }, { fran: { reps: '', rx: false } }))).toBeUndefined();
   });
 
   it('asks for a result once a typed WOD is chosen', () => {
@@ -434,10 +423,10 @@ describe('WOD results', () => {
     expect(fieldOf('wod_results.2')).toBe('wod_results.tabata.reps');
   });
 
-  it('ignores a refused result of an unknown index, a malformed field or a WOD not typed or not chosen', () => {
+  it('ignores a refused result of an unknown index, a malformed field or a WOD not chosen', () => {
     const sent = {
       wod_results: [{ wod_id: 'grace' }, { wod_id: 'fran' }, { wod_id: 'cindy' }],
-      wods: [forTime, formatless],
+      wods: [forTime],
     };
     expect(activityFormFieldOf('wod_results.3.reps', sent)).toBeUndefined();
     expect(activityFormFieldOf('wod_results.x.reps', sent)).toBeUndefined();
