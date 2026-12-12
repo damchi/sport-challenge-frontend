@@ -49,7 +49,7 @@ export function WodResultBox({
 }
 
 /** Rx (as prescribed), filled, or Scaled, outlined. */
-function RxBadge({ rx }: { rx: boolean }) {
+export function RxBadge({ rx }: { rx: boolean }) {
   const { t } = useTranslation();
   return (
     <span

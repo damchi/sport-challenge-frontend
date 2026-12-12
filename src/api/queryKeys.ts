@@ -53,6 +53,10 @@ export const queryKeys = {
       division?: string,
       week?: number,
     ) => ['challenges', challengeId, 'leaderboard', category, { size, division, week }] as const,
+    // Each ranking of a WOD, by division and page size, under the leaderboard: they
+    // reload with it. Not a category: never read them by the leaderboard's prefix.
+    wodLeaderboard: (challengeId: string, wodId: string, division: string, size: string) =>
+      ['challenges', challengeId, 'leaderboard', 'wod-ranking', wodId, { division, size }] as const,
     // Where the grand prix points of a participant come from, under the
     // leaderboard: it reloads with it, so that both always add up. Not a
     // category either: never read it by the leaderboard's prefix.

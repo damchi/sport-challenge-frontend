@@ -289,7 +289,14 @@
     }
   },
   "wodRanking": {
-    "title": "Classement du WOD"
+    "title": "Classement du WOD",
+    "rx": "Rx passe devant Scaled.",
+    "score": "Résultat :",
+    "empty": "Personne n'a encore de résultat dans ce classement.",
+    "provisional": "points provisoires",
+    "finalAt": "Les points deviennent définitifs {{date}}.",
+    "unscored": "Pas encore de résultat",
+    "until": "jusqu'au {{date}}"
   },
   "wodForm": {
     "heading": "Ajouter un WOD",
