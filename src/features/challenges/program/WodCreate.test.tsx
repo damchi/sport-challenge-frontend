@@ -333,8 +333,22 @@ describe('WodCreate', () => {
     expect(preview.getByText('Hero')).toBeInTheDocument();
     expect(preview.getByText('Pour le temps')).toBeInTheDocument();
     const [partA, partB] = preview.getAllByRole('listitem');
-    expect(partA).toHaveTextContent(/^A400 m run$/);
-    expect(partB).toHaveTextContent(/^BMax deadlift$/);
+    expect(partA).toHaveTextContent(/^A 400 m run$/);
+    expect(partB).toHaveTextContent(/^B Max deadlift$/);
+    // Its name, kind and coach note, as the card of the program.
+    const formPartA = within(screen.getByRole('region', { name: 'Partie A' }));
+    fireEvent.change(formPartA.getByRole('textbox', { name: 'Nom (facultatif)' }), {
+      target: { value: 'Pour commencer' },
+    });
+    fireEvent.click(formPartA.getByRole('button', { name: 'Metcon' }));
+    fireEvent.change(formPartA.getByRole('textbox', { name: 'Note du coach (facultatif)' }), {
+      target: { value: 'Tranquille' },
+    });
+    expect(
+      await preview.findByRole('heading', { level: 5, name: 'Pour commencer' }),
+    ).toBeInTheDocument();
+    expect(preview.getByText('Metcon')).toBeInTheDocument();
+    expect(preview.getByText('Tranquille')).toBeInTheDocument();
     // A part shows once it has a description.
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie' }));
     expect(await screen.findByRole('region', { name: 'Partie C' })).toBeInTheDocument();
@@ -345,7 +359,8 @@ describe('WodCreate', () => {
     expect(await preview.findByText(/^EMOM$/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'Max reps' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Durée' }), { target: { value: '12' } });
-    expect(await preview.findByText(/^EMOM 12.min · Max reps$/)).toBeInTheDocument();
+    expect(await preview.findByText(/^EMOM 12.min$/)).toBeInTheDocument();
+    expect(preview.getByText('Max reps')).toBeInTheDocument();
   });
 
   it('says what to know before publishing', async () => {

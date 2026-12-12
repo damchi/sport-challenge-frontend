@@ -138,7 +138,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
                 {name}
               </h3>
               {pill}
-              <WodDetails wod={wod} />
+              <WodDetails wod={wod} level={4} />
               {ranked && (
                 <Link
                   to={`/challenges/${challenge.id}/program/${wod.id}/ranking`}

@@ -170,7 +170,9 @@ describe('WodRanking', () => {
       'href',
       programPath,
     );
-    expect(within(main).getByText('For Time · cap 10 min')).toBeInTheDocument();
+    // The type, a heading under the page's, then its time cap.
+    expect(within(main).getByRole('heading', { level: 2, name: 'For Time' })).toBeInTheDocument();
+    expect(within(main).getByText('Time cap 10 min')).toBeInTheDocument();
     expect(within(main).getByText('Pour le temps')).toBeInTheDocument();
     expect(within(main).getAllByText('21-15-9')).toHaveLength(2);
     // The title is the page's only.

@@ -278,6 +278,11 @@
       "duration": "{{format}} {{duration}}",
       "cap": "{{format}} · {{cap}} cap",
       "variant": "{{format}} · {{variant}}"
+    },
+    "card": {
+      "coach": "Coach",
+      "cap": "Time cap {{cap}}",
+      "tabata": "{{variant}} · 8 × 20 s / 10 s"
     }
   },
   "wodRanking": {

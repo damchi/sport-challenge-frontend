@@ -1,3 +1,4 @@
+import { Info } from 'lucide-react';
 import { useId } from 'react';
 import { useController, useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -6,8 +7,7 @@ import { Segmented } from '../../components/Segmented';
 import type { ActivityCreateInput } from '../../domain/schemas/activity';
 import { FieldError } from '../challenges/create/FieldError';
 import { inputClass } from '../challenges/create/fields';
-import { WodFormatPill } from '../challenges/program/WodDetails';
-import { WodParts } from '../challenges/program/WodParts';
+import { WodDetails } from '../challenges/program/WodDetails';
 
 const LEVELS = ['rx', 'scaled'] as const;
 
@@ -21,11 +21,12 @@ function resultFields(scoring: WOD['scoring'], atCap: boolean): ResultField[] {
 }
 
 /**
- * A typed WOD chosen for a session (README backend §2.3, Q-C): its type with
- * its variant, the text that explains it (its variant's for an EMOM or a
- * Tabata), its parts read only, then the fields of its result by its
- * scoring, each named by its variant or type, and Rx or Scaled (Scaled at first).
- * The pill recalls the time cap of a For Time or the duration of an EMOM.
+ * A typed WOD chosen for a session (README backend §2.3, Q-C), as the card
+ * « affiche » of the program without its day and title, in the label of the
+ * choice: its type, what sets it, its parts read only; then the text that
+ * explains it (its variant's for an EMOM or a Tabata), the fields of its
+ * result by its scoring, each named by its variant or type, and Rx or Scaled
+ * (Scaled at first).
  */
 export function WodResultFields({ wod }: { wod: WOD }) {
   const { t } = useTranslation();
@@ -33,9 +34,12 @@ export function WodResultFields({ wod }: { wod: WOD }) {
   const kind = wod.variant ? `variant.${wod.variant}` : `format.${wod.format}`;
   return (
     <div className="px-4 pb-4">
-      <WodFormatPill id={typeId} format={wod.format} settings={wod} />
-      <p className="mt-2 text-sm text-muted">{t(`wodForm.${kind}.text`)}</p>
-      {wod.parts.length > 0 && <WodParts parts={wod.parts} />}
+      {/* The card « affiche », its title in the label of the choice. */}
+      <WodDetails wod={{ ...wod, title: null }} level={4} settingsId={typeId} />
+      <p className="mt-4 flex gap-2 rounded-row bg-segment p-3 text-sm">
+        <Info aria-hidden="true" size={18} className="mt-0.5 flex-none" />
+        {t(`wodForm.${kind}.text`)}
+      </p>
       <ResultEntry wod={wod} typeId={typeId} />
     </div>
   );
@@ -44,7 +48,7 @@ export function WodResultFields({ wod }: { wod: WOD }) {
 /**
  * The fields of the result of `wod`, each named by its variant or type, and
  * Rx or Scaled. A For Time with a cap can be « not finished »: its reps done
- * are typed instead of its time; the box refers to the pill `typeId`, which
+ * are typed instead of its time; the box refers to the line `typeId`, which
  * gives the cap.
  */
 function ResultEntry({ wod, typeId }: { wod: WOD; typeId: string }) {

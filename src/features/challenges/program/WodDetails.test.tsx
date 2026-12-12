@@ -17,45 +17,67 @@ const written = {
 function renderDetails(changes: Partial<WOD>) {
   render(
     <I18nextProvider i18n={i18n}>
-      <WodDetails wod={{ ...written, ...changes }} />
+      <WodDetails wod={{ ...written, ...changes }} level={3} />
     </I18nextProvider>,
   );
 }
 
+/** The type of the WOD, its heading, then the text after it: what sets it, or the description. */
+const shown = () => {
+  const type = screen.getByRole('heading', { level: 3 });
+  return [type.textContent, type.nextElementSibling?.textContent];
+};
+
 describe('WodDetails', () => {
   beforeEach(() => i18n.changeLanguage('fr'));
 
-  it.each<[Partial<WOD>, RegExp, RegExp]>([
-    [{ format: 'amrap', duration_seconds: 1200 }, /^AMRAP 20.min$/, /^AMRAP 20.min$/],
-    [{ format: 'amrap', duration_seconds: 510 }, /^AMRAP 8.min.30.s$/, /^AMRAP 8.min.30.sec$/],
-    [{ format: 'for_time' }, /^For Time$/, /^For Time$/],
+  it.each<[Partial<WOD>, [RegExp, string | RegExp | null], [RegExp, string | RegExp | null]]>([
+    [
+      { format: 'amrap', duration_seconds: 1200 },
+      [/^AMRAP 20.min$/, null],
+      [/^AMRAP 20.min$/, null],
+    ],
+    [
+      { format: 'amrap', duration_seconds: 510 },
+      [/^AMRAP 8.min.30.s$/, null],
+      [/^AMRAP 8.min.30.sec$/, null],
+    ],
+    [{ format: 'for_time' }, [/^For Time$/, null], [/^For Time$/, null]],
     [
       { format: 'for_time', time_cap_seconds: 1800 },
-      /^For Time · cap 30.min$/,
-      /^For Time · 30.min cap$/,
+      [/^For Time$/, /^Time cap 30.min$/],
+      [/^For Time$/, /^Time cap 30.min$/],
     ],
     [
       { format: 'emom', variant: 'max_reps', duration_seconds: 720 },
-      /^EMOM 12.min · Max reps$/,
-      /^EMOM 12.min · Max reps$/,
+      [/^EMOM 12.min$/, 'Max reps'],
+      [/^EMOM 12.min$/, 'Max reps'],
     ],
     [
       { format: 'emom', variant: 'cumulative_time', duration_seconds: 600 },
-      /^EMOM 10.min · Temps cumulé$/,
-      /^EMOM 10.min · Cumulative time$/,
+      [/^EMOM 10.min$/, 'Temps cumulé'],
+      [/^EMOM 10.min$/, 'Cumulative time'],
     ],
-    [{ format: 'tabata', variant: 'total' }, /^Tabata · Total$/, /^Tabata · Total$/],
+    [
+      { format: 'tabata', variant: 'total' },
+      [/^Tabata$/, 'Total · 8 × 20 s / 10 s'],
+      [/^Tabata$/, 'Total · 8 × 20 s / 10 s'],
+    ],
     [
       { format: 'tabata', variant: 'lowest_interval' },
-      /^Tabata · Pire intervalle$/,
-      /^Tabata · Lowest interval$/,
+      [/^Tabata$/, 'Pire intervalle · 8 × 20 s / 10 s'],
+      [/^Tabata$/, 'Lowest interval · 8 × 20 s / 10 s'],
     ],
-  ])('shows the format of %o with its settings', async (changes, french, english) => {
+  ])('shows the type of %o in big, what sets it under', async (changes, french, english) => {
     renderDetails(changes);
-    expect(screen.getByText(french)).toBeInTheDocument();
+    const [type, after] = shown();
+    expect(type).toMatch(french[0]);
+    // Nothing to set it: its description follows.
+    expect(after).toMatch(french[1] ?? '21-15-9');
 
     await i18n.changeLanguage('en');
-    expect(await screen.findByText(english)).toBeInTheDocument();
+    await screen.findByRole('heading', { level: 3, name: english[0] });
+    expect(shown()[1]).toMatch(english[1] ?? '21-15-9');
   });
 
   it('shows no format for a WOD written without one yet', () => {
@@ -70,6 +92,6 @@ describe('WodDetails', () => {
       description: null,
       parts: [{ ...part, id: 'p1', editable: true }],
     });
-    expect(screen.getByText('Fran').nextElementSibling).toHaveTextContent(/^APull-ups$/);
+    expect(screen.getByText('Fran').nextElementSibling).toHaveTextContent(/^A Pull-ups$/);
   });
 });

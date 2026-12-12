@@ -71,6 +71,7 @@ export function WodAside({
           </h3>
           <WodDetails
             wod={{ ...typed, title: title.trim(), description: description.trim(), parts: shown }}
+            level={4}
           />
         </div>
       </section>
@@ -84,7 +85,13 @@ export function WodAside({
   );
 }
 
-/** A part as it is written: its description only (README backend §2.5). */
+/** A part as it is written: its description, and its name, kind and coach note once given. */
 function shownPart(part: WodInput['parts'][number], index: number): ShownPart {
-  return { position: index + 1, description: part.description.trim() };
+  return {
+    position: index + 1,
+    description: part.description.trim(),
+    name: part.name?.trim() || null,
+    kind: part.kind ?? null,
+    coach_note: part.coach_note?.trim() || null,
+  };
 }

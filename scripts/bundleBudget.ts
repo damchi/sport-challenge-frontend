@@ -5,7 +5,7 @@
 
 export const BUDGET = {
   initialScripts: 240_000,
-  initialStyles: 11_000,
+  initialStyles: 11_500,
   lazyChunk: 50_000,
 };
 

@@ -102,7 +102,7 @@ function WodRankingContent({ challenge }: { challenge: ChallengeDetail }) {
       <PageTitle>{wod.title ?? t('wodScores.untitled', { day })}</PageTitle>
       <div className="mt-6 rounded-card border border-border bg-surface p-4 *:first:mt-0">
         {/* Its title is the page's. */}
-        <WodDetails wod={{ ...wod, title: null }} />
+        <WodDetails wod={{ ...wod, title: null }} level={2} />
       </div>
       <p className="mt-3 text-sm text-muted">
         {t(`wodForm.${kind}.text`)} {t('wodRanking.rx')}

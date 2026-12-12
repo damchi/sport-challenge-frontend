@@ -92,7 +92,7 @@ describe('AdminChallengeProgram', () => {
     expect(part.getByText('For Time')).toBeInTheDocument();
   });
 
-  it('shows the type of each WOD with its variant, duration and time cap', async () => {
+  it('shows the type of each WOD in big, with its duration, then its variant or time cap', async () => {
     const capped = { ...fran, time_cap_seconds: 600 };
     const deathBy: WOD = {
       ...fran,
@@ -108,8 +108,11 @@ describe('AdminChallengeProgram', () => {
     renderSheet();
 
     const part = await program();
-    expect(await part.findByText('For Time · cap 10 min')).toBeInTheDocument();
-    expect(part.getByText('EMOM 12 min · Death by')).toBeInTheDocument();
+    // The type, a heading under the day, then what sets it.
+    expect(await part.findByRole('heading', { level: 5, name: 'For Time' })).toBeInTheDocument();
+    expect(part.getByText('Time cap 10 min')).toBeInTheDocument();
+    expect(part.getByRole('heading', { level: 5, name: /^EMOM 12.min$/ })).toBeInTheDocument();
+    expect(part.getByText('Death by')).toBeInTheDocument();
   });
 
   it('links each WOD, scored in a locked week included, to its change', async () => {
