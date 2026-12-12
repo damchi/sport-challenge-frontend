@@ -49,9 +49,9 @@ export async function sendAdminWodDeletion(
 
 /**
  * Changes a WOD of a CrossFit challenge for the admin, at any time, with the
- * reason the journal keeps (`dry_run` for the preview). A part sent with its
- * `id` keeps its scores unless its score type changes; those left out lose
- * theirs. The server says who loses points.
+ * reason the journal keeps (`dry_run` for the preview). Parts are matched by
+ * their `id`: one without is new, one left out is removed. The server says who
+ * loses points.
  */
 export async function sendAdminWodUpdate(
   client: ApiClient,

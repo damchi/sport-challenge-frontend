@@ -301,7 +301,7 @@ describe('WodEdit', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer le WOD' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Une partie de ce WOD a déjà un score : il ne se supprime plus.',
+      'Un résultat de ce WOD compte déjà : il ne se supprime plus.',
     );
     expect(await screen.findByText(/Une partie a déjà un score : le WOD ne se/)).toBeVisible();
     expect(screen.queryByRole('button', { name: /^Supprimer/ })).not.toBeInTheDocument();
@@ -503,9 +503,7 @@ describe('WodEdit', () => {
     );
     fireEvent.click(button);
     expect(
-      await screen.findByText(
-        /son jour ne change plus et ses parties ne s.ajoutent ni ne se retirent plus/,
-      ),
+      await screen.findByText(/^Un résultat de ce WOD compte déjà : il ne change plus de semaine/),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Jour')).toBeEnabled();
     expect(challengeLoaded).not.toHaveBeenCalled();
