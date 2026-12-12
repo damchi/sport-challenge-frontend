@@ -314,16 +314,19 @@ function Flow({
                 ),
               );
               await sendKeepingWod(
-                (keep) =>
+                (removed) =>
                   new Promise<void>((resolve, reject) => {
-                    const results = [...(fields.wod_results ?? []), ...(keep ? keptResults : [])];
+                    const results = [
+                      ...(fields.wod_results ?? []),
+                      ...keptResults.filter(({ wod_id: wodId }) => !removed.has(wodId)),
+                    ];
                     asked.current = {
                       ...fields,
                       ...(results.length > 0 && { wod_results: results }),
                     };
                     showPreview({ onShown: resolve, onRefused: reject });
                   }),
-                keptResults.length > 0,
+                keptResults.map(({ wod_id: wodId }) => wodId),
               );
             }}
           />

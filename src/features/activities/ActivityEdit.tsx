@@ -92,15 +92,21 @@ function ActivityEditContent({
         ({ challenge_id }) => !wodChallenges.includes(challenge_id),
       ),
     );
-    await sendKeepingWod(async (keep) => {
-      const results = [...(values.wod_results ?? []), ...(keep ? keptResults : [])];
-      setSaved(
-        await updateActivity.mutateAsync({
-          activityId,
-          activity: { ...values, ...(results.length > 0 && { wod_results: results }) },
-        }),
-      );
-    }, keptResults.length > 0);
+    await sendKeepingWod(
+      async (removed) => {
+        const results = [
+          ...(values.wod_results ?? []),
+          ...keptResults.filter(({ wod_id: wodId }) => !removed.has(wodId)),
+        ];
+        setSaved(
+          await updateActivity.mutateAsync({
+            activityId,
+            activity: { ...values, ...(results.length > 0 && { wod_results: results }) },
+          }),
+        );
+      },
+      keptResults.map(({ wod_id: wodId }) => wodId),
+    );
   };
 
   return (

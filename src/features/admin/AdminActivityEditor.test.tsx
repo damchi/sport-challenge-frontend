@@ -619,6 +619,55 @@ describe('AdminActivityEditor', () => {
         expect(screen.getByRole('radio', { name: 'Course' })).toBeChecked();
         expect(sent).toHaveLength(1);
       });
+
+      it('removes only the WOD the refusal names, the other sent back again', async () => {
+        // It also carries Murph, of the challenge the account left.
+        const murph = {
+          ...session.wod_results[0],
+          challenge_id: second.id,
+          wod_id: 'murph',
+          wod_title: 'Murph',
+        };
+        const both = { ...session, wod_results: [...session.wod_results, murph] };
+        server.use(
+          http.get('*/api/v1/admin/users/:userId/activities', () =>
+            HttpResponse.json({ items: [both, before], next_cursor: null }),
+          ),
+        );
+        const sent = serve(({ body }) =>
+          Array.isArray(body.wod_results) && body.wod_results.length === 2
+            ? HttpResponse.json(
+                {
+                  error: {
+                    code: 'wod_part_unavailable',
+                    message: 'Refused',
+                    params: { wods: 'fran' },
+                  },
+                },
+                { status: 422 },
+              )
+            : undefined,
+        );
+        renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
+        expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
+        fireEvent.click(screen.getByRole('radio', { name: 'Course' }));
+        type(textbox('Distance en kilomètres'), '8,2');
+        fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+        const dialog = await screen.findByRole('dialog', { name: 'Retirer le WOD ?' });
+        expect(dialog).toHaveTextContent('Le WOD de cette activité ne compte plus à cette date');
+        fireEvent.click(
+          within(dialog).getByRole('button', { name: "Retirer le WOD et voir l'aperçu" }),
+        );
+
+        await confirm("Confirmer la modification de l'activité", 'Enregistrer la modification');
+        expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+        const murphOnly = [{ wod_id: 'murph', rx: false, reps: 40 }];
+        expect(sent.map(({ body }) => [body.dry_run, body.wod_results])).toEqual([
+          [true, [{ wod_id: 'fran', rx: false, reps: 40 }, ...murphOnly]],
+          [true, murphOnly],
+          [false, murphOnly],
+        ]);
+      });
     });
 
     it('opens a changed one with its WOD and scores in English', async () => {
