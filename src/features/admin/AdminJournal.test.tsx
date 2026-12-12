@@ -110,6 +110,72 @@ describe('AdminJournal', () => {
     expect(removed).toHaveTextContent('Après : aucune');
   });
 
+  it('writes the WOD results of an activity as their type counts them, with Rx or Scaled', async () => {
+    const activityLine = (id: string, oldValue: object | null, newValue: object | null) => ({
+      ...mockAdminActions[2],
+      id,
+      action: 'activity.update',
+      old_value: oldValue,
+      new_value: newValue,
+    });
+    const amrap = { scoring: 'rounds_reps', variant: null, rx: true, time_seconds: null };
+    server.use(
+      http.get('*/api/v1/admin/actions', () =>
+        HttpResponse.json({
+          items: [
+            activityLine(
+              '50000000-0000-4000-8000-000000000101',
+              { wod_results: [{ wod_id: 'cindy', ...amrap, rounds: 5, reps: 25 }] },
+              {
+                wod_results: [
+                  { wod_id: 'cindy', ...amrap, rounds: 6, reps: 0 },
+                  {
+                    ...{ wod_id: 'grace', scoring: 'time', variant: null, rx: false },
+                    ...{ time_seconds: null, rounds: null, reps: 92 },
+                  },
+                  {
+                    ...{ wod_id: 'emom', scoring: 'rounds_reps', variant: 'death_by', rx: true },
+                    ...{ time_seconds: null, rounds: 9, reps: 4 },
+                  },
+                ],
+              },
+            ),
+            // Written before the scoring was kept: shown as is.
+            activityLine(
+              '50000000-0000-4000-8000-000000000102',
+              { wod_results: [{ wod_id: 'fran', rx: true, time_seconds: 300 }] },
+              { wod_results: [] },
+            ),
+            // Its account deleted: its values emptied.
+            activityLine('50000000-0000-4000-8000-000000000103', {}, {}),
+          ],
+          next_cursor: null,
+        }),
+      ),
+    );
+    renderJournal();
+
+    const changed = await row(0);
+    fireEvent.click(changed.getByText('Voir les valeurs'));
+    const results = changed.getByText('wod_results').closest('div');
+    expect(results).toHaveTextContent(/^wod_resultsAvant : 5 \+ 25.*· , RxAprès : 6 \+ 0.*· , Rx/);
+    expect(results).toHaveTextContent(/Pas fini · 92.reps.*· , Scaled/);
+    expect(results).toHaveTextContent(/9 min \+ 4 reps.*· , Rx$/);
+
+    const older = await row(1);
+    fireEvent.click(older.getByText('Voir les valeurs'));
+    const olderResults = older.getByText('wod_results').closest('div');
+    expect(olderResults).toHaveTextContent(
+      'Avant : [{"wod_id":"fran","rx":true,"time_seconds":300}]',
+    );
+    expect(olderResults).toHaveTextContent('Après : aucune');
+
+    // Readable, without values to show.
+    const erased = await row(2);
+    expect(erased.getByText('Correction 3')).toBeInTheDocument();
+    expect(erased.queryByText('Voir les valeurs')).not.toBeInTheDocument();
+  });
+
   it('keeps one kind of target, in the address', async () => {
     const queries = recordQueries();
     const router = renderJournal();

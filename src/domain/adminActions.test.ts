@@ -2,6 +2,7 @@ import {
   adminTargetPath,
   changedFields,
   journalValue,
+  journalWodResults,
   readAdminActionFilters,
 } from './adminActions';
 
@@ -55,6 +56,63 @@ describe('changedFields', () => {
       { field: 'status', before: 'active' },
     ]);
     expect(changedFields(null, null)).toEqual([]);
+  });
+});
+
+describe('journalWodResults', () => {
+  const result = { wod_id: 'cindy', scoring: 'rounds_reps', variant: null, rx: true };
+  const values = { time_seconds: null, rounds: 5, reps: 25 };
+
+  it('reads each result with how its WOD counted', () => {
+    expect(journalWodResults([{ ...result, ...values }])).toEqual([
+      { scoring: 'rounds_reps', variant: null, rx: true, ...values },
+    ]);
+    expect(
+      journalWodResults([{ ...result, scoring: 'reps', variant: 'lowest_interval', reps: 7 }]),
+    ).toEqual([
+      {
+        scoring: 'reps',
+        variant: 'lowest_interval',
+        rx: true,
+        time_seconds: null,
+        rounds: null,
+        reps: 7,
+      },
+    ]);
+    expect(journalWodResults([])).toEqual([]);
+  });
+
+  it('reads nothing of a line written before the scoring was kept, or of another value', () => {
+    expect(journalWodResults([{ wod_id: 'fran', rx: true, time_seconds: 300 }])).toBeUndefined();
+    expect(
+      journalWodResults([
+        { ...result, ...values },
+        { ...result, scoring: 'load' },
+      ]),
+    ).toBeUndefined();
+    expect(journalWodResults([{ ...result, rx: 'yes' }])).toBeUndefined();
+    expect(journalWodResults({ wod_results: [] })).toBeUndefined();
+    expect(journalWodResults(null)).toBeUndefined();
+    // A deleted account's line has both values `{}`.
+    expect(journalWodResults({})).toBeUndefined();
+    expect(journalWodResults([null])).toBeUndefined();
+    expect(journalWodResults(['fran'])).toBeUndefined();
+  });
+
+  it('reads nothing it would have to guess: an unknown variant or scoring, a value not a number', () => {
+    expect(journalWodResults([{ ...result, ...values, variant: 'amrap_x' }])).toBeUndefined();
+    expect(journalWodResults([{ ...result, ...values, scoring: 'unknown' }])).toBeUndefined();
+    expect(journalWodResults([{ ...result, ...values, time_seconds: '300' }])).toBeUndefined();
+    expect(journalWodResults([{ ...result, rx: true, reps: 7 }])).toEqual([
+      {
+        scoring: 'rounds_reps',
+        variant: null,
+        rx: true,
+        time_seconds: null,
+        rounds: null,
+        reps: 7,
+      },
+    ]);
   });
 });
 
