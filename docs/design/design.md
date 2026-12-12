@@ -682,9 +682,10 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      (un seul WOD par jour, SC-WEB-196), description, puis « Parties » et sa
      phrase en `--color-muted` (trois classements, hommes, femmes et scratch,
      top 10 de chacun, malgré les maquettes), et une carte par partie,
-     « Partie A », « Partie B »… : sa description seule (SC-WEB-344 : le type
-     de score, le time cap et l'unité d'une partie sont retirés, le type du WOD
-     décidant de la saisie).
+     « Partie A », « Partie B »… : sa description, et un nom, une nature et une
+     note du coach facultatifs (SC-WEB-364 ; SC-WEB-344 : le type de score, le
+     time cap et l'unité d'une partie sont retirés, le type du WOD décidant de
+     la saisie).
      Sous les cartes, tuile en tirets « + Ajouter une partie », jusqu'à 10
      parties, puis la phrase de la limite à sa place ; la nouvelle partie prend
      le focus et son ajout est annoncé (SC-WEB-185). Tant qu'il y a au moins
