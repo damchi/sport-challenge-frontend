@@ -62,7 +62,7 @@ function Part({ part, level }: { part: ShownPart; level: PartLevel }) {
     <>
       {/* Read before the name: « A Metcon », then « Puis 5 tours ». */}
       <p className="mb-3 flex items-center gap-3 rounded-tab bg-segment px-3 py-2">
-        <span className="font-display text-[15px] font-bold">{letter}</span>{' '}
+        <span className="font-display text-base font-bold">{letter}</span>{' '}
         <span className={SECTION}>{t(`wodForm.part.kind.${part.kind}`)}</span>
       </p>
       {content}

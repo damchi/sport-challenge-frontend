@@ -34,7 +34,7 @@ export function WodDetails({
       {/* A WOD being written may have no format yet. */}
       {wod.format && (
         <>
-          <Heading className="mt-1 font-display text-[30px] leading-none font-bold tracking-[-1px] uppercase md:text-[34px]">
+          <Heading className="mt-1 font-display text-3xl leading-none font-bold tracking-[-1px] uppercase">
             <FormatName format={wod.format} duration={wod.duration_seconds} />
           </Heading>
           <FormatSettings format={wod.format} settings={wod} id={settingsId} />
