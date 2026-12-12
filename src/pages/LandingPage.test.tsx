@@ -82,6 +82,12 @@ describe('LandingPage', () => {
     // The total time, and the WOD of a CrossFit challenge.
     expect(screen.getAllByText('Toujours inclus')).toHaveLength(2);
     expect(screen.getAllByText('Au choix')).toHaveLength(4);
+    // The elimination ranks its survivors by total progress.
+    expect(
+      screen.getByText(
+        'Parmi ceux qui tiennent, la plus forte progression depuis la première semaine gagne.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it.each([

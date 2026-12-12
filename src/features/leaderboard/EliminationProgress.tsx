@@ -2,6 +2,7 @@ import { Check, Timer, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ChallengeDetail } from '../../api/hooks/useChallenges';
 import { StatusPill } from '../../components/StatusPill';
+import { formatSignedKm } from '../../domain/format/distance';
 import { eliminationLine, STATUS_BARS, type LiveStatus, type Progress } from './eliminationWeek';
 import { useEliminationAmount } from './useEntryValue';
 
@@ -20,14 +21,37 @@ export function EliminationStatusPill({ status }: { status: LiveStatus }) {
 }
 
 /**
+ * A survivor's total progress, the score that ranks them ("+43 km de
+ * progression"), as the server gives it; nothing when it is null.
+ */
+export function TotalProgress({ meters }: { meters: number | null }) {
+  const { t, i18n } = useTranslation();
+  if (meters === null) return null;
+  const progress = formatSignedKm(meters / 1000, i18n.resolvedLanguage ?? 'fr');
+  return (
+    <span className="w-full text-sm text-muted tabular-nums">
+      {t('leaderboard.elimination.totalProgress', { progress })}
+    </span>
+  );
+}
+
+/**
  * The week of a survivor in the elimination: status, distance done in the
- * reference sport against the minimum of the week, and a bar. Every value is the server's.
+ * reference sport against the minimum of the week, a bar, then the total
+ * progress. Every value is the server's.
  */
 export function EliminationProgress({ progress }: { progress: Progress }) {
   const { t } = useTranslation();
   const amount = useEliminationAmount();
   const line = eliminationLine(progress);
-  if (line.kind !== 'live') return null;
+  if (line.kind !== 'live') {
+    // Week 1 without a minimum: the score alone, and no empty margin without it.
+    return progress.progress_meters === null ? null : (
+      <span className="mt-1 flex">
+        <TotalProgress meters={progress.progress_meters} />
+      </span>
+    );
+  }
   const { status, share } = line;
   return (
     <span className="mt-1 flex flex-col gap-1">
@@ -47,6 +71,7 @@ export function EliminationProgress({ progress }: { progress: Progress }) {
           style={{ width: `${share * 100}%` }}
         />
       </span>
+      <TotalProgress meters={progress.progress_meters} />
     </span>
   );
 }
@@ -54,8 +79,9 @@ export function EliminationProgress({ progress }: { progress: Progress }) {
 /**
  * Context of the elimination, above its ranking (the end of the week is in
  * the page's banner): in a week 1 that is not judged (no frozen minimum on
- * the challenge), when the first minimum applies, and how the minimum
- * moves (the server applies it; only X is shown here).
+ * the challenge), when the first minimum applies, how the minimum moves
+ * (the server applies it; only X is shown here), and how the survivors are
+ * ranked by total progress.
  */
 export function EliminationContext({ challenge }: { challenge: ChallengeDetail }) {
   const { t } = useTranslation();
@@ -71,6 +97,9 @@ export function EliminationContext({ challenge }: { challenge: ChallengeDetail }
         <p>{t('leaderboard.elimination.firstWeek')}</p>
       )}
       {rule && <p>{rule}</p>}
+      {challenge.elimination_ranking === 'total_progress' && (
+        <p>{t('leaderboard.elimination.ranking')}</p>
+      )}
     </div>
   );
 }

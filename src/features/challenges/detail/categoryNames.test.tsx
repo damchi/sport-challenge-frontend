@@ -32,8 +32,27 @@ describe('useCategoryExplanation', () => {
     );
   });
 
+  it('says the biggest total progress wins, after week 1', () => {
+    expect(explain()('elimination', 'run', 1000, 'total_progress')).toMatch(
+      /du défi\. La plus forte progression gagne : chaque semaine, l'écart en km avec ta semaine de départ s'additionne\.$/,
+    );
+  });
+
+  it('keeps the explanation of a challenge ranked by cumulated km', () => {
+    expect(explain()('elimination', 'run', null, 'cumulative_distance')).toBe(
+      explain()('elimination', 'run', null),
+    );
+  });
+
+  it('says the biggest total progress wins in English', async () => {
+    await i18n.changeLanguage('en');
+    expect(explain()('elimination', 'ride', undefined, 'total_progress')).toMatch(
+      /this category\. The biggest progress wins: each week, the difference in km from your starting week adds up\.$/,
+    );
+  });
+
   it('adds nothing to the other categories', () => {
-    expect(explain()('cumulative_distance', 'run', 1000)).toBe(
+    expect(explain()('cumulative_distance', 'run', 1000, 'total_progress')).toBe(
       explain()('cumulative_distance', 'run'),
     );
   });

@@ -32,8 +32,9 @@ function overallOf(categories: readonly FullRanking[]): OverallEntry[] {
   const lines = (categories[0]?.entries ?? []).map((participant) => {
     // In category order: each medal with the category of its podium.
     const won = categories.flatMap(({ type, entries }) =>
-      // The WOD gives no medal: its challenge has no overall ranking.
-      type === 'wod'
+      // Attendance and the WOD give no medal: their CrossFit challenge has no
+      // overall ranking.
+      type === 'wod' || type === 'attendance'
         ? []
         : entries
             .filter((entry) => entry.user.id === participant.user.id && onCategoryPodium(entry))

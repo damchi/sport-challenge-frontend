@@ -362,6 +362,7 @@ export function mockChallengeDetail(summary: ChallengeSummary): ChallengeDetail 
     starts_at: summary.starts_at,
     ends_at: summary.ends_at,
     elimination_first_week_minimum_meters: 1000,
+    elimination_ranking: 'total_progress',
     ...mockCategories(summary.id),
     // A CrossFit challenge has no overall ranking.
     has_overall: summary.reference_sport !== 'crossfit',
@@ -436,6 +437,7 @@ function mockRanking(type: FullRanking['type'], value: (index: number) => number
             minimum_meters: null,
             distance_meters: 0,
             week_ends_at: null,
+            progress_meters: null,
           }
         : null,
     // In the points category only.
@@ -1307,6 +1309,8 @@ export const handlers = [
         starts_at: startsAt.toISOString(),
         ends_at: endsAt.toISOString(),
         elimination_first_week_minimum_meters: 1000,
+        // A challenge created is always under the new rule.
+        elimination_ranking: 'total_progress',
         reference_sport: body.reference_sport ?? 'run',
         categories: [
           { type: 'cumulative_time', position: 1, params: {} },

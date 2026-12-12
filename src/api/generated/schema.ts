@@ -416,7 +416,10 @@ export interface paths {
          *     equal ones still sharing a rank.
          *
          *     In the `elimination` category, `elimination` gives the live situation: the
-         *     survivors first by distance, then the eliminated, the last
+         *     survivors first, by total progress over their base week
+         *     (`progress_meters`) then by distance, or by distance alone in a
+         *     challenge whose `elimination_ranking` is `cumulative_distance`
+         *     (finished before the rule); then the eliminated, the last
          *     eliminated first. `status` is `reached` once the distance of the
          *     week reaches the minimum, else `at_risk` when the end of the week is
          *     at most the configured threshold (24 h by default) away, else
@@ -2202,7 +2205,8 @@ export interface components {
             /** Format: date-time */
             revoked_at: string | null;
             /**
-             * @description `revoked` once a creator revoked it, else `expired` once
+             * @description `revoked` once revoked (`revoked_at`; no route revokes a link
+             *     yet), else `expired` once
              *     `expires_at` is past, else `cancelled` when its author may no
              *     longer invite (no longer a creator, nor an active participant of
              *     a challenge whose members may invite: README §5.7), else `active`.
@@ -2422,7 +2426,23 @@ export interface components {
             /** @description Pass it as `cursor` for the next page; null on the last page. */
             next_cursor: string | null;
         };
-        /** @description An admin change, as the journal keeps it. */
+        /**
+         * @description An admin change, as the journal keeps it.
+         *
+         *     For a line whose `target_type` is `activity`, `old_value` and
+         *     `new_value` hold the fields of the activity, those changed only for a
+         *     change: `sport_code`, `started_at`, `duration_seconds`, and
+         *     `sport_label`, `distance_meters`, `elevation_gain_meters` (each null
+         *     when not entered), and `wod_results`, the results of typed WODs it
+         *     carries, those of a deleted challenge left out. Each result is
+         *     `{wod_id, scoring, variant, rx, time_seconds, rounds, reps}`, as in
+         *     `WODResult` (`variant` null for a format without one, a value null
+         *     when not entered): `scoring` and `variant` are those of its WOD when
+         *     the line was written, kept even if the WOD changes type or is
+         *     deleted afterwards. Lines written before keep their results without
+         *     `scoring` nor `variant`. When the account of the activity is
+         *     deleted, both values are emptied (`{}`); a null one stays null.
+         */
         AdminAction: {
             /** Format: uuid */
             id: string;
@@ -2684,7 +2704,7 @@ export interface components {
             coach_note: string | null;
             /**
              * @description Whether its creators may still change it: false once the week of
-             *     its WOD is locked, as the WOD's `editable` (Q9).
+             *     its WOD is locked, as the WOD's `editable` (the lock by WOD, Q-H).
              */
             editable: boolean;
         };
@@ -2730,10 +2750,8 @@ export interface components {
              */
             start_date: string;
             /**
-             * @description Duration in whole weeks, 1 to 52. In a challenge whose week 1
-             *     is not judged (started before week 1 was judged), an elimination needs
-             *     2 weeks at least (`validation_failed` on
-             *     `categories.elimination`).
+             * @description Duration in whole weeks, 1 to 52. Week 1 of a challenge created
+             *     now is judged, so an elimination fits a challenge of one week.
              */
             weeks: number;
             categories?: components["schemas"]["CategoriesCreate"];
@@ -2842,6 +2860,15 @@ export interface components {
              *     without the elimination category, which an admin may add later.
              */
             elimination_first_week_minimum_meters: number | null;
+            /**
+             * @description How the survivors of the elimination are ranked, frozen on the
+             *     challenge: `total_progress` (`EliminationProgress.progress_meters`,
+             *     then the distance), or `cumulative_distance` for a challenge
+             *     finished before that rule. It is set even without the elimination
+             *     category, which an admin may add later.
+             * @enum {string}
+             */
+            elimination_ranking: "total_progress" | "cumulative_distance";
             /** @description The categories of the challenge, in their order. */
             categories: components["schemas"]["Category"][];
         };
@@ -3003,10 +3030,12 @@ export interface components {
         };
         OverallMedal: {
             /**
-             * @description The category of the podium the medal comes from (a `type` of `CategoryRanking`).
+             * @description The category of the podium the medal comes from (a `type` of
+             *     `CategoryRanking`); never `attendance` nor `wod`: a CrossFit
+             *     challenge has no overall ranking.
              * @enum {string}
              */
-            category: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "attendance";
+            category: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation";
             /**
              * @description The place on that podium, gold for the 1st (ties included), silver for the 2nd, bronze for the 3rd.
              * @enum {string}
@@ -3210,6 +3239,17 @@ export interface components {
              * @description The end of the current week; null when eliminated or outside the weeks.
              */
             week_ends_at: string | null;
+            /**
+             * @description The total progress that ranks a survivor (README §2.3): the sum,
+             *     over each week after their base week (week 1, or the week they
+             *     joined in) up to the current one, of its distance minus the
+             *     distance of the base week. 0 during the base week; negative when
+             *     the weeks after it are below it (at the start of a week, it counts
+             *     0 − base until the first run). After the end of the challenge, the
+             *     final score. Null when eliminated, before the start, and in a
+             *     challenge whose `elimination_ranking` is `cumulative_distance`.
+             */
+            progress_meters: number | null;
         };
         ChallengeSummary: {
             /** Format: uuid */
@@ -3343,6 +3383,11 @@ export interface components {
             ends_at: string;
             /** @description As `Challenge.elimination_first_week_minimum_meters`. */
             elimination_first_week_minimum_meters: number | null;
+            /**
+             * @description As `Challenge.elimination_ranking`.
+             * @enum {string}
+             */
+            elimination_ranking: "total_progress" | "cumulative_distance";
             /** @description The categories of the challenge, in their order. */
             categories: components["schemas"]["Category"][];
             /**
@@ -4018,8 +4063,10 @@ export interface components {
         AdminCursor: string;
         /**
          * @description IANA time zone the weeks and days are cut in (that of the activity
-         *     entry: the one the challenges in progress share, else the device's).
-         *     An unknown zone gives `validation_failed` on `tz`.
+         *     entry: the one the challenges in progress share, else the device's),
+         *     as `Area/Location` (`Europe/Paris`) or `UTC`. An unknown zone, or a
+         *     name without `/` other than `UTC` (an abbreviation such as `CET`),
+         *     gives `validation_failed` on `tz`.
          */
         TimeZone: string;
         /**
@@ -4231,8 +4278,10 @@ export interface operations {
             query: {
                 /**
                  * @description IANA time zone the weeks and days are cut in (that of the activity
-                 *     entry: the one the challenges in progress share, else the device's).
-                 *     An unknown zone gives `validation_failed` on `tz`.
+                 *     entry: the one the challenges in progress share, else the device's),
+                 *     as `Area/Location` (`Europe/Paris`) or `UTC`. An unknown zone, or a
+                 *     name without `/` other than `UTC` (an abbreviation such as `CET`),
+                 *     gives `validation_failed` on `tz`.
                  */
                 tz: components["parameters"]["TimeZone"];
             };
@@ -4296,8 +4345,10 @@ export interface operations {
             query: {
                 /**
                  * @description IANA time zone the weeks and days are cut in (that of the activity
-                 *     entry: the one the challenges in progress share, else the device's).
-                 *     An unknown zone gives `validation_failed` on `tz`.
+                 *     entry: the one the challenges in progress share, else the device's),
+                 *     as `Area/Location` (`Europe/Paris`) or `UTC`. An unknown zone, or a
+                 *     name without `/` other than `UTC` (an abbreviation such as `CET`),
+                 *     gives `validation_failed` on `tz`.
                  */
                 tz: components["parameters"]["TimeZone"];
                 /**

@@ -234,6 +234,8 @@ export function ChallengeCreateWizard({
                   sportsWaiting={sportsWaiting}
                   kept={CROSSFIT}
                   firstWeekMinimumMeters={ELIMINATION_FIRST_WEEK_MINIMUM_METERS}
+                  // A challenge created ranks its survivors by total progress.
+                  eliminationRanking="total_progress"
                 />
                 {/* Needed on a phone too, which has no side column. */}
                 {crossfit && (

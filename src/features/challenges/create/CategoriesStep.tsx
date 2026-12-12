@@ -16,7 +16,7 @@ import {
 import { formatKm } from '../../../domain/format/distance';
 import { POINTS_CRITERIA, type ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { CATEGORY_ICONS } from '../detail/categoryIcons';
-import { useCategoryExplanation } from '../detail/categoryNames';
+import { type EliminationRanking, useCategoryExplanation } from '../detail/categoryNames';
 import { ChangedPill } from './ChangedPill';
 import { FieldError } from './FieldError';
 import { choiceCardClass, describedBy, inputClass } from './fields';
@@ -40,16 +40,19 @@ const EXAMPLE_ABOVE_MINIMUM_KM = 3;
  * `sportsWaiting`: Next was pressed before the sports could be shown, which
  * the step explains. `kept`: see `referenceSports`. CrossFit has its own cards.
  * `firstWeekMinimumMeters`: the minimum of week 1 the elimination explains,
- * when it is known (a challenge being created).
+ * when it is known (a challenge being created), and `eliminationRanking`,
+ * how it ranks its survivors, likewise.
  */
 export function CategoriesStep({
   sportsWaiting,
   kept,
   firstWeekMinimumMeters,
+  eliminationRanking,
 }: {
   sportsWaiting: boolean;
   kept?: string;
   firstWeekMinimumMeters?: number;
+  eliminationRanking?: EliminationRanking;
 }) {
   const { t } = useTranslation();
   const sports = useSports();
@@ -69,6 +72,7 @@ export function CategoriesStep({
           sports={sports.data}
           kept={kept}
           firstWeekMinimumMeters={firstWeekMinimumMeters}
+          eliminationRanking={eliminationRanking}
         />
       ) : (
         <ErrorState error={sports.error} onRetry={() => void sports.refetch()} />
@@ -174,10 +178,12 @@ function Categories({
   sports,
   kept,
   firstWeekMinimumMeters,
+  eliminationRanking,
 }: {
   sports: Sports;
   kept: string | undefined;
   firstWeekMinimumMeters?: number;
+  eliminationRanking?: EliminationRanking;
 }) {
   const explanation = useCategoryExplanation();
   const { t, i18n } = useTranslation();
@@ -313,7 +319,12 @@ function Categories({
             name={t('challengeDetail.categories.elimination', {
               sport: sportName(reference),
             })}
-            explanation={explanation('elimination', reference, firstWeekMinimumMeters)}
+            explanation={explanation(
+              'elimination',
+              reference,
+              firstWeekMinimumMeters,
+              eliminationRanking,
+            )}
             toggle="elimination"
             on={elimination}
             offered={withDistance}

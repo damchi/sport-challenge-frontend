@@ -84,6 +84,7 @@ describe('ChallengeCard', () => {
             minimum_meters: 25_000,
             distance_meters: 18_000,
             week_ends_at: '2026-11-28T05:00:00Z',
+            progress_meters: 43_000,
           },
         },
         { ...rank('points', 2, 8), provisional_points: 4 },
@@ -103,6 +104,7 @@ describe('ChallengeCard', () => {
     expect(elimination).toHaveTextContent('Course avec élimination');
     expect(elimination).toHaveTextContent('18 km / 25 km');
     expect(elimination).not.toHaveTextContent('5e sur 8');
+    expect(elimination).toHaveTextContent('+43 km de progression');
     expect(points).toHaveTextContent('Grand prix2e sur 8+ 4 pts provisoires');
   });
 
@@ -161,6 +163,7 @@ describe('ChallengeCard', () => {
             minimum_meters: null,
             distance_meters: 12_000,
             week_ends_at: '2026-11-28T05:00:00Z',
+            progress_meters: 0,
           },
         },
       ]),
@@ -184,6 +187,7 @@ describe('ChallengeCard', () => {
             minimum_meters: 1_000,
             distance_meters: 1_200,
             week_ends_at: '2026-11-28T05:00:00Z',
+            progress_meters: 0,
           },
         },
       ]),
@@ -192,6 +196,8 @@ describe('ChallengeCard', () => {
     const [elimination] = within(card).getAllByRole('listitem');
     expect(elimination).toHaveTextContent('Objectif atteint');
     expect(elimination).toHaveTextContent('1,2 km / 1 km');
+    // The base week counts 0.
+    expect(elimination).toHaveTextContent('0 km de progression');
     expect(elimination).not.toHaveTextContent('Pas de minimum en semaine 1');
   });
 
@@ -212,12 +218,42 @@ describe('ChallengeCard', () => {
             minimum_meters: null,
             distance_meters: 0,
             week_ends_at: null,
+            progress_meters: null,
           },
         },
       ]),
     );
 
-    expect(within(card).getByRole('listitem')).toHaveTextContent('Éliminé en semaine 3');
+    const elimination = within(card).getByRole('listitem');
+    expect(elimination).toHaveTextContent('Éliminé en semaine 3');
+    expect(elimination).not.toHaveTextContent('progression');
+  });
+
+  it('shows a negative total progress as is, in English', async () => {
+    await i18n.changeLanguage('en');
+    try {
+      const card = renderCard(
+        ongoing(2, [
+          {
+            ...rank('elimination', 3, 4),
+            elimination: {
+              status: 'in_progress',
+              eliminated_week: null,
+              minimum_meters: 12_000,
+              distance_meters: 2_500,
+              week_ends_at: '2026-11-28T05:00:00Z',
+              progress_meters: -7_500,
+            },
+          },
+        ]),
+      );
+
+      const elimination = within(card).getByRole('listitem');
+      expect(elimination).toHaveTextContent('2.5 km / 12 km');
+      expect(elimination).toHaveTextContent('-7.5 km of progress');
+    } finally {
+      await i18n.changeLanguage('fr');
+    }
   });
 
   it('shows the week to someone outside the challenge, in its time zone, without lines', () => {
@@ -354,6 +390,7 @@ describe('ChallengeCard', () => {
             minimum_meters: 20_000,
             distance_meters: 5_000,
             week_ends_at: '2026-11-28T05:00:00Z',
+            progress_meters: null,
           },
         },
       ]),

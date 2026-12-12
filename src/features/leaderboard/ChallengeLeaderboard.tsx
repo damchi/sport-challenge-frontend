@@ -168,6 +168,7 @@ export function ChallengeLeaderboard() {
               type,
               challenge.data.reference_sport,
               challenge.data.elimination_first_week_minimum_meters,
+              challenge.data.elimination_ranking,
             )}
       </p>
 
