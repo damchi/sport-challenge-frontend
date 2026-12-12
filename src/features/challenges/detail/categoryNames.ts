@@ -7,6 +7,8 @@ import { formatKm } from '../../../domain/format/distance';
 import { useSportName } from '../create/useSportName';
 
 type CategoryType = ChallengeDetail['categories'][number]['type'];
+/** How the survivors of the elimination are ranked, frozen on the challenge. */
+export type EliminationRanking = ChallengeDetail['elimination_ranking'];
 
 /** Translation key of the name of each category ranked but the elimination. */
 const CATEGORY_NAMES: Record<Exclude<RankingCategoryType, 'elimination'>, string> = {
@@ -48,24 +50,34 @@ const CATEGORY_EXPLANATIONS: Record<CategoryType, string> = {
  * The sentence that says what a category ranks. The elimination adds its
  * week 1 from `firstWeekMinimumMeters`, the minimum frozen on the challenge
  * (the server's): that minimum, or that week 1 eliminates no one (null);
- * nothing when it is not known (undefined).
+ * nothing when it is not known (undefined). Then, from `ranking`, that the
+ * biggest total progress wins (total_progress); nothing for a challenge
+ * ranked by cumulated km, whose « wins » line says it, nor when not known.
  */
 export function useCategoryExplanation(): (
   type: CategoryType,
   referenceSport: string,
   firstWeekMinimumMeters?: number | null,
+  ranking?: EliminationRanking,
 ) => string {
   const { t, i18n } = useTranslation();
   const sportName = useSportName();
-  return (type, referenceSport, firstWeekMinimumMeters) => {
+  return (type, referenceSport, firstWeekMinimumMeters, ranking) => {
     const explanation = t(CATEGORY_EXPLANATIONS[type], { sport: sportName(referenceSport) });
-    if (type !== 'elimination' || firstWeekMinimumMeters === undefined) return explanation;
-    const firstWeek =
-      firstWeekMinimumMeters === null
-        ? t('challengeCreate.categories.elimination.firstWeekFree')
-        : t('challengeCreate.categories.elimination.firstWeekMinimum', {
-            minimum: formatKm(firstWeekMinimumMeters / 1000, i18n.resolvedLanguage ?? 'fr'),
-          });
-    return `${explanation} ${firstWeek}`;
+    if (type !== 'elimination') return explanation;
+    const sentences = [explanation];
+    if (firstWeekMinimumMeters === null) {
+      sentences.push(t('challengeCreate.categories.elimination.firstWeekFree'));
+    } else if (firstWeekMinimumMeters !== undefined) {
+      sentences.push(
+        t('challengeCreate.categories.elimination.firstWeekMinimum', {
+          minimum: formatKm(firstWeekMinimumMeters / 1000, i18n.resolvedLanguage ?? 'fr'),
+        }),
+      );
+    }
+    if (ranking === 'total_progress') {
+      sentences.push(t('challengeCreate.categories.elimination.totalProgress'));
+    }
+    return sentences.join(' ');
   };
 }

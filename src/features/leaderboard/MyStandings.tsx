@@ -14,7 +14,7 @@ import { formatDuration } from '../../domain/format/duration';
 import { CATEGORY_ICONS } from '../challenges/detail/categoryIcons';
 import { useCategoryName } from '../challenges/detail/categoryNames';
 import { useSportName } from '../challenges/create/useSportName';
-import { EliminationStatusPill } from './EliminationProgress';
+import { EliminationStatusPill, TotalProgress } from './EliminationProgress';
 import { minimumShare, STATUS_BARS } from './eliminationWeek';
 import { MedalCounts } from './LeaderboardEntries';
 import { hasStandings, myLines, shownRanking } from './shownCategory';
@@ -184,7 +184,10 @@ function StandingCard({
   }
   if (category.type === 'elimination' && elimination) {
     // During a week with a minimum, the amount of this week against it;
-    // else (week 1, eliminated, after the end) the total, as ranked.
+    // else (week 1, eliminated, after the end) the cumulative amount. The
+    // survivors are ranked by their total progress (shown under it, as the
+    // server gives it), or by this amount when the challenge ranks by
+    // cumulative distance (no progress, as for the eliminated).
     value =
       minimum === null
         ? entry.value === null
@@ -218,6 +221,7 @@ function StandingCard({
           />
         </span>
       )}
+      {elimination && <TotalProgress meters={elimination.progress_meters} />}
       <span className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3 font-bold">
         {eliminatedWeek !== null
           ? t('leaderboard.eliminated', { week: eliminatedWeek })

@@ -13,6 +13,19 @@ export function formatKm(km: number, locale: string): string {
 }
 
 /**
+ * Kilometers with their sign, as formatKm: "+43 km", "-10 km", "0 km" (a
+ * gain or a loss, never "+0").
+ */
+export function formatSignedKm(km: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: 'kilometer',
+    signDisplay: 'exceptZero',
+    maximumFractionDigits: Math.abs(km) >= 100 ? 0 : 1,
+  }).format(km);
+}
+
+/**
  * Kilometers as typed, to the meter (3 decimals at most): "10,04 km". For an
  * entry, whose value is sent as is.
  */

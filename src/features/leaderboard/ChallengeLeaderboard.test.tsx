@@ -89,6 +89,7 @@ function runner(pseudo: string, rank: number, value: number, elimination: Partia
       minimum_meters: null,
       distance_meters: 0,
       week_ends_at: '2026-11-23T05:00:00Z',
+      progress_meters: null,
       ...elimination,
     },
   };
@@ -659,16 +660,19 @@ describe('ChallengeLeaderboard, elimination', () => {
             status: 'reached',
             minimum_meters: 10_000,
             distance_meters: 12_000,
+            progress_meters: 43_000,
           }),
           runner('marc', 5, 25_000, {
             status: 'in_progress',
             minimum_meters: 10_000,
             distance_meters: 4_500,
+            progress_meters: 0,
           }),
           runner('sofia', 6, 20_000, {
             status: 'at_risk',
             minimum_meters: 9_000,
             distance_meters: 2_000,
+            progress_meters: -10_000,
           }),
         ],
       },
@@ -677,15 +681,17 @@ describe('ChallengeLeaderboard, elimination', () => {
 
     const rows = within(await section('Suite du classement')).getAllByRole('listitem');
     const [reached, running, risk] = rows as [HTMLElement, HTMLElement, HTMLElement];
-    for (const [row, label, progress] of [
-      [reached, 'Objectif atteint', '12 km sur 10 km cette semaine'],
-      [running, 'En cours', '4,5 km sur 10 km cette semaine'],
-      [risk, 'À risque', '2 km sur 9 km cette semaine'],
+    for (const [row, label, progress, total] of [
+      [reached, 'Objectif atteint', '12 km sur 10 km cette semaine', '+43 km de progression'],
+      [running, 'En cours', '4,5 km sur 10 km cette semaine', '0 km de progression'],
+      [risk, 'À risque', '2 km sur 9 km cette semaine', '-10 km de progression'],
     ] as const) {
       // Never the colour alone: a label with its icon.
       const pill = within(row).getByText(label);
       expect(pill.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
       expect(within(row).getByText(progress)).toBeInTheDocument();
+      // The score that ranks a survivor, signed, as the server gives it.
+      expect(row).toHaveTextContent(total);
     }
     expect(risk.firstElementChild).toHaveClass('border-risk-border');
     expect(reached.firstElementChild).not.toHaveClass('border-risk-border');
@@ -693,6 +699,57 @@ describe('ChallengeLeaderboard, elimination', () => {
       // The hour of the challenge's time zone, whatever the device's, in the page's banner.
       screen.getByText(/^Semaine 3 · se termine dimanche 22 novembre à 23:59/),
     ).toBeInTheDocument();
+  });
+
+  it('shows under the value of each survivor of the podium the score that ranks them', async () => {
+    answer({ current_week: 3 });
+    leaderboard([
+      {
+        type: 'elimination',
+        ranked_count: 0,
+        entries: [
+          runner('julie', 1, 30_000, { progress_meters: 43_000 }),
+          runner('marc', 2, 35_000, { progress_meters: 0 }),
+          runner('sofia', 3, 20_000, { progress_meters: -10_000 }),
+        ],
+      },
+    ]);
+    renderAt(at);
+
+    const podium = within(await section('Podium')).getAllByRole('listitem');
+    const [first, second, third] = podium as [HTMLElement, HTMLElement, HTMLElement];
+    for (const [card, value, total] of [
+      [first, '30 km', '+43 km de progression'],
+      [second, '35 km', '0 km de progression'],
+      [third, '20 km', '-10 km de progression'],
+    ] as const) {
+      // The value stays, the score that ranks is written under it.
+      expect(within(card).getByText(value)).toBeInTheDocument();
+      expect(within(card).getByText(total)).toBeInTheDocument();
+    }
+  });
+
+  it('shows no score on the podium when the server gives none, nor in another category', async () => {
+    // An outsider, so the tabs choose the category (no cards of their own).
+    answer({ my_role: 'outsider', my_status: null, current_week: 3, ...timeAnd('elimination') });
+    leaderboard([
+      { type: 'cumulative_time', ranked_count: 0, entries: time },
+      {
+        type: 'elimination',
+        ranked_count: 0,
+        entries: [runner('julie', 1, 30_000, { progress_meters: null })],
+      },
+    ]);
+    renderAt(at);
+
+    const podium = await section('Podium');
+    expect(within(podium).getByText('30 km')).toBeInTheDocument();
+    expect(within(podium).queryByText(/de progression/)).not.toBeInTheDocument();
+
+    const categories = within(screen.getByRole('group', { name: 'Catégorie du classement' }));
+    fireEvent.click(categories.getByRole('button', { name: 'Temps cumulé' }));
+    expect(await within(await section('Podium')).findByText('sofia')).toBeInTheDocument();
+    expect(screen.queryByText(/de progression/)).not.toBeInTheDocument();
   });
 
   it.each([
@@ -737,6 +794,27 @@ describe('ChallengeLeaderboard, elimination', () => {
         'Le minimum de la semaine suivante = ta distance de cette semaine + 2 km. Si tu fais plus que le minimum, ta distance devient la nouvelle base.',
       ),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Ta semaine de départ est la semaine 1, ou celle de ton arrivée. À progression égale, le plus de km cumulés passe devant.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('says nothing of the total progress for a challenge ranked by cumulated km', async () => {
+    answer({ current_week: 3, elimination_ranking: 'cumulative_distance' });
+    leaderboard([
+      {
+        type: 'elimination',
+        ranked_count: 0,
+        entries: [runner('julie', 1, 30_000, { status: 'reached', minimum_meters: 10_000 })],
+      },
+    ]);
+    renderAt(at);
+
+    expect(await screen.findByText(/Le minimum de la semaine suivante/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Ta semaine de départ/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/La plus forte progression gagne/)).not.toBeInTheDocument();
   });
 
   it('shows the minimum of week 1 the challenge judges, and who is not held to it', async () => {
@@ -750,6 +828,7 @@ describe('ChallengeLeaderboard, elimination', () => {
             status: 'in_progress',
             minimum_meters: 1_000,
             distance_meters: 400,
+            progress_meters: 0,
           }),
         ],
       },
@@ -759,7 +838,7 @@ describe('ChallengeLeaderboard, elimination', () => {
     // The rule, above the ranking and in the list of categories.
     expect(
       await screen.findAllByText(
-        /de cette catégorie\. En semaine 1, il faut au moins 1 km, sauf si l'on arrive après le début du défi\.$/,
+        /de cette catégorie\. En semaine 1, il faut au moins 1 km, sauf si l'on arrive après le début du défi\. La plus forte progression gagne : chaque semaine, l'écart en km avec ta semaine de départ s'additionne\.$/,
       ),
     ).not.toHaveLength(0);
     expect(screen.queryByText(/Le premier minimum s'applique/)).not.toBeInTheDocument();
@@ -786,7 +865,10 @@ describe('ChallengeLeaderboard, elimination', () => {
     ]);
     renderAt(at);
 
-    expect(await section('Éliminés')).toHaveTextContent('Éliminé en semaine 1');
+    const eliminated = await section('Éliminés');
+    expect(eliminated).toHaveTextContent('Éliminé en semaine 1');
+    // No score once eliminated (null).
+    expect(eliminated).not.toHaveTextContent('progression');
   });
 
   it('shows a late arrival without minimum beside a judged participant in week 1', async () => {
@@ -800,8 +882,9 @@ describe('ChallengeLeaderboard, elimination', () => {
             status: 'in_progress',
             minimum_meters: 1_000,
             distance_meters: 400,
+            progress_meters: 0,
           }),
-          runner('marc', 5, 0, {}),
+          runner('marc', 5, 0, { progress_meters: 0 }),
         ],
       },
     ]);
@@ -810,8 +893,12 @@ describe('ChallengeLeaderboard, elimination', () => {
     const rows = within(await section('Suite du classement')).getAllByRole('listitem');
     const [judged, late] = rows as [HTMLElement, HTMLElement];
     expect(judged).toHaveTextContent('0,4 km sur 1 km cette semaine');
+    // Their base week: 0 until the next one.
+    expect(judged).toHaveTextContent('0 km de progression');
     expect(late).toHaveTextContent('marc');
     expect(late).not.toHaveTextContent(/cette semaine|En cours|À risque|Objectif atteint/);
+    // In their base week, the score alone, at 0.
+    expect(late).toHaveTextContent('0 km de progression');
   });
 
   it('shows no minimum nor status in a week 1 that is not judged, and says so', async () => {
@@ -829,7 +916,9 @@ describe('ChallengeLeaderboard, elimination', () => {
       await screen.findByText("Le premier minimum s'applique en semaine 2."),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByText(/de cette catégorie\. Pas d'élimination en semaine 1\.$/),
+      screen.getAllByText(
+        /de cette catégorie\. Pas d'élimination en semaine 1\. La plus forte progression gagne : chaque semaine, l'écart en km avec ta semaine de départ s'additionne\.$/,
+      ),
     ).not.toHaveLength(0);
     const ranking = await section('Suite du classement');
     expect(within(ranking).queryByText(/cette semaine/)).not.toBeInTheDocument();

@@ -69,6 +69,7 @@ const myElimination = (elimination: Partial<NonNullable<LeaderboardEntry['elimin
     minimum_meters: 25_000,
     distance_meters: 18_000,
     week_ends_at: '2026-11-23T05:00:00Z',
+    progress_meters: null,
     ...elimination,
   },
 });
@@ -279,6 +280,46 @@ describe('MyStandings', () => {
     expect(router.state.location.search).toBe('?category=elimination');
   });
 
+  it.each([
+    [43_000, '+43 km de progression'],
+    [0, '0 km de progression'],
+    [-10_000, '-10 km de progression'],
+  ])(
+    'shows the total progress %i of a survivor, the score that ranks them',
+    async (meters, text) => {
+      answer();
+      leaderboard([
+        fourRankings[0] as FullRanking,
+        {
+          type: 'elimination',
+          ranked_count: 6,
+          entries: [line(1, 30_000), myElimination({ progress_meters: meters })],
+        },
+      ]);
+      renderAt(`/challenges/${id}`);
+
+      const [, , elimination] = (await cards()) as [HTMLElement, HTMLElement, HTMLElement];
+      expect(within(elimination).getByText(text)).toBeInTheDocument();
+      // The week, its status, its bar and the rank stay.
+      expect(elimination).toHaveTextContent('18 km / 25 km');
+      expect(elimination).toHaveTextContent('en course, cette semaine');
+      expect(elimination).toHaveTextContent('À risque');
+      expect(elimination.querySelector('[aria-hidden="true"].bg-track')).not.toBeNull();
+      expect(elimination).toHaveTextContent('5e sur 6');
+    },
+  );
+
+  it('shows no total progress when the server gives none', async () => {
+    answer();
+    leaderboard(fourRankings);
+    renderAt(`/challenges/${id}`);
+
+    // After the overall, time and distance cards.
+    const elimination = (await cards())[3] as HTMLElement;
+    expect(elimination).toHaveTextContent('18 km / 25 km');
+    expect(elimination).not.toHaveTextContent(/de progression/);
+  });
+
   it('says the week of the elimination of an eliminated user, without a rank', async () => {
     answer();
     leaderboard([
@@ -295,6 +336,8 @@ describe('MyStandings', () => {
             minimum_meters: null,
             distance_meters: 0,
             week_ends_at: null,
+            // The server gives no score to the eliminated.
+            progress_meters: null,
           }),
         ],
       },
@@ -308,6 +351,7 @@ describe('MyStandings', () => {
     expect(elimination).not.toHaveTextContent('0 km');
     expect(elimination).not.toHaveTextContent(/sur 5/);
     expect(elimination).not.toHaveTextContent('À risque');
+    expect(elimination).not.toHaveTextContent(/de progression/);
   });
 
   it('shows the overall card and a single category for the cumulative time only', async () => {
@@ -384,7 +428,7 @@ describe('MyStandings', () => {
     expect(screen.getByRole('group', { name: 'Catégorie du classement' })).toBeInTheDocument();
   });
 
-  it('is shown once the challenge is finished, with the total of the elimination', async () => {
+  it('is shown once the challenge is finished, with the total and score of the elimination', async () => {
     answer({ status: 'finished', current_week: null, week_ends_at: null });
     leaderboard([
       {
@@ -398,6 +442,8 @@ describe('MyStandings', () => {
             minimum_meters: null,
             distance_meters: 0,
             week_ends_at: null,
+            // The final score.
+            progress_meters: 7_500,
           }),
         ],
       },
@@ -407,6 +453,7 @@ describe('MyStandings', () => {
     const [, elimination] = (await cards()) as [HTMLElement, HTMLElement];
     expect(elimination).toHaveTextContent('18 km');
     expect(elimination).toHaveTextContent('5e sur 6');
+    expect(elimination).toHaveTextContent('+7,5 km de progression');
     expect(elimination).not.toHaveTextContent('cette semaine');
   });
 });

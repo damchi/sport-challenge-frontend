@@ -391,7 +391,10 @@ export interface paths {
          *     equal ones still sharing a rank.
          *
          *     In the `elimination` category, `elimination` gives the live situation: the
-         *     survivors first by distance, then the eliminated, the last
+         *     survivors first, by total progress over their base week
+         *     (`progress_meters`) then by distance, or by distance alone in a
+         *     challenge whose `elimination_ranking` is `cumulative_distance`
+         *     (finished before the rule); then the eliminated, the last
          *     eliminated first. `status` is `reached` once the distance of the
          *     week reaches the minimum, else `at_risk` when the end of the week is
          *     at most the configured threshold (24 h by default) away, else
@@ -2450,6 +2453,15 @@ export interface components {
              *     without the elimination category, which an admin may add later.
              */
             elimination_first_week_minimum_meters: number | null;
+            /**
+             * @description How the survivors of the elimination are ranked, frozen on the
+             *     challenge: `total_progress` (`EliminationProgress.progress_meters`,
+             *     then the distance), or `cumulative_distance` for a challenge
+             *     finished before that rule. It is set even without the elimination
+             *     category, which an admin may add later.
+             * @enum {string}
+             */
+            elimination_ranking: "total_progress" | "cumulative_distance";
             /** @description The categories of the challenge, in their order. */
             categories: components["schemas"]["Category"][];
         };
@@ -2750,6 +2762,17 @@ export interface components {
              * @description The end of the current week; null when eliminated or outside the weeks.
              */
             week_ends_at: string | null;
+            /**
+             * @description The total progress that ranks a survivor (README §2.3): the sum,
+             *     over each week after their base week (week 1, or the week they
+             *     joined in) up to the current one, of its distance minus the
+             *     distance of the base week. 0 during the base week; negative when
+             *     the weeks after it are below it (at the start of a week, it counts
+             *     0 − base until the first run). After the end of the challenge, the
+             *     final score. Null when eliminated, before the start, and in a
+             *     challenge whose `elimination_ranking` is `cumulative_distance`.
+             */
+            progress_meters: number | null;
         };
         ChallengeSummary: {
             /** Format: uuid */
@@ -2871,6 +2894,11 @@ export interface components {
             ends_at: string;
             /** @description As `Challenge.elimination_first_week_minimum_meters`. */
             elimination_first_week_minimum_meters: number | null;
+            /**
+             * @description As `Challenge.elimination_ranking`.
+             * @enum {string}
+             */
+            elimination_ranking: "total_progress" | "cumulative_distance";
             /** @description The categories of the challenge, in their order. */
             categories: components["schemas"]["Category"][];
             /**
