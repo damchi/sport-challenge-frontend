@@ -57,15 +57,13 @@ function distanceMeters(value: string): number | undefined {
 }
 
 /**
- * A WOD chosen for a session, as far as its result and its summary go. A
- * typed WOD (with a `format`, README backend §2.3) takes a result by its
- * `scoring`; one without takes none.
+ * A WOD chosen for a session, as far as its result and its summary go: it
+ * takes a result by its `scoring` (README backend §2.3).
  */
-export interface ChosenWod extends Omit<ResultWod, 'scoring'> {
+export interface ChosenWod extends ResultWod {
   day: string;
   title: string | null;
-  format: 'amrap' | 'for_time' | 'emom' | 'tabata' | null;
-  scoring: ResultWod['scoring'] | null;
+  format: 'amrap' | 'for_time' | 'emom' | 'tabata';
 }
 
 // What is typed for a typed WOD's result: the fields of its scoring only.
@@ -80,20 +78,12 @@ const typedResult = z
   .partial()
   .extend({ rx: z.boolean() });
 
-// The typed WOD that `wod` is, null for one without a format.
-function resultWodOf(wod: ChosenWod): ResultWod | null {
-  const { scoring } = wod;
-  return wod.format && scoring ? { ...wod, scoring } : null;
-}
-
 type TypedResults = Record<string, z.infer<typeof typedResult>> | undefined;
 
-// The result typed for `wod`, read by its rules; undefined for a WOD
-// without a format, or one without fields.
+// The result typed for `wod`, read by its rules; undefined for one without fields.
 function wodResult(wod: ChosenWod, typed: TypedResults) {
-  const resultWod = resultWodOf(wod);
   const input = typed?.[wod.id];
-  return resultWod && input ? wodResultSchema(resultWod).safeParse(input) : undefined;
+  return input ? wodResultSchema(wod).safeParse(input) : undefined;
 }
 
 /**
@@ -459,10 +449,9 @@ function resultFormFieldOf(serverField: string, sent?: SentActivity): ResultForm
   const [, index, field] = RESULT_FIELD.exec(serverField) ?? [];
   const result = index === undefined ? undefined : sent?.wod_results?.[Number(index)];
   const wod = sent?.wods.find((candidate) => result && candidate?.id === result.wod_id);
-  const resultWod = wod && resultWodOf(wod);
-  if (!result || !resultWod) return undefined;
-  const path = `wod_results.${resultWod.id}` as const;
-  switch (resultWod.scoring) {
+  if (!result || !wod) return undefined;
+  const path = `wod_results.${wod.id}` as const;
+  switch (wod.scoring) {
     case 'time':
       return `${path}.${result.time_seconds === undefined ? 'reps' : 'minutes'}`;
     case 'rounds_reps':

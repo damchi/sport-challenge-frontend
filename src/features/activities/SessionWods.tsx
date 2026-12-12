@@ -364,11 +364,7 @@ function WodChoice({
             </span>
           </label>
           {/* Another WOD chosen, these fields go, and what they held. */}
-          {chosenWod?.id === id && chosenWod.format && chosenWod.scoring && (
-            <WodResultFields
-              wod={{ ...chosenWod, format: chosenWod.format, scoring: chosenWod.scoring }}
-            />
-          )}
+          {chosenWod?.id === id && <WodResultFields wod={chosenWod} />}
         </div>
       ))}
       <FieldError id={`${name}-error`} message={error?.message} />

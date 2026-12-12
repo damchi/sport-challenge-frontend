@@ -158,8 +158,6 @@ export function WodForm({
   // taken by another creator), at its place: the list shows the value checked.
   const chosenDay = useWatch({ control, name: 'day' });
   const format = useWatch({ control, name: 'format' });
-  // A WOD of the model before typed WODs has none to keep: its creators choose one.
-  const formatLocked = scored && Boolean(wod?.format);
   const listedDays = days.includes(chosenDay) ? days : [chosenDay, ...days].sort();
 
   const submit = handleSubmit(async (entry) => {
@@ -225,13 +223,8 @@ export function WodForm({
       onSubmit={(event) => void submit(event)}
       className="flex min-w-0 flex-[999_1_560px] flex-col gap-6 md:max-w-page lg:max-w-none lg:rounded-card lg:border lg:border-border lg:bg-surface lg:p-8"
     >
-      <WodFormatField register={register} error={errors.format?.message} locked={formatLocked} />
-      <WodFormatSettings
-        format={format}
-        register={register}
-        errors={errors}
-        locked={formatLocked}
-      />
+      <WodFormatField register={register} error={errors.format?.message} locked={scored} />
+      <WodFormatSettings format={format} register={register} errors={errors} locked={scored} />
       <div>
         <label htmlFor="day" className="block font-semibold">
           {t('wodForm.day.label')}

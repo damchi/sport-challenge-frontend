@@ -1050,7 +1050,19 @@ describe('ActivityForm', () => {
     // Sunday 15 November, noon in Montréal: its week of 9 November still open.
     const SUNDAY = new Date('2026-11-15T17:00:00Z');
 
-    const wod = { id: 'fran', day: '2026-11-16', title: 'Fran', description: '21-15-9', parts: [] };
+    // A Tabata (Total), as the API gives every WOD a type.
+    const wod = {
+      id: 'fran',
+      day: '2026-11-16',
+      title: 'Fran',
+      description: '21-15-9',
+      parts: [],
+      format: 'tabata',
+      variant: 'total',
+      scoring: 'reps',
+      duration_seconds: null,
+      time_cap_seconds: null,
+    };
     const wods = [
       { ...wod, id: 'run', day: '2026-11-15', title: null, description: '5 km run' },
       wod,
@@ -1242,6 +1254,9 @@ describe('ActivityForm', () => {
       await act(() => i18n.changeLanguage('en'));
       expect(choices(crossfit.title)).toEqual([
         'Sunday, Nov 15 · 5 km run',
+        // The level of the result of the WOD chosen, under it.
+        'Rx',
+        'Scaled',
         'No WOD · attendance only',
       ]);
       await act(() => i18n.changeLanguage('fr'));
