@@ -353,7 +353,23 @@
       "optional": "(optional)"
     },
     "part": {
-      "scored": "This part already has a score: only its description can change.",
+      "scored": "This part already has a score: only its name, kind, description and coach note can change.",
+      "name": {
+        "label": "Name",
+        "length": "Write a name of 60 characters at most, or leave it empty.",
+        "characters": "The name contains a character that is not allowed (line break, tab or invisible character)."
+      },
+      "kind": {
+        "label": "Kind",
+        "strength_skill": "Strength / Skill",
+        "metcon": "Metcon",
+        "other": "Other"
+      },
+      "coachNote": {
+        "label": "Coach's note",
+        "length": "Write a note of 500 characters at most, or leave it empty.",
+        "characters": "The note contains an invisible character that is not allowed."
+      },
       "title": "Part {{letter}}",
       "description": "Part description",
       "remove": "Remove part {{letter}}",

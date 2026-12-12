@@ -211,14 +211,15 @@ describe('WodCreate', () => {
     ).toBeInTheDocument();
     fireEvent.click(add);
     const second = within(await screen.findByRole('region', { name: 'Partie B' }));
-    expect(second.getByRole('textbox', { name: 'Description de la partie' })).toHaveFocus();
+    // Its first field, the name.
+    expect(second.getByRole('textbox', { name: 'Nom (facultatif)' })).toHaveFocus();
     expect(screen.getByText('Partie B ajoutée.')).toBeInTheDocument();
     // No part checked before its fields are left.
     await expect(screen.findAllByText('Écris une description.')).rejects.toThrow();
     for (let count = 3; count <= 10; count += 1) fireEvent.click(add);
     const last = within(await screen.findByRole('region', { name: 'Partie J' }));
     // On the tenth, though the button it came from is gone.
-    expect(last.getByRole('textbox', { name: 'Description de la partie' })).toHaveFocus();
+    expect(last.getByRole('textbox', { name: 'Nom (facultatif)' })).toHaveFocus();
     expect(screen.getAllByRole('textbox', { name: 'Description de la partie' })).toHaveLength(10);
     expect(add).not.toBeInTheDocument();
     expect(screen.getByText('Un WOD a de 1 à 10 parties.')).toBeInTheDocument();
@@ -483,6 +484,30 @@ describe('WodCreate', () => {
       fireEvent.change(name, { target: { value: ' Fran ' } });
       publish();
       await waitFor(() => expect(sent.mock.calls).toEqual([[{ ...published, title: 'Fran' }]]));
+    });
+
+    it('sends the name, kind and coach note of a part, trimmed', async () => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
+      open(detail);
+      await fill(wod.day);
+      const partA = within(screen.getByRole('region', { name: 'Partie A' }));
+      fireEvent.change(partA.getByRole('textbox', { name: 'Nom (facultatif)' }), {
+        target: { value: ' Minutes impaires ' },
+      });
+      fireEvent.click(partA.getByRole('button', { name: 'Strength / Skill' }));
+      fireEvent.change(partA.getByRole('textbox', { name: 'Note du coach (facultatif)' }), {
+        target: { value: 'Charge lourde' },
+      });
+      publish();
+      const parts = [
+        {
+          description: '21-15-9',
+          name: 'Minutes impaires',
+          kind: 'strength_skill',
+          coach_note: 'Charge lourde',
+        },
+      ];
+      await waitFor(() => expect(sent.mock.calls).toEqual([[{ ...published, parts }]]));
     });
 
     it('sends every part in the order of the screen', async () => {

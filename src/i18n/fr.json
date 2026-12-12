@@ -361,7 +361,23 @@
       "optional": "(facultative)"
     },
     "part": {
-      "scored": "Cette partie a déjà un score : seule sa description se modifie.",
+      "scored": "Cette partie a déjà un score : seuls son nom, sa nature, sa description et la note du coach se modifient.",
+      "name": {
+        "label": "Nom",
+        "length": "Écris un nom de 60 caractères au plus, ou laisse-le vide.",
+        "characters": "Le nom contient un caractère non autorisé (retour à la ligne, tabulation ou caractère invisible)."
+      },
+      "kind": {
+        "label": "Nature",
+        "strength_skill": "Strength / Skill",
+        "metcon": "Metcon",
+        "other": "Autre"
+      },
+      "coachNote": {
+        "label": "Note du coach",
+        "length": "Écris une note de 500 caractères au plus, ou laisse-la vide.",
+        "characters": "La note contient un caractère invisible non autorisé."
+      },
       "title": "Partie {{letter}}",
       "description": "Description de la partie",
       "remove": "Retirer la partie {{letter}}",

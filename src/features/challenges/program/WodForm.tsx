@@ -2,7 +2,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState, type Ref } from 'react';
 import { useFieldArray, useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
-import type { FieldErrors, FieldNamesMarkedBoolean, UseFormRegister } from 'react-hook-form';
+import type {
+  Control,
+  FieldErrors,
+  FieldNamesMarkedBoolean,
+  UseFormRegister,
+} from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ApiError, errorMessage } from '../../../api/errors';
@@ -23,6 +28,7 @@ import { deviceTimeZone } from '../../../domain/timeZones';
 import { FieldError } from '../create/FieldError';
 import { describedBy, inputClass } from '../create/fields';
 import { useLeaveWarning } from '../create/useLeaveWarning';
+import { PartKindField } from './PartKindField';
 import { WodAside } from './WodAside';
 import { WodDelete } from './WodDelete';
 import { WodFormatField } from './WodFormatField';
@@ -41,7 +47,7 @@ const WOD_FIELDS = [
   'title',
   'description',
 ] as const;
-const PART_FIELDS = ['description'] as const;
+const PART_FIELDS = ['name', 'kind', 'description', 'coach_note'] as const;
 // The refusals of the day itself, shown under it; null: in the words of the
 // caller's `errorScope` (an admin's move parting scores from their sessions).
 const DAY_REFUSALS = new Map<string, string | null>([
@@ -149,7 +155,7 @@ export function WodForm({
     mode: 'onTouched',
     defaultValues: initial ?? (wod ? wodInput(wod) : newWodInput(days[0] ?? '')),
   });
-  // `append` focuses the first field of the new part, its description.
+  // `append` focuses the first field of the new part, its name.
   const { fields: partFields, append, remove, move } = useFieldArray({ control, name: 'parts' });
   const zone = otherTimeZoneName(timeZone, deviceTimeZone(), locale);
   // Read here, not in each part: a change renders the form, the free days checked again.
@@ -308,6 +314,7 @@ export function WodForm({
                 : undefined
             }
             register={register}
+            control={control}
             locked={lockedIds.has(parts[index]?.id)}
             errors={
               isSubmitted
@@ -406,8 +413,9 @@ const CARD_BUTTON =
   'inline-flex size-11 flex-none items-center justify-center rounded-full hover-fill aria-disabled:text-muted aria-disabled:opacity-60';
 
 /**
- * The part at `index`: its letter and description, its moves and removal.
- * Once `locked` (scored), its description only changes.
+ * The part at `index`: its letter, name, kind, description and coach note
+ * (mockup « Ajouter un WOD »), its moves and removal. Once `locked` (scored),
+ * its texts and kind still change, it is neither removed nor added to.
  */
 function PartFields({
   index,
@@ -416,6 +424,7 @@ function PartFields({
   last,
   onMove,
   register,
+  control,
   locked,
   errors,
 }: {
@@ -425,6 +434,7 @@ function PartFields({
   last: boolean;
   onMove: ((button: Move) => void) | undefined;
   register: UseFormRegister<WodInput>;
+  control: Control<WodInput, unknown, WodValues>;
   locked: boolean;
   errors: FieldErrors<WodInput['parts'][number]> | undefined;
 }) {
@@ -475,11 +485,34 @@ function PartFields({
           )}
         </div>
       </div>
+      <div>
+        <label htmlFor={`${id}-name`} className="block font-semibold">
+          {t('wodForm.part.name.label')}{' '}
+          <span className="font-normal text-muted">{t('wodForm.title.optional')}</span>
+        </label>
+        <input
+          id={`${id}-name`}
+          autoComplete="off"
+          aria-invalid={errors?.name ? true : undefined}
+          aria-describedby={errors?.name && `${id}-name-error`}
+          className={`${inputClass} h-13 w-full md:max-w-96`}
+          {...register(`parts.${index}.name`)}
+        />
+        <FieldError id={`${id}-name-error`} message={errors?.name?.message} />
+      </div>
+      <PartKindField id={`${id}-kind`} index={index} control={control} />
       <DescriptionField
         id={`${id}-description`}
         label={t('wodForm.part.description')}
         error={errors?.description?.message}
         field={register(`parts.${index}.description`)}
+      />
+      <DescriptionField
+        id={`${id}-coach-note`}
+        label={t('wodForm.part.coachNote.label')}
+        optional={t('wodForm.title.optional')}
+        error={errors?.coach_note?.message}
+        field={register(`parts.${index}.coach_note`)}
       />
       {locked && <p className="-mt-2 text-sm text-muted">{t('wodForm.part.scored')}</p>}
     </section>
@@ -496,14 +529,18 @@ function leftErrors(
   errors: FieldErrors<Part> | undefined,
   left: FieldNamesMarkedBoolean<Part> = {},
 ) {
+  // Not the kind: a chip leaves nothing to check, only the server refuses it,
+  // and its field shows that refusal at once.
   return {
+    name: left.name ? errors?.name : undefined,
     description: left.description ? errors?.description : undefined,
+    coach_note: left.coach_note ? errors?.coach_note : undefined,
   };
 }
 
 /**
- * A description on several lines: the WOD's, optional, with `optional` after
- * its label; a part's, required.
+ * A text on several lines: the WOD's description or a part's coach note,
+ * optional, with `optional` after its label; a part's description, required.
  */
 function DescriptionField({
   id,
