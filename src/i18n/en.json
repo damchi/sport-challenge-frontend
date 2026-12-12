@@ -281,7 +281,14 @@
     }
   },
   "wodRanking": {
-    "title": "WOD ranking"
+    "title": "WOD ranking",
+    "rx": "Rx comes before Scaled.",
+    "score": "Result:",
+    "empty": "No one has a result in this ranking yet.",
+    "provisional": "provisional points",
+    "finalAt": "The points become final on {{date}}.",
+    "unscored": "No result yet",
+    "until": "until {{date}}"
   },
   "wodForm": {
     "heading": "Add a WOD",

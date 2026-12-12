@@ -9,6 +9,7 @@ export type SizedList =
   | 'challengeActivities'
   | 'participantActivities'
   | 'leaderboard'
+  | 'wodRanking'
   | 'adminChallenges'
   | 'adminUsers'
   | 'adminUserChallenges'

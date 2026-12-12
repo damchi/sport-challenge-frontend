@@ -28,6 +28,8 @@ interface EntryProps {
 interface RankedProps extends EntryProps {
   /** Another participant holds the same rank. */
   tied: boolean;
+  /** What the participant did, before the points (the result of a WOD). */
+  score?: ReactNode;
 }
 
 // A long ranking (no cap on participants) stays fast: the browser skips the
@@ -46,7 +48,7 @@ const BOX_OFF = 'border-border bg-surface';
 // Only a plain entry that opens something shows the hover: mine and one at risk keep their border.
 const boxOff = (active: boolean) => (active ? `${BOX_OFF} hover-border` : BOX_OFF);
 const BOX_RISK = 'border-2 border-risk-border bg-surface';
-// Out of the ranking: dashed.
+// Out of the ranking, or not in it yet: dashed.
 const BOX_DASHED =
   'flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-row border border-dashed border-border-dashed px-3 py-2 text-left';
 
@@ -156,10 +158,11 @@ export function EmptyPodium() {
 }
 
 /** A card of a category's podium, with the participant's value. */
-export function PodiumCard({ entry, type, ...props }: RankedProps) {
+export function PodiumCard({ entry, type, score, ...props }: RankedProps) {
   const value = useEntryValue(type, entry.value);
   return (
     <PodiumBox entry={entry} {...props}>
+      {score}
       <span className="text-sm font-bold tabular-nums">
         {value}
         <ProvisionalPoints points={entry.provisional_points} />
@@ -172,7 +175,7 @@ export function PodiumCard({ entry, type, ...props }: RankedProps) {
  * A row of the full ranking: the rank written as text (1, 1, 3), as the
  * server gives it, and in the elimination the week of the participant.
  */
-export function LeaderboardRow({ entry, type, me, href, onOpen, tied }: RankedProps) {
+export function LeaderboardRow({ entry, type, me, href, onOpen, tied, score }: RankedProps) {
   const { t } = useTranslation();
   const name = useEntryName(entry.user, me);
   const value = useEntryValue(type, entry.value);
@@ -194,6 +197,7 @@ export function LeaderboardRow({ entry, type, me, href, onOpen, tied }: RankedPr
         </span>
         {entry.elimination && <EliminationProgress progress={entry.elimination} />}
       </span>
+      {score}
       <span className="shrink-0 text-right font-bold tabular-nums">
         {value}
         <ProvisionalPoints points={entry.provisional_points} />
@@ -238,6 +242,36 @@ export function OutRow({
           : t('leaderboard.eliminated', { week })}
       </span>
     </EntryBox>
+  );
+}
+
+/**
+ * A participant without a result in a WOD yet, dashed as out of the ranking,
+ * with until when the result can be entered (`until`, written).
+ */
+export function UnscoredRow({
+  user,
+  me,
+  until,
+}: {
+  user: LeaderboardEntry['user'];
+  me: boolean;
+  until: string | undefined;
+}) {
+  const { t } = useTranslation();
+  const name = useEntryName(user, me);
+  return (
+    <div className={BOX_DASHED}>
+      <Avatar userId={user.id} user={user} />
+      <span className="min-w-0 flex-1 truncate font-semibold" title={name}>
+        {name}
+      </span>
+      {until && (
+        <span className="ml-auto text-right text-sm text-muted">
+          {t('wodRanking.until', { date: until })}
+        </span>
+      )}
+    </div>
   );
 }
 

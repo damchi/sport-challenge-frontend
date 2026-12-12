@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { http, HttpResponse, type RequestHandler } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import type { ChallengeDetail, WOD } from '../../api/hooks/useChallenges';
+import type { ChallengeDetail, Leaderboard, WOD } from '../../api/hooks/useChallenges';
 import { mockChallengeDetail, mockChallenges, mockMe } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
 import { routes } from '../../routes/routes';
@@ -61,6 +61,42 @@ const untitled: WOD = {
   title: null,
 };
 const next: WOD = { ...fran, id: '00000000-0000-4000-8000-0000000000f3', day: '2026-12-08' };
+const marc = {
+  id: crypto.randomUUID(),
+  pseudo: 'marc',
+  first_name: null,
+  last_name: null,
+  avatar: null,
+};
+// The WOD's ranking, a single line in each division.
+const ranking: Leaderboard = {
+  computed_at: '2026-12-02T12:00:00Z',
+  wod: { format: 'for_time', variant: null, scoring: 'time' },
+  week: null,
+  overall: null,
+  categories: [
+    {
+      type: 'wod',
+      division: 'scratch',
+      ranked_count: 1,
+      podium: [
+        {
+          rank: 1,
+          user: marc,
+          value: 25,
+          abandoned: false,
+          elimination: null,
+          provisional_points: null,
+          score: { rx: true, time_seconds: 702, rounds: null, reps: null },
+        },
+      ],
+      entries: [],
+      next_cursor: null,
+      me: null,
+      unscored: [],
+    },
+  ],
+};
 
 function open(
   path: string | { pathname: string; state: unknown },
@@ -75,6 +111,9 @@ function open(
     ...handlers,
     http.get('*/api/v1/challenges/:challengeId', () => HttpResponse.json(shown)),
     http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods })),
+    http.get('*/api/v1/challenges/:challengeId/wods/:wodId/leaderboard', () =>
+      HttpResponse.json(ranking),
+    ),
   );
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
@@ -123,7 +162,7 @@ describe('WodRanking', () => {
     expect(screen.queryByRole('link', { name: /^Classement du WOD/ })).not.toBeInTheDocument();
   });
 
-  it('shows the WOD under its title, with the way back to the program', async () => {
+  it('shows the WOD under its title, how it is won, then its ranking', async () => {
     open(`${programPath}/${fran.id}/ranking`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Fran' })).toBeInTheDocument();
     const main = screen.getByRole('main');
@@ -136,8 +175,28 @@ describe('WodRanking', () => {
     expect(within(main).getAllByText('21-15-9')).toHaveLength(2);
     // The title is the page's only.
     expect(within(main).getAllByText('Fran')).toHaveLength(1);
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Podium' })).not.toBeInTheDocument();
+    // The text of its type, as at the entry of a result.
+    expect(
+      within(main).getByText(
+        /^Termine tout le WOD le plus vite possible\..* Rx passe devant Scaled\.$/,
+      ),
+    ).toBeInTheDocument();
+    const podium = await screen.findByRole('region', { name: 'Podium' });
+    expect(within(podium).getByText('marc')).toBeInTheDocument();
+    expect(within(podium).getByText('11:42')).toBeInTheDocument();
+  });
+
+  it('explains a WOD by the text of its variant', async () => {
+    const deathBy: WOD = {
+      ...fran,
+      format: 'emom',
+      variant: 'death_by',
+      duration_seconds: 600,
+      time_cap_seconds: null,
+      scoring: 'rounds_reps',
+    };
+    open(`${programPath}/${fran.id}/ranking`, { wods: [deathBy] });
+    expect(await screen.findByText(/^Minute 1 : 1 rep, minute 2 : 2 reps/)).toBeInTheDocument();
   });
 
   it('names a WOD by its day', async () => {
