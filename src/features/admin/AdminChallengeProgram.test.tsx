@@ -92,6 +92,26 @@ describe('AdminChallengeProgram', () => {
     expect(part.getByText('For Time')).toBeInTheDocument();
   });
 
+  it('shows the type of each WOD with its variant, duration and time cap', async () => {
+    const capped = { ...fran, time_cap_seconds: 600 };
+    const deathBy: WOD = {
+      ...fran,
+      id: '7d1f0c4e-2b8a-4c55-9d3e-1a2b3c4d5e70',
+      day: '2026-11-03',
+      title: 'Burpees',
+      format: 'emom',
+      variant: 'death_by',
+      duration_seconds: 720,
+      scoring: 'rounds_reps',
+    };
+    serveProgram('crossfit', [capped, deathBy]);
+    renderSheet();
+
+    const part = await program();
+    expect(await part.findByText('For Time · cap 10 min')).toBeInTheDocument();
+    expect(part.getByText('EMOM 12 min · Death by')).toBeInTheDocument();
+  });
+
   it('links each WOD, scored in a locked week included, to its change', async () => {
     const fields = { description: 'For time', name: null, kind: null, coach_note: null };
     const locked = { id: 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e', position: 1, ...fields };
