@@ -22,6 +22,9 @@ type WodVariant = (typeof EMOM_VARIANTS)[number] | (typeof TABATA_VARIANTS)[numb
 
 const TITLE_MAX_LENGTH = 80;
 const DESCRIPTION_MAX_LENGTH = 2000;
+const PART_NAME_MAX_LENGTH = 60;
+const COACH_NOTE_MAX_LENGTH = 500;
+export const PART_KINDS = ['strength_skill', 'metcon', 'other'] as const;
 export const MAX_PARTS = 10;
 const MAX_TIME_MINUTES = 240;
 // An AMRAP's time given: 1 min at least (Q-I).
@@ -76,14 +79,50 @@ export function timeSeconds(minutes: string, seconds: string): number | null | u
   return total >= 1 && total <= MAX_TIME_MINUTES * 60 ? total : undefined;
 }
 
+// Of each part, optional, on one line.
+const partName = z
+  .string()
+  .trim()
+  .refine(
+    (text) =>
+      text === '' || (visibleCount(text) > 0 && characterCount(text) <= PART_NAME_MAX_LENGTH),
+    'wodForm.part.name.length',
+  )
+  .refine((text) => hasOnlyAllowedCharacters(text, new Set()), 'wodForm.part.name.characters');
+
+// Of each part, optional, on several lines.
+const coachNote = z
+  .string()
+  .trim()
+  .refine(
+    (text) =>
+      text === '' || (visibleCount(text) > 0 && characterCount(text) <= COACH_NOTE_MAX_LENGTH),
+    'wodForm.part.coachNote.length',
+  )
+  .refine(
+    (text) => hasOnlyAllowedCharacters(text, LINE_BREAKS_AND_TAB),
+    'wodForm.part.coachNote.characters',
+  );
+
 // The parts of a typed WOD only describe its exercises (README backend §2.5):
-// no score type, cap or unit.
-const part = z.object({
-  // The published part it is (AdminWODPart.id), kept through the form so a
-  // change, a creator's or an admin's, keeps its scores; a part added has none.
-  id: z.string().optional(),
-  description: partDescription,
-});
+// no score type, cap or unit; a name, a kind and a coach note, optional,
+// displayed only, sent when given.
+const part = z
+  .object({
+    // The published part it is (AdminWODPart.id), kept through the form so a
+    // change, a creator's or an admin's, keeps its scores; a part added has none.
+    id: z.string().optional(),
+    description: partDescription,
+    name: partName.optional(),
+    kind: z.enum(PART_KINDS).nullish(),
+    coach_note: coachNote.optional(),
+  })
+  .transform(({ name, kind, coach_note: note, ...written }) => ({
+    ...written,
+    ...(name ? { name } : {}),
+    ...(kind ? { kind } : {}),
+    ...(note ? { coach_note: note } : {}),
+  }));
 
 // What the format asks for, as typed; the fields of another format stay
 // there, neither checked nor sent.
@@ -208,8 +247,18 @@ type PublishedWod = {
   variant?: string | null;
   duration_seconds?: number | null;
   time_cap_seconds?: number | null;
-  parts: readonly { id?: string; description: string }[];
+  parts: readonly {
+    id?: string;
+    description: string;
+    name?: string | null;
+    kind?: string | null;
+    coach_note?: string | null;
+  }[];
 };
+
+// A kind the form offers, none otherwise.
+const partKind = (kind: string | null | undefined) =>
+  PART_KINDS.find((known) => known === kind) ?? null;
 
 // A time in minutes and seconds, each left empty at zero.
 function timeText(total: number | null | undefined): [string, string] {
@@ -232,7 +281,13 @@ export function wodInput(wod: PublishedWod): WodInput {
     day,
     title: title ?? '',
     description: description ?? '',
-    parts: parts.map(({ id, description: text }) => ({ id, description: text })),
+    parts: parts.map((published) => ({
+      id: published.id,
+      description: published.description,
+      name: published.name ?? '',
+      kind: partKind(published.kind),
+      coach_note: published.coach_note ?? '',
+    })),
     emom_variant: format === 'emom' ? variant : undefined,
     tabata_variant: format === 'tabata' && variant ? variant : 'total',
     duration_minutes: durationMinutes,
@@ -242,7 +297,12 @@ export function wodInput(wod: PublishedWod): WodInput {
   };
 }
 
-export const NEW_PART: WodInput['parts'][number] = { description: '' };
+export const NEW_PART: WodInput['parts'][number] = {
+  description: '',
+  name: '',
+  kind: null,
+  coach_note: '',
+};
 
 /** The entry of a new WOD on `day`, with one empty part. */
 export function newWodInput(day: string): WodInput {

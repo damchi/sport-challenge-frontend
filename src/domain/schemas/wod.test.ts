@@ -88,6 +88,43 @@ describe('wodCreateSchema', () => {
     ]);
   });
 
+  it('bounds the name and coach note of a part as the server does, both optional', () => {
+    expect(partErrors({ name: '🏋'.repeat(60), coach_note: 'é\n\té'.repeat(125) })).toEqual([]);
+    expect(partErrors({ name: 'a'.repeat(61), coach_note: 'a'.repeat(501) })).toEqual([
+      'parts.0.name: wodForm.part.name.length',
+      'parts.0.coach_note: wodForm.part.coachNote.length',
+    ]);
+    expect(partErrors({ name: 'a\nb', coach_note: '\u200d' })).toEqual([
+      'parts.0.name: wodForm.part.name.characters',
+      'parts.0.coach_note: wodForm.part.coachNote.length',
+    ]);
+    expect(partErrors({ kind: 'chipper' })).toHaveLength(1);
+  });
+
+  it('sends the name, kind and coach note of a part once given, trimmed', () => {
+    const sent = (given: object) =>
+      schema.parse({ ...valid, parts: [{ ...part, ...given }] }).parts;
+    expect(
+      sent({ name: ' Puis 5 tours ', kind: 'metcon', coach_note: ' Rythme\nrégulier ' }),
+    ).toEqual([
+      {
+        description: 'Pull-ups',
+        name: 'Puis 5 tours',
+        kind: 'metcon',
+        coach_note: 'Rythme\nrégulier',
+      },
+    ]);
+    expect(sent({ name: ' ', kind: null, coach_note: '' })).toEqual([{ description: 'Pull-ups' }]);
+  });
+
+  it('refuses a name of invisible characters or with a tab, and a coach note only blank', () => {
+    expect(partErrors({ name: '\u200d' })).toEqual(['parts.0.name: wodForm.part.name.length']);
+    expect(partErrors({ name: 'a\tb' })).toEqual(['parts.0.name: wodForm.part.name.characters']);
+    expect(partErrors({ coach_note: ' \n\t ' })).toEqual([]);
+    const sent = schema.parse({ ...valid, parts: [{ ...part, coach_note: ' \n\t ' }] }).parts;
+    expect(sent).toEqual([{ description: 'Pull-ups' }]);
+  });
+
   it('points a refusal at the part that has it, not the first', () => {
     const refused = { ...part, description: '' };
     expect(errors({ parts: [part, refused] })).toEqual([
@@ -240,6 +277,28 @@ describe('wodInput', () => {
     const { day, description, format, parts } = published;
     expect(schema.parse(wodInput(published))).toEqual({ day, description, format, parts });
     expect(wodInput({ ...published, title: 'Fran' }).title).toBe('Fran');
+  });
+
+  it('opens the name, kind and coach note of a part, none when null or unknown', () => {
+    const [full, empty, unknown] = wodInput({
+      ...published,
+      parts: [
+        { id: 'a', description: 'A', name: 'Puis', kind: 'metcon', coach_note: 'Vite' },
+        { id: 'b', description: 'B', name: null, kind: null, coach_note: null },
+        { id: 'c', description: 'C', kind: 'chipper' },
+      ],
+    }).parts;
+    expect(full).toMatchObject({ name: 'Puis', kind: 'metcon', coach_note: 'Vite' });
+    expect(empty).toMatchObject({ name: '', kind: null, coach_note: '' });
+    expect(unknown).toMatchObject({ name: '', kind: null, coach_note: '' });
+  });
+
+  it('gives back the name, kind and coach note of a published part when sent again', () => {
+    const parts = [
+      { id: 'a', description: 'A', name: 'Puis', kind: 'strength_skill', coach_note: 'Vite\nbien' },
+      { id: 'b', description: 'B' },
+    ] as const;
+    expect(schema.parse(wodInput({ ...published, parts })).parts).toEqual(parts);
   });
 
   it('opens the time given of an AMRAP, and sends it back', () => {

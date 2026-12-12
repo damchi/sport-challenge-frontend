@@ -136,6 +136,11 @@ describe('AdminWodEdit', () => {
       );
       expect(screen.getByRole('button', { name: 'Retirer la partie A' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Ajouter une partie' })).toBeInTheDocument();
+      // The name, kind and coach note of a part, as for its creators.
+      const partA = within(screen.getByRole('region', { name: 'Partie A' }));
+      expect(partA.getByRole('textbox', { name: 'Nom (facultatif)' })).toBeEnabled();
+      expect(partA.getByRole('button', { name: 'Metcon' })).toBeEnabled();
+      expect(partA.getByRole('textbox', { name: 'Note du coach (facultatif)' })).toBeEnabled();
     },
   );
 

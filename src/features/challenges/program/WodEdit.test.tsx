@@ -148,12 +148,22 @@ describe('WodEdit', () => {
       .forEach((radio) => expect(radio).toBeDisabled());
     const [first, second] = screen.getAllByRole('region', { name: /^Partie/ });
     if (!first || !second) throw new Error('No part');
-    const scoredPart = /^Cette partie a déjà un score : seule sa description se modifie\./;
+    const scoredPart =
+      /^Cette partie a déjà un score : seuls son nom, sa nature, sa description et la note du coach se modifient\./;
     expect(within(first).getByText(scoredPart)).toBeInTheDocument();
     expect(within(second).queryByText(scoredPart)).not.toBeInTheDocument();
-    const [description] = within(first).getAllByRole('textbox');
-    if (!description) throw new Error('No description');
-    fireEvent.change(description, { target: { value: '21-15-9 thrusters' } });
+    // Its texts and kind still change once scored.
+    const scoredFields = within(first);
+    fireEvent.change(scoredFields.getByRole('textbox', { name: 'Description de la partie' }), {
+      target: { value: '21-15-9 thrusters' },
+    });
+    fireEvent.change(scoredFields.getByRole('textbox', { name: 'Nom (facultatif)' }), {
+      target: { value: ' Puis 5 tours ' },
+    });
+    fireEvent.click(scoredFields.getByRole('button', { name: 'Metcon' }));
+    fireEvent.change(scoredFields.getByRole('textbox', { name: 'Note du coach (facultatif)' }), {
+      target: { value: 'Garde un rythme\nrégulier.' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(opened.state.location.pathname).toBe(programPath));
     expect(sent).toHaveBeenCalledWith({
@@ -164,11 +174,74 @@ describe('WodEdit', () => {
         title: 'Fran 4',
         description: 'Pour le temps',
         parts: [
-          { id: twoParts.parts[0]?.id, description: '21-15-9 thrusters' },
+          {
+            id: twoParts.parts[0]?.id,
+            description: '21-15-9 thrusters',
+            name: 'Puis 5 tours',
+            kind: 'metcon',
+            coach_note: 'Garde un rythme\nrégulier.',
+          },
           { id: twoParts.parts[1]?.id, description: '50' },
         ],
       },
     });
+  });
+
+  it('opens a part with its name, kind and coach note, and sends none once emptied', async () => {
+    const named: WOD = {
+      ...later,
+      parts: [
+        {
+          ...part(true),
+          ...{ name: 'Minutes impaires', kind: 'strength_skill', coach_note: 'Charge lourde' },
+        },
+      ],
+    };
+    const sent = open(`${programPath}/${named.id}/edit`, challenge, [past, named]);
+    const name = await screen.findByRole('textbox', { name: 'Nom (facultatif)' });
+    expect(name).toHaveValue('Minutes impaires');
+    const kind = screen.getByRole('button', { name: 'Strength / Skill' });
+    expect(kind).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Metcon' })).toHaveAttribute('aria-pressed', 'false');
+    const note = screen.getByRole('textbox', { name: 'Note du coach (facultatif)' });
+    expect(note).toHaveValue('Charge lourde');
+    fireEvent.change(name, { target: { value: ' ' } });
+    // Pressed again, the kind is released: none chosen.
+    fireEvent.click(kind);
+    expect(kind).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.change(note, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent.mock.calls[0]?.[0]).toMatchObject({
+      body: { parts: [{ id: named.parts[0]?.id, description: '21-15-9' }] },
+    });
+  });
+
+  it('says under each field of a part what the server refuses, the first one focused', async () => {
+    open(`${programPath}/${later.id}/edit`);
+    server.use(
+      http.patch('*/api/v1/challenges/:challengeId/wods/:wodId', () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'validation_failed',
+              message: '',
+              params: { fields: 'parts.0.kind,parts.0.coach_note' },
+            },
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Metcon' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    const kinds = await screen.findByRole('group', { name: 'Nature (facultatif)' });
+    await waitFor(() => expect(kinds).toHaveAccessibleDescription(/./));
+    expect(within(kinds).getByRole('button', { name: 'Strength / Skill' })).toHaveFocus();
+    expect(
+      screen.getByRole('textbox', { name: 'Note du coach (facultatif)' }),
+    ).toHaveAccessibleDescription(/./);
   });
 
   it('locks the time given of a scored AMRAP, still sent', async () => {
@@ -612,7 +685,9 @@ describe('WodEdit', () => {
     expect(screen.getByText(/the day can't change anymore/)).toBeInTheDocument();
     expect(screen.getByText(/the WOD can't be deleted anymore/)).toBeInTheDocument();
     expect(
-      screen.getByText('This part already has a score: only its description can change.'),
+      screen.getByText(
+        'This part already has a score: only its name, kind, description and coach note can change.',
+      ),
     ).toBeInTheDocument();
   });
 
