@@ -296,14 +296,18 @@ describe('AdminWodEdit', () => {
     expect(day).toHaveFocus();
   });
 
-  it('says a change breaking a result that counts is refused, in admin words', async () => {
+  it('says another type of a WOD whose result counts is refused, in admin words', async () => {
     open(fran.id, () =>
       HttpResponse.json({ error: { code: 'wod_scored', message: '' } }, { status: 422 }),
     );
-    fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: '2026-11-16' } });
+    fireEvent.click(await screen.findByRole('radio', { name: 'AMRAP' }));
+    const given = await screen.findByRole('group', { name: 'Temps imparti' });
+    fireEvent.change(within(given).getByRole('textbox', { name: 'Minutes' }), {
+      target: { value: '20' },
+    });
     fireEvent.click(previewButton());
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      "Ce changement rendrait invalide un résultat qui compte : corrige d'abord ce résultat",
+      'Un résultat de ce WOD compte déjà : son type et sa variante ne changent plus',
     );
   });
 

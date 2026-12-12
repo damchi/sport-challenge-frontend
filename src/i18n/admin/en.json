@@ -582,7 +582,7 @@
       "label": "Edit the WOD of {{day}}",
       "made": "The WOD of {{day}} is changed and the rankings are recalculated.",
       "title": "Change the WOD of {{day}}",
-      "note": "<b>Admin mode.</b> The WOD can be changed even once scored or in a locked week, and moved to any free day of the challenge, past ones included; out of its week, the move is refused if it keeps scores that count. Changing the score type of a part, or removing the part, deletes its scores. Switching between kg and lb converts them.",
+      "note": "<b>Admin mode.</b> The WOD can be changed even once scored or in a locked week, and moved to any free day of the challenge, past ones included; out of its week, the move is refused if it keeps scores that count. Changing the type, variant, duration or time cap deletes the scores that do not count and are no longer valid. Once a score counts, the type and variant can't change, nor can a duration or time cap that would make it invalid.",
       "dayScored": "This WOD already has a score or its week is locked: out of its week, the move is refused if it keeps scores that count.",
       "deleted": "This challenge is deleted: restore it before changing its WODs.",
       "preview": "See the preview",
@@ -594,7 +594,7 @@
       "wod_day_taken": "This day now has a WOD: go back to the entry and choose another day.",
       "not_crossfit_challenge": "This challenge is not a CrossFit challenge: it has no WOD.",
       "wod_session_separated": "This WOD keeps scores that count: it only moves to another day of the week of these scores. Choose a day of that week.",
-      "wod_scored": "This change would make a result that counts invalid: correct that result first, then see the preview again.",
+      "wod_scored": "A result of this WOD already counts: its type and variant can't change, nor can a duration or time cap that would make it invalid. Correct or remove that result first, then see the preview again.",
       "challenge_not_found": "This challenge no longer exists or was deleted."
     }
   },
