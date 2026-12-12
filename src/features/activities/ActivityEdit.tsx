@@ -87,11 +87,10 @@ function ActivityEditContent({
     // Results left out are removed: those of a challenge whose WOD is not
     // shown (another sport, another window, loading) go back as recorded,
     // the API judges.
-    const keptResults = resultsToKeep(
-      (activity.wod_results ?? []).filter(
-        ({ challenge_id }) => !wodChallenges.includes(challenge_id),
-      ),
+    const kept = (activity.wod_results ?? []).filter(
+      ({ challenge_id }) => !wodChallenges.includes(challenge_id),
     );
+    const keptResults = resultsToKeep(kept);
     await sendKeepingWod(
       async (removed) => {
         const results = [
@@ -105,7 +104,8 @@ function ActivityEditContent({
           }),
         );
       },
-      keptResults.map(({ wod_id: wodId }) => wodId),
+      kept,
+      activity.contributions,
     );
   };
 

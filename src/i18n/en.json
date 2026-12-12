@@ -605,13 +605,20 @@
     "saved": "Activity updated.",
     "weekLocked": "A week that has ended in one of your challenges blocks this change: the new date is in an ended week, or this activity's week has just ended. Check the start date.",
     "removeWod": {
-      "title": "Remove the WOD?",
-      "scores_not_allowed": "This activity is no longer CrossFit: it can no longer keep its WOD's scores.",
-      "wod_other_week": "The new start date is no longer in the week of this activity's WOD.",
-      "wod_part_unavailable": "This activity's WOD no longer counts on this date, or you are no longer in its challenge.",
-      "details": "To save the change, the WOD's scores will be deleted; the activity stays. Keep the WOD to correct your entry.",
-      "confirm": "Remove the WOD and save",
-      "cancel": "Keep the WOD"
+      "title_one": "Remove the WOD?",
+      "title_other": "Remove the WODs?",
+      "scores_not_allowed_one": "This activity is no longer CrossFit: it can no longer keep its WOD's scores.",
+      "scores_not_allowed_other": "This activity is no longer CrossFit: it can no longer keep its WODs' scores.",
+      "wod_other_week_one": "The new start date is no longer in this WOD's week.",
+      "wod_other_week_other": "The new start date is no longer in the week of these WODs.",
+      "wod_part_unavailable_one": "This WOD no longer counts on this date, or you are no longer in its challenge.",
+      "wod_part_unavailable_other": "These WODs no longer count on this date, or you are no longer in their challenge.",
+      "details_one": "To save the change, this WOD's scores will be deleted; the activity stays. Keep the WOD to correct your entry.",
+      "details_other": "To save the change, only these WODs' scores will be deleted; the activity stays. Keep the WODs to correct your entry.",
+      "confirm_one": "Remove the WOD and save",
+      "confirm_other": "Remove the WODs and save",
+      "cancel_one": "Keep the WOD",
+      "cancel_other": "Keep the WODs"
     }
   },
   "settings": {
