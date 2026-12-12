@@ -2684,9 +2684,21 @@ export interface components {
              *
              *     It does not cover what a result of it that counts freezes before
              *     that lock: its deletion, its week, its format, variant, duration
-             *     and time cap, and the list of its parts (422 `wod_scored`).
+             *     and time cap, and the list of its parts (422 `wod_scored`):
+             *     `has_counting_result` does.
              */
             editable: boolean;
+            /**
+             * @description Whether one of its results counts, the same for every reader: its
+             *     author is ranked in the week of the WOD, an active participant or
+             *     one who left at or after the lock of that week (README §2.5, Q-H).
+             *     Before that lock, its creators may then no longer delete it, move
+             *     it to another week, nor change its format, variant, duration, time
+             *     cap or the list of its parts (422 `wod_scored`); false again once
+             *     none of its results counts any more. Always false for a WOD just
+             *     created.
+             */
+            has_counting_result: boolean;
         };
         WODList: {
             wods: components["schemas"]["WOD"][];

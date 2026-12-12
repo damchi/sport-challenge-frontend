@@ -26,6 +26,7 @@ const fran: WOD = {
   scoring: 'time',
   parts: [],
   editable: false,
+  has_counting_result: false,
 };
 
 /** Serves a challenge of `sport`, deleted or not, and its program: `wods`, counted by `list`. */

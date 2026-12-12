@@ -7,15 +7,14 @@ import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { focusOnMount } from '../../../lib/focusOnMount';
 
 /**
- * Deletes `wod` (`remove`, followed by the caller) once confirmed, while every
- * part is `editable` (the server decides); once a part is scored, says why not.
+ * Deletes `wod` (`remove`, followed by the caller) once confirmed, while none
+ * of its results counts (the server decides); once one does, says why not.
  */
 export function WodDelete({ wod, remove }: { wod: WOD; remove: () => Promise<unknown> }) {
   const { t, i18n } = useTranslation();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string>();
-  const removable = wod.parts.every(({ editable }) => editable);
 
   const confirm = async () => {
     setConfirming(false);
@@ -37,7 +36,9 @@ export function WodDelete({ wod, remove }: { wod: WOD; remove: () => Promise<unk
 
   return (
     <div className="flex flex-col gap-2 border-t border-border pt-6">
-      {removable ? (
+      {wod.has_counting_result ? (
+        <p className="text-sm text-muted">{t('wodForm.delete.scored')}</p>
+      ) : (
         <button
           type="button"
           aria-disabled={busy || undefined}
@@ -49,8 +50,6 @@ export function WodDelete({ wod, remove }: { wod: WOD; remove: () => Promise<unk
           <Trash2 aria-hidden="true" size={18} />
           {t('wodForm.delete.button')}
         </button>
-      ) : (
-        <p className="text-sm text-muted">{t('wodForm.delete.scored')}</p>
       )}
       {refusal && (
         <p

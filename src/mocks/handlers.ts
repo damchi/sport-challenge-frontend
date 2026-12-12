@@ -194,6 +194,7 @@ export const mockWods: Wod[] = [
       },
     ],
     editable: true,
+    has_counting_result: false,
   },
 ];
 
@@ -999,6 +1000,8 @@ export const handlers = [
           editable: true,
         })),
         editable: true,
+        // Always false for a WOD just created.
+        has_counting_result: false,
       },
       { status: 201 },
     );

@@ -367,7 +367,7 @@ describe('WodCreate', () => {
     const visible =
       "Les participants voient le WOD dès sa publication s'il est de la semaine en cours, sinon au début de sa semaine.";
     const locked =
-      'Après le premier score, le type du WOD et ses réglages, son jour et le nombre de parties ne changent plus ; le reste se modifie encore.';
+      "Dès qu'un résultat compte, le type du WOD et ses réglages, son jour et le nombre de parties ne changent plus ; le reste se modifie encore.";
     open({});
     const tips = await screen.findByRole('region', { name: 'Bon à savoir' });
     expect(tips).toHaveTextContent(

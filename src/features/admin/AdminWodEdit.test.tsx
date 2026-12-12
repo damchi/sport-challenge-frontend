@@ -22,8 +22,8 @@ const part = (letter: string, position: number, editable = false): WOD['parts'][
   ...{ name: null, kind: null, coach_note: null },
   editable,
 });
-// In the first week (locked): part A scored, and another WOD the next day, not
-// scored (`editable` does not tell a score from a locked week).
+// In the first week (locked): a result of it counts, and another WOD the next
+// day, none of whose results counts.
 const fran: WOD = {
   id: '00000000-0000-4000-8000-000000000001',
   day: '2026-11-03',
@@ -34,14 +34,15 @@ const fran: WOD = {
   duration_seconds: null,
   time_cap_seconds: null,
   scoring: 'time',
-  parts: [part('A', 1), part('B', 2, true)],
+  parts: [part('A', 1), part('B', 2)],
   editable: false,
+  has_counting_result: true,
 };
 const other: WOD = {
   ...fran,
   id: '00000000-0000-4000-8000-000000000002',
   day: '2026-11-04',
-  parts: [part('A', 1), part('B', 2)],
+  has_counting_result: false,
 };
 // In the third week, every part editable.
 const cindy: WOD = {
@@ -50,6 +51,7 @@ const cindy: WOD = {
   day: '2026-11-17',
   parts: [part('A', 1, true)],
   editable: true,
+  has_counting_result: false,
 };
 
 /**
@@ -116,11 +118,21 @@ describe('AdminWodEdit', () => {
   });
 
   it.each([
-    ['scored', fran, '2026-11-04'],
-    ['of a locked week without score', other, '2026-11-03'],
+    [
+      'with a counting result',
+      fran,
+      '2026-11-04',
+      /^Un résultat de ce WOD compte déjà : hors de sa semaine, le déplacement est refusé\./,
+    ],
+    [
+      'of a locked week without one',
+      other,
+      '2026-11-03',
+      /^Chaque WOD se fait n'importe quel jour de sa semaine\./,
+    ],
   ])(
     'offers a WOD %s every free day of the challenge, no field locked',
-    async (_case, wod, taken) => {
+    async (_case, wod, taken, hint) => {
       open(wod.id);
       const day = await screen.findByLabelText('Jour');
       expect(day).toBeEnabled();
@@ -130,10 +142,8 @@ describe('AdminWodEdit', () => {
       // Out of its week, past and to come; the server judges the move.
       expect(days).toEqual(expect.arrayContaining([wod.day, '2026-11-16', '2026-11-29']));
       expect(days).not.toContain(taken);
-      expect(day).toHaveAccessibleDescription(
-        // Not to the end: the line of the challenge's zone follows.
-        /^Ce WOD a déjà un score ou sa semaine est verrouillée : hors de sa semaine, le déplacement est refusé s'il garde des scores qui comptent\./,
-      );
+      // Not to the end: the line of the challenge's zone follows.
+      expect(day).toHaveAccessibleDescription(hint);
       expect(screen.getByRole('button', { name: 'Retirer la partie A' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Ajouter une partie' })).toBeInTheDocument();
       // The name, kind and coach note of a part, as for its creators.
@@ -332,7 +342,7 @@ describe('AdminWodEdit', () => {
     // A participant scores Cindy meanwhile.
     server.use(
       http.get('*/api/v1/challenges/:challengeId/wods', () =>
-        HttpResponse.json({ wods: [fran, other, { ...cindy, parts: [part('A', 1)] }] }),
+        HttpResponse.json({ wods: [fran, other, { ...cindy, has_counting_result: true }] }),
       ),
     );
     const dialog = screen.getByRole('dialog', { name: 'Modifier le WOD ?' });
@@ -345,9 +355,7 @@ describe('AdminWodEdit', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
 
     const day = await screen.findByLabelText('Jour');
-    expect(day).toHaveAccessibleDescription(
-      /^Ce WOD a déjà un score ou sa semaine est verrouillée/,
-    );
+    expect(day).toHaveAccessibleDescription(/^Un résultat de ce WOD compte déjà/);
     expect(dayOptions()).toHaveLength(26);
   });
 
@@ -371,7 +379,7 @@ describe('AdminWodEdit', () => {
       expect(screen.getByRole('button', { name: 'See the preview' })).toBeInTheDocument();
       expect(
         screen.getByText(
-          'This WOD already has a score or its week is locked: out of its week, the move is refused if it keeps scores that count.',
+          'A result of this WOD already counts: out of its week, the move is refused.',
         ),
       ).toBeInTheDocument();
     } finally {

@@ -642,26 +642,23 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      Page « Modifier le WOD » (SC-WEB-239) : celle d'« Ajouter un WOD », remplie,
      avec « Enregistrer » ; le jour du WOD reste dans la liste même passé. Un
      WOD disparu ou devenu non modifiable laisse le titre et une phrase.
-     Une partie saisie (SC-WEB-234, pas de maquette) : le jour est grisé
-     (`disabled`, fond `--color-segment`), sa phrase d'aide remplacée par
-     « Une partie a déjà un score : le jour ne change plus. » ; ni ajout ni
-     corbeille, la tuile remplacée par sa phrase en `--color-muted` ; les
-     flèches restent (SC-WEB-317 : le serveur retrouve les parties par leur
-     `id`, le verrou d'une partie saisie la suit). Dans une partie
-     saisie (SC-WEB-286), seule la description se modifie : sous elle, « Cette
-     partie a déjà un score : seule sa description se modifie. » en
-     `--color-muted`. Le type du WOD est grisé (`disabled`, fond
-     `--color-segment`, texte `--color-muted`, curseur interdit, sans survol),
-     le type choisi gardé en `--color-accent`, et « Le WOD a déjà un score : son
-     type ne change plus. » sous le rappel Rx (SC-WEB-344, Q-H) ; jamais pour
-     un admin.
-     Une partie sans score se modifie entièrement. Verrou lu à l'ouverture,
-     comme celui du jour : un score arrivé pendant la saisie est refusé par le
-     serveur, les champs restant libres.
+     WOD dont un résultat compte (`has_counting_result`, SC-WEB-234,
+     SC-WEB-404, pas de maquette) : le jour est grisé (`disabled`, fond
+     `--color-segment`), sa phrase d'aide remplacée par « Un résultat de ce WOD
+     compte déjà : le jour ne change plus. » ; ni ajout ni corbeille de partie,
+     la tuile remplacée par sa phrase en `--color-muted` ; les flèches restent
+     (SC-WEB-317 : le serveur retrouve les parties par leur `id`), comme les
+     textes et la nature des parties. Le type du WOD et ses réglages sont
+     grisés (`disabled`, fond `--color-segment`, texte `--color-muted`, curseur
+     interdit, sans survol), le type choisi gardé en `--color-accent`, et « Un
+     résultat de ce WOD compte déjà : son type ne change plus. » sous le rappel
+     Rx (SC-WEB-344, Q-H) ; jamais pour un admin. Sans résultat qui compte, le WOD se modifie
+     entièrement. Verrou lu à l'ouverture : un résultat qui compte arrivé
+     pendant la saisie est refusé par le serveur, les champs restant libres.
      « Supprimer le WOD » (SC-WEB-235, pas de maquette) : sous une bordure en bas
-     du formulaire, bouton de 44 px bordé en `--color-danger` (`trash-2`) tant que
-     chaque partie est `editable`, confirmé par `ConfirmDialog` danger ; une
-     partie saisie, sa phrase en `--color-muted` ; un refus dessous, focalisé.
+     du formulaire, bouton de 44 px bordé en `--color-danger` (`trash-2`) tant
+     qu'aucun résultat ne compte, confirmé par `ConfirmDialog` danger ; sinon,
+     sa phrase en `--color-muted` ; un refus dessous, focalisé.
      Page « Ajouter un WOD » (créateurs, SC-WEB-183) : en mobile, croix à
      gauche du titre et nom du défi dessous ; en web, « ‹ nom du défi » au-dessus
      du titre. Le titre reste pendant le chargement, l'erreur et le refus d'accès,

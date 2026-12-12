@@ -344,7 +344,7 @@
       "required": "Choose a free day, today or later.",
       "taken": "This day already has a WOD. Choose another day.",
       "locked": "The week of this day is over. Choose another day.",
-      "scored": "A part already has a score: the day can't change anymore."
+      "scored": "A result of this WOD already counts: the day can't change anymore."
     },
     "title": {
       "label": "WOD name",
@@ -358,7 +358,6 @@
       "optional": "(optional)"
     },
     "part": {
-      "scored": "This part already has a score: only its name, kind, description and coach note can change.",
       "name": {
         "label": "Name",
         "length": "Write a name of 60 characters at most, or leave it empty.",
@@ -385,7 +384,7 @@
       "label": "WOD type",
       "required": "Choose the WOD type.",
       "rx": "Rx always ranks ahead of Scaled.",
-      "scored": "The WOD already has a score: its type can no longer change.",
+      "scored": "A result of this WOD already counts: its type can no longer change.",
       "amrap": {
         "name": "AMRAP",
         "text": "As many rounds as possible in the time given. Enter your full rounds, then the reps of the round you started (e.g. 5 + 25). The most rounds wins, then the most reps."
@@ -411,7 +410,7 @@
       "removed": "Part {{letter}} removed.",
       "moved": "Part {{from}} becomes part {{to}}.",
       "count": "A WOD has 1 to 10 parts.",
-      "scored": "A part already has a score: parts can't be added or removed anymore."
+      "scored": "A result of this WOD already counts: parts can't be added or removed anymore."
     },
     "serverInvalid": "Value refused. Check it, then try again.",
     "submit": "Publish the WOD",
@@ -421,14 +420,14 @@
     "preview": "Preview in the program",
     "tips": {
       "visible": "Participants see the WOD as soon as it is published if it is in the current week, otherwise when its week starts.",
-      "locked": "After the first score, the WOD type and its settings, its day and the number of parts no longer change; the rest can still be edited.",
+      "locked": "Once a result counts, the WOD type and its settings, its day and the number of parts no longer change; the rest can still be edited.",
       "loads": "Write the men's and women's loads in the description, for example 315/205 lb."
     },
     "delete": {
       "button": "Delete the WOD",
       "title": "Delete this WOD?",
       "message": "It disappears from every participant's program. This can't be undone.",
-      "scored": "A part already has a score: the WOD can't be deleted anymore.",
+      "scored": "A result of this WOD already counts: the WOD can't be deleted anymore.",
       "wod_scored": "A result of this WOD already counts: it can't be deleted anymore.",
       "week_locked": "The week of this WOD is over: it can't be deleted anymore."
     },
