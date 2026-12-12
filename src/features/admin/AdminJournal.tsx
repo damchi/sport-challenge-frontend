@@ -12,13 +12,13 @@ import {
   ADMIN_ACTION_TARGET_TYPES,
   adminTargetPath,
   changedFields,
-  journalValue,
   readAdminActionFilters,
 } from '../../domain/adminActions';
 import { displayName } from '../../domain/displayName';
 import { usePageSize } from '../../lib/pageSize';
 import { AdminTable } from './AdminTable';
 import { Chips } from './Chips';
+import { JournalValue } from './JournalValue';
 import { CELL } from './adminCells';
 import { deviceTimeZone } from '../../domain/timeZones';
 
@@ -183,11 +183,11 @@ function ActionRow({ action, at }: { action: AdminAction; at: (instant: string) 
                   <dt className="font-mono text-xs text-muted">{field}</dt>
                   <dd className="break-words">
                     {t('admin.journal.values.before')}{' '}
-                    {before !== undefined ? journalValue(before) : none}
+                    {before !== undefined ? <JournalValue field={field} value={before} /> : none}
                   </dd>
                   <dd className="break-words">
                     {t('admin.journal.values.after')}{' '}
-                    {after !== undefined ? journalValue(after) : none}
+                    {after !== undefined ? <JournalValue field={field} value={after} /> : none}
                   </dd>
                 </div>
               ))}
