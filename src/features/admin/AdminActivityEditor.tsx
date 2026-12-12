@@ -308,11 +308,10 @@ function Flow({
               // As the participant's change: the results of a challenge whose
               // WOD is not shown (another sport, another window) go back as
               // recorded, the API judges; refused, « Retirer le WOD ? ».
-              const keptResults = resultsToKeep(
-                (activity?.wod_results ?? []).filter(
-                  ({ challenge_id }) => !wodChallenges.includes(challenge_id),
-                ),
+              const kept = (activity?.wod_results ?? []).filter(
+                ({ challenge_id }) => !wodChallenges.includes(challenge_id),
               );
+              const keptResults = resultsToKeep(kept);
               await sendKeepingWod(
                 (removed) =>
                   new Promise<void>((resolve, reject) => {
@@ -326,7 +325,8 @@ function Flow({
                     };
                     showPreview({ onShown: resolve, onRefused: reject });
                   }),
-                keptResults.map(({ wod_id: wodId }) => wodId),
+                kept,
+                activity?.contributions ?? [],
               );
             }}
           />

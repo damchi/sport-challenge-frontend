@@ -628,7 +628,17 @@ describe('AdminActivityEditor', () => {
           wod_id: 'murph',
           wod_title: 'Murph',
         };
-        const both = { ...session, wod_results: [...session.wod_results, murph] };
+        // Fran's challenge is known, Murph's left.
+        const both = {
+          ...session,
+          contributions: [
+            {
+              ...{ challenge_id: first.id, challenge_title: first.title },
+              ...{ distance_meters: null, duration_seconds: 0 },
+            },
+          ],
+          wod_results: [...session.wod_results, murph],
+        };
         server.use(
           http.get('*/api/v1/admin/users/:userId/activities', () =>
             HttpResponse.json({ items: [both, before], next_cursor: null }),
@@ -654,7 +664,10 @@ describe('AdminActivityEditor', () => {
         type(textbox('Distance en kilomètres'), '8,2');
         fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
         const dialog = await screen.findByRole('dialog', { name: 'Retirer le WOD ?' });
-        expect(dialog).toHaveTextContent('Le WOD de cette activité ne compte plus à cette date');
+        expect(dialog).toHaveTextContent('Ce WOD ne compte plus à cette date');
+        // Fran only, with its challenge: Murph, of the challenge left, stays.
+        expect(dialog).toHaveAccessibleDescription(new RegExp(`Fran, ${first.title}\\.\\s*À l'`));
+        expect(within(dialog).getAllByRole('listitem')).toHaveLength(1);
         fireEvent.click(
           within(dialog).getByRole('button', { name: "Retirer le WOD et voir l'aperçu" }),
         );

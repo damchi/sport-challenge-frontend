@@ -518,13 +518,20 @@
       "attendanceOnly": "This session only counts for its attendance."
     },
     "removeWod": {
-      "title": "Remove the WOD?",
-      "scores_not_allowed": "This activity is no longer CrossFit: it can no longer keep its WOD's scores.",
-      "wod_other_week": "The new start date is no longer in the week of this activity's WOD.",
-      "wod_part_unavailable": "This activity's WOD no longer counts on this date, or this account is no longer in its challenge.",
-      "details": "When the change is saved, the WOD's scores will be deleted; the activity stays. Keep the WOD to correct the entry.",
-      "confirm": "Remove the WOD and see the preview",
-      "cancel": "Keep the WOD"
+      "title_one": "Remove the WOD?",
+      "title_other": "Remove the WODs?",
+      "scores_not_allowed_one": "This activity is no longer CrossFit: it can no longer keep its WOD's scores.",
+      "scores_not_allowed_other": "This activity is no longer CrossFit: it can no longer keep its WODs' scores.",
+      "wod_other_week_one": "The new start date is no longer in this WOD's week.",
+      "wod_other_week_other": "The new start date is no longer in the week of these WODs.",
+      "wod_part_unavailable_one": "This WOD no longer counts on this date, or this account is no longer in its challenge.",
+      "wod_part_unavailable_other": "These WODs no longer count on this date, or this account is no longer in their challenge.",
+      "details_one": "When the change is saved, this WOD's scores will be deleted; the activity stays. Keep the WOD to correct the entry.",
+      "details_other": "When the change is saved, only these WODs' scores will be deleted; the activity stays. Keep the WODs to correct the entry.",
+      "confirm_one": "Remove the WOD and see the preview",
+      "confirm_other": "Remove the WODs and see the preview",
+      "cancel_one": "Keep the WOD",
+      "cancel_other": "Keep the WODs"
     },
     "summary": {
       "note": "Pace and speed are computed from the duration and the distance. The preview shows what the activity brings to each of the account's challenges.",

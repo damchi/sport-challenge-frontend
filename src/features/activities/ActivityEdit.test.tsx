@@ -486,7 +486,7 @@ describe('ActivityEdit', () => {
 
       it.each([
         ['scores_not_allowed', /n'est plus du CrossFit/],
-        ['wod_other_week', /plus dans la semaine du WOD/],
+        ['wod_other_week', /plus dans la semaine de ce WOD/],
         ['wod_part_unavailable', /tu ne fais plus partie de son défi/],
       ])('explains and removes the WOD once agreed (%s)', async (code, reason) => {
         const sent = await refusedOnce(code);
@@ -515,7 +515,17 @@ describe('ActivityEdit', () => {
           wod_id: 'murph',
           wod_title: 'Murph',
         };
-        const both: Activity = { ...crossfit, wod_results: [graceResult, murphResult] };
+        // Grace's challenge is known; Murph's was left, absent from them.
+        const both: Activity = {
+          ...crossfit,
+          contributions: [
+            {
+              ...{ challenge_id: graceResult.challenge_id, challenge_title: 'Défi de décembre' },
+              ...{ distance_meters: null, duration_seconds: 0 },
+            },
+          ],
+          wod_results: [graceResult, murphResult],
+        };
         const saved = (body: Omit<ActivityCreate, 'wod_results'>) =>
           HttpResponse.json<Activity>({ ...run, ...body });
 
@@ -524,8 +534,13 @@ describe('ActivityEdit', () => {
             activity: both,
             wods: 'grace',
           });
+          const dialog = await removal();
+          expect(dialog).toHaveAccessibleDescription(
+            /son défi\.\s*Grace, Défi de décembre\.\s*Pour/,
+          );
+          expect(within(dialog).getAllByRole('listitem')).toHaveLength(1);
           const remove = { name: 'Retirer le WOD et enregistrer' };
-          fireEvent.click(within(await removal()).getByRole('button', remove));
+          fireEvent.click(within(dialog).getByRole('button', remove));
 
           expect(await screen.findByText('Activité modifiée.')).toBeInTheDocument();
           expect(sent.map(({ body }) => body.wod_results?.map(({ wod_id }) => wod_id))).toEqual([
@@ -539,11 +554,28 @@ describe('ActivityEdit', () => {
             activity: both,
             wods: '',
           });
-          const remove = { name: 'Retirer le WOD et enregistrer' };
-          fireEvent.click(within(await removal()).getByRole('button', remove));
+          const dialog = await removal('Retirer les WOD ?');
+          expect(dialog).toHaveAccessibleDescription(
+            /de ses WOD\.\s*Grace, Défi de décembre\.\s*Murph\.\s*.*scores de ces WOD/,
+          );
+          expect(within(dialog).getAllByRole('listitem')).toHaveLength(2);
+          within(dialog).getByRole('button', { name: 'Garder les WOD' });
+          const remove = { name: 'Retirer les WOD et enregistrer' };
+          fireEvent.click(within(dialog).getByRole('button', remove));
 
           expect(await screen.findByText('Activité modifiée.')).toBeInTheDocument();
           expect(sent[1]?.body).not.toHaveProperty('wod_results');
+        });
+
+        it('names a WOD without a title by its day', async () => {
+          await refusedOnce('wod_other_week', undefined, saved, {
+            activity: { ...both, wod_results: [{ ...graceResult, wod_title: null }] },
+          });
+
+          const dialog = await removal();
+          expect(dialog).toHaveAccessibleDescription(
+            /WOD du mercredi 18 nov\., Défi de décembre\./,
+          );
         });
 
         it('offers no removal when the refusal names none of them, and says why', async () => {
@@ -588,6 +620,7 @@ describe('ActivityEdit', () => {
           await refusedOnce('wod_part_unavailable', 'Save changes');
           const dialog = await removal('Remove the WOD?');
           expect(dialog).toHaveAccessibleDescription(/you are no longer in its challenge/);
+          expect(dialog).toHaveAccessibleDescription(/challenge\.\s*Grace\.\s*To save/);
           within(dialog).getByRole('button', { name: 'Remove the WOD and save' });
           within(dialog).getByRole('button', { name: 'Keep the WOD' });
         } finally {
