@@ -208,6 +208,39 @@ describe('ParticipantActivities', () => {
     );
   });
 
+  it('shows the result of the WOD of an activity, as in « Mes activités »', async () => {
+    answer();
+    listing([
+      {
+        ...run,
+        sport_code: 'crossfit',
+        wod_results: [
+          {
+            challenge_id: id,
+            wod_id: '00000000-0000-4000-8000-0000000006a3',
+            wod_title: 'Fran',
+            day: '2026-12-01',
+            format: 'for_time',
+            variant: null,
+            scoring: 'time',
+            rx: true,
+            time_seconds: 342,
+            rounds: null,
+            reps: null,
+          },
+        ],
+      },
+    ]);
+    renderAt(path);
+
+    const activity = within(await list()).getByRole('article');
+    expect(within(activity).getByRole('heading', { level: 3, name: 'Fran' })).toBeInTheDocument();
+    expect(within(activity).getByText('mardi 1 déc.')).toBeInTheDocument();
+    expect(within(activity).getByText('For Time')).toBeInTheDocument();
+    expect(within(activity).getByText('5:42')).toBeInTheDocument();
+    expect(within(activity).getByText('Rx')).toBeInTheDocument();
+  });
+
   it('opens for a creator too', async () => {
     answer({ my_role: 'creator' });
     listing([run]);
