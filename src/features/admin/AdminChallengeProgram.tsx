@@ -159,7 +159,7 @@ function Program({
             return (
               <li key={wod.id} className="rounded-card border border-border bg-surface p-4">
                 <h4 className="text-xs font-bold tracking-[0.6px] text-muted uppercase">{day}</h4>
-                <WodDetails wod={wod} />
+                <WodDetails wod={wod} level={5} />
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Link
                     to={`/admin/challenges/${encodeURIComponent(challengeId)}/wods/${encodeURIComponent(wod.id)}/edit`}

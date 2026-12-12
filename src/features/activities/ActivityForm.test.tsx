@@ -1749,18 +1749,24 @@ describe('ActivityForm', () => {
       // The fields' labels, separated by « | ».
       it.each([
         [amrap, 'AMRAP 20 min', /^Le plus de tours/, 'Tours|Reps du tour entamé'],
+        [deathBy, 'EMOM 12 min|Death by', /^Minute 1/, 'Minutes réussies|Reps de la minute ratée'],
+        [maxReps, 'EMOM 12 min|Max reps', /second mouvement jusqu/, 'Reps du second mouvement'],
         [
-          deathBy,
-          'EMOM 12 min · Death by',
-          /^Minute 1/,
-          'Minutes réussies|Reps de la minute ratée',
+          tabata,
+          'Tabata|Total · 8 × 20 s / 10 s',
+          /sur les 8 intervalles/,
+          'Total des 8 intervalles',
         ],
-        [maxReps, 'EMOM 12 min · Max reps', /second mouvement jusqu/, 'Reps du second mouvement'],
-        [tabata, 'Tabata · Total', /sur les 8 intervalles/, 'Total des 8 intervalles'],
-        [lowest, 'Tabata · Pire intervalle', /plus petite série\. Le/, 'Ta plus petite série'],
+        [
+          lowest,
+          'Tabata|Pire intervalle · 8 × 20 s / 10 s',
+          /plus petite série\. Le/,
+          'Ta plus petite série',
+        ],
       ])('shows its type, text, parts and fields (%#)', async (format, label, text, labels) => {
         await chooseTyped(format);
-        expect(screen.getByText(label)).toBeInTheDocument();
+        // Its type, then what sets it, as the card of the program.
+        label.split('|').forEach((line) => expect(screen.getByText(line)).toBeInTheDocument());
         expect(screen.getByText(text)).toBeInTheDocument();
         expect(screen.getByText('Thrusters')).toBeInTheDocument();
         labels.split('|').forEach((name) => expect(field(name)).toBeInTheDocument());
@@ -1838,7 +1844,7 @@ describe('ActivityForm', () => {
         ])('sends a For Time finished in %s:%s', async (minutesValue, secondsValue, result) => {
           await chooseTyped(forTime);
           const sent = recordWith(() => recorded());
-          expect(screen.getByText('For Time · cap 10 min')).toBeInTheDocument();
+          expect(screen.getByText('Time cap 10 min')).toBeInTheDocument();
           typeTime(minutesValue, secondsValue);
           fireEvent.click(save());
           await waitFor(() => expect(sent).toHaveLength(1));
@@ -1848,7 +1854,7 @@ describe('ActivityForm', () => {
         it('sends the reps done of a For Time not finished, in place of its time', async () => {
           await chooseTyped(forTime);
           const sent = recordWith(() => recorded());
-          expect(notFinished()).toHaveAccessibleDescription(/^For Time · cap 10\smin$/);
+          expect(notFinished()).toHaveAccessibleDescription(/^Time cap 10\smin$/);
           fireEvent.click(notFinished() as HTMLElement);
           expect(
             screen.queryByRole('textbox', { name: 'Temps : minutes' }),
@@ -1934,16 +1940,8 @@ describe('ActivityForm', () => {
 
         // Only a For Time has a time cap to not finish before.
         it.each([
-          ['For Time', forTime, 'Temps', '10', 'For Time · cap 10 min', 'le time cap', true],
-          [
-            'EMOM',
-            cumulative,
-            'Temps cumulé',
-            '12',
-            'EMOM 12 min · Temps cumulé',
-            'la durée',
-            false,
-          ],
+          ['For Time', forTime, 'Temps', '10', 'Time cap 10 min', 'le time cap', true],
+          ['EMOM', cumulative, 'Temps cumulé', '12', 'EMOM 12 min', 'la durée', false],
         ])(
           'refuses a time over the limit of an %s under its field',
           async (_name, format, kind, limitMinutes, pill, text, hasCap) => {
