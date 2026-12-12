@@ -570,6 +570,57 @@ describe('AdminActivityEditor', () => {
       ]);
     });
 
+    describe('changed into another sport, its WOD no longer shown', () => {
+      // Its recorded result goes back as it is: the server refuses it for a run.
+      const refusing = () =>
+        serve(({ body }) =>
+          body.wod_results
+            ? HttpResponse.json(
+                { error: { code: 'scores_not_allowed', message: 'Refused' } },
+                { status: 422 },
+              )
+            : undefined,
+        );
+      const runInstead = async () => {
+        renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
+        expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
+        fireEvent.click(screen.getByRole('radio', { name: 'Course' }));
+        type(textbox('Distance en kilomètres'), '8,2');
+        fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+        const dialog = await screen.findByRole('dialog', { name: 'Retirer le WOD ?' });
+        expect(dialog).toHaveTextContent("Cette activité n'est plus du CrossFit");
+        return dialog;
+      };
+
+      it('sends its result back, then the preview and the change without it once removed', async () => {
+        const sent = refusing();
+        const dialog = await runInstead();
+        fireEvent.click(
+          within(dialog).getByRole('button', { name: "Retirer le WOD et voir l'aperçu" }),
+        );
+
+        await confirm("Confirmer la modification de l'activité", 'Enregistrer la modification');
+        expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+        expect(sent.map(({ body }) => [body.dry_run, body.wod_results])).toEqual([
+          [true, [{ wod_id: 'fran', rx: false, reps: 40 }]],
+          [true, undefined],
+          [false, undefined],
+        ]);
+      });
+
+      it('says the refusal, the entry kept, when the WOD is kept', async () => {
+        const sent = refusing();
+        const dialog = await runInstead();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Garder le WOD' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          'son sport doit rester CrossFit',
+        );
+        expect(screen.getByRole('radio', { name: 'Course' })).toBeChecked();
+        expect(sent).toHaveLength(1);
+      });
+    });
+
     it('opens a changed one with its WOD and scores in English', async () => {
       await i18n.changeLanguage('en');
       try {

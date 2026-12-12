@@ -19,7 +19,7 @@ import { REFUSED_FOR_GOOD } from '../../api/hooks/useActivities';
 import { useSports, type Sport } from '../../api/hooks/useSports';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { isActivityId } from '../../domain/activity';
+import { isActivityId, resultsToKeep } from '../../domain/activity';
 import { isUserId } from '../../domain/challenge';
 import { displayName } from '../../domain/displayName';
 import {
@@ -302,19 +302,28 @@ function Flow({
             wodSource={wodSource}
             edited={activity}
             chosenWods={typed?.wods}
-            save={async (fields, _wodChallenges, input) => {
+            save={async (fields, wodChallenges, input) => {
               setEntry(recorded(fields));
               setTyped(typedEntry(input));
-              // No recorded WOD result to send back while the account's
-              // activities lack them in the contract: nothing to remove
-              // either, the « Retirer le WOD ? » dialog waits for SC-WEB-353.
+              // As the participant's change: the results of a challenge whose
+              // WOD is not shown (another sport, another window) go back as
+              // recorded, the API judges; refused, « Retirer le WOD ? ».
+              const keptResults = resultsToKeep(
+                (activity?.wod_results ?? []).filter(
+                  ({ challenge_id }) => !wodChallenges.includes(challenge_id),
+                ),
+              );
               await sendKeepingWod(
-                () =>
+                (keep) =>
                   new Promise<void>((resolve, reject) => {
-                    asked.current = fields;
+                    const results = [...(fields.wod_results ?? []), ...(keep ? keptResults : [])];
+                    asked.current = {
+                      ...fields,
+                      ...(results.length > 0 && { wod_results: results }),
+                    };
                     showPreview({ onShown: resolve, onRefused: reject });
                   }),
-                false,
+                keptResults.length > 0,
               );
             }}
           />
