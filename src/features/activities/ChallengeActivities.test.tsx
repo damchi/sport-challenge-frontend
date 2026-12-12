@@ -166,6 +166,52 @@ describe('ChallengeActivities', () => {
     );
   });
 
+  it("shows the result of each WOD of an activity in its type's format", async () => {
+    // A For Time not finished at the cap, titled, Scaled; then an untitled AMRAP, Rx.
+    const forTime: ChallengeActivity['wod_results'][number] = {
+      challenge_id: id,
+      wod_id: '00000000-0000-4000-8000-0000000006a3',
+      wod_title: 'Grace',
+      day: '2026-12-01',
+      format: 'for_time',
+      variant: null,
+      scoring: 'time',
+      rx: false,
+      time_seconds: null,
+      rounds: null,
+      reps: 143,
+    };
+    const amrap: ChallengeActivity['wod_results'][number] = {
+      ...forTime,
+      wod_id: '00000000-0000-4000-8000-0000000006a4',
+      wod_title: null,
+      day: '2026-12-02',
+      format: 'amrap',
+      scoring: 'rounds_reps',
+      rx: true,
+      rounds: 5,
+      reps: 25,
+    };
+    answer();
+    listing([{ ...run, sport_code: 'crossfit', wod_results: [forTime, amrap] }, padel]);
+    renderAt(path);
+
+    const [crossfit, other] = within(await list()).getAllByRole('article');
+    // Each box: its heading, then its lines; the value written, then heard, then Rx or Scaled.
+    const boxes = within(crossfit as HTMLElement)
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) =>
+        [...(heading.parentElement as HTMLElement).children].map((line) =>
+          line.textContent?.replace(/\s+/g, ' '),
+        ),
+      );
+    expect(boxes).toEqual([
+      ['Grace', 'mardi 1 déc.', 'For Time', 'Pas fini · 143 repsPas fini au cap, 143 repsScaled'],
+      ['WOD du mercredi 2 déc.', 'AMRAP', '5 + 255 tours et 25 repsRx'],
+    ]);
+    expect(within(other as HTMLElement).queryByRole('heading', { level: 3 })).toBeNull();
+  });
+
   it('shows the elevation gain as a stat of its own, 0 included, nothing when not entered', async () => {
     answer();
     listing([
