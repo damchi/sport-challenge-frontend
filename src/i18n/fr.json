@@ -352,7 +352,7 @@
       "required": "Choisis un jour libre, aujourd'hui ou plus tard.",
       "taken": "Ce jour a déjà un WOD. Choisis un autre jour.",
       "locked": "La semaine de ce jour est terminée. Choisis un autre jour.",
-      "scored": "Une partie a déjà un score : le jour ne change plus."
+      "scored": "Un résultat de ce WOD compte déjà : le jour ne change plus."
     },
     "title": {
       "label": "Nom du WOD",
@@ -366,7 +366,6 @@
       "optional": "(facultative)"
     },
     "part": {
-      "scored": "Cette partie a déjà un score : seuls son nom, sa nature, sa description et la note du coach se modifient.",
       "name": {
         "label": "Nom",
         "length": "Écris un nom de 60 caractères au plus, ou laisse-le vide.",
@@ -393,7 +392,7 @@
       "label": "Type du WOD",
       "required": "Choisis le type du WOD.",
       "rx": "Rx passe toujours devant Scaled.",
-      "scored": "Le WOD a déjà un score : son type ne change plus.",
+      "scored": "Un résultat de ce WOD compte déjà : son type ne change plus.",
       "amrap": {
         "name": "AMRAP",
         "text": "Le plus de tours possible dans le temps imparti. Saisis tes tours complets, puis les reps du tour entamé (ex. 5 + 25). Le plus de tours gagne, puis le plus de reps."
@@ -419,7 +418,7 @@
       "removed": "Partie {{letter}} retirée.",
       "moved": "Partie {{from}} devient la partie {{to}}.",
       "count": "Un WOD a de 1 à 10 parties.",
-      "scored": "Une partie a déjà un score : les parties ne s'ajoutent et ne se retirent plus."
+      "scored": "Un résultat de ce WOD compte déjà : les parties ne s'ajoutent et ne se retirent plus."
     },
     "serverInvalid": "Valeur refusée. Vérifie-la, puis réessaie.",
     "submit": "Publier le WOD",
@@ -429,14 +428,14 @@
     "preview": "Aperçu dans le programme",
     "tips": {
       "visible": "Les participants voient le WOD dès sa publication s'il est de la semaine en cours, sinon au début de sa semaine.",
-      "locked": "Après le premier score, le type du WOD et ses réglages, son jour et le nombre de parties ne changent plus ; le reste se modifie encore.",
+      "locked": "Dès qu'un résultat compte, le type du WOD et ses réglages, son jour et le nombre de parties ne changent plus ; le reste se modifie encore.",
       "loads": "Écris les charges hommes et femmes dans la description, par exemple 315/205 lb."
     },
     "delete": {
       "button": "Supprimer le WOD",
       "title": "Supprimer ce WOD ?",
       "message": "Il disparaît du programme de tous les participants. C'est définitif.",
-      "scored": "Une partie a déjà un score : le WOD ne se supprime plus.",
+      "scored": "Un résultat de ce WOD compte déjà : le WOD ne se supprime plus.",
       "wod_scored": "Un résultat de ce WOD compte déjà : il ne se supprime plus.",
       "week_locked": "La semaine de ce WOD est terminée : il ne se supprime plus."
     },

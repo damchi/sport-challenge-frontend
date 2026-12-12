@@ -58,9 +58,9 @@ const DAY_REFUSALS = new Map<string, string | null>([
 
 /**
  * The entry of a WOD of 1 to 10 parts, each field checked once left: a new one,
- * or the change of `wod`, which keeps its day even past, and its day and its
- * parts once one is scored (README backend §2.5, Q9). `wods` are those of the
- * challenge: their days are taken. The caller gives the days a WOD may take
+ * or the change of `wod`, which keeps its day even past, and its day, format
+ * and list of parts once a result of it counts (README backend §2.5, Q-H).
+ * `wods` are those of the challenge: their days are taken. The caller gives the days a WOD may take
  * besides those (`freeDays`, asked again at each check), the sending (`save`,
  * whose refusals the form shows) and what follows it (`onSaved`, once the
  * leave warning is lifted, which leaves the form: it stays busy). `program` is
@@ -127,17 +127,11 @@ export function WodForm({
       : partCards.current[index]
     )?.focus();
   }, [focusedPart]);
-  // As opened: a score sent meanwhile is refused by the server (wod_scored),
-  // the fields left free to undo the change. A scored part changes its
-  // description only, found by its id so its lock follows it when moved; once
-  // one is, none is added or removed (README backend §2.5).
-  const [lockedIds] = useState(
-    () =>
-      new Set<string | undefined>(
-        wod?.parts.filter(({ editable }) => !editable).map(({ id }) => id),
-      ),
-  );
-  const scored = lockedIds.size > 0;
+  // As opened, as the server says: once a result of the WOD counts, its day,
+  // format, settings and list of parts are frozen (README backend §2.5, Q-H).
+  // One counting meanwhile is refused by the server (wod_scored), the fields
+  // left free to undo the change.
+  const [scored] = useState(() => wod?.has_counting_result ?? false);
   const otherWods = wod ? wods.filter(({ id }) => id !== wod.id) : wods;
   const daysToOffer = () => {
     const free = freeDays(otherWods);
@@ -158,8 +152,9 @@ export function WodForm({
   // `append` focuses the first field of the new part, its name.
   const { fields: partFields, append, remove, move } = useFieldArray({ control, name: 'parts' });
   const zone = otherTimeZoneName(timeZone, deviceTimeZone(), locale);
-  // Read here, not in each part: a change renders the form, the free days checked again.
-  const parts = useWatch({ control, name: 'parts' });
+  // Watched here, not in each part: a change renders the form, the free days
+  // checked again. Its value is not needed, only that render.
+  useWatch({ control, name: 'parts' });
   // The chosen day stays listed once it is no longer free (midnight passed, or
   // taken by another creator), at its place: the list shows the value checked.
   const chosenDay = useWatch({ control, name: 'day' });
@@ -315,7 +310,6 @@ export function WodForm({
             }
             register={register}
             control={control}
-            locked={lockedIds.has(parts[index]?.id)}
             errors={
               isSubmitted
                 ? errors.parts?.[index]
@@ -414,8 +408,7 @@ const CARD_BUTTON =
 
 /**
  * The part at `index`: its letter, name, kind, description and coach note
- * (mockup « Ajouter un WOD »), its moves and removal. Once `locked` (scored),
- * its texts and kind still change, it is neither removed nor added to.
+ * (mockup « Ajouter un WOD »), its moves and removal.
  */
 function PartFields({
   index,
@@ -425,7 +418,6 @@ function PartFields({
   onMove,
   register,
   control,
-  locked,
   errors,
 }: {
   index: number;
@@ -435,7 +427,6 @@ function PartFields({
   onMove: ((button: Move) => void) | undefined;
   register: UseFormRegister<WodInput>;
   control: Control<WodInput, unknown, WodValues>;
-  locked: boolean;
   errors: FieldErrors<WodInput['parts'][number]> | undefined;
 }) {
   const { t } = useTranslation();
@@ -514,7 +505,6 @@ function PartFields({
         error={errors?.coach_note?.message}
         field={register(`parts.${index}.coach_note`)}
       />
-      {locked && <p className="-mt-2 text-sm text-muted">{t('wodForm.part.scored')}</p>}
     </section>
   );
 }

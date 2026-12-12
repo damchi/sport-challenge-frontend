@@ -583,7 +583,7 @@
       "made": "The WOD of {{day}} is changed and the rankings are recalculated.",
       "title": "Change the WOD of {{day}}",
       "note": "<b>Admin mode.</b> The WOD can be changed even once scored or in a locked week, and moved to any free day of the challenge, past ones included; out of its week, the move is refused if it keeps scores that count. Changing the type, variant, duration or time cap deletes the scores that do not count and are no longer valid. Once a score counts, the type and variant can't change, nor can a duration or time cap that would make it invalid.",
-      "dayScored": "This WOD already has a score or its week is locked: out of its week, the move is refused if it keeps scores that count.",
+      "dayScored": "A result of this WOD already counts: out of its week, the move is refused.",
       "deleted": "This challenge is deleted: restore it before changing its WODs.",
       "preview": "See the preview",
       "previewing": "Computing the preview…",

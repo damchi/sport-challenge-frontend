@@ -100,7 +100,6 @@ function Flow({
   // content when it comes back to the fields, started then.
   const asked = useRef<WodValues | null>(null);
   const [entry, setEntry] = useState<WodInput | null>(null);
-  const scored = wod.parts.some((part) => !part.editable);
 
   const send = (client: ApiClient, body: CorrectionBody) => {
     const values = asked.current;
@@ -134,7 +133,7 @@ function Flow({
             timeZone={challenge.timezone}
             wods={others}
             freeDays={(taken) => freeWodDays(challenge, taken)}
-            dayHint={scored ? t('admin.wods.edit.dayScored') : undefined}
+            dayHint={wod.has_counting_result ? t('admin.wods.edit.dayScored') : undefined}
             initial={entry ?? wodInput(wod)}
             started={entry !== null}
             submit={{
