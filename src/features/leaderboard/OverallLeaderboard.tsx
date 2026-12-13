@@ -82,7 +82,7 @@ export function OverallLeaderboard({
     const href = linked ? `/challenges/${challengeId}/participants/${entry.user.id}` : undefined;
     return {
       me,
-      onOpen: (name: string) => setDetailed({ name, me, href, medals: entry.medals }),
+      onOpen: (name: string) => setDetailed({ name, me, href, entry }),
     };
   };
   const rows = (entries: OverallEntry[]) => (

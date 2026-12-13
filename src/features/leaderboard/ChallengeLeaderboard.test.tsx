@@ -1751,42 +1751,62 @@ describe('ChallengeLeaderboard, overall', () => {
     return screen.findByRole('dialog');
   }
 
+  // One section per place, its weeks (or « Finale ») and their categories.
   const medalsOf = (sheet: HTMLElement) =>
     within(sheet)
-      .getAllByRole('listitem')
-      .map((item) => item.textContent);
+      .getAllByRole('region')
+      .map((place) => place.textContent);
 
-  it('opens the medals of a participant from the podium, each with its place and category', async () => {
+  it('opens the medals of a participant from the podium, each with its place, week and category', async () => {
     answer({ my_role: 'outsider', my_status: null });
     leaderboard(medalCategories());
     renderAt(`/challenges/${id}`);
 
     const julie = await openMedals('Podium', /julie/);
     expect(julie).toHaveAccessibleName('Médailles de julie');
-    expect(medalsOf(julie)).toEqual(['Temps cumuléOr', 'Distance cumuléeArgent']);
+    expect(medalsOf(julie)).toEqual([
+      'Or · 1FinaleTemps cumulé',
+      'Argent · 1FinaleDistance cumulée',
+    ]);
     fireEvent.click(within(julie).getByRole('button', { name: 'Fermer' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     // A tie at the 1st place: Marc has the gold of the time too.
     const marc = await openMedals('Podium', /marc/);
-    expect(medalsOf(marc)).toEqual(['Temps cumuléOr', 'Distance cumuléeBronze']);
+    expect(medalsOf(marc)).toEqual([
+      'Or · 1FinaleTemps cumulé',
+      'Bronze · 1FinaleDistance cumulée',
+    ]);
     fireEvent.click(within(marc).getByRole('button', { name: 'Fermer' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     // The server's order: the gold first, whatever the order of the categories.
     const sofia = await openMedals('Podium', /sofia/);
-    expect(medalsOf(sofia)).toEqual(['Distance cumuléeOr', 'Temps cumuléBronze']);
+    expect(medalsOf(sofia)).toEqual([
+      'Or · 1FinaleDistance cumulée',
+      'Bronze · 1FinaleTemps cumulé',
+    ]);
     // Neither the visitor's sheet nor the rows lead to the activities.
     expect(within(sofia).queryByRole('link')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /julie/ })).not.toBeInTheDocument();
   });
 
-  it('shows the medals as the server gives them, neither recounted nor sorted again', async () => {
+  it('shows the medals as the server gives them, by place then week, neither recounted nor sorted again', async () => {
     answer({ my_role: 'outsider', my_status: null });
-    // Not what the categories give, in an order a sort by place would change.
+    // Not what the categories give: weeks, a final, the same category thrice,
+    // the distance before the time in week 1 and a gold after the bronze,
+    // which a sort would change; counts that are not the list's length.
     const servedMedals: OverallEntry['medals'] = [
-      { category: 'cumulative_distance', place: 'bronze' },
-      { category: 'cumulative_time', place: 'gold' },
+      { category: 'cumulative_distance', week: 1, place: 'gold' },
+      { category: 'cumulative_time', week: 1, place: 'gold' },
+      { category: 'cumulative_time', week: 3, place: 'gold' },
+      { category: 'cumulative_time', week: null, place: 'gold' },
+      { category: 'cumulative_distance', week: 2, place: 'bronze' },
+      { category: 'elimination', week: 4, place: 'gold' },
+    ];
+    // Medals kept by someone who abandoned: no rank.
+    const leoMedals: OverallEntry['medals'] = [
+      { category: 'cumulative_time', week: 2, place: 'silver' },
     ];
     server.use(
       http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) => {
@@ -1794,7 +1814,12 @@ describe('ChallengeLeaderboard, overall', () => {
         const overall = answered.overall && {
           ...answered.overall,
           podium: (answered.overall.podium ?? []).map((line) =>
-            line.user.pseudo === 'julie' ? { ...line, medals: servedMedals } : line,
+            line.user.pseudo === 'julie'
+              ? { ...line, gold: 9, silver: 0, bronze: 1, medals: servedMedals }
+              : line,
+          ),
+          entries: answered.overall.entries.map((line) =>
+            line.user.pseudo === 'leo' ? { ...line, silver: 1, medals: leoMedals } : line,
           ),
         };
         return HttpResponse.json<Leaderboard>({ ...answered, overall });
@@ -1803,7 +1828,20 @@ describe('ChallengeLeaderboard, overall', () => {
     renderAt(`/challenges/${id}`);
 
     const julie = await openMedals('Podium', /julie/);
-    expect(medalsOf(julie)).toEqual(['Distance cumuléeBronze', 'Temps cumuléOr']);
+    expect(medalsOf(julie)).toEqual([
+      'Or · 4Semaine 1Distance cumuléeTemps cumuléSemaine 3Temps cumuléFinaleTemps cumulé',
+      'Bronze · 1Semaine 2Distance cumulée',
+      'Or · 1Semaine 4Course avec élimination',
+    ]);
+    expect(julie).toHaveTextContent('Or9Argent0Bronze1');
+    expect(julie).toHaveTextContent('10 médailles, dont 1 finale · 1er au général');
+    fireEvent.click(within(julie).getByRole('button', { name: 'Fermer' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    const leo = await openMedals('Abandons', /leo/);
+    expect(medalsOf(leo)).toEqual(['Argent · 1Semaine 2Temps cumulé']);
+    expect(leo).toHaveTextContent(/1 médaille(?!s)/);
+    expect(leo).not.toHaveTextContent(/finale|au général/);
   });
 
   it('names the user’s sheet « Tes médailles », said without a medal, and leads to the activities', async () => {
@@ -1837,7 +1875,8 @@ describe('ChallengeLeaderboard, overall', () => {
 
     const julie = await openMedals('Podium', /julie/);
     expect(julie).toHaveAccessibleName("julie's medals");
-    expect(medalsOf(julie)).toEqual(['Total timeGold', 'Total distanceSilver']);
+    expect(medalsOf(julie)).toEqual(['Gold · 1FinalTotal time', 'Silver · 1FinalTotal distance']);
+    expect(julie).toHaveTextContent('2 medals, 2 of them final · 1st overall');
   });
 
   it('speaks English', async () => {

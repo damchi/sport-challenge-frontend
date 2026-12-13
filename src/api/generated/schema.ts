@@ -437,11 +437,15 @@ export interface paths {
          *
          *     `overall` is the overall ranking of the challenge, by medals: a
          *     medal is a line of the podium of a category (rank 1 gold, 2 silver,
-         *     3 bronze, value above 0). Most golds first, then silvers, then
-         *     bronzes; the same three counts share a rank. It lists every
-         *     participant, cut like a category (`podium` of medallists only,
-         *     `entries`, `me`, `next_cursor`), and comes with the categories, or
-         *     alone with `category=overall`. A CrossFit challenge has none.
+         *     3 bronze, value above 0), that of a week started (provisional until
+         *     the week locks) or, once the challenge has ended, the final one.
+         *     Week and final medals are worth the same. Most golds first, then
+         *     silvers, then bronzes; the same three counts share a rank. It lists
+         *     every participant, cut like a category (`podium` of ranked
+         *     medallists only, `entries`, `me`, `next_cursor`), and comes with the
+         *     categories, or alone with `category=overall`. A participant who
+         *     abandoned has no rank and keeps the medals of the weeks locked
+         *     before they left. A CrossFit challenge has none.
          */
         get: operations["getLeaderboard"];
         put?: never;
@@ -2563,7 +2567,7 @@ export interface components {
             /**
              * @description Without `limit`, every participant; with `limit`, a page of the
              *     lines after the podium. Medallists first, then those without a
-             *     medal, all equal; abandoned ones last.
+             *     medal, all equal; abandoned ones last, with their medals.
              */
             entries: components["schemas"]["OverallEntry"][];
             /** @description The line of the user (abandoned included); null when they are not a participant. */
@@ -2572,35 +2576,45 @@ export interface components {
             next_cursor: string | null;
         };
         OverallEntry: {
-            /** @description Null for a participant who abandoned, who has no medal either. */
+            /**
+             * @description Null for a participant who abandoned, who keeps the medals of the
+             *     weeks locked before they left.
+             */
             rank: number | null;
             user: components["schemas"]["LeaderboardUser"];
             /**
-             * @description How many categories rank the participant 1st with a value above 0,
-             *     equal ones included (two tied 1st both have the gold).
+             * @description How many podiums, of a week or final, rank the participant 1st
+             *     with a value above 0, equal ones included (two tied 1st both have
+             *     the gold).
              */
             gold: number;
-            /** @description How many categories rank the participant 2nd with a value above 0, equal ones included. */
+            /** @description How many podiums, of a week or final, rank the participant 2nd with a value above 0, equal ones included. */
             silver: number;
             /**
-             * @description How many categories rank the participant 3rd with a value above 0,
-             *     equal ones included (after two tied 1st, the next one is 3rd).
+             * @description How many podiums, of a week or final, rank the participant 3rd
+             *     with a value above 0, equal ones included (after two tied 1st, the
+             *     next one is 3rd).
              */
             bronze: number;
             /**
              * @description The medals counted by `gold`, `silver` and `bronze`, one per
-             *     category that gives one: from gold to bronze, then in category
-             *     order. Empty without a medal, and for a participant who abandoned.
+             *     podium that gives one: from gold to bronze, then from week 1 to
+             *     the last, the final medal after them, then in category order.
+             *     Empty without a medal; a participant who abandoned keeps those of
+             *     the weeks locked before they left.
              */
             medals: components["schemas"]["OverallMedal"][];
             abandoned: boolean;
         };
+        /** @description A medal of a week or a final one, both worth the same. */
         OverallMedal: {
             /**
              * @description The category of the podium the medal comes from (a `type` of `CategoryRanking`).
              * @enum {string}
              */
             category: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "attendance";
+            /** @description The week of the podium the medal comes from; null for the final podium of the category. */
+            week: number | null;
             /**
              * @description The place on that podium, gold for the 1st (ties included), silver for the 2nd, bronze for the 3rd.
              * @enum {string}
@@ -3474,8 +3488,10 @@ export interface components {
         AdminCursor: string;
         /**
          * @description IANA time zone the weeks and days are cut in (that of the activity
-         *     entry: the one the challenges in progress share, else the device's).
-         *     An unknown zone gives `validation_failed` on `tz`.
+         *     entry: the one the challenges in progress share, else the device's),
+         *     as `Area/Location` (`Europe/Paris`) or `UTC`. An unknown zone, or a
+         *     name without `/` other than `UTC` (an abbreviation such as `CET`),
+         *     gives `validation_failed` on `tz`.
          */
         TimeZone: string;
         /**
@@ -3687,8 +3703,10 @@ export interface operations {
             query: {
                 /**
                  * @description IANA time zone the weeks and days are cut in (that of the activity
-                 *     entry: the one the challenges in progress share, else the device's).
-                 *     An unknown zone gives `validation_failed` on `tz`.
+                 *     entry: the one the challenges in progress share, else the device's),
+                 *     as `Area/Location` (`Europe/Paris`) or `UTC`. An unknown zone, or a
+                 *     name without `/` other than `UTC` (an abbreviation such as `CET`),
+                 *     gives `validation_failed` on `tz`.
                  */
                 tz: components["parameters"]["TimeZone"];
             };
@@ -3718,8 +3736,10 @@ export interface operations {
             query: {
                 /**
                  * @description IANA time zone the weeks and days are cut in (that of the activity
-                 *     entry: the one the challenges in progress share, else the device's).
-                 *     An unknown zone gives `validation_failed` on `tz`.
+                 *     entry: the one the challenges in progress share, else the device's),
+                 *     as `Area/Location` (`Europe/Paris`) or `UTC`. An unknown zone, or a
+                 *     name without `/` other than `UTC` (an abbreviation such as `CET`),
+                 *     gives `validation_failed` on `tz`.
                  */
                 tz: components["parameters"]["TimeZone"];
                 /**
