@@ -829,7 +829,7 @@
         "intro_one": "{{count}} catégorie, avec son classement et son podium. Fixée à la création.",
         "intro_many": "{{count}} catégories, chacune avec son classement et son podium. Fixées à la création.",
         "intro_other": "{{count}} catégories, chacune avec son classement et son podium. Fixées à la création.",
-        "overall": "Une médaille, c'est une place sur le podium d'une catégorie : or pour le 1er, argent pour le 2e, bronze pour le 3e, ex æquo compris.",
+        "overall": "Chaque semaine, chaque catégorie a son podium de la semaine, sur le résultat de la semaine : or pour le 1er, argent pour le 2e, bronze pour le 3e, ex æquo compris. À la fin du défi, le podium final de chaque catégorie donne aussi ses médailles. Toutes les médailles se valent.",
         "wins": {
           "overall": "Le plus d'or gagne, puis le plus d'argent, puis le plus de bronze",
           "cumulative_time": "Le plus de temps cumulé, tous sports confondus, gagne",
@@ -904,10 +904,10 @@
     },
     "overall": {
       "name": "Général",
-      "explanation": "Tous les participants, classés par médailles : le plus d'or, puis d'argent, puis de bronze. Une médaille est une place sur le podium d'une catégorie.",
+      "explanation": "Tous les participants, classés par médailles : le plus d'or, puis d'argent, puis de bronze. Chaque semaine, semaine en cours comprise, le podium de la semaine de chaque catégorie donne des médailles ; à la fin du défi, le podium final de chaque catégorie aussi. Toutes les médailles se valent.",
       "medals": "Médailles : {{gold}} d'or, {{silver}} d'argent, {{bronze}} de bronze",
       "none": "Aucune médaille",
-      "emptyPodium": "Personne n'a encore de médaille. Le podium se remplit dès qu'une catégorie a ses premiers classés.",
+      "emptyPodium": "Aucun participant classé n'a encore de médaille. Le podium se remplit dès qu'une catégorie a ses premiers classés de la semaine.",
       "noMedal": "Sans médaille",
       "noMedalTied": "Sans médaille · ex æquo",
       "everyone": "Tous les participants",

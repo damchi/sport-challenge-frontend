@@ -569,7 +569,9 @@ describe('ChallengeDetailView', () => {
     ]);
     // The overall ranking first, by medals.
     expect(
-      within(section).getByText(/^Une médaille, c'est une place sur le podium/),
+      within(section).getByText(
+        'Chaque semaine, chaque catégorie a son podium de la semaine, sur le résultat de la semaine : or pour le 1er, argent pour le 2e, bronze pour le 3e, ex æquo compris. À la fin du défi, le podium final de chaque catégorie donne aussi ses médailles. Toutes les médailles se valent.',
+      ),
     ).toBeInTheDocument();
     expect(
       within(section).getByText(
@@ -788,6 +790,11 @@ describe('ChallengeDetailView', () => {
     const section = await howToWin('How to win');
     expect(within(section).getByText('Cycling with elimination')).toBeInTheDocument();
     expect(categoryNames(section)[0]).toBe('Overall');
+    expect(
+      within(section).getByText(
+        'Each week, each category has its podium of the week, on the result of the week: gold for 1st, silver for 2nd, bronze for 3rd, ties included. At the end of the challenge, the final podium of each category gives its medals too. All medals are worth the same.',
+      ),
+    ).toBeInTheDocument();
     expect(
       within(section).getByText('The most gold wins, then the most silver, then the most bronze'),
     ).toBeInTheDocument();

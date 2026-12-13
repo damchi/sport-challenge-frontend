@@ -505,8 +505,8 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      sélecteur à onglets choisit la catégorie.
    - Sous les onglets, « Comment on gagne » : d'abord la carte « Général »
      (icône médaille sur `--color-surface`, fond `--color-accent-soft` sans
-     bordure visible : une médaille par place sur le podium d'une catégorie,
-     ex æquo compris, « Le plus d'or gagne, puis… »), puis une carte par
+     bordure visible : des médailles par podium de la semaine et par podium
+     final de chaque catégorie, ex æquo compris, « Le plus d'or gagne, puis… »), puis une carte par
      catégorie (règle, réglages figés, « Le plus de … gagne ») ; colonne de
      droite, « Détails » (période, durée, fuseau, visibilité, invitations,
      sport de référence) ; en mobile, dans cet ordre sous le classement.
