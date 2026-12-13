@@ -925,6 +925,17 @@
   "medalsBreakdown": {
     "title": "Médailles de {{name}}",
     "titleMine": "Tes médailles",
+    "total_one": "{{count}} médaille",
+    "total_many": "{{count}} médailles",
+    "total_other": "{{count}} médailles",
+    "finals_one": "dont {{count}} finale",
+    "finals_many": "dont {{count}} finales",
+    "finals_other": "dont {{count}} finales",
+    "withFinals": "{{total}}, {{finals}}",
+    "rank": "{{rank}} au général",
+    "withRank": "{{summary}} · {{rank}}",
+    "week": "Semaine {{week}}",
+    "final": "Finale",
     "places": {
       "gold": "Or",
       "silver": "Argent",

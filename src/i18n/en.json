@@ -904,6 +904,15 @@
   "medalsBreakdown": {
     "title": "{{name}}'s medals",
     "titleMine": "Your medals",
+    "total_one": "{{count}} medal",
+    "total_other": "{{count}} medals",
+    "finals_one": "{{count}} of them final",
+    "finals_other": "{{count}} of them final",
+    "withFinals": "{{total}}, {{finals}}",
+    "rank": "{{rank}} overall",
+    "withRank": "{{summary}} · {{rank}}",
+    "week": "Week {{week}}",
+    "final": "Final",
     "places": {
       "gold": "Gold",
       "silver": "Silver",

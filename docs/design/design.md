@@ -287,11 +287,19 @@ cartes que le podium d'une catégorie, avec les médailles à la place de la
 valeur, empilées en mobile et en ligne à partir de `md`.
 Chaque ligne et chaque carte (abandons compris) est un bouton qui ouvre, comme
 le détail des points du Grand prix, le panneau « Médailles de <pseudo> »
-(« Tes médailles » pour soi) : une ligne par médaille, dans l'ordre du
-serveur (de l'or au bronze, puis dans l'ordre des catégories), bordure
-`--color-border`, rayon de ligne, 44 px de haut au moins, le nom de la
-catégorie à gauche et à droite la place écrite (« Or », « Argent »,
-« Bronze ») en gras derrière sa pastille de 10 px, décorative ; sans médaille,
+(« Tes médailles » pour soi) : en haut, trois tuiles « Or », « Argent »,
+« Bronze » (pastille de 10 px décorative, libellé en majuscules
+`--color-muted`, nombre du serveur en `font-display` 30 px), puis « 119
+médailles, dont 4 finales · 1er au général » en `--color-muted` (sans rang
+pour un abandon) ; ensuite une section par place, titrée « ● OR · 58 », et
+dans chacune une ligne par semaine, dans l'ordre du serveur (de l'or au
+bronze, puis de la semaine 1 à la dernière, la finale ensuite, puis l'ordre
+des catégories), rien n'est reclassé : bordure `--color-border`, rayon de
+ligne, 44 px de haut au moins, « Semaine 3 » en gras dans une colonne de
+96 px, puis les catégories en puces (icône de la catégorie et nom, fond
+`--color-segment`, arrondies) qui passent à la ligne. La ligne « Finale »
+est mise en avant : fond `--color-accent-soft` sans bordure, trophée et
+« Finale » en `--color-accent`, puces sur `--color-surface`. Sans médaille,
 l'état vide « Aucune médaille ». En bas, pour qui peut les voir, le bouton secondaire
 « Voir les activités » du participant.
 Sans médaillé (podium du serveur vide) mais avec des participants classés,
