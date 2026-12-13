@@ -1620,7 +1620,14 @@ describe('ChallengeLeaderboard, overall', () => {
     // An empty podium: its three places hidden from a screen reader, the sentence read.
     const podium = await section('Podium');
     expect(within(podium).queryAllByRole('listitem')).toHaveLength(0);
-    expect(podium).toHaveTextContent(/^Podium1er2e3ePersonne n'a encore de médaille\./);
+    expect(podium).toHaveTextContent(
+      /^Podium1er2e3eAucun participant classé n'a encore de médaille\./,
+    );
+    expect(
+      screen.getByText(
+        "Tous les participants, classés par médailles : le plus d'or, puis d'argent, puis de bronze. Chaque semaine, semaine en cours comprise, le podium de la semaine de chaque catégorie donne des médailles ; à la fin du défi, le podium final de chaque catégorie aussi. Toutes les médailles se valent.",
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole('region', { name: 'Sans médaille · ex æquo' }),
     ).not.toBeInTheDocument();
@@ -1673,9 +1680,14 @@ describe('ChallengeLeaderboard, overall', () => {
     renderAt(`/challenges/${id}`);
 
     expect(await section('Podium')).toHaveTextContent(
-      'Nobody has a medal yet. The podium fills up as soon as a category has its first ranked participants.',
+      'No ranked participant has a medal yet. The podium fills up as soon as a category has its first ranked participants of the week.',
     );
     expect(await section('Every participant')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Every participant, ranked by medals: most gold, then silver, then bronze. Each week, the current week included, the podium of the week of each category gives medals; at the end of the challenge, the final podium of each category too. All medals are worth the same.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('offers no overall ranking to a challenge without one', async () => {
