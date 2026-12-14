@@ -29,6 +29,7 @@ const WOD_FIELDS = [
   'tabata_variant',
   'duration_minutes',
   'cap_minutes',
+  'max_unit',
   'day',
   'title',
   'description',
@@ -175,7 +176,12 @@ export function WodForm({
       onSubmit={(event) => void submit(event)}
       className="flex min-w-0 flex-[999_1_560px] flex-col gap-6 md:max-w-page lg:max-w-none lg:rounded-card lg:border lg:border-border lg:bg-surface lg:p-8"
     >
-      <WodFormatField register={register} error={errors.format?.message} locked={scored} />
+      <WodFormatField
+        format={format}
+        register={register}
+        error={errors.format?.message}
+        locked={scored}
+      />
       <WodFormatSettings format={format} register={register} errors={errors} locked={scored} />
       <div>
         <label htmlFor="day" className="block font-semibold">

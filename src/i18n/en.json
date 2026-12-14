@@ -276,7 +276,8 @@
     "format": {
       "duration": "{{format}} {{duration}}",
       "cap": "{{format}} · {{cap}} cap",
-      "variant": "{{format}} · {{variant}}"
+      "variant": "{{format}} · {{variant}}",
+      "unit": "{{format}} · {{unit}}"
     },
     "card": {
       "coach": "Coach",
@@ -300,7 +301,6 @@
     "noDay": "No day left for a new WOD.",
     "notFound": "This WOD no longer exists.",
     "locked": "This WOD can't be edited anymore: its week is over.",
-    "maxLocked": "A Max WOD can't be changed in the app yet.",
     "cancel": "Cancel",
     "duration": {
       "amrap": "Time given",
@@ -332,6 +332,22 @@
       "lowest_interval": {
         "name": "Lowest interval",
         "text": "8 intervals of 20 s of work and 10 s of rest. Enter the reps of your smallest set. The most wins: keep a steady pace."
+      }
+    },
+    "maxUnit": {
+      "label": "Unit",
+      "required": "Choose the unit of the Max.",
+      "kg": {
+        "name": "kg",
+        "text": "A load, in kilograms."
+      },
+      "lbs": {
+        "name": "lbs",
+        "text": "A load, in pounds."
+      },
+      "cm": {
+        "name": "cm",
+        "text": "A height, in centimeters."
       }
     },
     "timeCap": {

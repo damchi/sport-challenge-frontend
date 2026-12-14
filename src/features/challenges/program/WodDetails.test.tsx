@@ -3,7 +3,7 @@ import i18n from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { WOD } from '../../../api/hooks/useChallenges';
-import { WodDetails } from './WodDetails';
+import { WodDetails, WodFormatPill } from './WodDetails';
 
 const written = {
   title: 'Fran',
@@ -79,6 +79,19 @@ describe('WodDetails', () => {
     await i18n.changeLanguage('en');
     await screen.findByRole('heading', { level: 3, name: english[0] });
     expect(shown()[1]).toMatch(english[1] ?? '21-15-9');
+  });
+
+  it('names a Max with its unit, on the card and in its pill', async () => {
+    renderDetails({ format: 'max', max_unit: 'kg' });
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Max · kg');
+    render(
+      <I18nextProvider i18n={i18n}>
+        <WodFormatPill format="max" settings={{ max_unit: 'cm' }} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByText('Max · cm')).toBeInTheDocument();
+    await i18n.changeLanguage('en');
+    expect(await screen.findByText('Max · cm')).toBeInTheDocument();
   });
 
   it('shows no format for a WOD written without one yet', () => {

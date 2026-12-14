@@ -167,6 +167,7 @@ function mockScoringOf(format: Wod['format'], variant: Wod['variant']): Wod['sco
     if (variant === 'death_by') return 'rounds_reps';
     return variant === 'cumulative_time' ? 'time' : 'reps';
   }
+  if (format === 'max') return 'max';
   return format === 'for_time' ? 'time' : format === 'amrap' ? 'rounds_reps' : 'reps';
 }
 

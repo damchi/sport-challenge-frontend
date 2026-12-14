@@ -415,21 +415,27 @@ describe('WodEdit', () => {
     expect(screen.queryByRole('link', { name: /^Modifier/ })).not.toBeInTheDocument();
   });
 
-  // Until SC-WEB-418 offers its format: the form would change it to another one.
-  const max: WOD = { ...wod('6', '2026-12-03'), format: 'max', scoring: 'max', max_unit: 'kg' };
+  const max: WOD = {
+    ...wod('6', '2026-12-03', true),
+    format: 'max',
+    scoring: 'max',
+    max_unit: 'kg',
+  };
 
-  it('links no change to a Max in the program', async () => {
+  it('links the change of a Max, its card saying its unit', async () => {
     open(programPath, challenge, [max]);
-    expect(await screen.findByText('Fran 6')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /^Modifier le WOD/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Max · kg' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Modifier le WOD Fran 6' })).toBeInTheDocument();
   });
 
-  it('refuses to change a Max, its form not shown', async () => {
+  it('opens a Max with its unit, greyed with the type once a result counts', async () => {
     open(`${programPath}/${max.id}/edit`, challenge, [max]);
-    expect(
-      await screen.findByText("Un WOD Max ne se modifie pas encore dans l'app."),
-    ).toBeInTheDocument();
-    expect(screen.queryByLabelText('Jour')).not.toBeInTheDocument();
+    const unit = await screen.findByRole('group', { name: 'Unité' });
+    expect(within(unit).getByRole('radio', { name: 'kg' })).toBeChecked();
+    within(unit)
+      .getAllByRole('radio')
+      .forEach((radio) => expect(radio).toBeDisabled());
+    expect(screen.getByRole('radio', { name: 'Max' })).toBeDisabled();
   });
 
   it('opens the WOD filled in, its past day kept, never another past day', async () => {

@@ -137,7 +137,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
                   key={wod.id}
                   className={`flow-root ${index > 0 ? 'mt-4 border-t border-border pt-4' : ''}`}
                 >
-                  {creator && wod.editable && wod.format !== 'max' && (
+                  {creator && wod.editable && (
                     <Link
                       to={`/challenges/${challenge.id}/program/${wod.id}/edit`}
                       aria-label={t('challengeProgram.editLabel', { name: wodName(wod) })}

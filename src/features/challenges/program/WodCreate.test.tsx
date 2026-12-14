@@ -176,9 +176,9 @@ describe('WodCreate', () => {
     const formats = within(group);
     const radios = formats.getAllByRole('radio');
     expect(radios.map((radio) => radio.getAttribute('aria-labelledby'))).toEqual(
-      ['amrap', 'for_time', 'emom', 'tabata'].map((format) => `format-${format}-name`),
+      ['amrap', 'for_time', 'emom', 'tabata', 'max'].map((format) => `format-${format}-name`),
     );
-    ['AMRAP', 'For Time', 'EMOM', 'Tabata'].forEach((name, index) =>
+    ['AMRAP', 'For Time', 'EMOM', 'Tabata', 'Max'].forEach((name, index) =>
       expect(radios[index]).toHaveAccessibleName(name),
     );
     expect(radios.filter((radio) => (radio as HTMLInputElement).checked)).toEqual([]);
@@ -401,6 +401,30 @@ describe('WodCreate', () => {
         coach_note: 'Charge\nlourde',
       };
       await waitFor(() => expect(sent.mock.calls).toEqual([[described]]));
+    });
+
+    it('asks for the unit of a Max, without Rx', async () => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
+      open(detail);
+      await fill(wod.day, 'Max');
+      expect(screen.getByRole('group', { name: 'Type du WOD' })).not.toHaveAccessibleDescription(
+        /Rx/,
+      );
+      publish();
+      const unit = await screen.findByRole('group', { name: 'Unité' });
+      await waitFor(() => expect(unit).toHaveAccessibleDescription("Choisis l'unité du Max."));
+      expect(sent).not.toHaveBeenCalled();
+    });
+
+    it.each(['kg', 'lbs', 'cm'])('publishes a Max in %s', async (unit) => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
+      open(detail);
+      await fill(wod.day, 'Max');
+      fireEvent.click(screen.getByRole('radio', { name: unit }));
+      publish();
+      await waitFor(() =>
+        expect(sent.mock.calls).toEqual([[{ ...wod, format: 'max', max_unit: unit }]]),
+      );
     });
 
     it('sends an AMRAP with its time given', async () => {
