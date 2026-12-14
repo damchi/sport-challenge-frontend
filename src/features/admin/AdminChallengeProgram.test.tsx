@@ -25,8 +25,8 @@ const fran: WOD = {
   variant: null,
   duration_seconds: null,
   time_cap_seconds: null,
+  max_unit: null,
   scoring: 'time',
-  parts: [],
   editable: false,
   has_counting_result: false,
 };
@@ -119,10 +119,9 @@ describe('AdminChallengeProgram', () => {
   });
 
   it('links each WOD, scored in a locked week included, to its change', async () => {
-    const fields = { description: 'For time', name: null, kind: null, coach_note: null };
-    const locked = { id: 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e', position: 1, ...fields };
     // Untitled: named by its type and day.
-    serveProgram('crossfit', [{ ...fran, title: null, parts: [{ ...locked, editable: false }] }]);
+    const locked = { title: null, editable: false, has_counting_result: true };
+    serveProgram('crossfit', [{ ...fran, ...locked }]);
     renderSheet();
 
     const part = await program();
@@ -231,10 +230,8 @@ describe('AdminChallengeProgram', () => {
   });
 
   it('deletes a WOD, scored in a locked week: preview, reason, then the sheet again', async () => {
-    // A part no longer editable: scored, or its week locked.
-    const locked = { id: 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e', position: 1 };
-    const fields = { description: 'For time', name: null, kind: null, coach_note: null };
-    serveProgram('crossfit', [{ ...fran, parts: [{ ...locked, ...fields, editable: false }] }]);
+    // No longer editable: scored, and its week locked.
+    serveProgram('crossfit', [{ ...fran, editable: false, has_counting_result: true }]);
     const sent = vi.fn();
     server.events.on('request:start', ({ request }) => {
       if (request.method === 'DELETE') sent(new URL(request.url).pathname);

@@ -23,7 +23,7 @@ function resultFields(scoring: WOD['scoring'], atCap: boolean): ResultField[] {
 /**
  * A typed WOD chosen for a session (README backend §2.3, Q-C), as the card
  * « affiche » of the program without its day and title, under its box, out
- * of its label: its type, what sets it, its parts read only; then the text that
+ * of its label: its type, what sets it, its texts read only; then the text that
  * explains it (its variant's for an EMOM or a Tabata), the fields of its
  * result by its scoring, each named by its variant or type, and Rx or Scaled
  * (Scaled at first).

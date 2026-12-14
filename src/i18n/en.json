@@ -46,7 +46,7 @@
     "wod_not_found": "This WOD no longer exists.",
     "wod_other_week": "This activity's WOD is in a different week from its start date. Check the date.",
     "wod_part_unavailable": "This activity's WOD is no longer available, or the activity does not count in its challenge on this date.",
-    "wod_scored": "A result of this WOD already counts: it can't leave its week, its type and settings can't change, and parts can't be added or removed anymore."
+    "wod_scored": "A result of this WOD already counts: it can't leave its week, and its type and settings can't change."
   },
   "errorPage": {
     "title": "Oops, this page couldn't be displayed",
@@ -300,6 +300,7 @@
     "noDay": "No day left for a new WOD.",
     "notFound": "This WOD no longer exists.",
     "locked": "This WOD can't be edited anymore: its week is over.",
+    "maxLocked": "A Max WOD can't be changed in the app yet.",
     "cancel": "Cancel",
     "duration": {
       "amrap": "Time given",
@@ -352,31 +353,18 @@
     },
     "description": {
       "label": "WOD description",
-      "required": "Write a description.",
-      "optional": "(optional)"
+      "required": "Write a description."
     },
-    "part": {
-      "name": {
-        "label": "Name",
-        "length": "Write a name of 60 characters at most, or leave it empty.",
-        "characters": "The name contains a character that is not allowed (line break, tab or invisible character)."
-      },
-      "kind": {
-        "label": "Kind",
-        "strength_skill": "Strength / Skill",
-        "metcon": "Metcon",
-        "other": "Other"
-      },
-      "coachNote": {
-        "label": "Coach's note",
-        "length": "Write a note of 500 characters at most, or leave it empty.",
-        "characters": "The note contains an invisible character that is not allowed."
-      },
-      "title": "Part {{letter}}",
-      "description": "Part description",
-      "remove": "Remove part {{letter}}",
-      "up": "Move part {{letter}} up",
-      "down": "Move part {{letter}} down"
+    "kind": {
+      "label": "Kind",
+      "strength_skill": "Strength / Skill",
+      "metcon": "Metcon",
+      "other": "Other"
+    },
+    "coachNote": {
+      "label": "Coach's note",
+      "length": "Write a note of 500 characters at most, or leave it empty.",
+      "characters": "The note contains an invisible character that is not allowed."
     },
     "format": {
       "label": "WOD type",
@@ -398,17 +386,11 @@
       "tabata": {
         "name": "Tabata",
         "text": "8 intervals of 20 s of work and 10 s of rest."
+      },
+      "max": {
+        "name": "Max",
+        "text": "Your best load, or your best height. Enter it in the unit of the WOD. The highest wins."
       }
-    },
-    "parts": {
-      "title": "Parts",
-      "hint": "The parts describe the steps of the WOD, in order: the ranking covers the whole WOD.",
-      "add": "Add a part",
-      "added": "Part {{letter}} added.",
-      "removed": "Part {{letter}} removed.",
-      "moved": "Part {{from}} becomes part {{to}}.",
-      "count": "A WOD has 1 to 10 parts.",
-      "scored": "A result of this WOD already counts: parts can't be added or removed anymore."
     },
     "serverInvalid": "Value refused. Check it, then try again.",
     "submit": "Publish the WOD",
@@ -418,7 +400,7 @@
     "preview": "Preview in the program",
     "tips": {
       "visible": "Participants see the WOD as soon as it is published if it is in the current week, otherwise when its week starts.",
-      "locked": "Once a result counts, the WOD type and its settings, its day and the number of parts no longer change; the rest can still be edited.",
+      "locked": "Once a result counts, the WOD type, its settings and its day no longer change; the rest can still be edited.",
       "loads": "Write the men's and women's loads in the description, for example 315/205 lb."
     },
     "delete": {

@@ -15,28 +15,21 @@ if (!first) throw new Error('No mock challenge');
 const challenge = first;
 const sheet = `/admin/challenges/${challenge.id}`;
 
-const part = (letter: string, position: number, editable = false): WOD['parts'][number] => ({
-  id: `00000000-0000-4000-8000-0000000000a${position}`,
-  position,
-  description: `Partie ${letter}`,
-  ...{ name: null, kind: null, coach_note: null },
-  editable,
-});
 // In the first week (locked): a result of it counts, and another WOD the next
 // day, none of whose results counts.
 const fran: WOD = {
   id: '00000000-0000-4000-8000-000000000001',
   day: '2026-11-03',
   title: 'Fran',
-  description: 'Pour le temps',
-  kind: null,
-  coach_note: null,
+  description: '21-15-9 thrusters et tractions',
+  kind: 'metcon',
+  coach_note: 'Rythme régulier',
   format: 'for_time',
   variant: null,
   duration_seconds: null,
   time_cap_seconds: null,
+  max_unit: null,
   scoring: 'time',
-  parts: [part('A', 1), part('B', 2)],
   editable: false,
   has_counting_result: true,
 };
@@ -46,12 +39,11 @@ const other: WOD = {
   day: '2026-11-04',
   has_counting_result: false,
 };
-// In the third week, every part editable.
+// In the third week, editable.
 const cindy: WOD = {
   ...fran,
   id: '00000000-0000-4000-8000-000000000003',
   day: '2026-11-17',
-  parts: [part('A', 1, true)],
   editable: true,
   has_counting_result: false,
 };
@@ -105,7 +97,7 @@ describe('AdminWodEdit', () => {
       .getAllByRole('option')
       .map((option) => option.getAttribute('value'));
 
-  it('opens a WOD with every part editable on every day of the challenge, past included', async () => {
+  it('opens an editable WOD on every day of the challenge, past included', async () => {
     open(cindy.id);
     expect(
       await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD Fran' }),
@@ -145,21 +137,23 @@ describe('AdminWodEdit', () => {
       expect(days).toEqual(expect.arrayContaining([wod.day, otherDay, '2026-11-16', '2026-11-29']));
       // Not to the end: the line of the challenge's zone follows.
       expect(day).toHaveAccessibleDescription(hint);
-      expect(screen.getByRole('button', { name: 'Retirer la partie A' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Ajouter une partie' })).toBeInTheDocument();
-      // The name, kind and coach note of a part, as for its creators.
-      const partA = within(screen.getByRole('region', { name: 'Partie A' }));
-      expect(partA.getByRole('textbox', { name: 'Nom (facultatif)' })).toBeEnabled();
-      expect(partA.getByRole('button', { name: 'Metcon' })).toBeEnabled();
-      expect(partA.getByRole('textbox', { name: 'Note du coach (facultatif)' })).toBeEnabled();
+      // Its format and texts, as for its creators before a result counts.
+      expect(screen.getByRole('radio', { name: 'For Time' })).toBeEnabled();
+      expect(screen.getByRole('textbox', { name: 'Description du WOD' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Metcon' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(screen.getByRole('textbox', { name: 'Note du coach (facultatif)' })).toHaveValue(
+        'Rythme régulier',
+      );
     },
   );
 
-  it('previews a scored WOD of another format, a part moved, then makes the change with the reason', async () => {
+  it('previews a scored WOD of another format and texts, then makes the change with the reason', async () => {
     const { sent, router } = open();
-    const partA = within(await screen.findByRole('region', { name: 'Partie A' }));
     // Never locked for an admin.
-    const amrap = screen.getByRole('radio', { name: 'AMRAP' });
+    const amrap = await screen.findByRole('radio', { name: 'AMRAP' });
     expect(amrap).toBeEnabled();
     expect(screen.queryByText(/son type ne change plus/)).not.toBeInTheDocument();
     fireEvent.click(amrap);
@@ -169,7 +163,13 @@ describe('AdminWodEdit', () => {
     fireEvent.change(within(given).getByRole('textbox', { name: 'Minutes' }), {
       target: { value: '20' },
     });
-    fireEvent.click(partA.getByRole('button', { name: 'Descendre la partie A' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Description du WOD' }), {
+      target: { value: 'Max de tours : 5 tractions, 10 pompes' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Strength / Skill' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Note du coach (facultatif)' }), {
+      target: { value: '' },
+    });
     // Moved within its week.
     fireEvent.change(screen.getByLabelText('Jour'), { target: { value: '2026-11-05' } });
     fireEvent.click(previewButton());
@@ -183,11 +183,12 @@ describe('AdminWodEdit', () => {
       title: 'Fran',
     });
     expect(sent[0]).not.toHaveProperty('reason');
-    // Each part keeps its id at its new place.
-    expect(sent[0]?.parts).toEqual([
-      { id: part('B', 2).id, description: 'Partie B' },
-      { id: part('A', 1).id, description: 'Partie A' },
-    ]);
+    // The texts as changed, the coach note emptied sent as none.
+    expect(sent[0]).toMatchObject({
+      description: 'Max de tours : 5 tractions, 10 pompes',
+      kind: 'strength_skill',
+    });
+    expect(sent[0]).not.toHaveProperty('coach_note');
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     const dialog = screen.getByRole('dialog', { name: 'Modifier le WOD ?' });
@@ -199,7 +200,7 @@ describe('AdminWodEdit', () => {
     // The sheet says which WOD is changed, by its name as sent.
     expect(router.state.location.state).toEqual({ changedWod: 'Fran' });
     expect(sent[1]).toMatchObject({ dry_run: false, reason: 'Type corrigé' });
-    expect(sent[1]?.parts).toEqual(sent[0]?.parts);
+    expect(sent[1]).toMatchObject({ description: sent[0]?.description, kind: 'strength_skill' });
   });
 
   it('previews a scored WOD made an EMOM, its variant and duration free', async () => {

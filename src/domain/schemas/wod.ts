@@ -22,10 +22,9 @@ type WodVariant = (typeof EMOM_VARIANTS)[number] | (typeof TABATA_VARIANTS)[numb
 
 const TITLE_MAX_LENGTH = 80;
 const DESCRIPTION_MAX_LENGTH = 2000;
-const PART_NAME_MAX_LENGTH = 60;
 const COACH_NOTE_MAX_LENGTH = 500;
-export const PART_KINDS = ['strength_skill', 'metcon', 'other'] as const;
-export const MAX_PARTS = 10;
+// The nature of a WOD, optional, displayed only (README backend §2.5, Q-N).
+export const WOD_KINDS = ['strength_skill', 'metcon', 'other'] as const;
 const MAX_TIME_MINUTES = 240;
 // An AMRAP's time given: 1 min at least (Q-I).
 const MIN_DURATION_SECONDS = 60;
@@ -40,7 +39,7 @@ const title = z
   )
   .refine((text) => hasOnlyAllowedCharacters(text, new Set()), 'wodForm.title.characters');
 
-// Of the WOD and of each part.
+// Of the WOD.
 const description = z
   .string()
   .trim()
@@ -53,15 +52,8 @@ const description = z
     'challengeCreate.fields.description.characters',
   );
 
-// Of the WOD, optional (Q-K): empty, it has none; written, it shows
-// something, as the server checks.
+// Of the WOD, required (Q-N): its movements and loads, something visible.
 const wodDescription = description.refine(
-  (text) => text === '' || visibleCount(text) > 0,
-  'challengeCreate.fields.description.characters',
-);
-
-// Of each part, required.
-const partDescription = description.refine(
   (text) => visibleCount(text) > 0,
   'wodForm.description.required',
 );
@@ -79,50 +71,19 @@ export function timeSeconds(minutes: string, seconds: string): number | null | u
   return total >= 1 && total <= MAX_TIME_MINUTES * 60 ? total : undefined;
 }
 
-// Of each part, optional, on one line.
-const partName = z
-  .string()
-  .trim()
-  .refine(
-    (text) =>
-      text === '' || (visibleCount(text) > 0 && characterCount(text) <= PART_NAME_MAX_LENGTH),
-    'wodForm.part.name.length',
-  )
-  .refine((text) => hasOnlyAllowedCharacters(text, new Set()), 'wodForm.part.name.characters');
-
-// Of each part, optional, on several lines.
+// Of the WOD, optional, on several lines.
 const coachNote = z
   .string()
   .trim()
   .refine(
     (text) =>
       text === '' || (visibleCount(text) > 0 && characterCount(text) <= COACH_NOTE_MAX_LENGTH),
-    'wodForm.part.coachNote.length',
+    'wodForm.coachNote.length',
   )
   .refine(
     (text) => hasOnlyAllowedCharacters(text, LINE_BREAKS_AND_TAB),
-    'wodForm.part.coachNote.characters',
+    'wodForm.coachNote.characters',
   );
-
-// The parts of a typed WOD only describe its exercises (README backend §2.5):
-// no score type, cap or unit; a name, a kind and a coach note, optional,
-// displayed only, sent when given.
-const part = z
-  .object({
-    // The published part it is (AdminWODPart.id), kept through the form so a
-    // change, a creator's or an admin's, keeps its scores; a part added has none.
-    id: z.string().optional(),
-    description: partDescription,
-    name: partName.optional(),
-    kind: z.enum(PART_KINDS).nullish(),
-    coach_note: coachNote.optional(),
-  })
-  .transform(({ name, kind, coach_note: note, ...written }) => ({
-    ...written,
-    ...(name ? { name } : {}),
-    ...(kind ? { kind } : {}),
-    ...(note ? { coach_note: note } : {}),
-  }));
 
 // What the format asks for, as typed; the fields of another format stay
 // there, neither checked nor sent.
@@ -220,7 +181,8 @@ export function wodCreateSchema(days: () => readonly string[]) {
       day: z.string().refine((day) => days().includes(day), 'wodForm.day.required'),
       title,
       description: wodDescription,
-      parts: z.array(part).min(1, 'wodForm.parts.count').max(MAX_PARTS, 'wodForm.parts.count'),
+      kind: z.enum(WOD_KINDS).nullish(),
+      coach_note: coachNote,
       ...settings.shape,
     })
     .superRefine((entry, context) => {
@@ -228,12 +190,13 @@ export function wodCreateSchema(days: () => readonly string[]) {
         context.addIssue({ code: 'custom', path: [field], message });
       }
     })
-    .transform(({ title: name, day, description: text, format, parts, ...typed }) => ({
+    .transform(({ title: name, day, description, kind, coach_note: note, format, ...typed }) => ({
       format,
       day,
       ...(name === '' ? {} : { title: name }),
-      ...(text === '' ? {} : { description: text }),
-      parts,
+      description,
+      ...(kind ? { kind } : {}),
+      ...(note === '' ? {} : { coach_note: note }),
       ...formatSettings(format, typed).request,
     }));
 }
@@ -243,22 +206,18 @@ type PublishedWod = {
   day: string;
   title?: string | null;
   description?: string | null;
-  format: WodFormat;
+  kind?: string | null;
+  coach_note?: string | null;
+  // shortcut: a Max opens without a format; its pages refuse it until SC-WEB-418.
+  format: string;
   variant?: string | null;
   duration_seconds?: number | null;
   time_cap_seconds?: number | null;
-  parts: readonly {
-    id?: string;
-    description: string;
-    name?: string | null;
-    kind?: string | null;
-    coach_note?: string | null;
-  }[];
 };
 
 // A kind the form offers, none otherwise.
-const partKind = (kind: string | null | undefined) =>
-  PART_KINDS.find((known) => known === kind) ?? null;
+const wodKind = (kind: string | null | undefined) =>
+  WOD_KINDS.find((known) => known === kind) ?? null;
 
 // A time in minutes and seconds, each left empty at zero.
 function timeText(total: number | null | undefined): [string, string] {
@@ -273,7 +232,8 @@ const NO_FORMAT = undefined as unknown as WodFormat;
 
 /** The entry of a published or sent WOD, as the form holds it. */
 export function wodInput(wod: PublishedWod): WodInput {
-  const { day, title, description, format, variant, parts } = wod;
+  const { day, title, description, variant } = wod;
+  const format = WOD_FORMATS.find((known) => known === wod.format) ?? NO_FORMAT;
   const [durationMinutes, durationSeconds] = timeText(wod.duration_seconds);
   const [capMinutes, capSeconds] = timeText(wod.time_cap_seconds);
   return {
@@ -281,13 +241,8 @@ export function wodInput(wod: PublishedWod): WodInput {
     day,
     title: title ?? '',
     description: description ?? '',
-    parts: parts.map((published) => ({
-      id: published.id,
-      description: published.description,
-      name: published.name ?? '',
-      kind: partKind(published.kind),
-      coach_note: published.coach_note ?? '',
-    })),
+    kind: wodKind(wod.kind),
+    coach_note: wod.coach_note ?? '',
     emom_variant: format === 'emom' ? variant : undefined,
     tabata_variant: format === 'tabata' && variant ? variant : 'total',
     duration_minutes: durationMinutes,
@@ -297,40 +252,19 @@ export function wodInput(wod: PublishedWod): WodInput {
   };
 }
 
-export const NEW_PART: WodInput['parts'][number] = {
-  description: '',
-  name: '',
-  kind: null,
-  coach_note: '',
-};
-
-/** The entry of a new WOD on `day`, with one empty part. */
+/** The entry of a new WOD on `day`. */
 export function newWodInput(day: string): WodInput {
   return {
     format: NO_FORMAT,
     day,
     title: '',
     description: '',
-    parts: [NEW_PART],
+    kind: null,
+    coach_note: '',
     tabata_variant: 'total',
     duration_minutes: '',
     duration_seconds: '',
     cap_minutes: '',
     cap_seconds: '',
-  };
-}
-
-/**
- * The request of a creation (WODCreate), whose parts are all new: without
- * their ids. A change (WODUpdate) sends them, the server finds each part by it.
- */
-export function creatorWod({ parts, ...wod }: WodValues) {
-  return {
-    ...wod,
-    parts: parts.map((part) => {
-      const partWithoutId = { ...part };
-      delete partWithoutId.id;
-      return partWithoutId;
-    }),
   };
 }

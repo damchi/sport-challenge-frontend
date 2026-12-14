@@ -809,13 +809,13 @@ describe('ChallengeDetailView', () => {
   });
 
   describe('program', () => {
-    const part = { id: 'p1', position: 1, description: 'Pull-ups' };
     const wod = {
       id: 'w1',
       day: '2026-10-27',
       title: 'Fran',
       description: '21-15-9',
-      parts: [part],
+      kind: 'metcon',
+      coach_note: 'Rythme régulier',
     };
     const open = (detail: Partial<ChallengeDetail>, ...answers: Response[]) => {
       const list = vi.fn(() => answers.shift() ?? HttpResponse.json({ wods: [wod] }));
@@ -841,10 +841,13 @@ describe('ChallengeDetailView', () => {
       const region = await screen.findByRole('region', { name });
       expect(region).toHaveTextContent(/Du 26 oct\. au 1 nov\. · Chaque.*heure de l’Est/);
       const days = within(region).getAllByRole('listitem');
-      // The 7 days and the part of the WOD.
-      expect(days).toHaveLength(8);
+      // The 7 days.
+      expect(days).toHaveLength(7);
       expect(days[0]).toHaveTextContent(/^lundi 26 oct\. · Pas de WOD$/);
-      expect(days[1]).toHaveTextContent(/^mardi 27 oct\.Fran21-15-9A Pull-upsClassement$/);
+      // Its card: title, kind, description, coach note, then its ranking.
+      expect(days[1]).toHaveTextContent(
+        /^mardi 27 oct\.FranNature, Metcon21-15-9CoachRythme régulierClassement$/,
+      );
       expect(screen.getByRole('link', { name: 'Programme' })).toHaveAttribute('aria-current');
     });
 

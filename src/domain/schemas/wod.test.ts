@@ -1,13 +1,12 @@
-import { creatorWod, newWodInput, shownFormat, wodCreateSchema, wodInput } from './wod';
+import { newWodInput, shownFormat, wodCreateSchema, wodInput } from './wod';
 
 const schema = wodCreateSchema(() => ['2026-12-02', '2026-12-03']);
-const part = { description: 'Pull-ups' };
 const valid = {
   format: 'for_time',
   day: '2026-12-03',
   title: '',
   description: '21-15-9',
-  parts: [part],
+  coach_note: '',
   tabata_variant: 'total',
   duration_minutes: '',
   duration_seconds: '',
@@ -27,11 +26,10 @@ function errors(input: Record<string, unknown>): string[] {
   const result = schema.safeParse({ ...valid, ...input });
   return (result.error?.issues ?? []).map(({ path, message }) => `${path.join('.')}: ${message}`);
 }
-const partErrors = (input: Record<string, unknown>) => errors({ parts: [{ ...part, ...input }] });
 
 describe('wodCreateSchema', () => {
   it('gives the request, trimmed, without an empty title', () => {
-    const wod = { format: 'for_time', day: '2026-12-03', description: '21-15-9', parts: [part] };
+    const wod = { format: 'for_time', day: '2026-12-03', description: '21-15-9' };
     expect(schema.parse(valid)).toEqual(wod);
     expect(schema.parse({ ...valid, title: '  ' })).toEqual(wod);
     expect(schema.parse({ ...valid, title: ' Fran ', description: ' 21-15-9\n' })).toEqual({
@@ -40,10 +38,9 @@ describe('wodCreateSchema', () => {
     });
   });
 
-  it('sends no description when it is left empty or blank', () => {
-    const wod = { format: 'for_time', day: '2026-12-03', parts: [part] };
+  it('requires the description of the WOD, whatever its blanks (Q-N)', () => {
     for (const blank of ['', ' ', '\n', '\t', ' \t\n ']) {
-      expect(schema.parse({ ...valid, description: blank })).toEqual(wod);
+      expect(errors({ description: blank })).toEqual(['description: wodForm.description.required']);
     }
   });
 
@@ -54,19 +51,13 @@ describe('wodCreateSchema', () => {
     expect(errors({ description: 'a'.repeat(2001) })).toEqual([
       'description: challengeCreate.fields.description.length',
     ]);
-    for (const refused of ['a\u0000b', '\u200d']) {
-      expect(errors({ description: refused })).toEqual([
-        'description: challengeCreate.fields.description.characters',
-      ]);
-    }
-  });
-
-  it('still requires the description of a part, whatever its blanks', () => {
-    for (const blank of ['', ' ', '\t', ' \t\n ']) {
-      expect(partErrors({ description: blank })).toEqual([
-        'parts.0.description: wodForm.description.required',
-      ]);
-    }
+    expect(errors({ description: 'a\u0000b' })).toEqual([
+      'description: challengeCreate.fields.description.characters',
+    ]);
+    // Only invisible: no description written.
+    expect(errors({ description: '\u200d' })).toEqual([
+      'description: wodForm.description.required',
+    ]);
   });
 
   it('checks the day against the days of the moment', () => {
@@ -83,59 +74,29 @@ describe('wodCreateSchema', () => {
     expect(errors({ title: '\u200d' })).toEqual(['title: wodForm.title.length']);
     expect(errors({ title: 'a'.repeat(81) })).toEqual(['title: wodForm.title.length']);
     expect(errors({ title: 'a\nb' })).toEqual(['title: wodForm.title.characters']);
-    expect(partErrors({ description: 'a'.repeat(2001) })).toEqual([
-      'parts.0.description: challengeCreate.fields.description.length',
-    ]);
   });
 
-  it('bounds the name and coach note of a part as the server does, both optional', () => {
-    expect(partErrors({ name: '🏋'.repeat(60), coach_note: 'é\n\té'.repeat(125) })).toEqual([]);
-    expect(partErrors({ name: 'a'.repeat(61), coach_note: 'a'.repeat(501) })).toEqual([
-      'parts.0.name: wodForm.part.name.length',
-      'parts.0.coach_note: wodForm.part.coachNote.length',
+  it('bounds the coach note of the WOD as the server does, optional', () => {
+    expect(errors({ coach_note: 'é\n\té'.repeat(125) })).toEqual([]);
+    expect(errors({ coach_note: 'a'.repeat(501) })).toEqual([
+      'coach_note: wodForm.coachNote.length',
     ]);
-    expect(partErrors({ name: 'a\nb', coach_note: '\u200d' })).toEqual([
-      'parts.0.name: wodForm.part.name.characters',
-      'parts.0.coach_note: wodForm.part.coachNote.length',
+    expect(errors({ coach_note: '\u200d' })).toEqual(['coach_note: wodForm.coachNote.length']);
+    expect(errors({ coach_note: 'a\u0000b' })).toEqual([
+      'coach_note: wodForm.coachNote.characters',
     ]);
-    expect(partErrors({ kind: 'chipper' })).toHaveLength(1);
+    expect(errors({ kind: 'chipper' })).toHaveLength(1);
   });
 
-  it('sends the name, kind and coach note of a part once given, trimmed', () => {
-    const sent = (given: object) =>
-      schema.parse({ ...valid, parts: [{ ...part, ...given }] }).parts;
+  it('sends the kind and coach note of the WOD once given, trimmed', () => {
     expect(
-      sent({ name: ' Puis 5 tours ', kind: 'metcon', coach_note: ' Rythme\nrégulier ' }),
-    ).toEqual([
-      {
-        description: 'Pull-ups',
-        name: 'Puis 5 tours',
-        kind: 'metcon',
-        coach_note: 'Rythme\nrégulier',
-      },
-    ]);
-    expect(sent({ name: ' ', kind: null, coach_note: '' })).toEqual([{ description: 'Pull-ups' }]);
-  });
-
-  it('refuses a name of invisible characters or with a tab, and a coach note only blank', () => {
-    expect(partErrors({ name: '\u200d' })).toEqual(['parts.0.name: wodForm.part.name.length']);
-    expect(partErrors({ name: 'a\tb' })).toEqual(['parts.0.name: wodForm.part.name.characters']);
-    expect(partErrors({ coach_note: ' \n\t ' })).toEqual([]);
-    const sent = schema.parse({ ...valid, parts: [{ ...part, coach_note: ' \n\t ' }] }).parts;
-    expect(sent).toEqual([{ description: 'Pull-ups' }]);
-  });
-
-  it('points a refusal at the part that has it, not the first', () => {
-    const refused = { ...part, description: '' };
-    expect(errors({ parts: [part, refused] })).toEqual([
-      'parts.1.description: wodForm.description.required',
-    ]);
-  });
-
-  it('takes 1 to 10 parts', () => {
-    expect(errors({ parts: Array(10).fill(part) })).toEqual([]);
-    expect(errors({ parts: Array(11).fill(part) })).toEqual(['parts: wodForm.parts.count']);
-    expect(errors({ parts: [] })).toEqual(['parts: wodForm.parts.count']);
+      schema.parse({ ...valid, kind: 'metcon', coach_note: ' Rythme\nrégulier ' }),
+    ).toMatchObject({ kind: 'metcon', coach_note: 'Rythme\nrégulier' });
+    for (const given of [{ kind: null, coach_note: '' }, { coach_note: ' \n\t ' }]) {
+      const sent = schema.parse({ ...valid, ...given });
+      expect(sent).not.toHaveProperty('kind');
+      expect(sent).not.toHaveProperty('coach_note');
+    }
   });
 
   it('asks for a format of the contract', () => {
@@ -249,15 +210,10 @@ describe('wodCreateSchema', () => {
   });
 
   it('gives the error of the time given with those of the other fields', () => {
-    expect(errors({ format: 'amrap', parts: [{ description: '' }] })).toEqual([
-      'parts.0.description: wodForm.description.required',
+    expect(errors({ format: 'amrap', description: '' })).toEqual([
+      'description: wodForm.description.required',
       'duration_minutes: wodForm.duration.required',
     ]);
-  });
-
-  it('sends a part with its description only, whatever is left on it', () => {
-    const leftovers = { cap_minutes: '10', duration_minutes: '5' };
-    expect(schema.parse({ ...valid, parts: [{ ...part, ...leftovers }] }).parts).toEqual([part]);
   });
 });
 
@@ -267,38 +223,36 @@ describe('wodInput', () => {
     title: null,
     description: 'Pour le temps',
     format: 'for_time',
-    parts: [
-      { id: 'part-1', description: 'Fran' },
-      { id: 'part-2', description: 'Squats' },
-    ],
   } as const;
 
-  it('gives back the request of a published WOD, each part known by its id', () => {
-    const { day, description, format, parts } = published;
-    expect(schema.parse(wodInput(published))).toEqual({ day, description, format, parts });
+  it('gives back the request of a published WOD', () => {
+    const { day, description, format } = published;
+    expect(schema.parse(wodInput(published))).toEqual({ day, description, format });
     expect(wodInput({ ...published, title: 'Fran' }).title).toBe('Fran');
   });
 
-  it('opens the name, kind and coach note of a part, none when null or unknown', () => {
-    const [full, empty, unknown] = wodInput({
-      ...published,
-      parts: [
-        { id: 'a', description: 'A', name: 'Puis', kind: 'metcon', coach_note: 'Vite' },
-        { id: 'b', description: 'B', name: null, kind: null, coach_note: null },
-        { id: 'c', description: 'C', kind: 'chipper' },
-      ],
-    }).parts;
-    expect(full).toMatchObject({ name: 'Puis', kind: 'metcon', coach_note: 'Vite' });
-    expect(empty).toMatchObject({ name: '', kind: null, coach_note: '' });
-    expect(unknown).toMatchObject({ name: '', kind: null, coach_note: '' });
+  it('opens the kind and coach note of the WOD, none when null or unknown', () => {
+    expect(wodInput({ ...published, kind: 'metcon', coach_note: 'Vite' })).toMatchObject({
+      kind: 'metcon',
+      coach_note: 'Vite',
+    });
+    for (const wod of [
+      { ...published, kind: null, coach_note: null },
+      { ...published, kind: 'chipper' },
+    ]) {
+      expect(wodInput(wod)).toMatchObject({ kind: null, coach_note: '' });
+    }
   });
 
-  it('gives back the name, kind and coach note of a published part when sent again', () => {
-    const parts = [
-      { id: 'a', description: 'A', name: 'Puis', kind: 'strength_skill', coach_note: 'Vite\nbien' },
-      { id: 'b', description: 'B' },
-    ] as const;
-    expect(schema.parse(wodInput({ ...published, parts })).parts).toEqual(parts);
+  it('gives back the kind and coach note of a published WOD when sent again', () => {
+    const given = { kind: 'strength_skill', coach_note: 'Vite\nbien' } as const;
+    expect(schema.parse(wodInput({ ...published, ...given }))).toMatchObject(given);
+  });
+
+  it('opens a Max without a format, refused until one is chosen (SC-WEB-418)', () => {
+    const max = wodInput({ ...published, format: 'max' });
+    expect(max.format).toBeUndefined();
+    expect(errors(max)).toEqual(['format: wodForm.format.required']);
   });
 
   it('opens the time given of an AMRAP, and sends it back', () => {
@@ -338,49 +292,35 @@ describe('wodInput', () => {
     expect(wodInput({ ...published, variant: 'max_reps' }).tabata_variant).toBe('total');
   });
 
-  it('opens a WOD without a description, absent or null, and sends it back without', () => {
+  it('opens a WOD without a description, absent or null, refused until one is written', () => {
     const withoutDescription = { ...published, description: undefined };
     for (const wod of [withoutDescription, { ...published, description: null }]) {
       const input = wodInput(wod);
       expect(input.description).toBe('');
-      expect(schema.parse(input)).not.toHaveProperty('description');
+      expect(errors(input)).toEqual(['description: wodForm.description.required']);
     }
   });
 
   it('gives back the entry of a request sent, to go back to it', () => {
-    const sent = schema.parse({ ...valid, title: 'Fran', parts: [{ ...part, id: 'part-1' }] });
+    const sent = schema.parse({ ...valid, title: 'Fran', kind: 'other', coach_note: 'Vite' });
     expect(schema.parse(wodInput(sent))).toEqual(sent);
-    const untitled = schema.parse({ ...valid, description: '' });
+    const untitled = schema.parse(valid);
     expect(untitled).not.toHaveProperty('title');
-    expect(untitled).not.toHaveProperty('description');
     expect(schema.parse(wodInput(untitled))).toEqual(untitled);
   });
 });
 
-describe('creatorWod', () => {
-  it('leaves the ids to a change, a part added without one, and sends a creation without', () => {
-    const wod = schema.parse({
-      ...valid,
-      // A published part moved after a new one.
-      parts: [part, { id: 'part-1', description: 'Squats' }],
-    });
-    expect(wod.parts).toEqual([part, { id: 'part-1', description: 'Squats' }]);
-    expect(creatorWod(wod)).toEqual({ ...wod, parts: [part, { description: 'Squats' }] });
-    // The WOD given is not changed.
-    expect(wod.parts[1]).toHaveProperty('id', 'part-1');
-  });
-});
-
 describe('newWodInput', () => {
-  it('starts on the day given with one empty part and no format, refused until chosen', () => {
+  it('starts on the day given, empty, with no format, refused until chosen', () => {
     const entry = newWodInput('2026-12-02');
     expect(entry).toMatchObject({
       format: undefined,
       day: '2026-12-02',
       title: '',
       description: '',
+      kind: null,
+      coach_note: '',
     });
-    expect(entry.parts).toHaveLength(1);
     expect(wodCreateSchema(() => ['2026-12-02']).safeParse(entry).success).toBe(false);
   });
 });

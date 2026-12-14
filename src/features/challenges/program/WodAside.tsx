@@ -4,7 +4,6 @@ import { challengeStartDay } from '../../../domain/format/challengeDates';
 import { shownFormat, type WodInput, type WodValues } from '../../../domain/schemas/wod';
 import { CreationTip } from '../create/CreationAside';
 import { WodDetails } from './WodDetails';
-import type { ShownPart } from './WodParts';
 
 /**
  * Beside the form, from `lg`: the WOD as the program will show it, updated
@@ -20,9 +19,9 @@ export function WodAside({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
-  const [day, title, description, parts] = useWatch({
+  const [day, title, description, kind, coachNote] = useWatch({
     control,
-    name: ['day', 'title', 'description', 'parts'],
+    name: ['day', 'title', 'description', 'kind', 'coach_note'],
   });
   const [
     format,
@@ -53,8 +52,6 @@ export function WodAside({
     cap_minutes: capMinutes,
     cap_seconds: capSeconds,
   });
-  // A part shows once it has a description.
-  const shown = parts.map(shownPart).filter((part) => part.description !== '');
   return (
     <aside className="hidden min-w-0 flex-[1_1_340px] flex-col gap-4 lg:flex">
       <section aria-labelledby="wod-preview-title">
@@ -70,7 +67,13 @@ export function WodAside({
             {challengeStartDay(day, 'UTC', locale)}
           </h3>
           <WodDetails
-            wod={{ ...typed, title: title.trim(), description: description.trim(), parts: shown }}
+            wod={{
+              ...typed,
+              title: title.trim(),
+              description: description.trim(),
+              kind: kind ?? null,
+              coach_note: coachNote.trim(),
+            }}
             level={4}
           />
         </div>
@@ -83,15 +86,4 @@ export function WodAside({
       </CreationTip>
     </aside>
   );
-}
-
-/** A part as it is written: its description, and its name, kind and coach note once given. */
-function shownPart(part: WodInput['parts'][number], index: number): ShownPart {
-  return {
-    position: index + 1,
-    description: part.description.trim(),
-    name: part.name?.trim() || null,
-    kind: part.kind ?? null,
-    coach_note: part.coach_note?.trim() || null,
-  };
 }

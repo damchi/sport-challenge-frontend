@@ -337,7 +337,8 @@ export function activityDraft(input: ActivityCreateInput, timeZone: string): Act
 
 /** A recorded typed WOD result, with its WOD's scoring. */
 interface RecordedWodResult extends RecordedResult {
-  scoring: ResultWod['scoring'];
+  // shortcut: a Max result is not read back yet, until SC-WEB-419 enters one.
+  scoring: ResultWod['scoring'] | 'max';
 }
 
 /** A recorded activity, as far as its entry goes. */
@@ -361,7 +362,7 @@ const text = (value: number | null) => String(value ?? '');
 
 // A recorded result as the fields of its scoring hold it: a time without one
 // is not finished at the cap, its reps typed instead.
-function resultFieldsOf(result: Omit<RecordedWodResult, 'wod_id'>) {
+function resultFieldsOf(result: Omit<RecordedWodResult, 'wod_id'> & Pick<ResultWod, 'scoring'>) {
   const { rx, time_seconds: time } = result;
   switch (result.scoring) {
     case 'time':
@@ -410,7 +411,9 @@ export function activityFormValues(
     elevation_m: elevation === null ? '' : String(elevation),
     ...(activity.wod_results && {
       wod_results: Object.fromEntries(
-        activity.wod_results.map((result) => [result.wod_id, resultFieldsOf(result)]),
+        activity.wod_results.flatMap(({ scoring, ...result }) =>
+          scoring === 'max' ? [] : [[result.wod_id, resultFieldsOf({ ...result, scoring })]],
+        ),
       ),
     }),
   };

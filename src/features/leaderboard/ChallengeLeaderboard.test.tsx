@@ -548,7 +548,6 @@ describe('ChallengeLeaderboard', () => {
         title,
         description: 'Pour le temps',
         format: 'for_time',
-        parts: [],
       });
       // Weeks 1 and 3 have WODs, week 2 none.
       const wods = [

@@ -34,26 +34,19 @@ const challenge: ChallengeDetail = {
     },
   ],
 };
-const part = (position: number): WOD['parts'][number] => ({
-  id: `00000000-0000-4000-8000-0000000000a${position}`,
-  position,
-  description: '21-15-9',
-  ...{ name: null, kind: null, coach_note: null },
-  editable: true,
-});
 const fran: WOD = {
   id: '00000000-0000-4000-8000-0000000000f1',
   day: '2026-12-01',
   title: 'Fran',
-  description: 'Pour le temps',
-  kind: null,
-  coach_note: null,
+  description: '21-15-9 thrusters et tractions',
+  kind: 'metcon',
+  coach_note: 'Rythme régulier',
   format: 'for_time',
   variant: null,
   duration_seconds: null,
   time_cap_seconds: 600,
+  max_unit: null,
   scoring: 'time',
-  parts: [part(1), part(2)],
   editable: true,
   has_counting_result: true,
 };
@@ -165,7 +158,7 @@ describe('WodRanking', () => {
     expect(screen.queryByRole('link', { name: /^Classement du WOD/ })).not.toBeInTheDocument();
   });
 
-  it('shows the WOD under its title, how it is won, then its ranking', async () => {
+  it('shows the WOD card under its title, how it is won, then its ranking', async () => {
     open(`${programPath}/${fran.id}/ranking`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Fran' })).toBeInTheDocument();
     const main = screen.getByRole('main');
@@ -176,8 +169,11 @@ describe('WodRanking', () => {
     // The type, a heading under the page's, then its time cap.
     expect(within(main).getByRole('heading', { level: 2, name: 'For Time' })).toBeInTheDocument();
     expect(within(main).getByText('Time cap 10 min')).toBeInTheDocument();
-    expect(within(main).getByText('Pour le temps')).toBeInTheDocument();
-    expect(within(main).getAllByText('21-15-9')).toHaveLength(2);
+    // Its card: the kind in a band, the description, the coach's note in its box.
+    expect(within(main).getByText('Metcon')).toBeInTheDocument();
+    expect(within(main).getByText('21-15-9 thrusters et tractions')).toBeInTheDocument();
+    expect(within(main).getByText('Coach')).toBeInTheDocument();
+    expect(within(main).getByText('Rythme régulier')).toBeInTheDocument();
     // The title is the page's only.
     expect(within(main).getAllByText('Fran')).toHaveLength(1);
     // The text of its type, as at the entry of a result.

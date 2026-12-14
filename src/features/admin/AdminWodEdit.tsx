@@ -77,6 +77,8 @@ function Entry({ challenge, wodId }: { challenge: AdminChallengeDetail; wodId?: 
   const wod = wods.data.find(({ id }) => id === wodId);
   // A challenge no longer CrossFit lists none.
   if (!wod) return <p className={`${CARD} text-muted`}>{t('wodForm.notFound')}</p>;
+  // shortcut: a Max is not changed here until SC-WEB-418 offers its format.
+  if (wod.format === 'max') return <p className={`${CARD} text-muted`}>{t('wodForm.maxLocked')}</p>;
   return <Flow challenge={challenge} wod={wod} />;
 }
 
@@ -94,7 +96,6 @@ function Flow({ challenge, wod }: { challenge: AdminChallengeDetail; wod: WOD })
   const send = (client: ApiClient, body: CorrectionBody) => {
     const values = asked.current;
     if (!values) return Promise.resolve(undefined);
-    // Each part with its `id` (wodInput) keeps its scores, moved or not.
     return reloadIfStale(sendAdminWodUpdate(client, challenge.id, wod.id, values, body));
   };
 

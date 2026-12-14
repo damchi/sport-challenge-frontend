@@ -112,13 +112,8 @@ test('a user edits, then deletes an activity of this week', async ({ page }) => 
 const [fran] = mockWods;
 if (!fran) throw new Error('No WOD in the mocks');
 // What a typed WOD has in place of the WOD of the mocks: no settings of
-// another type, and parts that only describe its exercises.
-const typedWod = {
-  variant: null,
-  duration_seconds: null,
-  time_cap_seconds: null,
-  parts: fran.parts.map((part) => ({ ...part, score_type: null, time_cap_seconds: null })),
-};
+// another type.
+const typedWod = { variant: null, duration_seconds: null, time_cap_seconds: null };
 
 interface ResultCase {
   name: string;

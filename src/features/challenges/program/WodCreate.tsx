@@ -21,7 +21,6 @@ import {
   weekOfDay,
   wodDays,
 } from '../../../domain/challenge';
-import { creatorWod } from '../../../domain/schemas/wod';
 import { ChallengeNotFound } from '../detail/ChallengeNotFound';
 import { WodForm } from './WodForm';
 
@@ -153,8 +152,14 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
   }
   // A week locked meanwhile ends the entry once the server refuses (week_locked)
   // and the program reloads with the WOD no longer `editable`.
-  if (wod && !wod.editable) {
-    return <Refused challenge={challenge} message={t('wodForm.locked')} />;
+  // shortcut: a Max is not changed here until SC-WEB-418 offers its format.
+  if (wod && (!wod.editable || wod.format === 'max')) {
+    return (
+      <Refused
+        challenge={challenge}
+        message={t(wod.format === 'max' ? 'wodForm.maxLocked' : 'wodForm.locked')}
+      />
+    );
   }
   return (
     <>
@@ -190,8 +195,7 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
             wod={wod}
             // From today on, in the time zone of the challenge.
             offeredDays={() => wodDays(challenge, new Date())}
-            // A change sends the part ids, the server keeps each score on its part.
-            save={(entry) => saveWod.mutateAsync(wod ? entry : creatorWod(entry))}
+            save={(entry) => saveWod.mutateAsync(entry)}
             onSaved={({ day }) => leave(day)}
             program={program}
             programState={programState}

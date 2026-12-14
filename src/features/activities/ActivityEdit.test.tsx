@@ -300,11 +300,9 @@ describe('ActivityEdit', () => {
       // Wednesday's WOD and Thursday's, Tabatas: a total of reps.
       const tabata = { format: 'tabata', variant: 'total', scoring: 'reps' } as const;
       const typed = { ...tabata, duration_seconds: null, time_cap_seconds: null };
-      const part = { id: 'part', position: 1, description: 'Thrusters' };
-      const parts = [{ ...part, name: null, kind: null, coach_note: null }];
       const wods = [
-        { id: 'fran', day: '2026-11-18', title: 'Fran', description: '21-15-9', ...typed, parts },
-        { id: 'murph', day: '2026-11-19', title: 'Murph', description: 'Run', ...typed, parts },
+        { id: 'fran', day: '2026-11-18', title: 'Fran', description: '21-15-9', ...typed },
+        { id: 'murph', day: '2026-11-19', title: 'Murph', description: 'Run', ...typed },
       ];
       const result: WODResult = {
         ...{ challenge_id: CHALLENGE_ID, wod_id: 'fran', wod_title: 'Fran', day: '2026-11-18' },
@@ -371,11 +369,7 @@ describe('ActivityEdit', () => {
         const murph: WODResult = { ...result, wod_id: 'murph', wod_title: 'Murph', reps: 60 };
         // Thursday's other WOD.
         const cindy = { id: 'cindy', day: '2026-11-19', title: 'Cindy', description: 'AMRAP' };
-        const sent = await openWithResult(
-          [],
-          [result, murph],
-          [...wods, { ...cindy, ...typed, parts }],
-        );
+        const sent = await openWithResult([], [result, murph], [...wods, { ...cindy, ...typed }]);
         // Both WODs it carries checked, with their results.
         expect(screen.getByRole('checkbox', { name: /Murph/ })).toBeChecked();
         expect(screen.getByRole('checkbox', { name: /Cindy/ })).not.toBeChecked();
@@ -402,8 +396,6 @@ describe('ActivityEdit', () => {
       const forTime = { ...typed, format: 'for_time', scoring: 'time', time_cap_seconds: 600 };
       const amrap = { ...typed, format: 'amrap', scoring: 'rounds_reps', duration_seconds: 1200 };
       const tabata = { ...typed, format: 'tabata', variant: 'total', scoring: 'reps' };
-      const part = { id: 'p', position: 1, description: 'Thrusters' };
-      const parts = [{ ...part, name: null, kind: null, coach_note: null, editable: true }];
       const field = (name: string) => screen.getByRole('textbox', { name });
       const noValue = { time_seconds: null, rounds: null, reps: null };
 
@@ -429,7 +421,7 @@ describe('ActivityEdit', () => {
             HttpResponse.json({ items: [box], next_cursor: null, counts: {} }),
           ),
           http.get('*/api/v1/challenges/:challengeId/wods', () =>
-            HttpResponse.json({ wods: [{ ...grace, ...format, parts }] }),
+            HttpResponse.json({ wods: [{ ...grace, ...format }] }),
           ),
         );
         renderEdit();
