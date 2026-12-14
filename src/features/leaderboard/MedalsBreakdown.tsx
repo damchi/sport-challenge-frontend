@@ -1,13 +1,11 @@
 import { Trophy } from 'lucide-react';
-import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { OverallEntry } from '../../api/hooks/useChallenges';
 import { Sheet } from '../../components/Sheet';
 import { EmptyState } from '../../components/states/EmptyState';
-import { CATEGORY_ICONS } from '../challenges/detail/categoryIcons';
 import { useCategoryName } from '../challenges/detail/categoryNames';
-import { MEDAL_COLORS } from './medals';
+import { MEDAL_COLORS, medalsByWeek, type MedalWeek } from './medals';
 
 /** The participant whose medals are detailed, as the overall ranking names them. */
 export interface MedalsParticipant {
@@ -24,48 +22,24 @@ type Medal = OverallEntry['medals'][number];
 
 const PLACES = ['gold', 'silver', 'bronze'] as const;
 
-/** The medals of a place, in runs of the same week (null: the final podium). */
-interface PlaceGroup {
-  place: Medal['place'];
-  weeks: { week: Medal['week']; categories: Medal['category'][] }[];
-}
-
-/**
- * The server's medals (by place, then week, the final last, then category)
- * cut into runs of a place, then of a week, in its order: nothing is sorted.
- */
-function byPlaceAndWeek(medals: readonly Medal[]): PlaceGroup[] {
-  const groups: PlaceGroup[] = [];
-  for (const medal of medals) {
-    let group = groups.at(-1);
-    if (group?.place !== medal.place) {
-      group = { place: medal.place, weeks: [] };
-      groups.push(group);
-    }
-    let run = group.weeks.at(-1);
-    if (run?.week !== medal.week) {
-      run = { week: medal.week, categories: [] };
-      group.weeks.push(run);
-    }
-    run.categories.push(medal.category);
-  }
-  return groups;
-}
-
 /**
  * Where the medals of a participant of the overall ranking come from, in a
- * sheet over the leaderboard: their counts, then each medal's place, week
- * (or « Finale ») and the category of its podium, in the server's order.
- * Nothing is ranked again here.
+ * sheet over the leaderboard: their counts, then one line per week, the
+ * most recent first (« en cours » for the challenge's current week), the
+ * final medals last, each medal with its place and the category of its
+ * podium. Nothing is counted again here.
  */
 export function MedalsBreakdownSheet({
   participant,
   referenceSport,
+  currentWeek,
   onClose,
 }: {
   participant: MedalsParticipant | null;
   /** The sport the elimination is run in, which names it. */
   referenceSport: string;
+  /** The challenge's current week; null before the start and after the end. */
+  currentWeek: number | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -76,7 +50,13 @@ export function MedalsBreakdownSheet({
     : '';
   return (
     <Sheet open={participant !== null} title={title} onClose={onClose}>
-      {participant && <Breakdown participant={participant} referenceSport={referenceSport} />}
+      {participant && (
+        <Breakdown
+          participant={participant}
+          referenceSport={referenceSport}
+          currentWeek={currentWeek}
+        />
+      )}
     </Sheet>
   );
 }
@@ -84,9 +64,11 @@ export function MedalsBreakdownSheet({
 function Breakdown({
   participant,
   referenceSport,
+  currentWeek,
 }: {
   participant: MedalsParticipant;
   referenceSport: string;
+  currentWeek: number | null;
 }) {
   const { t } = useTranslation();
   const categoryName = useCategoryName(referenceSport);
@@ -133,13 +115,16 @@ function Breakdown({
             </dl>
             <p className="mt-2 text-sm text-muted">{summary}</p>
           </div>
-          {byPlaceAndWeek(entry.medals).map((group, index) => (
-            <PlaceSection
-              key={`${group.place}-${index}`}
-              group={group}
-              categoryName={categoryName}
-            />
-          ))}
+          <ul className="grid grid-cols-1 gap-2">
+            {medalsByWeek(entry.medals).map((run) => (
+              <WeekRow
+                key={run.week ?? 'final'}
+                run={run}
+                current={run.week !== null && run.week === currentWeek}
+                categoryName={categoryName}
+              />
+            ))}
+          </ul>
         </>
       )}
 
@@ -155,62 +140,58 @@ function Breakdown({
   );
 }
 
-function PlaceSection({
-  group,
+/**
+ * A week of medals (or the final ones, set apart): « Semaine 3 », then each
+ * medal as a chip, its place written next to its dot (never the color alone)
+ * and the category of its podium.
+ */
+function WeekRow({
+  run,
+  current,
   categoryName,
 }: {
-  group: PlaceGroup;
+  run: MedalWeek;
+  current: boolean;
   categoryName: (category: Medal['category']) => string;
 }) {
   const { t } = useTranslation();
-  const headingId = useId();
-  const count = group.weeks.reduce((total, run) => total + run.categories.length, 0);
+  const final = run.week === null;
   return (
-    <section aria-labelledby={headingId}>
-      <h3 id={headingId} className="flex items-center gap-2 text-sm font-bold">
-        <span aria-hidden="true" className={`size-2.5 rounded-full ${MEDAL_COLORS[group.place]}`} />
-        <span className="text-muted uppercase">{t(`medalsBreakdown.places.${group.place}`)}</span>
-        {/* The space reads « Or · 3 », the gap draws it. */}
-        <span className="tabular-nums">{` · ${count}`}</span>
-      </h3>
-      <ul className="mt-2 grid grid-cols-1 gap-2">
-        {group.weeks.map((run, index) => {
-          const final = run.week === null;
-          return (
-            <li
-              key={`${run.week ?? 'final'}-${index}`}
-              className={`flex min-h-11 items-start gap-3 rounded-row px-3 py-2 ${
-                final ? 'bg-accent-soft' : 'border border-border'
-              }`}
-            >
-              <span
-                className={`flex w-24 shrink-0 items-center gap-2 py-1 font-bold ${
-                  final ? 'text-accent' : ''
-                }`}
-              >
-                {final && <Trophy aria-hidden="true" className="size-5" />}
-                {final ? t('medalsBreakdown.final') : t('medalsBreakdown.week', { week: run.week })}
-              </span>
-              <ul className="flex min-w-0 flex-wrap gap-2">
-                {run.categories.map((category, categoryIndex) => {
-                  const Icon = CATEGORY_ICONS[category];
-                  return (
-                    <li
-                      key={`${category}-${categoryIndex}`}
-                      className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${
-                        final ? 'bg-surface' : 'bg-segment'
-                      }`}
-                    >
-                      <Icon aria-hidden="true" className="size-4 shrink-0" />
-                      {categoryName(category)}
-                    </li>
-                  );
-                })}
-              </ul>
-            </li>
-          );
-        })}
+    <li
+      className={`flex min-h-11 items-start gap-3 rounded-row px-3 py-2 ${
+        final ? 'bg-accent-soft' : 'border border-border'
+      }`}
+    >
+      <span className={`w-24 shrink-0 py-1 font-bold ${final ? 'text-accent' : ''}`}>
+        <span className="flex items-center gap-2">
+          {final && <Trophy aria-hidden="true" className="size-5" />}
+          {final ? t('medalsBreakdown.final') : t('medalsBreakdown.week', { week: run.week })}
+        </span>
+        {current && (
+          <span className="block text-sm font-semibold text-accent">
+            {t('medalsBreakdown.current')}
+          </span>
+        )}
+      </span>
+      <ul className="flex min-w-0 flex-wrap gap-2">
+        {/* A category gives one medal a week: with its place, it keys the chip. */}
+        {run.medals.map((medal) => (
+          <li
+            key={`${medal.category}-${medal.place}`}
+            className={`flex items-center gap-1.5 rounded-2xl px-3 py-1 text-sm font-medium ${
+              final ? 'bg-surface' : 'bg-segment'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`size-2.5 shrink-0 rounded-full ${MEDAL_COLORS[medal.place]}`}
+            />
+            <span className="font-bold">{t(`medalsBreakdown.places.${medal.place}`)}</span>
+            <span aria-hidden="true">·</span>
+            {categoryName(medal.category)}
+          </li>
+        ))}
       </ul>
-    </section>
+    </li>
   );
 }

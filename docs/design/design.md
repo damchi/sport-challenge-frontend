@@ -306,13 +306,15 @@ le détail des points du Grand prix, le panneau « Médailles de <pseudo> »
 « Bronze » (pastille de 10 px décorative, libellé en majuscules
 `--color-muted`, nombre du serveur en `font-display` 30 px), puis « 119
 médailles, dont 4 finales · 1er au général » en `--color-muted` (sans rang
-pour un abandon) ; ensuite une section par place, titrée « ● OR · 58 », et
-dans chacune une ligne par semaine, dans l'ordre du serveur (de l'or au
-bronze, puis de la semaine 1 à la dernière, la finale ensuite, puis l'ordre
-des catégories), rien n'est reclassé : bordure `--color-border`, rayon de
-ligne, 44 px de haut au moins, « Semaine 3 » en gras dans une colonne de
-96 px, puis les catégories en puces (icône de la catégorie et nom, fond
-`--color-segment`, arrondies) qui passent à la ligne. La ligne « Finale »
+pour un abandon) ; ensuite une ligne par semaine, de la plus récente à la
+plus ancienne, la ligne « Finale » en dernier (décision du 2026-12-14,
+SC-WEB-436) : bordure `--color-border`, rayon de ligne, 44 px de haut au
+moins, « Semaine 3 » en gras dans une colonne de 96 px (dessous, « en cours »
+en `--color-accent` pour la semaine en cours du défi), puis ses médailles en
+puces (pastille de la place, décorative, la place en toutes lettres et en
+gras, « · », le nom de la catégorie ; fond `--color-segment`, arrondies) qui
+passent à la ligne, dans l'ordre du serveur (de l'or au bronze, puis l'ordre
+des catégories) ; rien n'est recompté. La ligne « Finale »
 est mise en avant : fond `--color-accent-soft` sans bordure, trophée et
 « Finale » en `--color-accent`, puces sur `--color-surface`. Sans médaille,
 l'état vide « Aucune médaille ». En bas, pour qui peut les voir, le bouton secondaire
