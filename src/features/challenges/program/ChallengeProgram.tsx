@@ -29,7 +29,7 @@ import { useWodName } from './useWodName';
 /**
  * The Program section of a CrossFit challenge: the days of the chosen week
  * (at first that of the WOD just published, else the current one, the first
- * before the start, the last once finished), each with its WOD or none, today
+ * before the start, the last once finished), each with its WODs or none, today
  * marked in the challenge's time zone. Its creators get the link to add a WOD
  * while a day is left for one (wodDays), and to change a WOD while it can
  * be, scored or not, as the server says (`editable`). Without a program (hasProgram), nothing is sent.
@@ -115,47 +115,55 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
         {weekDays(week, timezone).map((day) => {
           // A calendar day, read as it is written.
           const name = challengeStartDay(day, 'UTC', locale);
-          const wod = wods.data.find((candidate) => candidate.day === day);
+          // In the order the server gives: that of their creation.
+          const dayWods = wods.data.filter((candidate) => candidate.day === day);
           const isToday = day === today;
           const pill = isToday && (
             <span className="ml-2 inline-block rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
               {t('challengeProgram.today')}
             </span>
           );
-          return wod ? (
+          return dayWods.length > 0 ? (
             <li
               key={day}
               className={`rounded-card p-4 ${isToday ? 'border-2 border-accent' : 'border border-border'}`}
             >
-              {creator && wod.editable && (
-                <Link
-                  to={`/challenges/${challenge.id}/program/${wod.id}/edit`}
-                  aria-label={t('challengeProgram.editLabel', { name: wodName(wod) })}
-                  className="float-right -mt-3 ml-2 inline-flex h-11 items-center font-semibold text-accent underline underline-offset-4 hover-link"
-                >
-                  {t('challengeProgram.edit')}
-                </Link>
-              )}
               <h3 className="inline-block text-xs font-bold tracking-[0.6px] text-muted uppercase">
                 {name}
               </h3>
               {pill}
-              <WodDetails wod={wod} level={4} />
-              {ranked && (
-                <Link
-                  to={`/challenges/${challenge.id}/program/${wod.id}/ranking`}
-                  aria-label={t('challengeProgram.rankingLabel', { name: wodName(wod) })}
-                  className="-ml-2 mt-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 font-semibold text-accent hover-fill"
+              {dayWods.map((wod, index) => (
+                <div
+                  key={wod.id}
+                  className={`flow-root ${index > 0 ? 'mt-4 border-t border-border pt-4' : ''}`}
                 >
-                  {t('challengeProgram.ranking')}
-                  <ChevronRight
-                    aria-hidden="true"
-                    size={20}
-                    strokeWidth={2}
-                    className="flex-none"
-                  />
-                </Link>
-              )}
+                  {creator && wod.editable && (
+                    <Link
+                      to={`/challenges/${challenge.id}/program/${wod.id}/edit`}
+                      aria-label={t('challengeProgram.editLabel', { name: wodName(wod) })}
+                      className="float-right ml-2 inline-flex h-11 items-center font-semibold text-accent underline underline-offset-4 hover-link"
+                    >
+                      {t('challengeProgram.edit')}
+                    </Link>
+                  )}
+                  <WodDetails wod={wod} level={4} />
+                  {ranked && (
+                    <Link
+                      to={`/challenges/${challenge.id}/program/${wod.id}/ranking`}
+                      aria-label={t('challengeProgram.rankingLabel', { name: wodName(wod) })}
+                      className="-ml-2 mt-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 font-semibold text-accent hover-fill"
+                    >
+                      {t('challengeProgram.ranking')}
+                      <ChevronRight
+                        aria-hidden="true"
+                        size={20}
+                        strokeWidth={2}
+                        className="flex-none"
+                      />
+                    </Link>
+                  )}
+                </div>
+              ))}
             </li>
           ) : (
             <li

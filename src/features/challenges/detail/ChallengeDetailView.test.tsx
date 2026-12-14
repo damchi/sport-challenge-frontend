@@ -958,6 +958,19 @@ describe('ChallengeDetailView', () => {
       else expect(link).not.toBeInTheDocument();
     });
 
+    it('shows the WODs of a day under it, in the order of the server', async () => {
+      const grace = { ...wod, id: 'w2', title: 'Grace' };
+      open(threeWeeks, HttpResponse.json({ wods: [wod, grace] }));
+      const region = await screen.findByRole('region', { name: 'Programme · Semaine 2' });
+      const tuesday = within(region).getByRole('heading', { level: 3, name: 'mardi 27 oct.' });
+      const day = tuesday.closest('li');
+      if (!day) throw new Error('No day');
+      const rankings = within(day).getAllByRole('link', { name: /^Classement du WOD / });
+      expect(rankings.map((link) => link.getAttribute('href'))).toEqual(
+        ['w1', 'w2'].map((wodId) => `/challenges/${id}/program/${wodId}/ranking`),
+      );
+    });
+
     it('links a creator who abandoned to the page to add a WOD', async () => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date('2026-10-27T12:00:00Z'));
