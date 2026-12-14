@@ -12,12 +12,14 @@ import {
 // translation keys, so the schema stays free of any language.
 
 // The format of the WOD, for all of it (README backend §2.3, Q-A).
-export const WOD_FORMATS = ['amrap', 'for_time', 'emom', 'tabata'] as const;
+export const WOD_FORMATS = ['amrap', 'for_time', 'emom', 'tabata', 'max'] as const;
 type WodFormat = (typeof WOD_FORMATS)[number];
 // The variants of an EMOM and of a Tabata (README backend §2.5, Q-B), a
 // Tabata's first its default.
 export const EMOM_VARIANTS = ['max_reps', 'death_by', 'cumulative_time'] as const;
 export const TABATA_VARIANTS = ['total', 'lowest_interval'] as const;
+// The unit of a Max (README backend §2.5, Q-O): a load in kg or lbs, a height in cm.
+export const MAX_UNITS = ['kg', 'lbs', 'cm'] as const;
 type WodVariant = (typeof EMOM_VARIANTS)[number] | (typeof TABATA_VARIANTS)[number];
 
 const TITLE_MAX_LENGTH = 80;
@@ -98,12 +100,15 @@ const settings = z.object({
   duration_seconds: z.string(),
   cap_minutes: z.string(),
   cap_seconds: z.string(),
+  // A Max's, a radio's value: none at first, the creator chooses it.
+  max_unit: z.string().nullish(),
 });
 type Settings = z.infer<typeof settings>;
 type SettingsRequest = {
   variant?: WodVariant;
   duration_seconds?: number;
   time_cap_seconds?: number;
+  max_unit?: (typeof MAX_UNITS)[number];
 };
 type Refusal = { field: keyof Settings; message: string };
 
@@ -114,7 +119,7 @@ const variantOf = <Variant extends WodVariant>(variants: readonly Variant[], val
  * The settings `format` sends (README backend §2.5, Q-B, Q-I), and the fields
  * refused: an AMRAP's time given, 1 min to 4 h, to the second; an EMOM's
  * variant and duration, 1 to 240 whole minutes; a Tabata's variant; a For
- * Time's optional time cap, 1 s to 4 h.
+ * Time's optional time cap, 1 s to 4 h; a Max's unit (Q-O).
  */
 function formatSettings(format: WodFormat, input: Settings) {
   const refusals: Refusal[] = [];
@@ -144,6 +149,11 @@ function formatSettings(format: WodFormat, input: Settings) {
   if (format === 'tabata') {
     // Always one: Total at first.
     request.variant = variantOf(TABATA_VARIANTS, input.tabata_variant) ?? 'total';
+  }
+  if (format === 'max') {
+    request.max_unit = MAX_UNITS.find((unit) => unit === input.max_unit);
+    if (!request.max_unit)
+      refusals.push({ field: 'max_unit', message: 'wodForm.maxUnit.required' });
   }
   if (format === 'for_time') {
     const cap = timeSeconds(input.cap_minutes, input.cap_seconds);
@@ -208,11 +218,11 @@ type PublishedWod = {
   description?: string | null;
   kind?: string | null;
   coach_note?: string | null;
-  // shortcut: a Max opens without a format; its pages refuse it until SC-WEB-418.
-  format: string;
+  format: WodFormat;
   variant?: string | null;
   duration_seconds?: number | null;
   time_cap_seconds?: number | null;
+  max_unit?: string | null;
 };
 
 // A kind the form offers, none otherwise.
@@ -232,8 +242,7 @@ const NO_FORMAT = undefined as unknown as WodFormat;
 
 /** The entry of a published or sent WOD, as the form holds it. */
 export function wodInput(wod: PublishedWod): WodInput {
-  const { day, title, description, variant } = wod;
-  const format = WOD_FORMATS.find((known) => known === wod.format) ?? NO_FORMAT;
+  const { day, title, description, format, variant } = wod;
   const [durationMinutes, durationSeconds] = timeText(wod.duration_seconds);
   const [capMinutes, capSeconds] = timeText(wod.time_cap_seconds);
   return {
@@ -249,6 +258,7 @@ export function wodInput(wod: PublishedWod): WodInput {
     duration_seconds: durationSeconds,
     cap_minutes: capMinutes,
     cap_seconds: capSeconds,
+    max_unit: format === 'max' ? wod.max_unit : undefined,
   };
 }
 

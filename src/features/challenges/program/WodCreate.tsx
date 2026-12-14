@@ -152,14 +152,8 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
   }
   // A week locked meanwhile ends the entry once the server refuses (week_locked)
   // and the program reloads with the WOD no longer `editable`.
-  // shortcut: a Max is not changed here until SC-WEB-418 offers its format.
-  if (wod && (!wod.editable || wod.format === 'max')) {
-    return (
-      <Refused
-        challenge={challenge}
-        message={t(wod.format === 'max' ? 'wodForm.maxLocked' : 'wodForm.locked')}
-      />
-    );
+  if (wod && !wod.editable) {
+    return <Refused challenge={challenge} message={t('wodForm.locked')} />;
   }
   return (
     <>

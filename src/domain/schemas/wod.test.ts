@@ -249,10 +249,13 @@ describe('wodInput', () => {
     expect(schema.parse(wodInput({ ...published, ...given }))).toMatchObject(given);
   });
 
-  it('opens a Max without a format, refused until one is chosen (SC-WEB-418)', () => {
-    const max = wodInput({ ...published, format: 'max' });
-    expect(max.format).toBeUndefined();
-    expect(errors(max)).toEqual(['format: wodForm.format.required']);
+  it('opens a Max with its unit, and sends it back; asks for one without', () => {
+    const max = wodInput({ ...published, format: 'max', max_unit: 'lbs' });
+    expect(max).toMatchObject({ format: 'max', max_unit: 'lbs' });
+    expect(schema.parse(max)).toMatchObject({ format: 'max', max_unit: 'lbs' });
+    expect(errors({ ...max, max_unit: null })).toEqual(['max_unit: wodForm.maxUnit.required']);
+    // Of a Max only: another format sends none.
+    expect(schema.parse({ ...max, format: 'for_time' })).not.toHaveProperty('max_unit');
   });
 
   it('opens the time given of an AMRAP, and sends it back', () => {

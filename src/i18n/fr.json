@@ -284,7 +284,8 @@
     "format": {
       "duration": "{{format}} {{duration}}",
       "cap": "{{format}} · cap {{cap}}",
-      "variant": "{{format}} · {{variant}}"
+      "variant": "{{format}} · {{variant}}",
+      "unit": "{{format}} · {{unit}}"
     },
     "card": {
       "coach": "Coach",
@@ -308,7 +309,6 @@
     "noDay": "Plus aucun jour pour un nouveau WOD.",
     "notFound": "Ce WOD n'existe plus.",
     "locked": "Ce WOD ne peut plus être modifié : sa semaine est terminée.",
-    "maxLocked": "Un WOD Max ne se modifie pas encore dans l'app.",
     "cancel": "Annuler",
     "duration": {
       "amrap": "Temps imparti",
@@ -340,6 +340,22 @@
       "lowest_interval": {
         "name": "Pire intervalle",
         "text": "8 intervalles de 20 s d'effort et 10 s de repos. Saisis les reps de ta plus petite série. Le plus gagne : garde un rythme régulier."
+      }
+    },
+    "maxUnit": {
+      "label": "Unité",
+      "required": "Choisis l'unité du Max.",
+      "kg": {
+        "name": "kg",
+        "text": "Une charge, en kilogrammes."
+      },
+      "lbs": {
+        "name": "lbs",
+        "text": "Une charge, en livres."
+      },
+      "cm": {
+        "name": "cm",
+        "text": "Une hauteur, en centimètres."
       }
     },
     "timeCap": {

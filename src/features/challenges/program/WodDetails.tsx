@@ -14,7 +14,7 @@ type TypeLevel = 2 | 3 | 4 | 5;
 
 /** The format of a WOD and its settings, any of them missing while it is written. */
 type ShownFormat = Partial<
-  Pick<WOD, 'format' | 'variant' | 'duration_seconds' | 'time_cap_seconds'>
+  Pick<WOD, 'format' | 'variant' | 'duration_seconds' | 'time_cap_seconds' | 'max_unit'>
 >;
 
 /**
@@ -43,7 +43,7 @@ export function WodDetails({
       {wod.format && (
         <>
           <Heading className="mt-1 font-display text-3xl leading-none font-bold tracking-[-1px] uppercase">
-            <FormatName format={wod.format} duration={wod.duration_seconds} />
+            <FormatName format={wod.format} duration={wod.duration_seconds} unit={wod.max_unit} />
           </Heading>
           <FormatSettings format={wod.format} settings={wod} id={settingsId} />
         </>
@@ -83,12 +83,21 @@ function CoachNote({ note }: { note: string }) {
 function FormatName({
   format,
   duration,
+  unit,
 }: {
   format: WOD['format'];
   duration: number | null | undefined;
+  unit: WOD['max_unit'] | undefined;
 }) {
   const { t, i18n } = useTranslation();
-  return formatName(format, duration, t, i18n.resolvedLanguage ?? 'fr');
+  return withUnit(formatName(format, duration, t, i18n.resolvedLanguage ?? 'fr'), unit, t);
+}
+
+/** A Max's name with its unit (Q-O): « Max · kg ». */
+function withUnit(name: string, unit: WOD['max_unit'] | undefined, t: TFunction): string {
+  return unit
+    ? t('challengeProgram.format.unit', { format: name, unit: t(`wodForm.maxUnit.${unit}.name`) })
+    : name;
 }
 
 /**
@@ -146,17 +155,17 @@ export function WodFormatPill({
 }
 
 /**
- * The format with its duration, time cap and variant (README backend §2.5,
- * Q-B, Q-I): « AMRAP 20 min », « For Time · cap 30 min », « EMOM 12 min ·
- * Max reps », « Tabata · Total ».
+ * The format with its duration, time cap, variant and unit (README backend
+ * §2.5, Q-B, Q-I, Q-O): « AMRAP 20 min », « For Time · cap 30 min », « EMOM
+ * 12 min · Max reps », « Tabata · Total », « Max · kg ».
  */
 function formatLabel(
   format: WOD['format'],
-  { variant, duration_seconds: duration, time_cap_seconds: cap }: ShownFormat,
+  { variant, duration_seconds: duration, time_cap_seconds: cap, max_unit: unit }: ShownFormat,
   t: TFunction,
   locale: string,
 ): string {
-  let label = formatName(format, duration, t, locale);
+  let label = withUnit(formatName(format, duration, t, locale), unit, t);
   if (cap) {
     label = t('challengeProgram.format.cap', { format: label, cap: formatTimeCap(cap, locale) });
   }

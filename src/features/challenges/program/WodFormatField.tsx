@@ -11,14 +11,17 @@ const LOCKED_CARD =
 
 /**
  * The format of the WOD, for all of it (README backend §2.3, Q-A): one card
- * each, with what is done, entered and who wins (Q-G). `locked` for its
- * creators once a score counts (Q-H): greyed, still sent.
+ * each, with what is done, entered and who wins (Q-G); the Rx hint, but under
+ * a Max, which has no Rx (Q-T). `locked` for its creators once a score counts
+ * (Q-H): greyed, still sent.
  */
 export function WodFormatField({
+  format,
   register,
   error,
   locked,
 }: {
+  format: WodInput['format'] | undefined;
   register: UseFormRegister<WodInput>;
   error: string | undefined;
   locked: boolean;
@@ -32,7 +35,8 @@ export function WodFormatField({
       legend={t('wodForm.format.label')}
       hint={
         <>
-          {t('wodForm.format.rx')}
+          {/* A Max has no Rx/Scaled (Q-T). */}
+          {format !== 'max' && t('wodForm.format.rx')}
           {locked && <span className="block">{t('wodForm.format.scored')}</span>}
         </>
       }
@@ -57,8 +61,8 @@ export function WodChoiceCards({
   error,
   locked,
 }: {
-  name: 'format' | 'emom_variant' | 'tabata_variant';
-  group: 'format' | 'variant';
+  name: 'format' | 'emom_variant' | 'tabata_variant' | 'max_unit';
+  group: 'format' | 'variant' | 'maxUnit';
   options: readonly string[];
   legend: string;
   hint?: ReactNode;
