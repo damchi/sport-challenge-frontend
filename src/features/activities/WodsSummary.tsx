@@ -27,7 +27,7 @@ export function WodsSummary({
 }) {
   const wodName = useWodName();
   const choices = useWatch({ control, name: 'wod_choices' });
-  const chosen = Object.values(choices ?? {}).flatMap((wod) => (wod ? [wod] : []));
+  const chosen = Object.values(choices ?? {}).flat();
   const wods = chosen.map((wod) => (
     <div key={wod.id} className="border-b border-border py-3">
       <h3 className="text-muted [overflow-wrap:anywhere]">{wodName(wod)}</h3>

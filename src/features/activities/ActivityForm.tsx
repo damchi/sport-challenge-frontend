@@ -56,12 +56,7 @@ const DURATION_UNITS = {
   seconds: 'activityForm.fields.duration.unitSeconds',
 } as const;
 // Refusals of the WODs a session carries: said in « Scores de WOD ».
-const WOD_REFUSALS = new Set([
-  'wod_already_entered',
-  'wod_day_already_entered',
-  'wod_other_week',
-  'wod_part_unavailable',
-]);
+const WOD_REFUSALS = new Set(['wod_already_entered', 'wod_other_week', 'wod_part_unavailable']);
 // A section's title: "Sport", "Début", "Durée", "Distance".
 const legendClass = 'font-display text-lg font-bold';
 // A sport to pick: accent once chosen, the ring adding the second pixel
@@ -272,9 +267,9 @@ export function ActivityFormFields({
     name: ['start_date', 'start_hour', 'start_minute'],
   });
   const wodChoices = useWatch({ control: form.control, name: 'wod_choices' });
-  // A refusal of the WODs goes once the sport, the start or a WOD chosen changes.
+  // A refusal of the WODs goes once the sport, the start or a WOD checked changes.
   const refusedEntry = [sportCode, startDate, startHour, startMinute]
-    .concat(Object.values(wodChoices ?? {}).map((wod) => wod?.id ?? ''))
+    .concat(Object.values(wodChoices ?? {}).map((wods) => wods.map(({ id }) => id).join()))
     .join('|');
   const [refusalFor, setRefusalFor] = useState(refusedEntry);
   if (refusedEntry !== refusalFor) {
@@ -306,7 +301,7 @@ export function ActivityFormFields({
   // is entered, a WOD result's found by the `activity` sent. A refusal of its WODs
   // is said in their section, other codes above the button.
   const showError = (error: unknown, activity: ActivityCreateValues) => {
-    const wods = Object.values(form.getValues('wod_choices') ?? {});
+    const wods = Object.values(form.getValues('wod_choices') ?? {}).flat();
     if (error instanceof ApiError && error.code === 'validation_failed') {
       const fields = (error.params.fields ?? '')
         .split(',')

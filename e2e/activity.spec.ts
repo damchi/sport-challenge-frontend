@@ -168,7 +168,7 @@ for (const { name, wod, notFinished, fieldValues, expectedResult } of resultCase
     await page.getByRole('textbox', { name: 'Heure de début' }).fill('7');
     await page.getByRole('textbox', { name: 'Minutes de début' }).fill('30');
     await page.getByRole('textbox', { name: 'Minutes', exact: true }).fill('45');
-    await page.getByRole('radio', { name: /Fran/ }).check();
+    await page.getByRole('checkbox', { name: /Fran/ }).check();
     if (notFinished) {
       await page.getByRole('checkbox', { name: 'Pas fini avant le cap' }).check();
     }

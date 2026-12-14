@@ -59,7 +59,7 @@ function recorded(values: ActivityCreateValues): RecordedActivity {
  */
 function typedEntry({ wod_choices: choices = {}, ...input }: ActivityCreateInput) {
   const wods: ChosenWods = Object.fromEntries(
-    Object.entries(choices).map(([challengeId, wod]) => [challengeId, wod?.id ?? null]),
+    Object.entries(choices).map(([challengeId, wods]) => [challengeId, wods.map(({ id }) => id)]),
   );
   return { input, wods };
 }

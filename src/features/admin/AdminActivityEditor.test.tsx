@@ -245,15 +245,17 @@ describe('AdminActivityEditor', () => {
       );
     });
 
-    it.each([
-      ['wod_day_already_entered', 422, 'Ce compte a déjà un WOD ce jour-là dans ce défi'],
-      ['wod_already_entered', 422, 'Ce compte a déjà saisi ce WOD'],
-    ])('says why the server refuses its WOD (%s)', async (code, status, message) => {
-      serve(() => HttpResponse.json({ error: { code, message: 'Refused' } }, { status }));
+    it('says why the server refuses its WOD (wod_already_entered)', async () => {
+      serve(() =>
+        HttpResponse.json(
+          { error: { code: 'wod_already_entered', message: 'Refused' } },
+          { status: 422 },
+        ),
+      );
       renderEditor(`/admin/users/${marie.id}/activities/${crossfit.id}`);
       fireEvent.click(await screen.findByRole('button', { name: "Voir l'aperçu" }));
 
-      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      expect(await screen.findByRole('alert')).toHaveTextContent('Ce compte a déjà saisi ce WOD');
     });
   });
 
@@ -343,6 +345,12 @@ describe('AdminActivityEditor', () => {
       { id: 'murph', day: '2026-11-10', title: 'Murph', description: 'Run', ...typed },
     ];
     const total = () => textbox('Total des 8 intervalles');
+    /** The result field of the WOD named `label`, under its box. */
+    const totalOf = (label: RegExp) => {
+      const frame = screen.getByRole('checkbox', { name: label }).closest('label')?.parentElement;
+      if (!frame) throw new Error(`No WOD ${String(label)}`);
+      return within(frame).getByRole('textbox', { name: 'Total des 8 intervalles' });
+    };
     // Its session of Monday 9 November, 7:30, already carries Fran.
     const session = {
       ...locked,
@@ -400,23 +408,21 @@ describe('AdminActivityEditor', () => {
       expect(screen.getAllByRole('group', { name: /^Défi \d$/ })).toEqual([choices]);
       expect(
         within(choices)
-          .getAllByRole('radio')
-          .map((radio) => radio.closest('label')?.textContent),
-      ).toEqual(['mardi 10 nov. · Murph', 'Aucun WOD · présence seulement']);
-      expect(choices).toHaveTextContent(/lundi 9 nov\. · déjà saisi dans sa séance du/);
+          .getAllByRole('checkbox')
+          .map((box) => box.closest('label')?.textContent),
+      ).toEqual(['Murph · Run']);
+      expect(choices).toHaveTextContent(/Fran · déjà saisi dans sa séance du/);
     });
 
-    it('speaks of its session that already carries a WOD that day', async () => {
+    it('still offers the WODs to its second session of a day', async () => {
       serve();
       renderEditor(`/admin/users/${marie.id}/activities/new`);
+      // Monday 9 November, the day of its session that carries Fran.
       await fillSession('2026-11-09', '18');
 
-      const section = await screen.findByRole('region', { name: 'Scores de WOD' });
-      expect(
-        await within(section).findByText(/Ce compte a déjà enregistré un WOD ce jour-là/),
-      ).toHaveTextContent(
-        'Ce compte a déjà enregistré un WOD ce jour-là dans ce défi : celui du lundi 9 nov., dans sa séance de 7:30. Cette séance ne compte que pour sa présence.',
-      );
+      const choices = await screen.findByRole('group', { name: 'Défi 1' });
+      expect(within(choices).getByRole('checkbox', { name: /Murph/ })).not.toBeChecked();
+      expect(choices).toHaveTextContent(/Fran · déjà saisi dans sa séance du/);
     });
 
     it('says its session counts for its attendance in a week without WOD', async () => {
@@ -441,14 +447,13 @@ describe('AdminActivityEditor', () => {
       serve();
       renderEditor(`/admin/users/${marie.id}/activities/new`);
       await fillSession();
-      fireEvent.click(await screen.findByRole('radio', { name: /Murph/ }));
+      fireEvent.click(await screen.findByRole('checkbox', { name: /Murph/ }));
       type(total(), '50');
 
       const summary = screen.getByRole('region', { name: 'Résumé' });
       expect(within(summary).getByRole('heading', { level: 3 })).toHaveTextContent('Murph');
-      expect(summary).toHaveTextContent(
-        'les autres séances de ce compte ce jour-là y compteront pour sa présence',
-      );
+      // A WOD checked: no note of the pace.
+      expect(summary).not.toHaveTextContent(/L'allure et la vitesse/);
       expect(summary).not.toHaveTextContent(/Scores modifiables/);
       expect(asked).not.toHaveBeenCalled();
     });
@@ -457,7 +462,7 @@ describe('AdminActivityEditor', () => {
       const sent = serve();
       renderEditor(`/admin/users/${marie.id}/activities/new`);
       await fillSession();
-      fireEvent.click(await screen.findByRole('radio', { name: /Murph/ }));
+      fireEvent.click(await screen.findByRole('checkbox', { name: /Murph/ }));
       type(total(), '50');
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
 
@@ -475,12 +480,12 @@ describe('AdminActivityEditor', () => {
       const sent = serve();
       renderEditor(`/admin/users/${marie.id}/activities/new`);
       await fillSession();
-      fireEvent.click(await screen.findByRole('radio', { name: /Murph/ }));
+      fireEvent.click(await screen.findByRole('checkbox', { name: /Murph/ }));
       type(total(), '50');
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
       fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
 
-      expect(await screen.findByRole('radio', { name: /Murph/ })).toBeChecked();
+      expect(await screen.findByRole('checkbox', { name: /Murph/ })).toBeChecked();
       expect(total()).toHaveValue('50');
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
       await waitFor(() => expect(sent).toHaveLength(2));
@@ -493,7 +498,7 @@ describe('AdminActivityEditor', () => {
       const queryClient = createTestQueryClient();
       renderEditor(`/admin/users/${marie.id}/activities/new`, queryClient);
       await fillSession();
-      fireEvent.click(await screen.findByRole('radio', { name: /Murph/ }));
+      fireEvent.click(await screen.findByRole('checkbox', { name: /Murph/ }));
       type(total(), '50');
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
       // Back to the fields while the WODs load again.
@@ -508,14 +513,14 @@ describe('AdminActivityEditor', () => {
       expect(sent.map(({ body }) => 'wod_results' in body)).toEqual([true, false]);
     });
 
-    it('keeps no WOD chosen in a changed one when back from the preview', async () => {
+    it('keeps no WOD checked in a changed one when back from the preview', async () => {
       const sent = serve();
       renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
-      fireEvent.click(await screen.findByRole('radio', { name: /Aucun WOD/ }));
+      fireEvent.click(await screen.findByRole('checkbox', { name: /Fran/ }));
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
       fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
 
-      expect(await screen.findByRole('radio', { name: /Aucun WOD/ })).toBeChecked();
+      expect(await screen.findByRole('checkbox', { name: /Fran/ })).not.toBeChecked();
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
       await waitFor(() => expect(sent).toHaveLength(2));
       expect(sent.map(({ body }) => 'wod_results' in body)).toEqual([false, false]);
@@ -524,12 +529,12 @@ describe('AdminActivityEditor', () => {
     it('keeps the corrected scores of a changed one when back from the preview', async () => {
       const sent = serve();
       renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
-      expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
+      expect(await screen.findByRole('checkbox', { name: /Fran/ })).toBeChecked();
       type(total(), '45');
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
       fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
 
-      expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
+      expect(await screen.findByRole('checkbox', { name: /Fran/ })).toBeChecked();
       expect(total()).toHaveValue('45');
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
       await waitFor(() => expect(sent).toHaveLength(2));
@@ -541,7 +546,7 @@ describe('AdminActivityEditor', () => {
       const sent = serve();
       renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
 
-      expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
+      expect(await screen.findByRole('checkbox', { name: /Fran/ })).toBeChecked();
       expect(total()).toHaveValue('40');
       type(total(), '45');
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
@@ -559,7 +564,7 @@ describe('AdminActivityEditor', () => {
     it('sends no result once its WOD is taken away', async () => {
       const sent = serve();
       renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
-      fireEvent.click(await screen.findByRole('radio', { name: /Aucun WOD/ }));
+      fireEvent.click(await screen.findByRole('checkbox', { name: /Fran/ }));
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
 
       await confirm("Confirmer la modification de l'activité", 'Enregistrer la modification');
@@ -567,6 +572,33 @@ describe('AdminActivityEditor', () => {
       expect(sent.map(({ body }) => [body.dry_run, 'wod_results' in body])).toEqual([
         [true, false],
         [false, false],
+      ]);
+    });
+
+    it('checks several WODs, kept back from the preview and sent with the change', async () => {
+      const sent = serve();
+      renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
+      expect(await screen.findByRole('checkbox', { name: /Fran/ })).toBeChecked();
+      fireEvent.click(screen.getByRole('checkbox', { name: /Murph/ }));
+      type(totalOf(/Murph/), '50');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
+
+      expect(await screen.findByRole('checkbox', { name: /Murph/ })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: /Fran/ })).toBeChecked();
+      expect(totalOf(/Fran/)).toHaveValue('40');
+      expect(totalOf(/Murph/)).toHaveValue('50');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      await confirm("Confirmer la modification de l'activité", 'Enregistrer la modification');
+      expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+      const results = [
+        { wod_id: 'fran', rx: false, reps: 40 },
+        { wod_id: 'murph', rx: false, reps: 50 },
+      ];
+      expect(sent.map(({ body }) => [body.dry_run, body.wod_results])).toEqual([
+        [true, results],
+        [true, results],
+        [false, results],
       ]);
     });
 
@@ -583,7 +615,7 @@ describe('AdminActivityEditor', () => {
         );
       const runInstead = async () => {
         renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
-        expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
+        expect(await screen.findByRole('checkbox', { name: /Fran/ })).toBeChecked();
         fireEvent.click(screen.getByRole('radio', { name: 'Course' }));
         type(textbox('Distance en kilomètres'), '8,2');
         fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
@@ -659,7 +691,7 @@ describe('AdminActivityEditor', () => {
             : undefined,
         );
         renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
-        expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
+        expect(await screen.findByRole('checkbox', { name: /Fran/ })).toBeChecked();
         fireEvent.click(screen.getByRole('radio', { name: 'Course' }));
         type(textbox('Distance en kilomètres'), '8,2');
         fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
@@ -689,9 +721,9 @@ describe('AdminActivityEditor', () => {
         serve();
         renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
 
-        expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
+        expect(await screen.findByRole('checkbox', { name: /Fran/ })).toBeChecked();
         expect(textbox('Total over the 8 intervals')).toHaveValue('40');
-        expect(screen.getByRole('radio', { name: /No WOD/ })).not.toBeChecked();
+        expect(screen.getByRole('checkbox', { name: /Murph/ })).not.toBeChecked();
       } finally {
         await i18n.changeLanguage('fr');
       }
@@ -708,14 +740,7 @@ describe('AdminActivityEditor', () => {
         type(textbox('Hours'), '1');
 
         const choices = await screen.findByRole('group', { name: 'Défi 1' });
-        expect(choices).toHaveTextContent(/Monday, Nov 9 · already entered in its session on/);
-        type(screen.getByLabelText('Date'), '2026-11-09');
-        type(textbox('Start hour'), '18');
-        expect(
-          await screen.findByText(/This account already recorded a WOD that day/),
-        ).toHaveTextContent(
-          /in its session at 7:30 AM\. This session only counts for its attendance\.$/,
-        );
+        expect(choices).toHaveTextContent(/Fran · already entered in its session on/);
       } finally {
         await i18n.changeLanguage('fr');
       }
