@@ -1711,6 +1711,18 @@ describe('ActivityForm', () => {
           await screen.findByRole('checkbox', { name: /Fran/ });
         };
 
+        it('does not offer a Max yet, until SC-WEB-419 enters its result', async () => {
+          const max = { ...typedFran, id: 'max', title: 'Clean', format: 'max', scoring: 'max' };
+          listWods.mockImplementation(() => HttpResponse.json({ wods: [typedFran, max] }));
+          mine(() => page([crossfit]));
+          details([crossfit]);
+          renderForm();
+          await pick('CrossFit');
+          typeStart('2026-11-19', '07:30');
+          await screen.findByRole('checkbox', { name: /Fran/ });
+          expect(screen.queryByRole('checkbox', { name: /Clean/ })).not.toBeInTheDocument();
+        });
+
         it('sends a result for each of two WODs of the same day', async () => {
           await checkWods();
           const sent = recordWith(() => recorded());

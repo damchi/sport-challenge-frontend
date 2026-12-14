@@ -355,6 +355,19 @@ describe('AdminWodEdit', () => {
     expect(await screen.findByText(/Ce défi est supprimé : restaure-le/)).toBeInTheDocument();
   });
 
+  it('refuses to change a Max, until SC-WEB-418 offers its format', async () => {
+    const max: WOD = { ...cindy, format: 'max', scoring: 'max', max_unit: 'kg' };
+    open(max.id);
+    // In place of the program of `open`.
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods: [max] })),
+    );
+    expect(
+      await screen.findByText("Un WOD Max ne se modifie pas encore dans l'app."),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Jour')).not.toBeInTheDocument();
+  });
+
   it('says a WOD not found', async () => {
     open('00000000-0000-4000-8000-000000000009');
     expect(await screen.findByText("Ce WOD n'existe plus.")).toBeInTheDocument();
