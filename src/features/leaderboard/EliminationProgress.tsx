@@ -80,23 +80,26 @@ export function EliminationProgress({ progress }: { progress: Progress }) {
  * Context of the elimination, above its ranking (the end of the week is in
  * the page's banner): in a week 1 that is not judged (no frozen minimum on
  * the challenge), when the first minimum applies, how the minimum moves
- * (the server applies it; only X is shown here), and how the survivors are
- * ranked by total progress.
+ * (the server applies it; only X is shown here), the double or nothing of a
+ * first missed minimum, and how the survivors are ranked by total progress.
  */
 export function EliminationContext({ challenge }: { challenge: ChallengeDetail }) {
   const { t } = useTranslation();
   const amount = useEliminationAmount();
   const params = challenge.categories.find((category) => category.type === 'elimination')?.params;
   // X in km.
-  const rule =
-    params?.step_meters !== undefined &&
-    t('leaderboard.elimination.rule', { step: amount(params.step_meters) });
+  const step = params?.step_meters !== undefined && amount(params.step_meters);
   return (
     <div className="mt-4 grid gap-1 text-sm text-muted">
       {challenge.current_week === 1 && challenge.elimination_first_week_minimum_meters === null && (
         <p>{t('leaderboard.elimination.firstWeek')}</p>
       )}
-      {rule && <p>{rule}</p>}
+      {step && (
+        <>
+          <p>{t('leaderboard.elimination.rule', { step })}</p>
+          <p>{t('leaderboard.elimination.doubleOrNothing', { step })}</p>
+        </>
+      )}
       {challenge.elimination_ranking === 'total_progress' && (
         <p>{t('leaderboard.elimination.ranking')}</p>
       )}

@@ -10,7 +10,7 @@ describe('useCategoryExplanation', () => {
 
   it('says nothing of week 1 when its minimum is not known', () => {
     const rule = explain()('elimination', 'run');
-    expect(rule).toMatch(/^Course seulement, .* de cette catégorie\.$/);
+    expect(rule).toMatch(/^Course seulement, .* élimine directement\.$/);
     expect(rule).not.toMatch(/semaine 1/);
   });
 
@@ -21,7 +21,7 @@ describe('useCategoryExplanation', () => {
 
   it('gives the minimum of week 1 the challenge froze, in km', () => {
     expect(explain()('elimination', 'run', 1500)).toMatch(
-      /de cette catégorie\. En semaine 1, il faut au moins 1,5\skm, sauf si l'on arrive après le début du défi\.$/,
+      /élimine directement\. En semaine 1, il faut au moins 1,5\skm, sauf si l'on arrive après le début du défi\.$/,
     );
   });
 
@@ -29,6 +29,16 @@ describe('useCategoryExplanation', () => {
     await i18n.changeLanguage('en');
     expect(explain()('elimination', 'ride', 1500)).toMatch(
       /^Cycling only, .* In week 1, you need at least 1\.5\skm, unless you join after the challenge starts\.$/,
+    );
+  });
+
+  it('explains the double or nothing of a first missed minimum', async () => {
+    expect(explain()('elimination', 'run')).toMatch(
+      /hausse\. Un premier minimum manqué donne un quitte ou double : la semaine suivante, il faut faire le double de l'objectif manqué, sinon on est éliminé de cette catégorie\. Une seule chance par défi ; manquer le minimum de la dernière semaine élimine directement\.$/,
+    );
+    await i18n.changeLanguage('en');
+    expect(explain()('elimination', 'run')).toMatch(
+      /increase\. A first missed minimum gives a double or nothing: the next week, you must do twice the missed target, or you are eliminated from this category\. One chance per challenge; missing the last week's minimum eliminates you directly\.$/,
     );
   });
 
@@ -47,7 +57,7 @@ describe('useCategoryExplanation', () => {
   it('says the biggest total progress wins in English', async () => {
     await i18n.changeLanguage('en');
     expect(explain()('elimination', 'ride', undefined, 'total_progress')).toMatch(
-      /this category\. The biggest progress wins: each week, the difference in km from your starting week adds up\.$/,
+      /eliminates you directly\. The biggest progress wins: each week, the difference in km from your starting week adds up\.$/,
     );
   });
 
