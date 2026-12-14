@@ -136,6 +136,7 @@ export function ChallengeLeaderboard() {
           challengeId={challenge.data.id}
           referenceSport={challenge.data.reference_sport}
           currentWeek={challenge.data.current_week}
+          weeks={challenge.data.weeks}
           linked={canSeeParticipantActivities(challenge.data.my_role)}
           myId={me.data?.id}
           size={size}

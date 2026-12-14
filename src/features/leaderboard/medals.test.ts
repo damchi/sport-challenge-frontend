@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { OverallEntry } from '../../api/hooks/useChallenges';
-import { medalsByWeek } from './medals';
+import type { ChallengeDetail, OverallEntry } from '../../api/hooks/useChallenges';
+import { isProvisional, medalsByWeek } from './medals';
 
 type Medal = OverallEntry['medals'][number];
 
@@ -38,5 +38,41 @@ describe('medalsByWeek', () => {
     ];
     expect(medalsByWeek(medals).map((run) => run.week)).toEqual([12, 2]);
     expect(medalsByWeek([])).toEqual([]);
+  });
+});
+
+describe('isProvisional', () => {
+  // Two weeks, each locked at 7 am the first day of the next one; the last
+  // one's lock freezes the results.
+  const weeks: ChallengeDetail['weeks'] = [
+    {
+      number: 1,
+      starts_at: '2026-11-02T05:00:00Z',
+      ends_at: '2026-11-09T05:00:00Z',
+      locks_at: '2026-11-09T12:00:00Z',
+    },
+    {
+      number: 2,
+      starts_at: '2026-11-09T05:00:00Z',
+      ends_at: '2026-11-16T05:00:00Z',
+      locks_at: '2026-11-16T12:00:00Z',
+    },
+  ];
+
+  it('says a week over but not locked yet provisional, not once locked', () => {
+    // Monday, between midnight and 7 am: the week is over, not locked.
+    expect(isProvisional(1, '2026-11-09T08:00:00Z', weeks)).toBe(true);
+    expect(isProvisional(1, '2026-11-09T12:00:00Z', weeks)).toBe(false);
+    expect(isProvisional(1, '2026-11-12T08:00:00Z', weeks)).toBe(false);
+  });
+
+  it('says the final medals provisional until the last week locks', () => {
+    expect(isProvisional(null, '2026-11-16T08:00:00Z', weeks)).toBe(true);
+    expect(isProvisional(null, '2026-11-16T12:00:00Z', weeks)).toBe(false);
+  });
+
+  it('says nothing of a week the challenge does not have', () => {
+    expect(isProvisional(3, '2026-11-09T08:00:00Z', weeks)).toBe(false);
+    expect(isProvisional(null, '2026-11-09T08:00:00Z', [])).toBe(false);
   });
 });

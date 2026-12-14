@@ -947,6 +947,7 @@
     "week": "Semaine {{week}}",
     "final": "Finale",
     "current": "en cours",
+    "provisional": "provisoire",
     "places": {
       "gold": "Or",
       "silver": "Argent",

@@ -156,10 +156,16 @@ export function useCategoryLeaderboard(
 
 /**
  * The overall ranking, by medals, page by page like a category's (see
- * useCategoryLeaderboard). A challenge without one (CrossFit) never asks it.
+ * useCategoryLeaderboard), each with the instant it was computed at. A
+ * challenge without one (CrossFit) never asks it.
  */
 export function useOverallLeaderboard(challengeId: string, size: PageSize) {
-  return usePagedRanking(challengeId, 'overall', size, (data) => data.overall);
+  return usePagedRanking(
+    challengeId,
+    'overall',
+    size,
+    (data) => data.overall && { ...data.overall, computed_at: data.computed_at },
+  );
 }
 
 function usePagedRanking<Page extends { next_cursor: string | null }>(

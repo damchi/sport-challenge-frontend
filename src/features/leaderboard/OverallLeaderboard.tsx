@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type OverallEntry, useOverallLeaderboard } from '../../api/hooks/useChallenges';
+import {
+  type ChallengeDetail,
+  type OverallEntry,
+  useOverallLeaderboard,
+} from '../../api/hooks/useChallenges';
 import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
 import { LoadMore } from '../../components/LoadMore';
 import { PageSizeChoice } from '../../components/PageSizeChoice';
@@ -40,6 +44,7 @@ export function OverallLeaderboard({
   challengeId,
   referenceSport,
   currentWeek,
+  weeks,
   linked,
   myId,
   size,
@@ -50,6 +55,8 @@ export function OverallLeaderboard({
   referenceSport: string;
   /** The challenge's current week, said in the medals sheet; null outside the challenge. */
   currentWeek: number | null;
+  /** The challenge's weeks, whose locks end the provisional medals of the sheet. */
+  weeks: ChallengeDetail['weeks'];
   /** Whether the user may open a participant's activities. */
   linked: boolean;
   myId: string | undefined;
@@ -86,7 +93,10 @@ export function OverallLeaderboard({
     const href = linked ? `/challenges/${challengeId}/participants/${entry.user.id}` : undefined;
     return {
       me,
-      onOpen: (name: string) => setDetailed({ name, me, href, entry }),
+      // Rows show once the first page is read. It is read first, the others
+      // at that instant or later: a medal is never said final too early.
+      onOpen: (name: string) =>
+        first && setDetailed({ name, me, href, entry, computedAt: first.computed_at }),
     };
   };
   const rows = (entries: OverallEntry[]) => (
@@ -216,6 +226,7 @@ export function OverallLeaderboard({
             participant={detailed}
             referenceSport={referenceSport}
             currentWeek={currentWeek}
+            weeks={weeks}
             onClose={() => setDetailed(null)}
           />
         </>

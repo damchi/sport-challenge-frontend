@@ -310,7 +310,11 @@ pour un abandon) ; ensuite une ligne par semaine, de la plus récente à la
 plus ancienne, la ligne « Finale » en dernier (décision du 2026-12-14,
 SC-WEB-436) : bordure `--color-border`, rayon de ligne, 44 px de haut au
 moins, « Semaine 3 » en gras dans une colonne de 96 px (dessous, « en cours »
-en `--color-accent` pour la semaine en cours du défi), puis ses médailles en
+en `--color-accent` pour la semaine en cours du défi, ou « provisoire » en
+`--color-muted` pour une autre semaine pas encore verrouillée et, jusqu'au gel
+des résultats, la ligne « Finale » : `computed_at` du classement avant le
+`locks_at` de la semaine, la dernière pour la Finale, décision du 2026-12-14,
+SC-WEB-437), puis ses médailles en
 puces (pastille de la place, décorative, la place en toutes lettres et en
 gras, « · », le nom de la catégorie ; fond `--color-segment`, arrondies) qui
 passent à la ligne, dans l'ordre du serveur (de l'or au bronze, puis l'ordre

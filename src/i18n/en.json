@@ -924,6 +924,7 @@
     "week": "Week {{week}}",
     "final": "Final",
     "current": "current",
+    "provisional": "provisional",
     "places": {
       "gold": "Gold",
       "silver": "Silver",

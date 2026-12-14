@@ -69,10 +69,10 @@ const time = [
   entry('leo', null, null),
 ];
 
-function leaderboard(categories: FullRanking[]) {
+function leaderboard(categories: FullRanking[], computedAt?: string) {
   server.use(
     http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) =>
-      HttpResponse.json<Leaderboard>(served(request, categories)),
+      HttpResponse.json<Leaderboard>(served(request, categories, computedAt)),
     ),
   );
 }
@@ -2003,25 +2003,26 @@ describe('ChallengeLeaderboard, overall', () => {
 
     const julie = await openMedals('Podium', /julie/);
     expect(julie).toHaveAccessibleName('Médailles de julie');
-    expect(medalsOf(julie)).toEqual(['FinaleOr·Temps cumuléArgent·Distance cumulée']);
+    // Computed before the last week locked: the final medals may still change.
+    expect(medalsOf(julie)).toEqual(['FinaleprovisoireOr·Temps cumuléArgent·Distance cumulée']);
     fireEvent.click(within(julie).getByRole('button', { name: 'Fermer' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     // A tie at the 1st place: Marc has the gold of the time too.
     const marc = await openMedals('Podium', /marc/);
-    expect(medalsOf(marc)).toEqual(['FinaleOr·Temps cumuléBronze·Distance cumulée']);
+    expect(medalsOf(marc)).toEqual(['FinaleprovisoireOr·Temps cumuléBronze·Distance cumulée']);
     fireEvent.click(within(marc).getByRole('button', { name: 'Fermer' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     // The server's order: the gold first, whatever the order of the categories.
     const sofia = await openMedals('Podium', /sofia/);
-    expect(medalsOf(sofia)).toEqual(['FinaleOr·Distance cumuléeBronze·Temps cumulé']);
+    expect(medalsOf(sofia)).toEqual(['FinaleprovisoireOr·Distance cumuléeBronze·Temps cumulé']);
     // Neither the visitor's sheet nor the rows lead to the activities.
     expect(within(sofia).queryByRole('link')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /julie/ })).not.toBeInTheDocument();
   });
 
-  it('shows the medals by week, the current one said, the final last, in the server order inside a week, not recounted', async () => {
+  it('shows the medals by week, the current one said, those not locked provisional, the final last, in the server order inside a week, not recounted', async () => {
     answer({ my_role: 'outsider', my_status: null, current_week: 4 });
     // Not what the categories give: weeks, a final, the same category thrice,
     // the distance before the time in week 1, which a sort by category would
@@ -2058,12 +2059,14 @@ describe('ChallengeLeaderboard, overall', () => {
     renderAt(`/challenges/${id}`);
 
     const julie = await openMedals('Podium', /julie/);
+    // Computed on November 18: week 3 is not locked yet (November 23), the
+    // current one says « en cours » alone, weeks 1 and 2 are locked.
     expect(medalsOf(julie)).toEqual([
       'Semaine 4en coursOr·Course avec élimination',
-      'Semaine 3Or·Temps cumulé',
+      'Semaine 3provisoireOr·Temps cumulé',
       'Semaine 2Bronze·Distance cumulée',
       'Semaine 1Or·Distance cumuléeOr·Temps cumulé',
-      'FinaleOr·Temps cumulé',
+      'FinaleprovisoireOr·Temps cumulé',
     ]);
     expect(julie).toHaveTextContent('Or9Argent0Bronze1');
     expect(julie).toHaveTextContent('10 médailles, dont 1 finale · 1er au général');
@@ -2140,6 +2143,47 @@ describe('ChallengeLeaderboard, overall', () => {
     );
   });
 
+  it('says the last week and the final provisional after the end, before the freeze', async () => {
+    answer({ my_role: 'outsider', my_status: null, status: 'finished', current_week: null });
+    const julieMedals: OverallEntry['medals'] = [
+      { category: 'cumulative_time', week: 4, place: 'gold' },
+      { category: 'cumulative_time', week: 3, place: 'gold' },
+      { category: 'cumulative_time', week: null, place: 'gold' },
+    ];
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) => {
+        // Over on November 30 at 5 am (UTC), its last week locks at noon.
+        const answered = served(request, medalCategories(), '2026-11-30T08:00:00Z');
+        const overall = answered.overall && {
+          ...answered.overall,
+          podium: (answered.overall.podium ?? []).map((line) =>
+            line.user.pseudo === 'julie' ? { ...line, gold: 3, medals: julieMedals } : line,
+          ),
+        };
+        return HttpResponse.json<Leaderboard>({ ...answered, overall });
+      }),
+    );
+    renderAt(`/challenges/${id}`);
+
+    const julie = await openMedals('Podium', /julie/);
+    expect(medalsOf(julie)).toEqual([
+      'Semaine 4provisoireOr·Temps cumulé',
+      'Semaine 3Or·Temps cumulé',
+      'FinaleprovisoireOr·Temps cumulé',
+    ]);
+  });
+
+  it('says no medal provisional once the results are frozen', async () => {
+    answer({ my_role: 'outsider', my_status: null, status: 'finished', current_week: null });
+    // At 7 am the first day after the challenge, when its last week locks.
+    leaderboard(medalCategories(), '2026-11-30T12:00:00Z');
+    renderAt(`/challenges/${id}`);
+
+    const julie = await openMedals('Podium', /julie/);
+    expect(medalsOf(julie)).toEqual(['FinaleOr·Temps cumuléArgent·Distance cumulée']);
+    expect(julie).not.toHaveTextContent(/provisoire|en cours/);
+  });
+
   it('details the medals in English', async () => {
     server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
     answer({ my_role: 'outsider', my_status: null });
@@ -2148,7 +2192,7 @@ describe('ChallengeLeaderboard, overall', () => {
 
     const julie = await openMedals('Podium', /julie/);
     expect(julie).toHaveAccessibleName("julie's medals");
-    expect(medalsOf(julie)).toEqual(['FinalGold·Total timeSilver·Total distance']);
+    expect(medalsOf(julie)).toEqual(['FinalprovisionalGold·Total timeSilver·Total distance']);
     expect(julie).toHaveTextContent('2 medals, 2 of them final · 1st overall');
   });
 
