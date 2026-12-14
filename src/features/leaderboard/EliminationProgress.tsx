@@ -1,4 +1,4 @@
-import { Check, Timer, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { Check, Dices, Timer, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ChallengeDetail } from '../../api/hooks/useChallenges';
 import { StatusPill } from '../../components/StatusPill';
@@ -20,6 +20,18 @@ export function EliminationStatusPill({ status }: { status: LiveStatus }) {
   return <StatusPill label={t(`leaderboard.elimination.${status}`)} Icon={Icon} tone={tone} />;
 }
 
+/** The mark of a double-or-nothing week, next to its usual status (design.md). */
+export function DoubleOrNothingPill() {
+  const { t } = useTranslation();
+  return (
+    <StatusPill
+      label={t('leaderboard.elimination.doubleOrNothingBadge')}
+      Icon={Dices}
+      tone="raised"
+    />
+  );
+}
+
 /**
  * A survivor's total progress, the score that ranks them ("+43 km de
  * progression"), as the server gives it; nothing when it is null.
@@ -38,7 +50,8 @@ export function TotalProgress({ meters }: { meters: number | null }) {
 /**
  * The week of a survivor in the elimination: status, distance done in the
  * reference sport against the minimum of the week, a bar, then the total
- * progress. Every value is the server's.
+ * progress. A double-or-nothing week adds its mark, against the doubled
+ * minimum. Every value is the server's.
  */
 export function EliminationProgress({ progress }: { progress: Progress }) {
   const { t } = useTranslation();
@@ -56,12 +69,18 @@ export function EliminationProgress({ progress }: { progress: Progress }) {
   return (
     <span className="mt-1 flex flex-col gap-1">
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        {line.double && <DoubleOrNothingPill />}
         <EliminationStatusPill status={status} />
         <span className="text-sm text-muted tabular-nums">
-          {t('leaderboard.elimination.progress', {
-            done: amount(line.done),
-            minimum: amount(line.minimum),
-          })}
+          {t(
+            line.double
+              ? 'leaderboard.elimination.progressDouble'
+              : 'leaderboard.elimination.progress',
+            {
+              done: amount(line.done),
+              minimum: amount(line.minimum),
+            },
+          )}
         </span>
       </span>
       {/* The figures are written next to it. */}

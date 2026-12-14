@@ -373,6 +373,7 @@ function mockRanking(type: FullRanking['type'], value: (index: number) => number
             distance_meters: 0,
             week_ends_at: null,
             progress_meters: null,
+            double_or_nothing: false,
           }
         : null,
     // In the points category only.

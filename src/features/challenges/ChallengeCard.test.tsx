@@ -77,6 +77,7 @@ describe('ChallengeCard', () => {
             distance_meters: 18_000,
             week_ends_at: '2026-11-28T05:00:00Z',
             progress_meters: 43_000,
+            double_or_nothing: false,
           },
         },
         { ...rank('points', 2, 8), provisional_points: 4 },
@@ -100,6 +101,31 @@ describe('ChallengeCard', () => {
     expect(points).toHaveTextContent('Grand prix2e sur 8+ 4 pts provisoires');
   });
 
+  it('shows my double-or-nothing week, against the doubled minimum', () => {
+    const card = renderCard(
+      ongoing(4, [
+        {
+          ...rank('elimination', 7, 9),
+          elimination: {
+            status: 'in_progress',
+            eliminated_week: null,
+            minimum_meters: 20_000,
+            distance_meters: 9_800,
+            week_ends_at: '2026-11-28T05:00:00Z',
+            progress_meters: 18_000,
+            double_or_nothing: true,
+          },
+        },
+      ]),
+    );
+
+    const [elimination] = within(card).getAllByRole('listitem') as [HTMLElement];
+    expect(within(elimination).getByText('Quitte ou double')).toBeInTheDocument();
+    expect(elimination).toHaveTextContent('9,8 km / 20 km');
+    expect(elimination).toHaveTextContent('Quitte ou double : 20 km pour rester en lice');
+    expect(elimination).toHaveTextContent('+18 km de progression');
+  });
+
   it('shows the distance alone in a week 1 without minimum, no rank', () => {
     const card = renderCard(
       ongoing(1, [
@@ -112,6 +138,7 @@ describe('ChallengeCard', () => {
             distance_meters: 12_000,
             week_ends_at: '2026-11-28T05:00:00Z',
             progress_meters: 0,
+            double_or_nothing: false,
           },
         },
       ]),
@@ -136,6 +163,7 @@ describe('ChallengeCard', () => {
             distance_meters: 1_200,
             week_ends_at: '2026-11-28T05:00:00Z',
             progress_meters: 0,
+            double_or_nothing: false,
           },
         },
       ]),
@@ -167,6 +195,7 @@ describe('ChallengeCard', () => {
             distance_meters: 0,
             week_ends_at: null,
             progress_meters: null,
+            double_or_nothing: false,
           },
         },
       ]),
@@ -191,6 +220,7 @@ describe('ChallengeCard', () => {
               distance_meters: 2_500,
               week_ends_at: '2026-11-28T05:00:00Z',
               progress_meters: -7_500,
+              double_or_nothing: false,
             },
           },
         ]),
@@ -339,6 +369,7 @@ describe('ChallengeCard', () => {
             distance_meters: 5_000,
             week_ends_at: '2026-11-28T05:00:00Z',
             progress_meters: null,
+            double_or_nothing: false,
           },
         },
       ]),

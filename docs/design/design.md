@@ -209,6 +209,7 @@ icône ou un libellé.
 |---|---|
 | À risque (sous l'objectif à l'approche de la clôture) | badge `--color-risk-bg` / `--color-risk-fg` avec icône `triangle-alert` et le texte « À risque » ; carte entourée d'un bord 2 px `--color-risk-border` ; barre `--color-risk-bar` |
 | Objectif atteint | badge `--color-ok-bg` / `--color-ok-fg` avec icône `check` et « Objectif atteint » ; barre `--color-ok-bar` |
+| Quitte ou double (semaine de sursis, `double_or_nothing`) | badge sombre `--color-surface-raised` / `--color-on-raised`, bordure `--color-raised-border`, icône `dices` et « Quitte ou double », placé avant le badge de statut habituel, qui reste ; « 14,2 km sur 20 km pour rester en lice » contre l'objectif doublé que donne l'API ; dans le classement, ces lignes forment le groupe « En sursis » (icône `dices`, phrase de la règle) entre la suite du classement et « Éliminés », hors podium (maquettes « Élimination · quitte ou double », SC-WEB-426) |
 | Éliminé | carte ou ligne en bordure pointillée `--color-border-dashed`, fond transparent, texte `--color-muted`, avatar gris, mention « Éliminé en semaine N » ; regroupés en fin de liste sous le libellé « Éliminés » |
 | A abandonné (a quitté le défi, ou compte supprimé) | même rendu qu'« Éliminé », avec la mention « A abandonné » à la place de la semaine ; hors podium, dans la section « Éliminés » |
 
@@ -464,8 +465,9 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      23:59 », dernière minute de la semaine (« Sem. » et jour abrégé en
      mobile, `week_count` ; décision du 2026-11-30) ; une ligne par
      catégorie : nom et rang « 4e sur 8 » ; élimination : badge de statut,
-     « 18 km / 25 km » et barre, ou la distance de la semaine et « Pas
-     de minimum en semaine 1 », ou « Éliminé en semaine N » ; Grand prix :
+     « 18 km / 25 km » et barre (en sursis : badge « Quitte ou double »
+     et « Quitte ou double : 20 km pour rester en lice »), ou la distance de
+     la semaine et « Pas de minimum en semaine 1 », ou « Éliminé en semaine N » ; Grand prix :
      points provisoires sous le nom.
    - Carte à venir : badge « Tu as abandonné » (« Abandonné » en mobile) ;
      icône calendrier et « Commence mardi 1 déc. · dans 9 jours » (jours
@@ -505,14 +507,16 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      mobile) : libellé en majuscules avec icône, grand chiffre, sous-titre,
      rang « 4e sur 8 » (`ranked_count`) ; élimination : « 18 km / 25 km »,
      barre, progression totale (« +43 km de progression ») quand le serveur
-     la donne, badge de statut, bordure à risque ; Grand prix : points et
+     la donne, badge de statut, bordure à risque ; en sursis, badge « Quitte
+     ou double » sous le libellé et « pour rester en lice, en course, cette
+     semaine » ; Grand prix : points et
      points provisoires. Chaque carte est un lien qui choisit le classement ;
      celui affiché (le général par défaut, sauf CrossFit) a la bordure accent
      et le fond accent léger.
    - Colonne de gauche : onglets Classement / Participants / Activités ;
      carte « Classement · <catégorie> » avec la phrase de la catégorie,
-     podium (3 colonnes, ex æquo compris), « Suite du classement » et
-     « Éliminés ». Sans cartes (visiteur, abandon, défi à venir), un
+     podium (3 colonnes, ex æquo compris), « Suite du classement », « En
+     sursis » (seulement s'il a des membres) et « Éliminés ». Sans cartes (visiteur, abandon, défi à venir), un
      sélecteur à onglets choisit la catégorie.
    - Sous les onglets, « Comment on gagne » : d'abord la carte « Général »
      (icône médaille sur `--color-surface`, fond `--color-accent-soft` sans

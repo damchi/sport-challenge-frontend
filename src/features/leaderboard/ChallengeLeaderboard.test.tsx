@@ -90,6 +90,7 @@ function runner(pseudo: string, rank: number, value: number, elimination: Partia
       distance_meters: 0,
       week_ends_at: '2026-11-23T05:00:00Z',
       progress_meters: null,
+      double_or_nothing: false,
       ...elimination,
     },
   };
@@ -699,6 +700,118 @@ describe('ChallengeLeaderboard, elimination', () => {
       // The hour of the challenge's time zone, whatever the device's, in the page's banner.
       screen.getByText(/^Semaine 3 · se termine dimanche 22 novembre à 23:59/),
     ).toBeInTheDocument();
+  });
+
+  /** Three survivors, three in a double-or-nothing week (20 km), one eliminated. */
+  const withDoubles = () => [
+    {
+      type: 'elimination' as const,
+      ranked_count: 6,
+      entries: [
+        runner('julie', 1, 40_000, { status: 'reached', minimum_meters: 10_000 }),
+        runner('marc', 2, 35_000, { status: 'reached', minimum_meters: 10_000 }),
+        runner('sofia', 3, 30_000, { status: 'reached', minimum_meters: 10_000 }),
+        ...(
+          [
+            ['kevin', 'reached', 20_400],
+            ['hugo', 'at_risk', 14_200],
+            ['sam', 'in_progress', 9_800],
+          ] as const
+        ).map(([pseudo, status, distance], index) =>
+          runner(pseudo, 4 + index, 25_000, {
+            status,
+            minimum_meters: 20_000,
+            distance_meters: distance,
+            double_or_nothing: true,
+          }),
+        ),
+        runner('theo', 7, 5_000, { status: 'eliminated', eliminated_week: 2 }),
+      ],
+    },
+  ];
+
+  it('groups the double-or-nothing weeks between the survivors and the eliminated', async () => {
+    answer({ current_week: 4 });
+    leaderboard(withDoubles());
+    renderAt(at);
+
+    const group = await section('En sursis');
+    expect(
+      within(group).getByText(
+        "Quitte ou double cette semaine : le double de l'objectif manqué, sinon c'est l'élimination.",
+      ),
+    ).toBeInTheDocument();
+    const rows = within(group).getAllByRole('listitem') as [HTMLElement, HTMLElement, HTMLElement];
+    for (const [row, rank, label, progress] of [
+      [rows[0], '4', 'Objectif atteint', '20,4 km sur 20 km pour rester en lice'],
+      [rows[1], '5', 'À risque', '14,2 km sur 20 km pour rester en lice'],
+      [rows[2], '6', 'En cours', '9,8 km sur 20 km pour rester en lice'],
+    ] as const) {
+      // Its mark beside the usual status, each with its icon (never the colour alone).
+      expect(within(row).getByText('Quitte ou double').querySelector('svg')).toBeInTheDocument();
+      expect(within(row).getByText(label)).toBeInTheDocument();
+      expect(within(row).getByText(progress)).toBeInTheDocument();
+      // The server's rank, then the avatar's initials.
+      expect(row).toHaveTextContent(new RegExp(`^${rank}[A-Z]`));
+    }
+    // The survivors keep the podium and their week; the eliminated stay apart.
+    const podium = within(await section('Podium')).getAllByRole('listitem');
+    expect(podium.map((card) => card.textContent)).toEqual([
+      expect.stringContaining('julie'),
+      expect.stringContaining('marc'),
+      expect.stringContaining('sofia'),
+    ]);
+    expect(screen.queryByText(/10 km cette semaine/)).not.toBeInTheDocument();
+    expect(within(await section('Éliminés')).getByText('Éliminé en semaine 2')).toBeInTheDocument();
+  });
+
+  it('keeps a double-or-nothing week off the podium, with fewer than 3 survivors', async () => {
+    answer({ current_week: 4 });
+    leaderboard([
+      {
+        type: 'elimination',
+        ranked_count: 2,
+        entries: [
+          runner('julie', 1, 40_000, { status: 'reached', minimum_meters: 10_000 }),
+          runner('kevin', 2, 25_000, {
+            status: 'in_progress',
+            minimum_meters: 20_000,
+            double_or_nothing: true,
+          }),
+        ],
+      },
+    ]);
+    renderAt(at);
+
+    expect(within(await section('Podium')).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(await section('En sursis')).getByText('kevin')).toBeInTheDocument();
+  });
+
+  it('has no double-or-nothing group without anyone in one', async () => {
+    answer({ current_week: 3 });
+    leaderboard([
+      {
+        type: 'elimination',
+        ranked_count: 0,
+        entries: [runner('julie', 1, 30_000, { status: 'reached', minimum_meters: 10_000 })],
+      },
+    ]);
+    renderAt(at);
+
+    expect(await section('Podium')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'En sursis' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Quitte ou double')).not.toBeInTheDocument();
+  });
+
+  it('shows the double-or-nothing week in English', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+    answer({ current_week: 4 });
+    leaderboard(withDoubles());
+    renderAt(at);
+
+    const row = within(await section('On reprieve')).getAllByRole('listitem')[1] as HTMLElement;
+    expect(within(row).getByText('Double or nothing')).toBeInTheDocument();
+    expect(within(row).getByText('14.2 km of 20 km to stay in')).toBeInTheDocument();
   });
 
   it('shows under the value of each survivor of the podium the score that ranks them', async () => {
