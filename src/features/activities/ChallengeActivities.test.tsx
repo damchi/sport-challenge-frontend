@@ -328,10 +328,13 @@ describe('ChallengeActivities', () => {
     listing([run, earlier, padel]);
     renderAt(path);
 
-    expect(await weekTitles()).toEqual(['Semaine 3 en cours', 'Semaine 1']);
+    expect(await weekTitles()).toEqual(['Semaine 3 · en cours', 'Semaine 1']);
     const [current, first] = within(await list()).getAllByRole('list');
     expect(within(current as HTMLElement).getAllByRole('article')).toHaveLength(2);
     expect(within(first as HTMLElement).getAllByRole('article')).toHaveLength(1);
+    // Under « Semaine N » (h3), each activity names its sport one level down.
+    expect(within(await list()).getAllByRole('heading', { level: 4 })).toHaveLength(3);
+    expect(within(await list()).queryAllByRole('heading', { level: 2 })).toHaveLength(0);
   });
 
   it('gives a week cut by a page a single title', async () => {
@@ -343,7 +346,7 @@ describe('ChallengeActivities', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Charger plus' }));
 
     expect(await screen.findByRole('heading', { name: 'Padel' })).toBeInTheDocument();
-    expect(await weekTitles()).toEqual(['Semaine 3 en cours', 'Semaine 1']);
+    expect(await weekTitles()).toEqual(['Semaine 3 · en cours', 'Semaine 1']);
   });
 
   it('marks no week as current once the challenge is over', async () => {
@@ -374,7 +377,7 @@ describe('ChallengeActivities', () => {
       within(region)
         .getAllByRole('heading', { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual(['Week 3 current', 'Week 1']);
+    ).toEqual(['Week 3 · current', 'Week 1']);
   });
 
   it('offers a retry when the activities cannot load', async () => {

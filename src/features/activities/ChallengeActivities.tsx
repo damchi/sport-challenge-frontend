@@ -90,20 +90,21 @@ function ChallengeActivitiesContent({
           <div className="flex flex-col gap-6">
             {groupByChallengeWeek(items).map((group) => (
               <div key={group.activities[0]?.id}>
-                <h3 className="mb-3 flex items-center gap-2 font-display font-bold">
+                <h3 className="mb-3 font-display font-bold">
                   {t('challengeActivities.week', { week: group.week })}
-                  {/* The space keeps the heading's name readable: « Semaine 3 en cours ». */}
-                  {group.week === currentWeek && ' '}
                   {group.week === currentWeek && (
-                    <span className="rounded-full bg-accent-soft px-2 py-0.5 font-sans text-xs font-bold text-accent">
-                      {t('challengeActivities.current')}
-                    </span>
+                    <span className="text-accent"> · {t('challengeActivities.current')}</span>
                   )}
                 </h3>
                 <ul className="grid grid-cols-1 gap-3">
                   {group.activities.map(({ user, ...activity }) => (
                     <li key={activity.id}>
-                      <ActivityCard activity={activity} timeZone={timeZone} author={user} />
+                      <ActivityCard
+                        activity={activity}
+                        timeZone={timeZone}
+                        author={user}
+                        headingLevel={4}
+                      />
                     </li>
                   ))}
                 </ul>
