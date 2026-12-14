@@ -346,7 +346,7 @@ describe('MyStandings', () => {
         ranked_count: 6,
         entries: [
           line(1, 30_000),
-          myElimination({ status: null, minimum_meters: null, double_or_nothing: true }),
+          myElimination({ minimum_meters: null, double_or_nothing: true }),
         ],
       },
     ]);
