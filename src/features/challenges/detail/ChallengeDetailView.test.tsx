@@ -978,13 +978,14 @@ describe('ChallengeDetailView', () => {
       expect(await screen.findByRole('link', { name: 'Ajouter un WOD' })).toBeInTheDocument();
     });
 
-    it('does not link to the page to add a WOD once every day left has one', async () => {
+    it('still links to the page to add a WOD once every day left has one', async () => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date('2026-11-08T12:00:00Z'));
       const last = { ...wod, day: '2026-11-08' };
       open({ ...threeWeeks, my_role: 'creator' }, HttpResponse.json({ wods: [last] }));
       await screen.findByRole('region', { name: 'Programme · Semaine 2' });
-      expect(screen.queryByRole('link', { name: 'Ajouter un WOD' })).not.toBeInTheDocument();
+      // A day takes several WODs.
+      expect(screen.getByRole('link', { name: 'Ajouter un WOD' })).toBeInTheDocument();
     });
 
     it('is in English too', async () => {

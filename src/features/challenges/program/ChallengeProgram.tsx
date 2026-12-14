@@ -73,7 +73,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
   const dates = challengePeriod(week.starts_at, week.ends_at, timezone, locale);
   const zone = otherTimeZoneName(timezone, deviceTimeZone(), locale);
   const creator = challenge.my_role === 'creator';
-  const canAdd = creator && wodDays(challenge, wods.data, now).length > 0;
+  const canAdd = creator && wodDays(challenge, now).length > 0;
   // Ranked once its week has started (the server's current week).
   const ranked = startedWeeks(challenge).some(({ number }) => number === week.number);
   return (

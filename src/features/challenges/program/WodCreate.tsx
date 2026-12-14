@@ -187,10 +187,9 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
         ) : (
           <WodForm
             timeZone={challenge.timezone}
-            wods={wods.data}
             wod={wod}
             // From today on, in the time zone of the challenge.
-            freeDays={(taken) => wodDays(challenge, taken, new Date())}
+            offeredDays={() => wodDays(challenge, new Date())}
             // A change sends the part ids, the server keeps each score on its part.
             save={(entry) => saveWod.mutateAsync(wod ? entry : creatorWod(entry))}
             onSaved={({ day }) => leave(day)}

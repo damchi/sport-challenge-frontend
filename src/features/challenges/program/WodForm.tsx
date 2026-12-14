@@ -51,7 +51,6 @@ const PART_FIELDS = ['name', 'kind', 'description', 'coach_note'] as const;
 // The refusals of the day itself, shown under it; null: in the words of the
 // caller's `errorScope` (an admin's move parting scores from their sessions).
 const DAY_REFUSALS = new Map<string, string | null>([
-  ['wod_day_taken', 'wodForm.day.taken'],
   ['week_locked', 'wodForm.day.locked'],
   ['wod_session_separated', null],
 ]);
@@ -60,12 +59,11 @@ const DAY_REFUSALS = new Map<string, string | null>([
  * The entry of a WOD of 1 to 10 parts, each field checked once left: a new one,
  * or the change of `wod`, which keeps its day even past, and its day, format
  * and list of parts once a result of it counts (README backend §2.5, Q-H).
- * `wods` are those of the challenge: their days are taken. The caller gives the days a WOD may take
- * besides those (`freeDays`, asked again at each check), the sending (`save`,
- * whose refusals the form shows) and what follows it (`onSaved`, once the
- * leave warning is lifted, which leaves the form: it stays busy). `program` is
- * the way out. Leaving an entry started asks first. An admin's change gives,
- * instead of `wod` (whose locks it does not have, and with `wods` the others),
+ * The caller gives the days a WOD may take (`offeredDays`, asked again at each
+ * check), the sending (`save`, whose refusals the form shows) and what follows
+ * it (`onSaved`, once the leave warning is lifted, which leaves the form: it
+ * stays busy). `program` is the way out. Leaving an entry started asks first.
+ * An admin's change gives, instead of `wod` (whose locks it does not have),
  * the entry to open with (`initial`, without the creators' tips), its
  * button's words (`submit`), where its refusals' words are (`errorScope`) and
  * the words under the day when they differ (`dayHint`); `started` once that
@@ -73,9 +71,8 @@ const DAY_REFUSALS = new Map<string, string | null>([
  */
 export function WodForm({
   timeZone,
-  wods,
   wod,
-  freeDays,
+  offeredDays,
   save,
   onSaved,
   program,
@@ -89,9 +86,8 @@ export function WodForm({
 }: {
   /** The challenge's, named under the day when it is not the device's. */
   timeZone: string;
-  wods: WOD[];
   wod?: WOD;
-  freeDays: (taken: readonly WOD[]) => string[];
+  offeredDays: () => string[];
   save: (entry: WodValues) => Promise<unknown>;
   onSaved: (entry: WodValues) => void;
   program: string;
@@ -132,10 +128,9 @@ export function WodForm({
   // One counting meanwhile is refused by the server (wod_scored), the fields
   // left free to undo the change.
   const [scored] = useState(() => wod?.has_counting_result ?? false);
-  const otherWods = wod ? wods.filter(({ id }) => id !== wod.id) : wods;
   const daysToOffer = () => {
-    const free = freeDays(otherWods);
-    return wod && !free.includes(wod.day) ? [wod.day, ...free].sort() : free;
+    const offered = offeredDays();
+    return wod && !offered.includes(wod.day) ? [wod.day, ...offered].sort() : offered;
   };
   const days = daysToOffer();
   const {
@@ -152,11 +147,11 @@ export function WodForm({
   // `append` focuses the first field of the new part, its name.
   const { fields: partFields, append, remove, move } = useFieldArray({ control, name: 'parts' });
   const zone = otherTimeZoneName(timeZone, deviceTimeZone(), locale);
-  // Watched here, not in each part: a change renders the form, the free days
+  // Watched here, not in each part: a change renders the form, the offered days
   // checked again. Its value is not needed, only that render.
   useWatch({ control, name: 'parts' });
-  // The chosen day stays listed once it is no longer free (midnight passed, or
-  // taken by another creator), at its place: the list shows the value checked.
+  // The chosen day stays listed once it is no longer offered (midnight passed),
+  // at its place: the list shows the value checked.
   const chosenDay = useWatch({ control, name: 'day' });
   const format = useWatch({ control, name: 'format' });
   const listedDays = days.includes(chosenDay) ? days : [chosenDay, ...days].sort();
@@ -197,7 +192,7 @@ export function WodForm({
     }
   });
 
-  // Not once sent, until the form is left: the WOD may take the last free day.
+  // Not once sent, until the form is left: no second sending.
   const busy = isSubmitting || saved !== undefined;
   const labels = submitLabels ?? {
     label: t(wod ? 'wodForm.save' : 'wodForm.submit'),

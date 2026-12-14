@@ -298,7 +298,7 @@
   "wodForm": {
     "heading": "Add a WOD",
     "editHeading": "Edit the WOD",
-    "noDay": "No free day for a new WOD.",
+    "noDay": "No day left for a new WOD.",
     "notFound": "This WOD no longer exists.",
     "locked": "This WOD can't be edited anymore: its week is over.",
     "cancel": "Cancel",
@@ -340,9 +340,8 @@
     },
     "day": {
       "label": "Day",
-      "hint": "Each WOD is done on any day of its week. Only one WOD per day.",
-      "required": "Choose a free day, today or later.",
-      "taken": "This day already has a WOD. Choose another day.",
+      "hint": "Each WOD is done on any day of its week. A day can have several WODs.",
+      "required": "Choose a day, today or later.",
       "locked": "The week of this day is over. Choose another day.",
       "scored": "A result of this WOD already counts: the day can't change anymore."
     },

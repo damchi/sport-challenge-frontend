@@ -127,27 +127,22 @@ export function weekOfDay(
 type ChallengeDays = { weeks: { starts_at: string; ends_at: string }[]; timezone: string };
 
 /**
- * The days of the challenge without a WOD yet (`wods`: one per day at most),
- * past ones included: those an admin may give a WOD (README backend §2.12).
+ * Every day of the challenge, past ones included: those an admin may give a
+ * WOD, a day taking several (README backend §2.5 and §2.12, Q-M).
  */
-export function freeWodDays(challenge: ChallengeDays, wods: readonly { day: string }[]): string[] {
+export function everyWodDay(challenge: ChallengeDays): string[] {
   const { weeks, timezone } = challenge;
-  return weeks
-    .flatMap((week) => weekDays(week, timezone))
-    .filter((day) => !wods.some((wod) => wod.day === day));
+  return weeks.flatMap((week) => weekDays(week, timezone));
 }
 
 /**
- * The days a creator may add a WOD to at `now`: the free ones not past in the
- * time zone of the challenge, today included (decision of 2026-12-02).
+ * The days a creator may add a WOD to at `now`: those not past in the time
+ * zone of the challenge, today included (decision of 2026-12-02), with WODs
+ * or not (Q-M).
  */
-export function wodDays(
-  challenge: ChallengeDays,
-  wods: readonly { day: string }[],
-  now: Date,
-): string[] {
+export function wodDays(challenge: ChallengeDays, now: Date): string[] {
   const today = localDate(now, challenge.timezone);
-  return freeWodDays(challenge, wods).filter((day) => day >= today);
+  return everyWodDay(challenge).filter((day) => day >= today);
 }
 
 /** An action of the challenge page's menu. */

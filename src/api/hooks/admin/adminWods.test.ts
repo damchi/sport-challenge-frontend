@@ -53,7 +53,6 @@ describe('sendAdminWodUpdate', () => {
 
 describe('useReloadStaleProgram', () => {
   it.each([
-    ['wod_day_taken', true],
     ['wod_session_separated', true],
     ['validation_failed', false],
   ])('after %s, reloads the program: %s, and gives the refusal', async (code, reloads) => {

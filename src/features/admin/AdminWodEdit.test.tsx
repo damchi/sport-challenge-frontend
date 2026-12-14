@@ -105,15 +105,15 @@ describe('AdminWodEdit', () => {
       .getAllByRole('option')
       .map((option) => option.getAttribute('value'));
 
-  it('opens a WOD with every part editable on the free days of the challenge, past included', async () => {
+  it('opens a WOD with every part editable on every day of the challenge, past included', async () => {
     open(cindy.id);
     expect(
       await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD Fran' }),
     ).toBeInTheDocument();
     const days = dayOptions();
-    expect(days).toHaveLength(26);
-    expect(days).toContain('2026-11-02');
-    expect(days).not.toContain('2026-11-04');
+    expect(days).toHaveLength(28);
+    // The day of another WOD too: a day takes several.
+    expect(days).toEqual(expect.arrayContaining(['2026-11-02', '2026-11-04']));
     expect(screen.getByLabelText('Jour')).toHaveAccessibleDescription(
       /^Chaque WOD se fait n'importe quel jour de sa semaine\./,
     );
@@ -133,17 +133,16 @@ describe('AdminWodEdit', () => {
       /^Chaque WOD se fait n'importe quel jour de sa semaine\./,
     ],
   ])(
-    'offers a WOD %s every free day of the challenge, no field locked',
-    async (_case, wod, taken, hint) => {
+    'offers a WOD %s every day of the challenge, no field locked',
+    async (_case, wod, otherDay, hint) => {
       open(wod.id);
       const day = await screen.findByLabelText('Jour');
       expect(day).toBeEnabled();
       expect(day).toHaveValue(wod.day);
       const days = dayOptions();
-      expect(days).toHaveLength(26);
-      // Out of its week, past and to come; the server judges the move.
-      expect(days).toEqual(expect.arrayContaining([wod.day, '2026-11-16', '2026-11-29']));
-      expect(days).not.toContain(taken);
+      expect(days).toHaveLength(28);
+      // Out of its week, past and to come, the day of another WOD too; the server judges the move.
+      expect(days).toEqual(expect.arrayContaining([wod.day, otherDay, '2026-11-16', '2026-11-29']));
       // Not to the end: the line of the challenge's zone follows.
       expect(day).toHaveAccessibleDescription(hint);
       expect(screen.getByRole('button', { name: 'Retirer la partie A' })).toBeInTheDocument();
@@ -302,17 +301,6 @@ describe('AdminWodEdit', () => {
     expect(previewButton()).toBeEnabled();
   });
 
-  it('keeps a day taken meanwhile under the day, even for a scored WOD', async () => {
-    open(fran.id, () =>
-      HttpResponse.json({ error: { code: 'wod_day_taken', message: '' } }, { status: 409 }),
-    );
-    const day = await screen.findByLabelText('Jour');
-    fireEvent.change(day, { target: { value: '2026-11-16' } });
-    fireEvent.click(previewButton());
-    await waitFor(() => expect(day).toHaveAccessibleDescription(/Ce jour a déjà un WOD\./));
-    expect(day).toHaveFocus();
-  });
-
   it('says another type of a WOD whose result counts is refused, in admin words', async () => {
     open(fran.id, () =>
       HttpResponse.json({ error: { code: 'wod_scored', message: '' } }, { status: 422 }),
@@ -328,7 +316,7 @@ describe('AdminWodEdit', () => {
     );
   });
 
-  it('reloads the program after a WOD scored meanwhile, every free day still offered', async () => {
+  it('reloads the program after a WOD scored meanwhile, every day still offered', async () => {
     let sendings = 0;
     open(cindy.id, () =>
       (sendings += 1) === 1
@@ -358,7 +346,7 @@ describe('AdminWodEdit', () => {
 
     const day = await screen.findByLabelText('Jour');
     expect(day).toHaveAccessibleDescription(/^Un résultat de ce WOD compte déjà/);
-    expect(dayOptions()).toHaveLength(26);
+    expect(dayOptions()).toHaveLength(28);
   });
 
   it('says a deleted challenge is restored first', async () => {

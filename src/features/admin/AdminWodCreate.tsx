@@ -10,10 +10,9 @@ import {
 import type { CorrectionBody } from '../../api/hooks/admin/useAdminCorrection';
 import type { ApiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
-import { useWods, type WOD } from '../../api/hooks/useChallenges';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { freeWodDays, isChallengeId } from '../../domain/challenge';
+import { everyWodDay, isChallengeId } from '../../domain/challenge';
 import { CROSSFIT } from '../../domain/challengeCreate';
 import { newWodInput, wodInput, type WodInput, type WodValues } from '../../domain/schemas/wod';
 import { WodForm } from '../challenges/program/WodForm';
@@ -25,9 +24,9 @@ const sheetPath = (challengeId: string) => `/admin/challenges/${encodeURICompone
 
 /**
  * An admin adds a WOD to a CrossFit challenge, at any time (README backend
- * §2.12): the form of the WOD on any free day of the challenge, past ones and
- * locked weeks included. Then the preview of the points it changes, and the
- * reason; once made, back to the challenge's sheet.
+ * §2.12): the form of the WOD on any day of the challenge, past ones, locked
+ * weeks and days with WODs included. Then the preview of the points it
+ * changes, and the reason; once made, back to the challenge's sheet.
  */
 export function AdminWodCreate() {
   const { t } = useTranslation();
@@ -54,7 +53,7 @@ export function AdminWodCreate() {
     // The server refuses to change a deleted challenge: it is restored first.
     content = <p className={`${CARD} text-muted`}>{t('admin.wods.edit.deleted')}</p>;
   } else {
-    content = <Entry challenge={challenge.data} />;
+    content = <Flow challenge={challenge.data} />;
   }
   return (
     <div className="mt-6 flex flex-col gap-6">
@@ -70,16 +69,7 @@ export function AdminWodCreate() {
   );
 }
 
-/** The WODs of the challenge, whose days are taken (the server shows them all to admins). */
-function Entry({ challenge }: { challenge: AdminChallengeDetail }) {
-  const wods = useWods(challenge.id);
-  if (wods.isPending) return <LoadingState />;
-  // Only with nothing loaded: a failed refresh keeps the form and its entry.
-  if (!wods.data) return <ErrorState error={wods.error} onRetry={() => void wods.refetch()} />;
-  return <Flow challenge={challenge} wods={wods.data} />;
-}
-
-function Flow({ challenge, wods }: { challenge: AdminChallengeDetail; wods: WOD[] }) {
+function Flow({ challenge }: { challenge: AdminChallengeDetail }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const reloadIfStale = useReloadStaleProgram(challenge.id);
@@ -118,9 +108,8 @@ function Flow({ challenge, wods }: { challenge: AdminChallengeDetail; wods: WOD[
           </p>
           <WodForm
             timeZone={challenge.timezone}
-            wods={wods}
-            freeDays={(taken) => freeWodDays(challenge, taken)}
-            initial={entry ?? newWodInput(freeWodDays(challenge, wods)[0] ?? '')}
+            offeredDays={() => everyWodDay(challenge)}
+            initial={entry ?? newWodInput(everyWodDay(challenge)[0] ?? '')}
             started={entry !== null}
             submit={{
               label: t('admin.wods.edit.preview'),

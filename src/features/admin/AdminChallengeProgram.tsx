@@ -10,7 +10,7 @@ import type { ApiClient } from '../../api/client';
 import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { freeWodDays, readWodName } from '../../domain/challenge';
+import { everyWodDay, readWodName } from '../../domain/challenge';
 import { challengeStartDay } from '../../domain/format/challengeDates';
 import { WodDetails } from '../challenges/program/WodDetails';
 import { useWodName } from '../challenges/program/useWodName';
@@ -116,7 +116,7 @@ export function AdminChallengeProgram({
 /**
  * Every WOD by day, the next weeks included (the server shows them to the
  * admins), each with the way to change or delete it, and the way to add one
- * while a day of the challenge, past ones included, has none.
+ * on any day of the challenge, past ones included, WODs or not (Q-M).
  */
 function Program({
   challenge,
@@ -196,7 +196,7 @@ function Program({
   } else {
     content = <LoadingState />;
   }
-  const canAdd = wods.data !== undefined && freeWodDays(challenge, wods.data).length > 0;
+  const canAdd = wods.data !== undefined && everyWodDay(challenge).length > 0;
   return (
     <SheetPart
       title={t('admin.wods.title')}

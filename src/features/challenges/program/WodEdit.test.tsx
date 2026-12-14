@@ -459,7 +459,8 @@ describe('WodEdit', () => {
       within(day)
         .getAllByRole<HTMLOptionElement>('option')
         .map(({ value }) => value),
-    ).toEqual(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-06']);
+      // The days of other WODs too: a day takes several.
+    ).toEqual(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
     expect(screen.getByRole('textbox', { name: 'Nom du WOD (facultatif)' })).toHaveValue('Fran 1');
     expect(screen.getByRole('textbox', { name: 'Description de la partie' })).toHaveValue(
       '21-15-9',
@@ -559,18 +560,6 @@ describe('WodEdit', () => {
         ],
       }),
     });
-  });
-
-  it('shows the day taken meanwhile under the day', async () => {
-    open(`${programPath}/${later.id}/edit`);
-    server.use(
-      http.patch('*/api/v1/challenges/:challengeId/wods/:wodId', () =>
-        HttpResponse.json({ error: { code: 'wod_day_taken', message: '' } }, { status: 409 }),
-      ),
-    );
-    fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer' }));
-    const day = screen.getByLabelText('Jour');
-    await waitFor(() => expect(day).toHaveAccessibleDescription(/Ce jour a déjà un WOD/));
   });
 
   it('refuses the WOD scored meanwhile, its fields left to undo the change', async () => {

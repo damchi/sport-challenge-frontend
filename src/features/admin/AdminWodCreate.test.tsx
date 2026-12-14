@@ -83,7 +83,7 @@ async function fillAndPreview(day = '2026-11-02', title = 'Grace') {
 }
 
 describe('AdminWodCreate', () => {
-  it('offers every free day, past ones and locked weeks included', async () => {
+  it('offers every day, past ones, locked weeks and days with a WOD included', async () => {
     open();
     expect(
       await screen.findByRole('heading', { level: 2, name: 'Ajouter un WOD' }),
@@ -91,9 +91,9 @@ describe('AdminWodCreate', () => {
     const days = within(screen.getByLabelText('Jour'))
       .getAllByRole('option')
       .map((option) => option.getAttribute('value'));
-    expect(days).toHaveLength(27);
+    expect(days).toHaveLength(28);
     expect(days).toContain('2026-11-02');
-    expect(days).not.toContain(fran.day);
+    expect(days).toContain(fran.day);
   });
 
   it('names an untitled WOD by its type and day in the preview', async () => {
@@ -139,73 +139,6 @@ describe('AdminWodCreate', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'Annuler' }));
     expect(
       await screen.findByRole('dialog', { name: /^Quitter la saisie du WOD/ }),
-    ).toBeInTheDocument();
-  });
-
-  it('says the day taken meanwhile, once the reason is given', async () => {
-    let sendings = 0;
-    open(() =>
-      (sendings += 1) === 1
-        ? HttpResponse.json<AdminCorrection>({ dry_run: true, challenges: [] })
-        : HttpResponse.json(
-            { error: { code: 'wod_day_taken', message: 'Taken' } },
-            { status: 409 },
-          ),
-    );
-    await fillAndPreview();
-    fireEvent.click(await screen.findByRole('button', { name: 'Continuer' }));
-    const dialog = screen.getByRole('dialog', { name: 'Ajouter le WOD ?' });
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Motif' }), {
-      target: { value: 'WOD oublié' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Ajouter le WOD' }));
-    expect(
-      await within(dialog).findByText(/Ce jour a maintenant un WOD : reviens à la saisie/),
-    ).toBeInTheDocument();
-  });
-
-  it('reloads the program after a day taken at the confirmation, its days then up to date', async () => {
-    let sendings = 0;
-    open(() =>
-      (sendings += 1) === 1
-        ? HttpResponse.json<AdminCorrection>({ dry_run: true, challenges: [] })
-        : HttpResponse.json(
-            { error: { code: 'wod_day_taken', message: 'Taken' } },
-            { status: 409 },
-          ),
-    );
-    await fillAndPreview();
-    fireEvent.click(await screen.findByRole('button', { name: 'Continuer' }));
-    // Another admin adds a WOD on the day chosen meanwhile.
-    server.use(
-      http.get('*/api/v1/challenges/:challengeId/wods', () =>
-        HttpResponse.json({ wods: [fran, { ...fran, id: `${fran.id}2`, day: '2026-11-02' }] }),
-      ),
-    );
-    const dialog = screen.getByRole('dialog', { name: 'Ajouter le WOD ?' });
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Motif' }), {
-      target: { value: 'WOD oublié' },
-    });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Ajouter le WOD' }));
-    await within(dialog).findByText(/Ce jour a maintenant un WOD/);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
-
-    fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: '2026-11-09' } });
-    const days = within(screen.getByLabelText('Jour'))
-      .getAllByRole('option')
-      .map((option) => option.getAttribute('value'));
-    expect(days).not.toContain('2026-11-02');
-    expect(days).toHaveLength(26);
-  });
-
-  it('says under the day that it is taken', async () => {
-    open(() =>
-      HttpResponse.json({ error: { code: 'wod_day_taken', message: 'Taken' } }, { status: 409 }),
-    );
-    await fillAndPreview();
-    expect(
-      await screen.findByText('Ce jour a déjà un WOD. Choisis un autre jour.'),
     ).toBeInTheDocument();
   });
 
