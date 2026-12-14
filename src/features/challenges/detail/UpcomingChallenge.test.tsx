@@ -365,11 +365,9 @@ describe('UpcomingChallenge', () => {
     {
       language: 'fr',
       title: 'Comment on gagne',
-      names: ['Présence', 'WOD'],
+      names: ['WOD'],
       texts: [
-        /deux séances le même jour comptent pour deux/,
-        'Le plus de séances gagne',
-        /^Chaque WOD a trois classements.*hommes, femmes et scratch.*Rx passe devant Scaled.*AMRAP, For Time, EMOM ou Tabata/,
+        /^Chaque WOD a trois classements.*hommes, femmes et scratch.*Rx passe devant Scaled \(sauf pour un Max\).*AMRAP, For Time, EMOM, Tabata ou Max/,
         /^Top 10 de chaque WOD.* 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point\. La semaine additionne ses WODs\.$/,
         /une fois par personne ; une séance peut en porter plusieurs/,
         /provisoires jusqu'au lendemain de la fin de la semaine, à 7.h, heure du défi$/,
@@ -379,24 +377,20 @@ describe('UpcomingChallenge', () => {
     {
       language: 'en',
       title: 'How to win',
-      names: ['Attendance', 'WOD'],
+      names: ['WOD'],
       texts: [
-        'The most sessions wins',
-        /^Each WOD has three rankings: men, women and scratch.*Rx ranks ahead of Scaled.*AMRAP, For Time, EMOM or Tabata/,
+        /^Each WOD has three rankings: men, women and scratch.*Rx ranks ahead of Scaled \(except for a Max\).*AMRAP, For Time, EMOM, Tabata or Max/,
         /^Top 10 of each WOD: 25, 18, 15, 12, 10, 8, 6, 4, 2 and 1 point\. The week adds up its WODs\.$/,
         /once per person; a session can carry several/,
         /provisional until the day after the week ends, at 7 a.m., challenge time$/,
       ],
     },
-  ])('explains the two categories of a CrossFit challenge ($language)', async (expected) => {
+  ])('explains the WOD category of a CrossFit challenge ($language)', async (expected) => {
     const me = { ...mockMe, language: expected.language };
     server.use(http.get('*/api/v1/me', () => HttpResponse.json(me)));
     answer({
       reference_sport: 'crossfit',
-      categories: [
-        { type: 'attendance', position: 6, params: {} },
-        { type: 'wod', position: 7, params: {} },
-      ],
+      categories: [{ type: 'wod', position: 7, params: {} }],
       has_overall: false,
     });
     renderAt(`/challenges/${id}`);

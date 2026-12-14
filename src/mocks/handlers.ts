@@ -207,10 +207,7 @@ function mockCategories(
   if (challengeId === mockCrossfitChallengeId) {
     return {
       reference_sport: 'crossfit',
-      categories: [
-        { type: 'attendance', position: 6, params: {} },
-        { type: 'wod', position: 7, params: {} },
-      ],
+      categories: [{ type: 'wod', position: 7, params: {} }],
     };
   }
   if (challengeId === mockRideChallengeId) {

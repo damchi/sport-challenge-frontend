@@ -421,7 +421,7 @@ describe('AdminActivityEditor', () => {
       expect(choices).toHaveTextContent(/Fran · déjà saisi dans sa séance du/);
     });
 
-    it('says its session counts for its attendance in a week without WOD', async () => {
+    it('says a week without WOD', async () => {
       server.use(
         http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods: [] })),
       );
@@ -429,9 +429,7 @@ describe('AdminActivityEditor', () => {
       renderEditor(`/admin/users/${marie.id}/activities/new`);
       await fillSession();
 
-      expect(
-        await screen.findByText('Pas de WOD cette semaine : la séance compte pour sa présence.'),
-      ).toBeInTheDocument();
+      expect(await screen.findByText('Pas de WOD cette semaine.')).toBeInTheDocument();
     });
 
     it('sums up the WOD chosen without the deadline of its scores', async () => {

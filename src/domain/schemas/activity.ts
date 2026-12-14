@@ -363,7 +363,9 @@ const text = (value: number | null) => String(value ?? '');
 // A recorded result as the fields of its scoring hold it: a time without one
 // is not finished at the cap, its reps typed instead.
 function resultFieldsOf(result: Omit<RecordedWodResult, 'wod_id'> & Pick<ResultWod, 'scoring'>) {
-  const { rx, time_seconds: time } = result;
+  const { time_seconds: time } = result;
+  // shortcut: never null here, a Max (no Rx) is left out of the form until SC-WEB-419.
+  const rx = result.rx ?? false;
   switch (result.scoring) {
     case 'time':
       return time === null

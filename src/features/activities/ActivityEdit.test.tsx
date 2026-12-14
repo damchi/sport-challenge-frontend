@@ -285,6 +285,7 @@ describe('ActivityEdit', () => {
     const graceResult: WODResult = {
       ...{ challenge_id: '00000000-0000-4000-8000-000000000002', wod_id: 'grace' },
       ...{ wod_title: 'Grace', day: '2026-11-18', format: 'amrap', variant: null },
+      ...{ duration_seconds: null, max_value: null },
       ...{ scoring: 'rounds_reps', rx: true, time_seconds: null, rounds: 5, reps: 25 },
     };
     const crossfit: Activity = {
@@ -307,6 +308,7 @@ describe('ActivityEdit', () => {
       const result: WODResult = {
         ...{ challenge_id: CHALLENGE_ID, wod_id: 'fran', wod_title: 'Fran', day: '2026-11-18' },
         ...{ ...tabata, rx: true, time_seconds: null, rounds: null, reps: 86 },
+        ...{ duration_seconds: null, max_value: null },
       };
 
       /**
@@ -455,6 +457,7 @@ describe('ActivityEdit', () => {
         const murph: WODResult = {
           ...{ challenge_id: '00000000-0000-4000-8000-000000000009', wod_id: 'murph' },
           ...{ wod_title: 'Murph', day: '2026-11-18', format: 'amrap', variant: null },
+          ...{ duration_seconds: null, max_value: null },
           ...{ scoring: 'rounds_reps', rx: false, time_seconds: null, rounds: 3, reps: 0 },
         };
         await openWithResult(amrap, { rounds: 5, reps: 25 }, [murph]);

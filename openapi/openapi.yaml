@@ -857,7 +857,7 @@ paths:
             (`categories` empty); CrossFit: 400 `validation_failed` on `category`.
           schema:
             type: string
-            enum: [cumulative_time, cumulative_distance, elimination, points, cumulative_elevation, attendance, wod, overall]
+            enum: [cumulative_time, cumulative_distance, elimination, points, cumulative_elevation, wod, overall]
         - name: division
           in: query
           description: |
@@ -2670,8 +2670,7 @@ paths:
       description: |
         Admin only (404 `not_found` otherwise). Deletes a WOD at
         any time, scored or in a locked week included (README §2.12): its
-        scores go with it, their activities stay and count for the
-        attendance. With `dry_run`, the answer shows who would lose points.
+        scores go with it, their activities stay. With `dry_run`, the answer shows who would lose points.
         Judged again, journal and `dry_run` as for `POST …/participants`. The
         body carries the reason: a client that cannot send one with `DELETE`
         cannot call this route.
@@ -5204,7 +5203,7 @@ components:
             catalogue whose distance is
             required or none (`distance_mode` `required` or `none`), otherwise
             400 `validation_failed` on `reference_sport`. `crossfit` gives the
-            `attendance` and `wod` categories alone: 400 `validation_failed`
+            `wod` category alone: 400 `validation_failed`
             names each category chosen (`categories.cumulative_distance`,
             `categories.cumulative_elevation`, `categories.elimination`,
             `categories.points`; README §2.1). Else,
@@ -5223,8 +5222,8 @@ components:
         The optional categories the creator chooses, each present to be
         part of the challenge; the cumulative time is always there. Absent,
         the challenge has the cumulative time only. Frozen at creation. A
-        CrossFit challenge (`reference_sport` `crossfit`) has the attendance
-        and the WOD instead, and takes none of these (absent or empty).
+        CrossFit challenge (`reference_sport` `crossfit`) has the WOD
+        instead, and takes none of these (absent or empty).
       properties:
         cumulative_distance:
           $ref: "#/components/schemas/CumulativeDistanceCreate"
@@ -5356,15 +5355,15 @@ components:
       properties:
         type:
           type: string
-          enum: [cumulative_time, cumulative_distance, elimination, points, cumulative_elevation, attendance, wod]
+          enum: [cumulative_time, cumulative_distance, elimination, points, cumulative_elevation, wod]
           description: |
-            A CrossFit challenge has `attendance` then `wod`, and no other
-            category; every other challenge has `cumulative_time`.
+            A CrossFit challenge has `wod`, and no other category; every
+            other challenge has `cumulative_time`.
         position:
           type: integer
           minimum: 1
           maximum: 7
-          description: Fixed by type, gaps left by the missing categories (cumulative_time 1, cumulative_distance 2, elimination 3, points 4, cumulative_elevation 5, attendance 6, wod 7).
+          description: Fixed by type, gaps left by the missing categories (cumulative_time 1, cumulative_distance 2, elimination 3, points 4, cumulative_elevation 5, wod 7; 6 unused).
         params:
           $ref: "#/components/schemas/CategoryParams"
     CategoryParams:
@@ -5526,7 +5525,7 @@ components:
             admin correction: `podium`, `me` and `next_cursor` null.
     LeaderboardWOD:
       type: object
-      required: [format, variant, scoring]
+      required: [format, variant, max_unit, scoring]
       additionalProperties: false
       properties:
         format:
@@ -5537,6 +5536,12 @@ components:
           description: That of an `emom` or a `tabata`; null for the other formats.
           allOf:
             - $ref: "#/components/schemas/WODVariant"
+        max_unit:
+          type: string
+          nullable: true
+          description: The unit of a `max`; null for the other formats.
+          allOf:
+            - $ref: "#/components/schemas/WODMaxUnit"
         scoring:
           $ref: "#/components/schemas/WODScoring"
     LeaderboardWeek:
@@ -5634,8 +5639,8 @@ components:
           enum: [cumulative_time, cumulative_distance, elimination, points, cumulative_elevation]
           description: |
             The category of the podium the medal comes from (a `type` of
-            `CategoryRanking`); never `attendance` nor `wod`: a CrossFit
-            challenge has no overall ranking.
+            `CategoryRanking`); never `wod`: a CrossFit challenge has no
+            overall ranking.
         place:
           type: string
           enum: [gold, silver, bronze]
@@ -5647,7 +5652,7 @@ components:
       properties:
         type:
           type: string
-          enum: [cumulative_time, cumulative_distance, elimination, points, cumulative_elevation, attendance, wod]
+          enum: [cumulative_time, cumulative_distance, elimination, points, cumulative_elevation, wod]
         division:
           type: string
           enum: [men, women, scratch]
@@ -5679,10 +5684,8 @@ components:
             best first; abandoned ones last. `value` is in seconds for
             `cumulative_time`, in meters for `cumulative_distance`,
             `elimination` and `cumulative_elevation`, in points acquired for
-            `points`, in CrossFit sessions for `attendance` (a CrossFit
-            challenge: one mixed ranking, every session counted), in points
-            acquired for `wod` (for a week or a WOD, its points, provisional
-            until the week locks).
+            `points` and `wod` (for a week or a WOD of `wod`, its points,
+            provisional until the week locks).
           items:
             $ref: "#/components/schemas/LeaderboardEntry"
         me:
@@ -5860,16 +5863,18 @@ components:
             other rankings.
     WODScore:
       type: object
-      required: [rx, time_seconds, rounds, reps]
+      required: [rx, time_seconds, rounds, reps, max_value]
       additionalProperties: false
       description: |
         The result of a participant on a WOD, each value null when not
         entered: `time_seconds`, or `reps` when stopped at the time cap, for
-        time; `rounds` and `reps` for rounds and reps; `reps` for reps.
+        time; `rounds` and `reps` for rounds and reps; `reps` for reps;
+        `max_value` for a max.
       properties:
         rx:
           type: boolean
-          description: Done as prescribed (Rx); false is Scaled.
+          nullable: true
+          description: Done as prescribed (Rx); false is Scaled. Null for a `max`, which has none (README §2.3, Q-T).
         time_seconds:
           type: integer
           nullable: true
@@ -5879,6 +5884,11 @@ components:
         reps:
           type: integer
           nullable: true
+        max_value:
+          type: number
+          format: double
+          nullable: true
+          description: The load or the height of a `max`, in the `max_unit` of the WOD.
     LeaderboardUser:
       type: object
       required: [id, pseudo, first_name, last_name, avatar]
@@ -6085,7 +6095,7 @@ components:
       properties:
         type:
           type: string
-          enum: [cumulative_time, cumulative_distance, elimination, points, cumulative_elevation, attendance, wod]
+          enum: [cumulative_time, cumulative_distance, elimination, points, cumulative_elevation, wod]
         division:
           type: string
           nullable: true
@@ -6419,7 +6429,7 @@ components:
         $ref: "#/components/schemas/WODResultCreate"
     WODResultCreate:
       type: object
-      required: [wod_id, rx]
+      required: [wod_id]
       additionalProperties: false
       description: |
         Result of a typed WOD, with the values its `scoring` takes and no
@@ -6432,7 +6442,12 @@ components:
         it has a `time_cap_seconds` (otherwise `validation_failed` on
         `wod_results.<index>.reps`);
         `rounds_reps`, `rounds` and `reps`, the `rounds` of an `emom`
-        `death_by` (its minutes done) at most its minutes; `reps`, `reps`.
+        `death_by` (its minutes done) at most its minutes; `reps`, `reps`;
+        `max`, `max_value`, in the `max_unit` of the WOD: a load in `kg` or
+        `lbs` of 0.5 to 1000 by 0.5, or a height in `cm` of 1 to 500, a whole
+        number (README §2.5, Q-O). `rx` is required for every `scoring` but
+        `max`, and refused for a `max` (`validation_failed` on
+        `wod_results.<index>.rx`; README §2.3, Q-T).
       properties:
         wod_id:
           type: string
@@ -6441,7 +6456,7 @@ components:
           description: A typed WOD (`WOD.id`), in lowercase.
         rx:
           type: boolean
-          description: Done as prescribed (Rx); false is Scaled.
+          description: Done as prescribed (Rx); false is Scaled. Left out for a `max`.
         time_seconds:
           type: integer
           minimum: 1
@@ -6457,6 +6472,12 @@ components:
           minimum: 0
           maximum: 10000
           description: Reps done; for `rounds_reps`, those after the last full round.
+        max_value:
+          type: number
+          format: double
+          minimum: 0.5
+          maximum: 1000
+          description: The load or the height of a `max`, in the `max_unit` of the WOD.
     Activity:
       type: object
       required: [id, sport_code, sport_label, started_at, duration_seconds, distance_meters, elevation_gain_meters, source, speed_mps, pace_seconds_per_km, contributions, locked]
@@ -6523,13 +6544,13 @@ components:
             $ref: "#/components/schemas/WODResult"
     WODResult:
       type: object
-      required: [challenge_id, wod_id, wod_title, day, format, variant, scoring, rx, time_seconds, rounds, reps]
+      required: [challenge_id, wod_id, wod_title, day, format, variant, duration_seconds, scoring, rx, time_seconds, rounds, reps, max_value]
       additionalProperties: false
       description: |
         Result of a typed WOD, with the values of `WODResultCreate`, each
         null when not entered. To send it back as a `WODResultCreate`, leave
         out the null ones, `challenge_id`, `wod_title`, `day`, `format`,
-        `variant` and `scoring`.
+        `variant`, `duration_seconds` and `scoring`.
       properties:
         challenge_id:
           type: string
@@ -6553,11 +6574,16 @@ components:
           description: That of an `emom` or a `tabata`; null for the other formats.
           allOf:
             - $ref: "#/components/schemas/WODVariant"
+        duration_seconds:
+          type: integer
+          nullable: true
+          description: The time given of its WOD, an `amrap` or an `emom`; null otherwise.
         scoring:
           $ref: "#/components/schemas/WODScoring"
         rx:
           type: boolean
-          description: Done as prescribed (Rx); false is Scaled.
+          nullable: true
+          description: Done as prescribed (Rx); false is Scaled. Null for a `max`, which has none (README §2.3, Q-T).
         time_seconds:
           type: integer
           nullable: true
@@ -6566,6 +6592,10 @@ components:
           nullable: true
         reps:
           type: integer
+          nullable: true
+        max_value:
+          type: number
+          format: double
           nullable: true
     ActivityContribution:
       type: object

@@ -292,7 +292,7 @@ function WodScore({
         <span aria-hidden={spoken !== undefined || undefined}>{written}</span>
         {spoken !== undefined && <span className="sr-only">{spoken}</span>}
       </span>
-      <RxBadge rx={score.rx} />
+      {score.rx !== null && <RxBadge rx={score.rx} />}
     </span>
   );
 }

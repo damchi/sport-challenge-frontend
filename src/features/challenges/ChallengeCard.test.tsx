@@ -112,44 +112,36 @@ describe('ChallengeCard', () => {
     [
       'fr',
       'men',
-      'Présence3e sur 8',
       'WOD · Hommes2e sur 5+ 33 pts provisoires',
       'WOD · Scratch6e sur 8+ 12 pts provisoires',
     ],
     [
       'en',
       'women',
-      'Attendance3rd of 8',
       'WOD · Women2nd of 5+ 33 pts provisional',
       'WOD · Scratch6th of 8+ 12 pts provisional',
     ],
   ] as const)(
     'shows a line per ranking of a CrossFit challenge (%s)',
-    async (language, division, attendance, wod, scratch) => {
+    async (language, division, wod, scratch) => {
       await i18n.changeLanguage(language);
       const card = renderCard(
         ongoing(2, [
-          rank('attendance', 3, 8),
           { ...rank('wod', 2, 5), division, provisional_points: 33 },
           { ...rank('wod', 6, 8), division: 'scratch', provisional_points: 12 },
         ]),
       );
 
       const lines = within(card).getAllByRole('listitem');
-      expect(lines.map((line) => line.textContent)).toEqual([attendance, wod, scratch]);
+      expect(lines.map((line) => line.textContent)).toEqual([wod, scratch]);
     },
   );
 
   it('shows the scratch alone to a participant without a division', () => {
-    const card = renderCard(
-      ongoing(2, [rank('attendance', 3, 8), { ...rank('wod', 6, 8), division: 'scratch' }]),
-    );
+    const card = renderCard(ongoing(2, [{ ...rank('wod', 6, 8), division: 'scratch' }]));
 
     const lines = within(card).getAllByRole('listitem');
-    expect(lines.map((line) => line.textContent)).toEqual([
-      'Présence3e sur 8',
-      'WOD · Scratch6e sur 8',
-    ]);
+    expect(lines.map((line) => line.textContent)).toEqual(['WOD · Scratch6e sur 8']);
   });
 
   it('shows the distance alone in a week 1 without minimum, no rank', () => {

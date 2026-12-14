@@ -1296,8 +1296,7 @@ export interface paths {
          * Delete a WOD of a CrossFit challenge, for an admin
          * @description Admin only (404 `not_found` otherwise). Deletes a WOD at
          *     any time, scored or in a locked week included (README §2.12): its
-         *     scores go with it, their activities stay and count for the
-         *     attendance. With `dry_run`, the answer shows who would lose points.
+         *     scores go with it, their activities stay. With `dry_run`, the answer shows who would lose points.
          *     Judged again, journal and `dry_run` as for `POST …/participants`. The
          *     body carries the reason: a client that cannot send one with `DELETE`
          *     cannot call this route.
@@ -2693,7 +2692,7 @@ export interface components {
              *     catalogue whose distance is
              *     required or none (`distance_mode` `required` or `none`), otherwise
              *     400 `validation_failed` on `reference_sport`. `crossfit` gives the
-             *     `attendance` and `wod` categories alone: 400 `validation_failed`
+             *     `wod` category alone: 400 `validation_failed`
              *     names each category chosen (`categories.cumulative_distance`,
              *     `categories.cumulative_elevation`, `categories.elimination`,
              *     `categories.points`; README §2.1). Else,
@@ -2711,8 +2710,8 @@ export interface components {
          * @description The optional categories the creator chooses, each present to be
          *     part of the challenge; the cumulative time is always there. Absent,
          *     the challenge has the cumulative time only. Frozen at creation. A
-         *     CrossFit challenge (`reference_sport` `crossfit`) has the attendance
-         *     and the WOD instead, and takes none of these (absent or empty).
+         *     CrossFit challenge (`reference_sport` `crossfit`) has the WOD
+         *     instead, and takes none of these (absent or empty).
          */
         CategoriesCreate: {
             cumulative_distance?: components["schemas"]["CumulativeDistanceCreate"];
@@ -2807,12 +2806,12 @@ export interface components {
         };
         Category: {
             /**
-             * @description A CrossFit challenge has `attendance` then `wod`, and no other
-             *     category; every other challenge has `cumulative_time`.
+             * @description A CrossFit challenge has `wod`, and no other category; every
+             *     other challenge has `cumulative_time`.
              * @enum {string}
              */
-            type: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "attendance" | "wod";
-            /** @description Fixed by type, gaps left by the missing categories (cumulative_time 1, cumulative_distance 2, elimination 3, points 4, cumulative_elevation 5, attendance 6, wod 7). */
+            type: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "wod";
+            /** @description Fixed by type, gaps left by the missing categories (cumulative_time 1, cumulative_distance 2, elimination 3, points 4, cumulative_elevation 5, wod 7; 6 unused). */
             position: number;
             params: components["schemas"]["CategoryParams"];
         };
@@ -2910,6 +2909,8 @@ export interface components {
             format: components["schemas"]["WODFormat"];
             /** @description That of an `emom` or a `tabata`; null for the other formats. */
             variant: (string & components["schemas"]["WODVariant"]) | null;
+            /** @description The unit of a `max`; null for the other formats. */
+            max_unit: (string & components["schemas"]["WODMaxUnit"]) | null;
             scoring: components["schemas"]["WODScoring"];
         };
         LeaderboardWeek: {
@@ -2964,8 +2965,8 @@ export interface components {
         OverallMedal: {
             /**
              * @description The category of the podium the medal comes from (a `type` of
-             *     `CategoryRanking`); never `attendance` nor `wod`: a CrossFit
-             *     challenge has no overall ranking.
+             *     `CategoryRanking`); never `wod`: a CrossFit challenge has no
+             *     overall ranking.
              * @enum {string}
              */
             category: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation";
@@ -2977,7 +2978,7 @@ export interface components {
         };
         CategoryRanking: {
             /** @enum {string} */
-            type: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "attendance" | "wod";
+            type: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "wod";
             /**
              * @description The ranking of the `wod` category; absent in the other categories.
              * @enum {string}
@@ -3004,10 +3005,8 @@ export interface components {
              *     best first; abandoned ones last. `value` is in seconds for
              *     `cumulative_time`, in meters for `cumulative_distance`,
              *     `elimination` and `cumulative_elevation`, in points acquired for
-             *     `points`, in CrossFit sessions for `attendance` (a CrossFit
-             *     challenge: one mixed ranking, every session counted), in points
-             *     acquired for `wod` (for a week or a WOD, its points, provisional
-             *     until the week locks).
+             *     `points` and `wod` (for a week or a WOD of `wod`, its points,
+             *     provisional until the week locks).
              */
             entries: components["schemas"]["LeaderboardEntry"][];
             /**
@@ -3131,14 +3130,20 @@ export interface components {
         /**
          * @description The result of a participant on a WOD, each value null when not
          *     entered: `time_seconds`, or `reps` when stopped at the time cap, for
-         *     time; `rounds` and `reps` for rounds and reps; `reps` for reps.
+         *     time; `rounds` and `reps` for rounds and reps; `reps` for reps;
+         *     `max_value` for a max.
          */
         WODScore: {
-            /** @description Done as prescribed (Rx); false is Scaled. */
-            rx: boolean;
+            /** @description Done as prescribed (Rx); false is Scaled. Null for a `max`, which has none (README §2.3, Q-T). */
+            rx: boolean | null;
             time_seconds: number | null;
             rounds: number | null;
             reps: number | null;
+            /**
+             * Format: double
+             * @description The load or the height of a `max`, in the `max_unit` of the WOD.
+             */
+            max_value: number | null;
         };
         LeaderboardUser: {
             /** Format: uuid */
@@ -3279,7 +3284,7 @@ export interface components {
         };
         MyRanking: {
             /** @enum {string} */
-            type: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "attendance" | "wod";
+            type: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "wod";
             /**
              * @description The ranking of the `wod` category: the user's division (`men` or
              *     `women`), or `scratch` (everyone); null in the other categories.
@@ -3541,7 +3546,12 @@ export interface components {
          *     it has a `time_cap_seconds` (otherwise `validation_failed` on
          *     `wod_results.<index>.reps`);
          *     `rounds_reps`, `rounds` and `reps`, the `rounds` of an `emom`
-         *     `death_by` (its minutes done) at most its minutes; `reps`, `reps`.
+         *     `death_by` (its minutes done) at most its minutes; `reps`, `reps`;
+         *     `max`, `max_value`, in the `max_unit` of the WOD: a load in `kg` or
+         *     `lbs` of 0.5 to 1000 by 0.5, or a height in `cm` of 1 to 500, a whole
+         *     number (README §2.5, Q-O). `rx` is required for every `scoring` but
+         *     `max`, and refused for a `max` (`validation_failed` on
+         *     `wod_results.<index>.rx`; README §2.3, Q-T).
          */
         WODResultCreate: {
             /**
@@ -3549,14 +3559,19 @@ export interface components {
              * @description A typed WOD (`WOD.id`), in lowercase.
              */
             wod_id: string;
-            /** @description Done as prescribed (Rx); false is Scaled. */
-            rx: boolean;
+            /** @description Done as prescribed (Rx); false is Scaled. Left out for a `max`. */
+            rx?: boolean;
             /** @description At most the time cap or the duration of the WOD; equal to the time cap, the WOD is finished. */
             time_seconds?: number;
             /** @description Full rounds done, or the minutes done of an `emom` `death_by`. */
             rounds?: number;
             /** @description Reps done; for `rounds_reps`, those after the last full round. */
             reps?: number;
+            /**
+             * Format: double
+             * @description The load or the height of a `max`, in the `max_unit` of the WOD.
+             */
+            max_value?: number;
         };
         Activity: {
             /** Format: uuid */
@@ -3608,7 +3623,7 @@ export interface components {
          * @description Result of a typed WOD, with the values of `WODResultCreate`, each
          *     null when not entered. To send it back as a `WODResultCreate`, leave
          *     out the null ones, `challenge_id`, `wod_title`, `day`, `format`,
-         *     `variant` and `scoring`.
+         *     `variant`, `duration_seconds` and `scoring`.
          */
         WODResult: {
             /** Format: uuid */
@@ -3625,12 +3640,16 @@ export interface components {
             format: components["schemas"]["WODFormat"];
             /** @description That of an `emom` or a `tabata`; null for the other formats. */
             variant: (string & components["schemas"]["WODVariant"]) | null;
+            /** @description The time given of its WOD, an `amrap` or an `emom`; null otherwise. */
+            duration_seconds: number | null;
             scoring: components["schemas"]["WODScoring"];
-            /** @description Done as prescribed (Rx); false is Scaled. */
-            rx: boolean;
+            /** @description Done as prescribed (Rx); false is Scaled. Null for a `max`, which has none (README §2.3, Q-T). */
+            rx: boolean | null;
             time_seconds: number | null;
             rounds: number | null;
             reps: number | null;
+            /** Format: double */
+            max_value: number | null;
         };
         ActivityContribution: {
             /** Format: uuid */
@@ -4679,7 +4698,7 @@ export interface operations {
                  *     `cursor`, and its category. `overall`: the overall ranking alone
                  *     (`categories` empty); CrossFit: 400 `validation_failed` on `category`.
                  */
-                category?: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "attendance" | "wod" | "overall";
+                category?: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "wod" | "overall";
                 /**
                  * @description The ranking of the `wod` category to answer alone; without, the
                  *     three. Only with `category=wod` (otherwise 400

@@ -8,14 +8,13 @@ type CategoryType = Leaderboard['categories'][number]['type'];
 /**
  * The value of a category: h:mm, km of every sport (cumulative distance),
  * km done in the reference sport (elimination), points acquired (grand prix,
- * WOD), real meters climbed ("1 250 m D+"), or CrossFit sessions (attendance).
+ * WOD) or real meters climbed ("1 250 m D+").
  */
 export function useEntryValue(type: CategoryType, value: number | null): string {
   const { t, i18n } = useTranslation();
   if (value === null) return '';
   if (type === 'cumulative_time') return formatDuration(value);
   if (type === 'points' || type === 'wod') return t('leaderboard.points', { count: value });
-  if (type === 'attendance') return t('activities.sessions', { count: value });
   const locale = i18n.resolvedLanguage ?? 'fr';
   if (type === 'cumulative_elevation') {
     return t('leaderboard.elevation', { elevation: formatMeters(value, locale) });

@@ -181,12 +181,15 @@ describe('holdsEntry', () => {
 describe('resultsToKeep', () => {
   it('keeps every value of a result, a zero too, and leaves out one not entered', () => {
     const kept = resultsToKeep([
-      { wod_id: 'cindy', rx: false, time_seconds: null, rounds: 12, reps: 0 },
-      { wod_id: 'grace', rx: true, time_seconds: 425, rounds: null, reps: null },
+      { wod_id: 'cindy', rx: false, time_seconds: null, rounds: 12, reps: 0, max_value: null },
+      { wod_id: 'grace', rx: true, time_seconds: 425, rounds: null, reps: null, max_value: null },
+      // A Max: its value, no Rx/Scaled.
+      { wod_id: 'squat', rx: null, time_seconds: null, rounds: null, reps: null, max_value: 112.5 },
     ]);
     expect(JSON.parse(JSON.stringify(kept))).toEqual([
       { wod_id: 'cindy', rx: false, rounds: 12, reps: 0 },
       { wod_id: 'grace', rx: true, time_seconds: 425 },
+      { wod_id: 'squat', max_value: 112.5 },
     ]);
   });
 });
@@ -195,9 +198,17 @@ describe('resultsToKeep: limits', () => {
   it('returns nothing for no result, and keeps a time of 0', () => {
     expect(resultsToKeep([])).toEqual([]);
     const [kept] = resultsToKeep([
-      { wod_id: 'fran', rx: false, time_seconds: 0, rounds: null, reps: null },
+      { wod_id: 'fran', rx: false, time_seconds: 0, rounds: null, reps: null, max_value: null },
     ]);
     expect(kept?.time_seconds).toBe(0);
+  });
+
+  it('keeps a Max of 0 and sends no rx for it', () => {
+    const [kept] = resultsToKeep([
+      { wod_id: 'squat', rx: null, time_seconds: null, rounds: null, reps: null, max_value: 0 },
+    ]);
+    expect(kept?.max_value).toBe(0);
+    expect(kept && 'rx' in JSON.parse(JSON.stringify(kept))).toBe(false);
   });
 });
 

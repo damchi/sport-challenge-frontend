@@ -16,9 +16,8 @@ import { WodsSummary } from './WodsSummary';
  * The entry so far, each line once it reads as a value: sport, start (in
  * `timeZone`), duration, distance (for a sport with km). No pace nor speed:
  * the API computes them once recorded (owner's decision of 2026-11-22).
- * A CrossFit session in a CrossFit challenge adds one attendance, then the
- * WODs checked and until when their scores can change, unless past at
- * `now`; `forAdmin`, for the
+ * A CrossFit session in a CrossFit challenge adds the WODs checked and until
+ * when their scores can change, unless past at `now`; `forAdmin`, for the
  * account's session, says no deadline and speaks of its sessions and
  * challenges. Beside the form (from `lg`), it also says what happens next.
  */
@@ -74,7 +73,6 @@ export function ActivitySummary({
     ...(hasDistance && draft.distanceMeters !== undefined
       ? [{ key: 'distance', value: formatEnteredKm(draft.distanceMeters / 1000, locale) }]
       : []),
-    ...(counts ? [{ key: 'presence', value: t('activityForm.summary.presenceValue') }] : []),
   ] as const;
 
   return (

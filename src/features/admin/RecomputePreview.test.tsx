@@ -47,7 +47,7 @@ function entry(
 
 function ranking(
   entries: LeaderboardEntry[],
-  type: 'cumulative_time' | 'attendance' | 'wod' | 'points' = 'cumulative_time',
+  type: 'cumulative_time' | 'wod' | 'points' = 'cumulative_time',
 ) {
   return {
     computed_at: '2026-11-24T12:00:00Z',
@@ -139,20 +139,6 @@ describe('RecomputePreview', () => {
     );
     expect(within(card).queryByRole('rowheader', { name: 'ami_9' })).not.toBeInTheDocument();
     expect(within(card).getByText('Les autres rangs ne bougent pas.')).toBeInTheDocument();
-  });
-
-  it('gives the attendance in sessions', async () => {
-    renderPreview([
-      {
-        challenge_id: challenge.id,
-        ...unchanged,
-        before: ranking([entry('ami_1', 1, 2)], 'attendance'),
-        after: ranking([entry('ami_1', 1, 1)], 'attendance'),
-        eliminations: [],
-      },
-    ]);
-
-    expect(row(await category('Présence'), 'ami_1')).toEqual(['1er', '2 séances', '1 séance']);
   });
 
   it.each([

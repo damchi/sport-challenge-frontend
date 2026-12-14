@@ -13,22 +13,19 @@ const line: LeaderboardEntry = {
 };
 
 /** The rankings of a CrossFit challenge, with the user's line in `mine`. */
-function rankings(...mine: (CategoryRanking['division'] | 'attendance')[]) {
-  return [
-    { type: 'attendance' as const, me: mine.includes('attendance') ? line : null },
-    ...(['men', 'women', 'scratch'] as const).map((division) => ({
-      type: 'wod' as const,
-      division,
-      me: mine.includes(division) ? line : null,
-    })),
-  ];
+function rankings(...mine: CategoryRanking['division'][]) {
+  return (['men', 'women', 'scratch'] as const).map((division) => ({
+    type: 'wod' as const,
+    division,
+    me: mine.includes(division) ? line : null,
+  }));
 }
 
 describe('myLines', () => {
   it("gives the server's line of the user in each category that has one, in order", () => {
-    const lines = myLines(rankings('attendance', 'scratch'));
+    const lines = myLines(rankings('men', 'scratch'));
     expect(lines.map(({ category }) => category)).toEqual([
-      { type: 'attendance', me: line },
+      { type: 'wod', division: 'men', me: line },
       { type: 'wod', division: 'scratch', me: line },
     ]);
     expect(lines.every(({ entry }) => entry === line)).toBe(true);
@@ -41,8 +38,8 @@ describe('myLines', () => {
 
 describe('shownDivision', () => {
   it.each([
-    ['the division of a participant', rankings('attendance', 'women', 'scratch'), null, 'women'],
-    ['the scratch without a division', rankings('attendance', 'scratch'), null, 'scratch'],
+    ['the division of a participant', rankings('women', 'scratch'), null, 'women'],
+    ['the scratch without a division', rankings('scratch'), null, 'scratch'],
     ['the scratch for a visitor', rankings(), null, 'scratch'],
     ['the one of the address', rankings('men', 'scratch'), 'women', 'women'],
     ['the division when the address is unknown', rankings('men', 'scratch'), 'other', 'men'],

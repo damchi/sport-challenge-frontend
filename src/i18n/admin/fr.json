@@ -514,7 +514,7 @@
     },
     "zoned": "{{start}} ({{zone}})",
     "sessionWods": {
-      "empty": "Pas de WOD cette semaine : la séance compte pour sa présence.",
+      "empty": "Pas de WOD cette semaine.",
       "carried": "déjà saisi dans sa séance du {{start}}"
     },
     "removeWod": {
