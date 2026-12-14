@@ -11,7 +11,8 @@ const written = {
   variant: null,
   duration_seconds: null,
   time_cap_seconds: null,
-  parts: [],
+  kind: null,
+  coach_note: null,
 } satisfies Parameters<typeof WodDetails>[0]['wod'];
 
 function renderDetails(changes: Partial<WOD>) {
@@ -86,12 +87,28 @@ describe('WodDetails', () => {
     expect(screen.queryByText(/AMRAP|For Time|EMOM|Tabata/)).not.toBeInTheDocument();
   });
 
-  it('shows a WOD without a description, its title then its parts', () => {
-    const part = { position: 1, description: 'Pull-ups', name: null, kind: null, coach_note: null };
-    renderDetails({
-      description: null,
-      parts: [{ ...part, id: 'p1', editable: true }],
-    });
-    expect(screen.getByText('Fran').nextElementSibling).toHaveTextContent(/^A Pull-ups$/);
+  it('shows after a rule its kind in a band, its description, then the coach note in its box', async () => {
+    renderDetails({ format: 'for_time', kind: 'other', coach_note: 'Rythme\nrégulier' });
+    const band = screen.getByText('Autre');
+    expect(band.nextElementSibling).toHaveTextContent(/^21-15-9$/);
+    // In its box, after the description: « Coach » then the note.
+    const note = screen.getByText(/^Rythme/);
+    expect(note.previousElementSibling).toHaveTextContent(/^Coach$/);
+    expect(band.parentElement).toContainElement(note);
+
+    await i18n.changeLanguage('en');
+    expect(await screen.findByText('Other')).toBe(band);
+  });
+
+  it('shows neither a band nor an empty coach box for a WOD without kind nor note', () => {
+    renderDetails({ format: 'for_time' });
+    const description = screen.getByText('21-15-9');
+    expect(description.parentElement?.children).toHaveLength(1);
+    expect(screen.queryByText('Coach')).not.toBeInTheDocument();
+  });
+
+  it('shows no rule for a WOD without description, kind nor note', () => {
+    renderDetails({ format: 'for_time', description: null });
+    expect(screen.getByRole('heading', { level: 3 }).nextElementSibling).toBeNull();
   });
 });

@@ -691,8 +691,7 @@ export interface paths {
         };
         /**
          * List the WODs of a challenge
-         * @description The program of a CrossFit challenge, by day, each WOD with its parts
-         *     in order (README §2.5, Q8). Its members (participants, abandoned
+         * @description The program of a CrossFit challenge, by day (README §2.5, Q8). Its members (participants, abandoned
          *     ones included, and creators) and the admins see the WODs of the
          *     current and past weeks, none before it starts; those of the next
          *     weeks only its creators and the admins. A challenge that is not a
@@ -703,9 +702,9 @@ export interface paths {
         put?: never;
         /**
          * Publish a WOD
-         * @description Adds a WOD to a CrossFit challenge (README §2.5). Creators only, even
-         *     after abandoning; one WOD per local day of the challenge, today or a
-         *     later day. A past day of a week not locked answers
+         * @description Adds a WOD to a CrossFit challenge (README §2.5), without parts (Q-N):
+         *     its description is required. Creators only, even after abandoning;
+         *     several WODs a day (Q-M), today or a later day. A past day of a week not locked answers
          *     `validation_failed` (`params.fields` = `day`); one of a locked week,
          *     422 `week_locked`.
          */
@@ -728,7 +727,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a WOD
-         * @description Deletes a WOD of a CrossFit challenge and its parts (README §2.5).
+         * @description Deletes a WOD of a CrossFit challenge (README §2.5).
          *     Creators only, even after abandoning; never once one of its results
          *     counts (422 wod_scored, Q-H), its author ranked
          *     in the week of the WOD (an active participant, or one who left at or
@@ -742,15 +741,13 @@ export interface paths {
         /**
          * Change a WOD
          * @description Replaces every field of a WOD of a CrossFit challenge, as its creation
-         *     sets them: an omitted title, description, kind or coach note is removed, the parts are
-         *     matched by their ids (README §2.5): one without an id is new, those left out are
-         *     removed, and reordering keeps each score on its part. Creators only,
+         *     sets them: an omitted title, kind or coach note is removed (README §2.5).
+         *     It has no parts (Q-N). Creators only,
          *     even after abandoning. Once a result of it counts (its author ranked
          *     in the week of the WOD: an active participant, or one who left at or
          *     after that week locked), it moves within its week only, keeping its
-         *     results, and keeps its format, variant, duration, time cap and list
-         *     of parts (422 `wod_scored`, Q-H). Its title, its descriptions, its kind
-         *     and coach note, the order of its parts and their names, kinds and coach notes change
+         *     results, and keeps its format, variant, duration, time cap and unit
+         *     (422 `wod_scored`, Q-H). Its title, description, kind and coach note change
          *     until its week is locked. Results that no longer
          *     count go with a day in another week, or with a format, variant,
          *     duration or time cap they are no longer valid for, and stay
@@ -764,8 +761,7 @@ export interface paths {
          *     the rights (404 `challenge_not_found`, 403 `forbidden`, 422
          *     `not_crossfit_challenge`), the WOD (404 `wod_not_found`, as for its
          *     deletion), the body (400 `validation_failed`, 422 `week_locked` for a
-         *     day of a locked week), then the locks (400
-         *     `validation_failed` for an unknown or repeated part id, 422
+         *     day of a locked week), then the locks (422
          *     `week_locked`, then, once a result counts, `wod_scored`, then 400
          *     `validation_failed` for a new past day). A day takes several WODs.
          */
@@ -1298,7 +1294,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a WOD of a CrossFit challenge, for an admin
-         * @description Admin only (404 `not_found` otherwise). Deletes a WOD and its parts at
+         * @description Admin only (404 `not_found` otherwise). Deletes a WOD at
          *     any time, scored or in a locked week included (README §2.12): its
          *     scores go with it, their activities stay and count for the
          *     attendance. With `dry_run`, the answer shows who would lose points.
@@ -1313,19 +1309,18 @@ export interface paths {
          * Change a WOD of a CrossFit challenge, for an admin
          * @description Admin only (404 `not_found` otherwise). Replaces every field of a WOD
          *     at any time, scored or in a locked week included (README §2.12): an
-         *     omitted title, description, kind or coach note is removed. A part with the `id` of a part of the WOD is
-         *     that part; one without is new; those left out are removed. Preview
+         *     omitted title, kind or coach note is removed; the description is
+         *     required (Q-N). Preview
          *     it with `dry_run`, whose answer shows who would lose points. A day in another week
          *     deletes the results that do not count in its former week,
          *     and a format, variant, duration or time cap the results that do not
          *     count are no longer valid for deletes them. Once a result counts
          *     (its author ranked in the week of the WOD, README §2.5), another
-         *     format or variant, even with the same way of counting, or a duration
+         *     format, variant or unit, even with the same way of counting, or a duration
          *     or time cap that makes it invalid answers 422 `wod_scored`, and a day
          *     that takes it out of the week of the session of such a result 422
          *     `wod_session_separated`. The
-         *     activities stay. An unknown or repeated `id` answers 400
-         *     `validation_failed` on `parts.<i>.id`. Judged again, journal and
+         *     activities stay. Judged again, journal and
          *     `dry_run` as for `POST …/participants`.
          */
         patch: operations["updateAdminWod"];
@@ -2014,7 +2009,7 @@ export interface components {
             wod_results?: components["schemas"]["ActivityWODResults"];
         };
         /**
-         * @description A WOD added by an admin: the fields of `WODCreate`, with their bounds
+         * @description A WOD added or changed by an admin: the fields of `WODCreate`, with their bounds
          *     and rules, and the reason of the change.
          */
         AdminWODCreate: {
@@ -2028,54 +2023,16 @@ export interface components {
              */
             day: string;
             title?: components["schemas"]["WODTitle"];
-            description?: components["schemas"]["WODDescription"];
-            /** @description The nature of the WOD, displayed only; optional, absent or `null` for none (README §2.5, Q-N). */
-            kind?: (string & components["schemas"]["WODKind"]) | null;
-            /** @description The note of the coach, displayed only; optional, absent or `null` for none; something visible, 500 characters at most, no hidden character but line breaks and tabs (checked by the service). */
-            coach_note?: string | null;
-            format: components["schemas"]["WODFormat"];
-            variant?: components["schemas"]["WODVariant"];
-            duration_seconds?: components["schemas"]["WODDuration"];
-            time_cap_seconds?: components["schemas"]["WODTimeCap"];
-            parts: components["schemas"]["WODCreateParts"];
-        };
-        /** @description A WOD changed by an admin, as `AdminWODCreate`, its parts found by their ids. */
-        AdminWODUpdate: {
-            /** @description Required, except with `dry_run` (a preview writes nothing); checked whenever present. */
-            reason?: components["schemas"]["AdminReason"];
-            /** @description Preview the change, writing nothing. `false` when absent. */
-            dry_run?: boolean;
-            /**
-             * Format: date
-             * @description Any local day of the challenge, past ones included.
-             */
-            day: string;
-            title?: components["schemas"]["WODTitle"];
-            description?: components["schemas"]["WODDescription"];
-            /** @description The nature of the WOD, displayed only; optional, absent or `null` for none (README §2.5, Q-N). */
-            kind?: (string & components["schemas"]["WODKind"]) | null;
-            /** @description The note of the coach, displayed only; optional, absent or `null` for none; something visible, 500 characters at most, no hidden character but line breaks and tabs (checked by the service). */
-            coach_note?: string | null;
-            format: components["schemas"]["WODFormat"];
-            variant?: components["schemas"]["WODVariant"];
-            duration_seconds?: components["schemas"]["WODDuration"];
-            time_cap_seconds?: components["schemas"]["WODTimeCap"];
-            parts: components["schemas"]["WODUpdateParts"];
-        };
-        /** @description A part as in `WODPartCreate`, and the part of the WOD it is. */
-        WODPartUpdate: {
-            /**
-             * Format: uuid
-             * @description The part of the WOD kept; absent for a new part.
-             */
-            id?: string;
             description: components["schemas"]["WODText"];
-            /** @description As in `WODPartCreate`. */
-            name?: string | null;
-            /** @description As in `WODPartCreate`. */
-            kind?: (string & components["schemas"]["WODPartKind"]) | null;
-            /** @description As in `WODPartCreate`. */
+            /** @description The nature of the WOD, displayed only; optional, absent or `null` for none (README §2.5, Q-N). */
+            kind?: (string & components["schemas"]["WODKind"]) | null;
+            /** @description The note of the coach, displayed only; optional, absent or `null` for none; something visible, 500 characters at most, no hidden character but line breaks and tabs (checked by the service). */
             coach_note?: string | null;
+            format: components["schemas"]["WODFormat"];
+            variant?: components["schemas"]["WODVariant"];
+            duration_seconds?: components["schemas"]["WODDuration"];
+            time_cap_seconds?: components["schemas"]["WODTimeCap"];
+            max_unit?: components["schemas"]["WODMaxUnit"];
         };
         /**
          * @description Why the admin makes the change, kept in the journal: 3 to 500
@@ -2581,6 +2538,7 @@ export interface components {
              */
             elevation_allowed: boolean;
         };
+        /** @description A WOD published or changed by its creators, without parts (README §2.5, Q-N). */
         WODCreate: {
             /**
              * Format: date
@@ -2588,7 +2546,7 @@ export interface components {
              */
             day: string;
             title?: components["schemas"]["WODTitle"];
-            description?: components["schemas"]["WODDescription"];
+            description: components["schemas"]["WODText"];
             /** @description The nature of the WOD, displayed only; optional, absent or `null` for none (README §2.5, Q-N). */
             kind?: (string & components["schemas"]["WODKind"]) | null;
             /** @description The note of the coach, displayed only; optional, absent or `null` for none; something visible, 500 characters at most, no hidden character but line breaks and tabs (checked by the service). */
@@ -2597,78 +2555,39 @@ export interface components {
             variant?: components["schemas"]["WODVariant"];
             duration_seconds?: components["schemas"]["WODDuration"];
             time_cap_seconds?: components["schemas"]["WODTimeCap"];
-            parts: components["schemas"]["WODCreateParts"];
-        };
-        /** @description A WOD changed, as `WODCreate`, its parts found by their ids. */
-        WODUpdate: {
-            /**
-             * Format: date
-             * @description As in `WODCreate`.
-             */
-            day: string;
-            title?: components["schemas"]["WODTitle"];
-            description?: components["schemas"]["WODDescription"];
-            /** @description The nature of the WOD, displayed only; optional, absent or `null` for none (README §2.5, Q-N). */
-            kind?: (string & components["schemas"]["WODKind"]) | null;
-            /** @description The note of the coach, displayed only; optional, absent or `null` for none; something visible, 500 characters at most, no hidden character but line breaks and tabs (checked by the service). */
-            coach_note?: string | null;
-            format: components["schemas"]["WODFormat"];
-            variant?: components["schemas"]["WODVariant"];
-            duration_seconds?: components["schemas"]["WODDuration"];
-            time_cap_seconds?: components["schemas"]["WODTimeCap"];
-            parts: components["schemas"]["WODUpdateParts"];
+            max_unit?: components["schemas"]["WODMaxUnit"];
         };
         /** @description Optional, 80 characters at most once trimmed (checked by the service). */
         WODTitle: string | null;
-        /** @description Optional, absent or `null` for none; when present, as `WODText`. */
-        WODDescription: (string & components["schemas"]["WODText"]) | null;
         /** @description The time given of an `amrap` (60 to 14400, to the second) or of an `emom` (whole minutes, 60 to 14400), required for them and refused otherwise (README §2.5, Q-I). */
         WODDuration: number;
         /** @description Optional time cap of a `for_time`, 1 to 14400, refused otherwise (README §2.5, Q-D, Q-I). */
         WODTimeCap: number;
-        WODCreateParts: components["schemas"]["WODPartCreate"][];
-        /** @description Those kept with their `id`, in their new order, a new part without one (omitted, never `null`); an `id` that is not one of a part of this WOD, or repeated, answers `validation_failed` on `parts.<index>.id`. */
-        WODUpdateParts: components["schemas"]["WODPartUpdate"][];
-        /**
-         * @description A part of a WOD, which only describes its exercises (README §2.5,
-         *     Q-A): its description, with an optional name, kind and coach note,
-         *     displayed only; no score per part. An invalid field answers
-         *     `validation_failed` on `parts.<index>.<field>`.
-         */
-        WODPartCreate: {
-            description: components["schemas"]["WODText"];
-            /** @description Optional, absent or `null` for none; 1 to 60 characters once surrounding spaces are removed, on one line, no hidden character (checked by the service), kept trimmed. */
-            name?: string | null;
-            /** @description Optional, absent or `null` for none. */
-            kind?: (string & components["schemas"]["WODPartKind"]) | null;
-            /** @description Optional, absent or `null` for none; something visible, 500 characters at most, no hidden character but line breaks and tabs (checked by the service). */
-            coach_note?: string | null;
-        };
-        /**
-         * @description The nature of a part of a WOD, displayed only (README §2.5).
-         * @enum {string}
-         */
-        WODPartKind: "strength_skill" | "metcon" | "other";
         /**
          * @description The nature of a WOD (Strength / Skill, Metcon or other), displayed only; not its format (README §2.5, Q-N).
          * @enum {string}
          */
         WODKind: "strength_skill" | "metcon" | "other";
         /**
-         * @description The format of the WOD, for all of it (README §2.3, Q-A); its parts only describe the exercises. Required to create or change a WOD (400 `validation_failed` on `format` without it), so a typed WOD stays typed (README §5.4).
+         * @description The format of the WOD, for all of it (README §2.3, Q-A, Q-O). Required to create or change a WOD (400 `validation_failed` on `format` without it), so a typed WOD stays typed (README §5.4).
          * @enum {string}
          */
-        WODFormat: "amrap" | "for_time" | "emom" | "tabata";
+        WODFormat: "amrap" | "for_time" | "emom" | "tabata" | "max";
         /**
          * @description Required for an `emom` (`max_reps`, `death_by` or `cumulative_time`); for a `tabata`, `total` (the default when absent) or `lowest_interval`; refused otherwise (README §2.5, Q-B).
          * @enum {string}
          */
         WODVariant: "max_reps" | "death_by" | "cumulative_time" | "total" | "lowest_interval";
         /**
-         * @description The way a WOD counts (README §2.3, Q-C).
+         * @description The unit of a `max`, a load in `kg` or `lbs` or a height in `cm`; required for a `max` and refused otherwise (README §2.5, Q-O).
          * @enum {string}
          */
-        WODScoring: "time" | "rounds_reps" | "reps";
+        WODMaxUnit: "kg" | "lbs" | "cm";
+        /**
+         * @description The way a WOD counts (README §2.3, Q-C, Q-O).
+         * @enum {string}
+         */
+        WODScoring: "time" | "rounds_reps" | "reps" | "max";
         /** @description Something visible, 2000 characters at most, no hidden character but line breaks and tabs (checked by the service). */
         WODText: string;
         WOD: {
@@ -2690,20 +2609,20 @@ export interface components {
             duration_seconds: number | null;
             /** @description The time cap of a `for_time`; null without one, and for the other formats. */
             time_cap_seconds: number | null;
+            /** @description The unit of a `max`; null for the other formats. */
+            max_unit: (string & components["schemas"]["WODMaxUnit"]) | null;
             /** @description What a participant enters and how the WOD ranks, from its format and variant (README §2.3, Q-C). */
             scoring: components["schemas"]["WODScoring"];
-            parts: components["schemas"]["WODPart"][];
             /**
-             * @description Whether its creators may still change its title, its descriptions,
-             *     the order of its parts and their names, kinds and coach notes
-             *     (`updateWod`), the same for every
+             * @description Whether its creators may still change its title, description,
+             *     kind and coach note (`updateWod`), the same for every
              *     reader. True until the week of its day is locked (7 am, local time
              *     of the challenge, on the first day of the next week), with or
              *     without a score; false from then on (README §2.5, SC-API-288, Q-H).
              *
              *     It does not cover what a result of it that counts freezes before
-             *     that lock: its deletion, its week, its format, variant, duration
-             *     and time cap, and the list of its parts (422 `wod_scored`):
+             *     that lock: its deletion, its week, its format, variant, duration,
+             *     time cap and unit (422 `wod_scored`):
              *     `has_counting_result` does.
              */
             editable: boolean;
@@ -2713,7 +2632,7 @@ export interface components {
              *     one who left at or after the lock of that week (README §2.5, Q-H).
              *     Before that lock, its creators may then no longer delete it, move
              *     it to another week, nor change its format, variant, duration, time
-             *     cap or the list of its parts (422 `wod_scored`); false again once
+             *     cap or unit (422 `wod_scored`); false again once
              *     none of its results counts any more. Always false for a WOD just
              *     created.
              */
@@ -2721,23 +2640,6 @@ export interface components {
         };
         WODList: {
             wods: components["schemas"]["WOD"][];
-        };
-        WODPart: {
-            /** Format: uuid */
-            id: string;
-            position: number;
-            description: string;
-            /** @description `null` for a part without one. */
-            name: string | null;
-            /** @description `null` for a part without one. */
-            kind: (string & components["schemas"]["WODPartKind"]) | null;
-            /** @description `null` for a part without one. */
-            coach_note: string | null;
-            /**
-             * @description Whether its creators may still change it: false once the week of
-             *     its WOD is locked, as the WOD's `editable` (the lock by WOD, Q-H).
-             */
-            editable: boolean;
         };
         ChallengeCreate: {
             /**
@@ -5149,7 +5051,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The WOD, with its parts in order. */
+            /** @description The WOD, without parts. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -5235,11 +5137,11 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["WODUpdate"];
+                "application/json": components["schemas"]["WODCreate"];
             };
         };
         responses: {
-            /** @description The WOD as changed, with its parts in order. */
+            /** @description The WOD as changed. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5260,7 +5162,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Not a CrossFit challenge (`not_crossfit_challenge`), the week of the WOD or of its new day is locked (`week_locked`), or a result of the WOD counts and the day leaves its week, the format, variant, duration or time cap changes, or a part is added or removed (`wod_scored`). */
+            /** @description Not a CrossFit challenge (`not_crossfit_challenge`), the week of the WOD or of its new day is locked (`week_locked`), or a result of the WOD counts and the day leaves its week, the format, variant, duration, time cap or unit changes (`wod_scored`). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -6195,7 +6097,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AdminWODUpdate"];
+                "application/json": components["schemas"]["AdminWODCreate"];
             };
         };
         responses: {

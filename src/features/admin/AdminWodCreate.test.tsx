@@ -27,8 +27,8 @@ const fran: WOD = {
   variant: null,
   duration_seconds: null,
   time_cap_seconds: null,
+  max_unit: null,
   scoring: 'time',
-  parts: [],
   editable: false,
   has_counting_result: false,
 };
@@ -65,7 +65,7 @@ function open(answer?: () => Response, sport = 'crossfit') {
   return { sent, router };
 }
 
-/** Writes a WOD of one part for time on `day`, then asks for the preview. */
+/** Writes a Tabata on `day`, with its description, kind and coach note, then asks for the preview. */
 async function fillAndPreview(day = '2026-11-02', title = 'Grace') {
   fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: day } });
   fireEvent.change(screen.getByRole('textbox', { name: /Nom du WOD/ }), {
@@ -74,9 +74,9 @@ async function fillAndPreview(day = '2026-11-02', title = 'Grace') {
   fireEvent.change(screen.getByRole('textbox', { name: /Description du WOD/ }), {
     target: { value: '30 clean and jerks' },
   });
-  const partA = within(screen.getByRole('region', { name: 'Partie A' }));
-  fireEvent.change(partA.getByRole('textbox', { name: /Description/ }), {
-    target: { value: 'Pour le temps' },
+  fireEvent.click(screen.getByRole('button', { name: 'Metcon' }));
+  fireEvent.change(screen.getByRole('textbox', { name: /Note du coach/ }), {
+    target: { value: 'Charge légère' },
   });
   fireEvent.click(screen.getByRole('radio', { name: 'Tabata' }));
   fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
@@ -109,7 +109,12 @@ describe('AdminWodCreate', () => {
     await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
     expect(sent[0]).toMatchObject({ dry_run: true, day: '2026-11-02', title: 'Grace' });
     expect(sent[0]).not.toHaveProperty('reason');
-    expect(sent[0]).toMatchObject({ format: 'tabata', parts: [{ description: 'Pour le temps' }] });
+    expect(sent[0]).toMatchObject({
+      format: 'tabata',
+      description: '30 clean and jerks',
+      kind: 'metcon',
+      coach_note: 'Charge légère',
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     const dialog = screen.getByRole('dialog', { name: 'Ajouter le WOD ?' });

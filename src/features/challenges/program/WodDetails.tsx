@@ -1,10 +1,16 @@
 import type { TFunction } from 'i18next';
-import { Repeat, Timer } from 'lucide-react';
+import { MessageSquare, Repeat, Timer } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { WOD } from '../../../api/hooks/useChallenges';
 import { formatTimeCap } from '../../../domain/format/duration';
 import { formatName } from './useWodName';
-import { WodParts, WRITTEN, type PartLevel, type ShownPart, type TypeLevel } from './WodParts';
+
+// What its creators wrote, line breaks kept, as plain text.
+const WRITTEN = 'whitespace-pre-line [overflow-wrap:anywhere]';
+const SECTION = 'text-xs font-bold tracking-[0.6px] uppercase';
+
+/** The level of the heading of a WOD's type, under its day or its page. */
+type TypeLevel = 2 | 3 | 4 | 5;
 
 /** The format of a WOD and its settings, any of them missing while it is written. */
 type ShownFormat = Partial<
@@ -15,19 +21,20 @@ type ShownFormat = Partial<
  * What a WOD asks, under its day, as the card « affiche » (docs/design/design.md):
  * its title if any, its type in big, a heading of `level` (« AMRAP 20 min »),
  * what sets it (the time cap of a For Time, the variant of an EMOM or a
- * Tabata, `settingsId` letting a field refer to it), its description, then
- * its parts, their names a level below. Being written (WodAside), any of them
- * may still be missing.
+ * Tabata, `settingsId` letting a field refer to it), then, after a rule, its
+ * nature in a band, its description and its coach's note (README backend
+ * §2.5, Q-N). Being written (WodAside), any of them may still be missing.
  */
 export function WodDetails({
   wod,
   level,
   settingsId,
 }: {
-  wod: Pick<WOD, 'title' | 'description'> & ShownFormat & { parts: ShownPart[] };
+  wod: Pick<WOD, 'title' | 'description' | 'kind' | 'coach_note'> & ShownFormat;
   level: TypeLevel;
   settingsId?: string;
 }) {
+  const { t } = useTranslation();
   const Heading = `h${level}` as const;
   return (
     <>
@@ -41,9 +48,34 @@ export function WodDetails({
           <FormatSettings format={wod.format} settings={wod} id={settingsId} />
         </>
       )}
-      {wod.description && <p className={`mt-2 text-muted ${WRITTEN}`}>{wod.description}</p>}
-      {wod.parts.length > 0 && <WodParts parts={wod.parts} level={(level + 1) as PartLevel} />}
+      {(wod.kind || wod.description || wod.coach_note) && (
+        <div className="mt-4 border-t border-border pt-4">
+          {wod.kind && (
+            <p className={`mb-3 rounded-tab bg-segment px-3 py-2 ${SECTION}`}>
+              {/* Read « Nature, Metcon »: the band alone does not say what it is. */}
+              <span className="sr-only">{t('wodForm.kind.label')}, </span>
+              {t(`wodForm.kind.${wod.kind}`)}
+            </p>
+          )}
+          {wod.description && <p className={WRITTEN}>{wod.description}</p>}
+          {wod.coach_note && <CoachNote note={wod.coach_note} />}
+        </div>
+      )}
     </>
+  );
+}
+
+/** The coach's note of a WOD, in its box (« Coach »). */
+function CoachNote({ note }: { note: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className="mt-3 flex gap-3 rounded-row border border-border bg-bg p-3">
+      <MessageSquare aria-hidden="true" size={18} className="mt-0.5 flex-none text-muted" />
+      <div className="min-w-0">
+        <p className={`${SECTION} text-muted`}>{t('challengeProgram.card.coach')}</p>
+        <p className={`mt-1 ${WRITTEN}`}>{note}</p>
+      </div>
+    </div>
   );
 }
 

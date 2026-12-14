@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { creatorWod, type WodValues } from '../../../domain/schemas/wod';
+import type { WodValues } from '../../../domain/schemas/wod';
 import type { ApiClient } from '../../client';
 import { ApiError } from '../../errors';
 import { queryKeys } from '../../queryKeys';
@@ -80,7 +80,7 @@ export async function sendAdminWodCreation(
 ) {
   const { data } = await client.POST('/api/v1/admin/challenges/{challengeId}/wods', {
     params: { path: { challengeId } },
-    body: { ...creatorWod(wod), ...body },
+    body: { ...wod, ...body },
   });
   return data;
 }

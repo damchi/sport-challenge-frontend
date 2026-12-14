@@ -1056,7 +1056,8 @@ describe('ActivityForm', () => {
       day: '2026-11-16',
       title: 'Fran',
       description: '21-15-9',
-      parts: [],
+      kind: null,
+      coach_note: null,
       format: 'tabata',
       variant: 'total',
       scoring: 'reps',
@@ -1436,13 +1437,9 @@ describe('ActivityForm', () => {
     describe('the WOD chosen', () => {
       // Fran as a Tabata: its result, a total of reps.
       const tabata = { format: 'tabata', variant: 'total', scoring: 'reps' };
-      const part = { id: 'part-0', position: 1, description: 'Thrusters' };
-      const parts = [{ ...part, name: null, kind: null, coach_note: null, editable: true }];
       const typedFran = { ...wod, ...tabata, duration_seconds: null, time_cap_seconds: null };
       const chooseFran = async () => {
-        listWods.mockImplementation(() =>
-          HttpResponse.json({ wods: [{ ...typedFran, parts }, wods[2]] }),
-        );
+        listWods.mockImplementation(() => HttpResponse.json({ wods: [typedFran, wods[2]] }));
         mine(() => page([crossfit]));
         details([crossfit]);
         renderForm();
@@ -1500,9 +1497,7 @@ describe('ActivityForm', () => {
 
       it('leaves out a WOD no longer offered once the program reloads', async () => {
         const queryClient = createTestQueryClient();
-        listWods.mockImplementation(() =>
-          HttpResponse.json({ wods: [{ ...typedFran, parts }, wods[2]] }),
-        );
+        listWods.mockImplementation(() => HttpResponse.json({ wods: [typedFran, wods[2]] }));
         mine(() => page([crossfit]));
         details([crossfit]);
         renderForm({ queryClient });
@@ -1706,9 +1701,7 @@ describe('ActivityForm', () => {
         const checkWods = async () => {
           const grace = { ...typedFran, id: 'grace', title: 'Grace' };
           const murph = { ...typedFran, id: 'last', day: '2026-11-22', title: 'Murph' };
-          listWods.mockImplementation(() =>
-            HttpResponse.json({ wods: [{ ...typedFran, parts }, grace, murph] }),
-          );
+          listWods.mockImplementation(() => HttpResponse.json({ wods: [typedFran, grace, murph] }));
           mine(() => page([crossfit]));
           details([crossfit]);
           renderForm();
@@ -1764,7 +1757,6 @@ describe('ActivityForm', () => {
 
     describe('the result of a typed WOD', () => {
       const typed = { duration_seconds: null, time_cap_seconds: null, variant: null };
-      const part = { id: 'p', position: 1, description: 'Thrusters' };
       const amrap = { ...typed, format: 'amrap', scoring: 'rounds_reps', duration_seconds: 1200 };
       const emom = { ...typed, format: 'emom', duration_seconds: 720 };
       const deathBy = { ...emom, variant: 'death_by', scoring: 'rounds_reps' };
@@ -1772,9 +1764,9 @@ describe('ActivityForm', () => {
       const maxReps = { ...emom, variant: 'max_reps', scoring: 'reps' };
       const lowest = { ...tabata, variant: 'lowest_interval' };
       const chooseTyped = async (format: object) => {
-        const parts = [{ ...part, name: null, kind: null, coach_note: null, editable: true }];
+        const card = { description: 'Thrusters', kind: 'metcon', coach_note: 'Rythme régulier' };
         listWods.mockImplementation(() =>
-          HttpResponse.json({ wods: [{ ...wod, ...format, parts }] }),
+          HttpResponse.json({ wods: [{ ...wod, ...format, ...card }] }),
         );
         mine(() => page([crossfit]));
         details([crossfit]);
@@ -1805,12 +1797,15 @@ describe('ActivityForm', () => {
           /plus petite série\. Le/,
           'Ta plus petite série',
         ],
-      ])('shows its type, text, parts and fields (%#)', async (format, label, text, labels) => {
+      ])('shows its card, text and fields (%#)', async (format, label, text, labels) => {
         await chooseTyped(format);
         // Its type, then what sets it, as the card of the program.
         label.split('|').forEach((line) => expect(screen.getByText(line)).toBeInTheDocument());
         expect(screen.getByText(text)).toBeInTheDocument();
+        // Its kind, description and coach note.
+        expect(screen.getByText('Metcon')).toBeInTheDocument();
         expect(screen.getByText('Thrusters')).toBeInTheDocument();
+        expect(screen.getByText('Rythme régulier')).toBeInTheDocument();
         labels.split('|').forEach((name) => expect(field(name)).toBeInTheDocument());
         expect(level('Scaled')).toBeChecked();
       });

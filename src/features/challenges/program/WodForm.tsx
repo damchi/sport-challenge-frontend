@@ -1,13 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useEffectEvent, useRef, useState, type Ref } from 'react';
-import { useFieldArray, useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
-import type {
-  Control,
-  FieldErrors,
-  FieldNamesMarkedBoolean,
-  UseFormRegister,
-} from 'react-hook-form';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ApiError, errorMessage } from '../../../api/errors';
@@ -15,24 +8,17 @@ import type { WOD } from '../../../api/hooks/useChallenges';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { EmptyState } from '../../../components/states/EmptyState';
 import { challengeStartDay, otherTimeZoneName } from '../../../domain/format/challengeDates';
-import { partLetter } from '../../../domain/format/wodScore';
-import {
-  MAX_PARTS,
-  NEW_PART,
-  newWodInput,
-  wodCreateSchema,
-  wodInput,
-} from '../../../domain/schemas/wod';
+import { newWodInput, wodCreateSchema, wodInput } from '../../../domain/schemas/wod';
 import type { WodInput, WodValues } from '../../../domain/schemas/wod';
 import { deviceTimeZone } from '../../../domain/timeZones';
 import { FieldError } from '../create/FieldError';
 import { describedBy, inputClass } from '../create/fields';
 import { useLeaveWarning } from '../create/useLeaveWarning';
-import { PartKindField } from './PartKindField';
 import { WodAside } from './WodAside';
 import { WodDelete } from './WodDelete';
 import { WodFormatField } from './WodFormatField';
 import { WodFormatSettings } from './WodFormatSettings';
+import { WodKindField } from './WodKindField';
 
 // The fields in the order of the screen: the first one refused takes the
 // focus. Named as the server names them in validation_failed, but the
@@ -46,8 +32,9 @@ const WOD_FIELDS = [
   'day',
   'title',
   'description',
+  'kind',
+  'coach_note',
 ] as const;
-const PART_FIELDS = ['name', 'kind', 'description', 'coach_note'] as const;
 // The refusals of the day itself, shown under it; null: in the words of the
 // caller's `errorScope` (an admin's move parting scores from their sessions).
 const DAY_REFUSALS = new Map<string, string | null>([
@@ -56,9 +43,9 @@ const DAY_REFUSALS = new Map<string, string | null>([
 ]);
 
 /**
- * The entry of a WOD of 1 to 10 parts, each field checked once left: a new one,
- * or the change of `wod`, which keeps its day even past, and its day, format
- * and list of parts once a result of it counts (README backend §2.5, Q-H).
+ * The entry of a WOD, without parts (README backend §2.5, Q-N), each field
+ * checked once left: a new one, or the change of `wod`, which keeps its day
+ * even past, and its day and format once a result of it counts (Q-H).
  * The caller gives the days a WOD may take (`offeredDays`, asked again at each
  * check), the sending (`save`, whose refusals the form shows) and what follows
  * it (`onSaved`, once the leave warning is lifted, which leaves the form: it
@@ -105,26 +92,8 @@ export function WodForm({
   // The entry once sent: the form is left.
   const [saved, setSaved] = useState<WodValues>();
   const [refusal, setRefusal] = useState<string>();
-  // The last part added, removed or moved, said to a screen reader: counted, so the
-  // same words said twice (part B removed twice) are a new node, read again.
-  const [announced, setAnnounced] = useState<{ message: string; count: number }>();
-  const announce = (message: string) =>
-    setAnnounced((last) => ({ message, count: (last?.count ?? 0) + 1 }));
-  // Once a part is removed, the card at its place (or the one before) takes the
-  // focus; once moved, the button used, on its card (moving a node loses the
-  // focus). A new object each time, so the same index focuses again.
-  const [focusedPart, setFocusedPart] = useState<{ index: number; button?: Move }>();
-  const partCards = useRef<(HTMLElement | null)[]>([]);
-  useEffect(() => {
-    if (!focusedPart) return;
-    const { index, button } = focusedPart;
-    (button
-      ? document.getElementById(`part-${index}-${button}`)
-      : partCards.current[index]
-    )?.focus();
-  }, [focusedPart]);
   // As opened, as the server says: once a result of the WOD counts, its day,
-  // format, settings and list of parts are frozen (README backend §2.5, Q-H).
+  // format and settings are frozen (README backend §2.5, Q-H).
   // One counting meanwhile is refused by the server (wod_scored), the fields
   // left free to undo the change.
   const [scored] = useState(() => wod?.has_counting_result ?? false);
@@ -138,18 +107,13 @@ export function WodForm({
     control,
     handleSubmit,
     setError,
-    formState: { errors, dirtyFields, touchedFields, isSubmitted, isSubmitting },
+    formState: { errors, dirtyFields, isSubmitting },
   } = useForm<WodInput, unknown, WodValues>({
     resolver: zodResolver(wodCreateSchema(daysToOffer)),
     mode: 'onTouched',
     defaultValues: initial ?? (wod ? wodInput(wod) : newWodInput(days[0] ?? '')),
   });
-  // `append` focuses the first field of the new part, its name.
-  const { fields: partFields, append, remove, move } = useFieldArray({ control, name: 'parts' });
   const zone = otherTimeZoneName(timeZone, deviceTimeZone(), locale);
-  // Watched here, not in each part: a change renders the form, the offered days
-  // checked again. Its value is not needed, only that render.
-  useWatch({ control, name: 'parts' });
   // The chosen day stays listed once it is no longer offered (midnight passed),
   // at its place: the list shows the value checked.
   const chosenDay = useWatch({ control, name: 'day' });
@@ -173,17 +137,9 @@ export function WodForm({
         error instanceof ApiError && error.code === 'validation_failed'
           ? (error.params.fields ?? '').split(',').map((field) => formField(field.trim(), entry))
           : [];
-      const fields = [
-        ...WOD_FIELDS,
-        ...partFields.flatMap((_part, partIndex) =>
-          PART_FIELDS.map((field) => `parts.${partIndex}.${field}` as const),
-        ),
-      ];
-      fields
-        .filter((field) => refused.includes(field))
-        .forEach((field, index) =>
-          setError(field, { message: 'wodForm.serverInvalid' }, { shouldFocus: index === 0 }),
-        );
+      WOD_FIELDS.filter((field) => refused.includes(field)).forEach((field, index) =>
+        setError(field, { message: 'wodForm.serverInvalid' }, { shouldFocus: index === 0 }),
+      );
       const { key, values } =
         error instanceof ApiError
           ? errorMessage(error, (candidate) => i18n.exists(candidate), errorScope)
@@ -265,74 +221,17 @@ export function WodForm({
       <DescriptionField
         id="description"
         label={t('wodForm.description.label')}
-        optional={t('wodForm.description.optional')}
         error={errors.description?.message}
         field={register('description')}
       />
-      <div className="flex flex-col gap-4">
-        <div>
-          <h2 className="font-display text-xl font-bold">{t('wodForm.parts.title')}</h2>
-          <p className="mt-1 text-sm text-muted">{t('wodForm.parts.hint')}</p>
-        </div>
-        {partFields.map((part, index) => (
-          <PartFields
-            key={part.id}
-            index={index}
-            cardRef={(card) => {
-              partCards.current[index] = card;
-            }}
-            // A WOD keeps one part at least.
-            onRemove={
-              partFields.length > 1 && !scored
-                ? () => {
-                    remove(index);
-                    setFocusedPart({ index: Math.min(index, partFields.length - 2) });
-                    announce(t('wodForm.parts.removed', { letter: partLetter(index + 1) }));
-                  }
-                : undefined
-            }
-            last={index === partFields.length - 1}
-            onMove={
-              partFields.length > 1
-                ? (button) => {
-                    const target = button === 'up' ? index - 1 : index + 1;
-                    move(index, target);
-                    setFocusedPart({ index: target, button });
-                    const letters = { from: partLetter(index + 1), to: partLetter(target + 1) };
-                    announce(t('wodForm.parts.moved', letters));
-                  }
-                : undefined
-            }
-            register={register}
-            control={control}
-            errors={
-              isSubmitted
-                ? errors.parts?.[index]
-                : leftErrors(errors.parts?.[index], touchedFields.parts?.[index])
-            }
-          />
-        ))}
-        {scored ? (
-          <p className="text-sm text-muted">{t('wodForm.parts.scored')}</p>
-        ) : partFields.length < MAX_PARTS ? (
-          <button
-            type="button"
-            onClick={() => {
-              append(NEW_PART);
-              announce(t('wodForm.parts.added', { letter: partLetter(partFields.length + 1) }));
-            }}
-            className="flex min-h-13 items-center justify-center gap-2 rounded-card border border-dashed border-border-dashed font-bold hover-border"
-          >
-            <Plus aria-hidden="true" className="size-5" />
-            {t('wodForm.parts.add')}
-          </button>
-        ) : (
-          <p className="text-sm text-muted">{t('wodForm.parts.count')}</p>
-        )}
-        <p aria-live="polite" className="sr-only">
-          {announced && <span key={announced.count}>{announced.message}</span>}
-        </p>
-      </div>
+      <WodKindField id="kind" control={control} />
+      <DescriptionField
+        id="coach-note"
+        label={t('wodForm.coachNote.label')}
+        optional={t('wodForm.title.optional')}
+        error={errors.coach_note?.message}
+        field={register('coach_note')}
+      />
       <div className="flex flex-col gap-3 lg:border-t lg:border-border lg:pt-6">
         {refusal && (
           <p role="alert" className="font-semibold text-risk-fg">
@@ -396,136 +295,9 @@ function formField(field: string, entry: WodValues): string {
   return field === 'time_cap_seconds' ? 'cap_minutes' : field;
 }
 
-type Move = 'up' | 'down';
-// At its bound, a move button stays, aria-disabled: the focus stays on it.
-const CARD_BUTTON =
-  'inline-flex size-11 flex-none items-center justify-center rounded-full hover-fill aria-disabled:text-muted aria-disabled:opacity-60';
-
 /**
- * The part at `index`: its letter, name, kind, description and coach note
- * (mockup « Ajouter un WOD »), its moves and removal.
- */
-function PartFields({
-  index,
-  cardRef,
-  onRemove,
-  last,
-  onMove,
-  register,
-  control,
-  errors,
-}: {
-  index: number;
-  cardRef: Ref<HTMLElement>;
-  onRemove: (() => void) | undefined;
-  last: boolean;
-  onMove: ((button: Move) => void) | undefined;
-  register: UseFormRegister<WodInput>;
-  control: Control<WodInput, unknown, WodValues>;
-  errors: FieldErrors<WodInput['parts'][number]> | undefined;
-}) {
-  const { t } = useTranslation();
-  const id = `part-${index}`;
-  const letter = partLetter(index + 1);
-  return (
-    <section
-      ref={cardRef}
-      tabIndex={-1}
-      aria-labelledby={`${id}-title`}
-      className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 lg:p-6"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h3 id={`${id}-title`} className="font-display text-lg font-bold">
-          {t('wodForm.part.title', { letter })}
-        </h3>
-        <div className="-mr-3 -my-2 flex">
-          {onMove &&
-            (['up', 'down'] as const).map((button) => {
-              const bound = button === 'up' ? index === 0 : last;
-              const Icon = button === 'up' ? ArrowUp : ArrowDown;
-              return (
-                <button
-                  key={button}
-                  id={`${id}-${button}`}
-                  type="button"
-                  aria-disabled={bound}
-                  onClick={() => {
-                    if (!bound) onMove(button);
-                  }}
-                  aria-label={t(`wodForm.part.${button}`, { letter })}
-                  className={CARD_BUTTON}
-                >
-                  <Icon aria-hidden="true" size={20} />
-                </button>
-              );
-            })}
-          {onRemove && (
-            <button
-              type="button"
-              onClick={onRemove}
-              aria-label={t('wodForm.part.remove', { letter })}
-              className={CARD_BUTTON}
-            >
-              <Trash2 aria-hidden="true" size={20} />
-            </button>
-          )}
-        </div>
-      </div>
-      <div>
-        <label htmlFor={`${id}-name`} className="block font-semibold">
-          {t('wodForm.part.name.label')}{' '}
-          <span className="font-normal text-muted">{t('wodForm.title.optional')}</span>
-        </label>
-        <input
-          id={`${id}-name`}
-          autoComplete="off"
-          aria-invalid={errors?.name ? true : undefined}
-          aria-describedby={errors?.name && `${id}-name-error`}
-          className={`${inputClass} h-13 w-full md:max-w-96`}
-          {...register(`parts.${index}.name`)}
-        />
-        <FieldError id={`${id}-name-error`} message={errors?.name?.message} />
-      </div>
-      <PartKindField id={`${id}-kind`} index={index} control={control} />
-      <DescriptionField
-        id={`${id}-description`}
-        label={t('wodForm.part.description')}
-        error={errors?.description?.message}
-        field={register(`parts.${index}.description`)}
-      />
-      <DescriptionField
-        id={`${id}-coach-note`}
-        label={t('wodForm.part.coachNote.label')}
-        optional={t('wodForm.title.optional')}
-        error={errors?.coach_note?.message}
-        field={register(`parts.${index}.coach_note`)}
-      />
-    </section>
-  );
-}
-
-type Part = WodInput['parts'][number];
-
-/**
- * Adding a part checks them all (useFieldArray): before sending, a part shows
- * the errors of the fields left only.
- */
-function leftErrors(
-  errors: FieldErrors<Part> | undefined,
-  left: FieldNamesMarkedBoolean<Part> = {},
-) {
-  // Not the kind: a chip leaves nothing to check, only the server refuses it,
-  // and its field shows that refusal at once.
-  return {
-    name: left.name ? errors?.name : undefined,
-    description: left.description ? errors?.description : undefined,
-    coach_note: left.coach_note ? errors?.coach_note : undefined,
-  };
-}
-
-/**
- * A text on several lines: the WOD's description or a part's coach note,
- * optional, with `optional` after its label; a part's description, required.
+ * A text on several lines: the WOD's description, required, or its coach
+ * note, optional, with `optional` after its label.
  */
 function DescriptionField({
   id,

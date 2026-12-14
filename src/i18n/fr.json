@@ -46,7 +46,7 @@
     "wod_not_found": "Ce WOD n'existe plus.",
     "wod_other_week": "Le WOD de cette activité est dans une autre semaine que sa date de début. Vérifie-la.",
     "wod_part_unavailable": "Le WOD de cette activité n'est plus disponible, ou elle ne compte pas dans son défi à cette date.",
-    "wod_scored": "Un résultat de ce WOD compte déjà : il ne change plus de semaine, son type et ses réglages ne changent plus, et ses parties ne s'ajoutent ni ne se retirent plus."
+    "wod_scored": "Un résultat de ce WOD compte déjà : il ne change plus de semaine, ni de type, ni de réglages."
   },
   "errorPage": {
     "title": "Oups, cette page n'a pas pu s'afficher",
@@ -308,6 +308,7 @@
     "noDay": "Plus aucun jour pour un nouveau WOD.",
     "notFound": "Ce WOD n'existe plus.",
     "locked": "Ce WOD ne peut plus être modifié : sa semaine est terminée.",
+    "maxLocked": "Un WOD Max ne se modifie pas encore dans l'app.",
     "cancel": "Annuler",
     "duration": {
       "amrap": "Temps imparti",
@@ -360,31 +361,18 @@
     },
     "description": {
       "label": "Description du WOD",
-      "required": "Écris une description.",
-      "optional": "(facultative)"
+      "required": "Écris une description."
     },
-    "part": {
-      "name": {
-        "label": "Nom",
-        "length": "Écris un nom de 60 caractères au plus, ou laisse-le vide.",
-        "characters": "Le nom contient un caractère non autorisé (retour à la ligne, tabulation ou caractère invisible)."
-      },
-      "kind": {
-        "label": "Nature",
-        "strength_skill": "Strength / Skill",
-        "metcon": "Metcon",
-        "other": "Autre"
-      },
-      "coachNote": {
-        "label": "Note du coach",
-        "length": "Écris une note de 500 caractères au plus, ou laisse-la vide.",
-        "characters": "La note contient un caractère invisible non autorisé."
-      },
-      "title": "Partie {{letter}}",
-      "description": "Description de la partie",
-      "remove": "Retirer la partie {{letter}}",
-      "up": "Monter la partie {{letter}}",
-      "down": "Descendre la partie {{letter}}"
+    "kind": {
+      "label": "Nature",
+      "strength_skill": "Strength / Skill",
+      "metcon": "Metcon",
+      "other": "Autre"
+    },
+    "coachNote": {
+      "label": "Note du coach",
+      "length": "Écris une note de 500 caractères au plus, ou laisse-la vide.",
+      "characters": "La note contient un caractère invisible non autorisé."
     },
     "format": {
       "label": "Type du WOD",
@@ -406,17 +394,11 @@
       "tabata": {
         "name": "Tabata",
         "text": "8 intervalles de 20 s d'effort et 10 s de repos."
+      },
+      "max": {
+        "name": "Max",
+        "text": "Ta meilleure charge, ou ta meilleure hauteur. Saisis-la dans l'unité du WOD. La plus haute gagne."
       }
-    },
-    "parts": {
-      "title": "Parties",
-      "hint": "Les parties décrivent les étapes du WOD, dans l'ordre : le classement porte sur le WOD entier.",
-      "add": "Ajouter une partie",
-      "added": "Partie {{letter}} ajoutée.",
-      "removed": "Partie {{letter}} retirée.",
-      "moved": "Partie {{from}} devient la partie {{to}}.",
-      "count": "Un WOD a de 1 à 10 parties.",
-      "scored": "Un résultat de ce WOD compte déjà : les parties ne s'ajoutent et ne se retirent plus."
     },
     "serverInvalid": "Valeur refusée. Vérifie-la, puis réessaie.",
     "submit": "Publier le WOD",
@@ -426,7 +408,7 @@
     "preview": "Aperçu dans le programme",
     "tips": {
       "visible": "Les participants voient le WOD dès sa publication s'il est de la semaine en cours, sinon au début de sa semaine.",
-      "locked": "Dès qu'un résultat compte, le type du WOD et ses réglages, son jour et le nombre de parties ne changent plus ; le reste se modifie encore.",
+      "locked": "Dès qu'un résultat compte, le type du WOD, ses réglages et son jour ne changent plus ; le reste se modifie encore.",
       "loads": "Écris les charges hommes et femmes dans la description, par exemple 315/205 lb."
     },
     "delete": {

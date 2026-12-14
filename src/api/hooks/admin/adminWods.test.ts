@@ -17,7 +17,7 @@ const session = {
 };
 
 describe('sendAdminWodUpdate', () => {
-  it('sends the WOD with the ids of its parts, previewed then with the reason', async () => {
+  it('sends the WOD with its description, kind and coach note, previewed then with the reason', async () => {
     const bodies: unknown[] = [];
     const correction = { dry_run: true, challenges: [] };
     server.use(
@@ -30,9 +30,9 @@ describe('sendAdminWodUpdate', () => {
     const wod = {
       format: 'for_time' as const,
       day: '2026-12-03',
-      description: 'For time',
-      // A new part first, then a published one, moved after it.
-      parts: [{ description: 'Squats' }, { id: 'part-1', description: 'Fran' }],
+      description: '21-15-9 thrusters et tractions',
+      kind: 'metcon' as const,
+      coach_note: 'Rythme régulier',
     };
 
     const preview = await sendAdminWodUpdate(client, 'challenge-1', 'wod-1', wod, {

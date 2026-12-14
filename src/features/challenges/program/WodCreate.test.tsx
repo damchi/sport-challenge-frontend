@@ -139,18 +139,13 @@ describe('WodCreate', () => {
     expect(await screen.findByLabelText('Jour')).toHaveAccessibleDescription(/Japon|Tokyo/);
   });
 
-  it('checks the description of a part once left, that of the WOD being optional', async () => {
+  it('checks the description of the WOD once left, required', async () => {
     open({});
-    const part = await screen.findByRole('textbox', { name: 'Description de la partie' });
-    fireEvent.blur(part);
-    await waitFor(() => expect(part).toHaveAccessibleDescription('Écris une description.'));
-    fireEvent.change(part, { target: { value: '21-15-9' } });
-    await waitFor(() => expect(part).not.toHaveAttribute('aria-invalid'));
-    const whole = screen.getByRole('textbox', { name: 'Description du WOD (facultative)' });
-    expect(whole).not.toBeRequired();
-    fireEvent.blur(whole);
-    await waitFor(() => expect(part).not.toHaveAttribute('aria-invalid'));
-    expect(whole).not.toHaveAttribute('aria-invalid');
+    const description = await screen.findByRole('textbox', { name: 'Description du WOD' });
+    fireEvent.blur(description);
+    await waitFor(() => expect(description).toHaveAccessibleDescription('Écris une description.'));
+    fireEvent.change(description, { target: { value: '21-15-9' } });
+    await waitFor(() => expect(description).not.toHaveAttribute('aria-invalid'));
   });
 
   it('keeps the chosen day listed once midnight has passed, as the value checked', async () => {
@@ -196,113 +191,31 @@ describe('WodCreate', () => {
     fireEvent.click(amrap);
     expect(amrap).toBeChecked();
     await waitFor(() => expect(formats.queryByRole('alert')).not.toBeInTheDocument());
-    // A part has its description only.
-    const part = within(screen.getByRole('region', { name: 'Partie A' }));
-    expect(part.queryByRole('radio')).not.toBeInTheDocument();
   });
 
-  it('adds parts up to 10, the new one focused and announced', async () => {
+  it('checks the description and the format once sent, the kind and coach note optional', async () => {
     open({});
-    const add = await screen.findByRole('button', { name: 'Ajouter une partie' });
-    expect(screen.getByRole('heading', { name: 'Parties' })).toBeInTheDocument();
+    const kinds = await screen.findByRole('group', { name: 'Nature (facultatif)' });
     expect(
-      screen.getByText(
-        /^Les parties décrivent les étapes du WOD.*le classement porte sur le WOD entier\.$/,
-      ),
-    ).toBeInTheDocument();
-    fireEvent.click(add);
-    const second = within(await screen.findByRole('region', { name: 'Partie B' }));
-    // Its first field, the name.
-    expect(second.getByRole('textbox', { name: 'Nom (facultatif)' })).toHaveFocus();
-    expect(screen.getByText('Partie B ajoutée.')).toBeInTheDocument();
-    // No part checked before its fields are left.
+      within(kinds)
+        .getAllByRole('button')
+        .map((chip) => chip.textContent),
+    ).toEqual(['Strength / Skill', 'Metcon', 'Autre']);
+    within(kinds)
+      .getAllByRole('button')
+      .forEach((chip) => expect(chip).toHaveAttribute('aria-pressed', 'false'));
+    const note = screen.getByRole('textbox', { name: 'Note du coach (facultatif)' });
+    // Nothing checked before a field is left.
     await expect(screen.findAllByText('Écris une description.')).rejects.toThrow();
-    for (let count = 3; count <= 10; count += 1) fireEvent.click(add);
-    const last = within(await screen.findByRole('region', { name: 'Partie J' }));
-    // On the tenth, though the button it came from is gone.
-    expect(last.getByRole('textbox', { name: 'Nom (facultatif)' })).toHaveFocus();
-    expect(screen.getAllByRole('textbox', { name: 'Description de la partie' })).toHaveLength(10);
-    expect(add).not.toBeInTheDocument();
-    expect(screen.getByText('Un WOD a de 1 à 10 parties.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Retirer la partie J' }));
-    expect(await screen.findByRole('button', { name: 'Ajouter une partie' })).toBeInTheDocument();
-    expect(screen.queryByText('Un WOD a de 1 à 10 parties.')).not.toBeInTheDocument();
-  });
-
-  it('checks a new part once its fields are left, every part once sent', async () => {
-    open({});
-    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter une partie' }));
-    const second = within(await screen.findByRole('region', { name: 'Partie B' }));
-    fireEvent.blur(second.getByRole('textbox', { name: 'Description de la partie' }));
-    expect(await second.findByText('Écris une description.')).toBeInTheDocument();
-    expect(screen.getAllByText('Écris une description.')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
-    // That of each part, the WOD's being optional.
-    await waitFor(() => expect(screen.getAllByText('Écris une description.')).toHaveLength(2));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('textbox', { name: 'Description du WOD' }),
+      ).toHaveAccessibleDescription('Écris une description.'),
+    );
     expect(screen.getByText('Choisis le type du WOD.')).toBeInTheDocument();
-  });
-
-  it('removes a part, the letters following, the card at its place focused and announced', async () => {
-    open({});
-    const add = await screen.findByRole('button', { name: 'Ajouter une partie' });
-    // A WOD keeps one part at least.
-    expect(screen.queryByRole('button', { name: /^Retirer/ })).not.toBeInTheDocument();
-    fireEvent.click(add);
-    fireEvent.click(add);
-    const description = (letter: string) =>
-      within(screen.getByRole('region', { name: `Partie ${letter}` })).getByRole('textbox', {
-        name: 'Description de la partie',
-      });
-    ['A', 'B', 'C'].forEach((letter) =>
-      fireEvent.change(description(letter), { target: { value: `Part ${letter}` } }),
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Retirer la partie B' }));
-    await waitFor(() => expect(screen.getByRole('region', { name: 'Partie B' })).toHaveFocus());
-    const announced = screen.getByText('Partie B retirée.');
-    expect(screen.queryByRole('region', { name: 'Partie C' })).not.toBeInTheDocument();
-    expect(description('A')).toHaveValue('Part A');
-    expect(description('B')).toHaveValue('Part C');
-    // The last one: the card before it.
-    fireEvent.click(screen.getByRole('button', { name: 'Retirer la partie B' }));
-    await waitFor(() => expect(screen.getByRole('region', { name: 'Partie A' })).toHaveFocus());
-    // The same words, said again: a new node.
-    expect(announced).not.toBeInTheDocument();
-    expect(screen.getByText('Partie B retirée.')).toBeInTheDocument();
-    expect(description('A')).toHaveValue('Part A');
-    expect(screen.queryByRole('button', { name: /^Retirer/ })).not.toBeInTheDocument();
-  });
-
-  it('moves a part up and down, the letters following, the button kept focused and announced', async () => {
-    open({});
-    const add = await screen.findByRole('button', { name: 'Ajouter une partie' });
-    expect(screen.queryByRole('button', { name: /^(Monter|Descendre)/ })).not.toBeInTheDocument();
-    fireEvent.click(add);
-    fireEvent.click(add);
-    const part = (letter: string) =>
-      within(screen.getByRole('region', { name: `Partie ${letter}` }));
-    const description = (letter: string) =>
-      part(letter).getByRole('textbox', { name: 'Description de la partie' });
-    ['A', 'B', 'C'].forEach((letter) =>
-      fireEvent.change(description(letter), { target: { value: `Part ${letter}` } }),
-    );
-    const button = (name: string) => screen.getByRole('button', { name });
-    // At its bound, the button stays, doing nothing.
-    expect(button('Monter la partie A')).toHaveAttribute('aria-disabled', 'true');
-    expect(button('Descendre la partie C')).toHaveAttribute('aria-disabled', 'true');
-    expect(button('Descendre la partie A')).toHaveAttribute('aria-disabled', 'false');
-    fireEvent.click(button('Monter la partie B'));
-    await waitFor(() => expect(button('Monter la partie A')).toHaveFocus());
-    expect(screen.getByText('Partie B devient la partie A.')).toBeInTheDocument();
-    expect(['A', 'B', 'C'].map((letter) => description(letter))).toEqual(
-      ['Part B', 'Part A', 'Part C'].map((value) => screen.getByDisplayValue(value)),
-    );
-    fireEvent.click(button('Monter la partie A'));
-    expect(description('A')).toHaveValue('Part B');
-    fireEvent.click(button('Descendre la partie B'));
-    await waitFor(() => expect(button('Descendre la partie C')).toHaveFocus());
-    expect(screen.getByText('Partie B devient la partie C.')).toBeInTheDocument();
-    expect(description('B')).toHaveValue('Part C');
-    expect(description('C')).toHaveValue('Part A');
+    expect(note).not.toHaveAttribute('aria-invalid');
+    expect(kinds).not.toHaveAccessibleDescription();
   });
 
   it('refuses a name over 80 characters, an empty one accepted', async () => {
@@ -320,40 +233,19 @@ describe('WodCreate', () => {
     open({});
     const preview = within(await screen.findByRole('region', { name: 'Aperçu dans le programme' }));
     expect(preview.getByRole('heading', { name: 'mercredi 2 déc.' })).toBeInTheDocument();
-    expect(preview.queryByRole('listitem')).not.toBeInTheDocument();
-    const enterText = (name: string, value: string, scope = within(document.body)) =>
-      fireEvent.change(scope.getByRole('textbox', { name }), { target: { value } });
+    const enterText = (name: string, value: string) =>
+      fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } });
     enterText('Nom du WOD (facultatif)', ' Hero ');
-    enterText('Description du WOD (facultative)', 'Pour le temps');
-    const first = within(screen.getByRole('region', { name: 'Partie A' }));
-    enterText('Description de la partie', '400 m run', first);
-    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie' }));
-    const second = within(await screen.findByRole('region', { name: 'Partie B' }));
-    enterText('Description de la partie', 'Max deadlift', second);
-    expect(await preview.findByText('Max deadlift')).toBeInTheDocument();
-    expect(preview.getByText('Hero')).toBeInTheDocument();
-    expect(preview.getByText('Pour le temps')).toBeInTheDocument();
-    const [partA, partB] = preview.getAllByRole('listitem');
-    expect(partA).toHaveTextContent(/^A 400 m run$/);
-    expect(partB).toHaveTextContent(/^B Max deadlift$/);
-    // Its name, kind and coach note, as the card of the program.
-    const formPartA = within(screen.getByRole('region', { name: 'Partie A' }));
-    fireEvent.change(formPartA.getByRole('textbox', { name: 'Nom (facultatif)' }), {
-      target: { value: 'Pour commencer' },
-    });
-    fireEvent.click(formPartA.getByRole('button', { name: 'Metcon' }));
-    fireEvent.change(formPartA.getByRole('textbox', { name: 'Note du coach (facultatif)' }), {
-      target: { value: 'Tranquille' },
-    });
-    expect(
-      await preview.findByRole('heading', { level: 5, name: 'Pour commencer' }),
-    ).toBeInTheDocument();
+    expect(await preview.findByText('Hero')).toBeInTheDocument();
+    // After a rule, the kind in a band, the description, the coach note in its box.
+    enterText('Description du WOD', '400 m run\nMax deadlift');
+    expect(await preview.findByText(/^400 m run\sMax deadlift$/)).toBeInTheDocument();
+    expect(preview.queryByText('Coach')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Metcon' }));
+    enterText('Note du coach (facultatif)', ' Tranquille ');
+    expect(await preview.findByText('Tranquille')).toBeInTheDocument();
     expect(preview.getByText('Metcon')).toBeInTheDocument();
-    expect(preview.getByText('Tranquille')).toBeInTheDocument();
-    // A part shows once it has a description.
-    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie' }));
-    expect(await screen.findByRole('region', { name: 'Partie C' })).toBeInTheDocument();
-    expect(preview.getAllByRole('listitem')).toHaveLength(2);
+    expect(preview.getByText('Coach')).toBeInTheDocument();
     // The format shows once chosen, each setting once valid.
     expect(preview.queryByText(/^EMOM/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'EMOM' }));
@@ -368,7 +260,7 @@ describe('WodCreate', () => {
     const visible =
       "Les participants voient le WOD dès sa publication s'il est de la semaine en cours, sinon au début de sa semaine.";
     const locked =
-      "Dès qu'un résultat compte, le type du WOD et ses réglages, son jour et le nombre de parties ne changent plus ; le reste se modifie encore.";
+      "Dès qu'un résultat compte, le type du WOD, ses réglages et son jour ne changent plus ; le reste se modifie encore.";
     open({});
     const tips = await screen.findByRole('region', { name: 'Bon à savoir' });
     expect(tips).toHaveTextContent(
@@ -382,23 +274,11 @@ describe('WodCreate', () => {
     server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
     open({});
     expect(await screen.findByLabelText('Day')).toHaveAccessibleDescription(/several WODs/);
-    expect(screen.getByRole('region', { name: 'Part A' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'WOD name (optional)' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Parts' })).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /^The parts describe the steps of the WOD.*the ranking covers the whole WOD\.$/,
-      ),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Add a part' }));
-    expect(await screen.findByRole('region', { name: 'Part B' })).toBeInTheDocument();
-    expect(screen.getByText('Part B added.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Move part A down' }));
-    expect(await screen.findByText('Part A becomes part B.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Move part B down' })).toHaveFocus();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove part A' }));
-    expect(await screen.findByText('Part A removed.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Add a part' }));
+    expect(screen.getByRole('textbox', { name: 'WOD description' })).toBeInTheDocument();
+    const kinds = screen.getByRole('group', { name: 'Kind (optional)' });
+    expect(within(kinds).getByRole('button', { name: 'Other' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: "Coach's note (optional)" })).toBeInTheDocument();
     const formats = screen.getByRole('group', { name: 'WOD type' });
     expect(formats).toHaveAccessibleDescription('Rx always ranks ahead of Scaled.');
     expect(within(formats).getByRole('radio', { name: 'For Time' })).toHaveAccessibleDescription(
@@ -411,7 +291,7 @@ describe('WodCreate', () => {
 
   describe('publishing', () => {
     const detail = { current_week: 1, status: 'ongoing' } as const;
-    const wod = { day: '2026-12-06', description: 'Fran', parts: [{ description: '21-15-9' }] };
+    const wod = { day: '2026-12-06', description: '21-15-9' };
     const published = { format: 'for_time', ...wod };
 
     // The requests sent, each answered by `answer`.
@@ -427,18 +307,17 @@ describe('WodCreate', () => {
     }
     // A For Time, unless another format is given ('' for none), described
     // unless `description` is ''.
-    async function fill(day: string, format = 'For Time', description = 'Fran') {
+    async function fill(day: string, format = 'For Time', description = '21-15-9') {
       fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: day } });
       if (format) fireEvent.click(screen.getByRole('radio', { name: format }));
-      const type = (name: string, value: string) =>
-        fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } });
-      type('Description du WOD (facultative)', description);
-      type('Description de la partie', '21-15-9');
+      fireEvent.change(screen.getByRole('textbox', { name: 'Description du WOD' }), {
+        target: { value: description },
+      });
     }
     const publish = () => fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
 
     it('sends the WOD once, then opens the reloaded program', async () => {
-      const saved = { ...published, id: 'w1', parts: [{ ...published.parts[0], id: 'p1' }] };
+      const saved = { ...published, title: 'Fran', id: 'w1' };
       // The last day left: once published, the page never says so before leaving.
       vi.setSystemTime(new Date('2026-12-06T15:00:00Z'));
       const shown: (string | null)[] = [];
@@ -483,13 +362,17 @@ describe('WodCreate', () => {
       expect(await screen.findByRole('region', { name })).toBeInTheDocument();
     });
 
-    it('sends no description when it is left empty', async () => {
+    it('sends nothing without a description, which it asks for', async () => {
       const sent = onPublish(() => HttpResponse.json({}, { status: 201 }));
       open(detail);
-      await fill(wod.day, 'For Time', '');
+      await fill(wod.day, 'For Time', ' ');
       publish();
-      const undescribed = { format: 'for_time', day: wod.day, parts: wod.parts };
-      await waitFor(() => expect(sent.mock.calls).toEqual([[undescribed]]));
+      const description = screen.getByRole('textbox', { name: 'Description du WOD' });
+      await waitFor(() =>
+        expect(description).toHaveAccessibleDescription('Écris une description.'),
+      );
+      expect(description).toHaveFocus();
+      expect(sent).not.toHaveBeenCalled();
     });
 
     it('sends the name once written, trimmed', async () => {
@@ -502,74 +385,22 @@ describe('WodCreate', () => {
       await waitFor(() => expect(sent.mock.calls).toEqual([[{ ...published, title: 'Fran' }]]));
     });
 
-    it('sends the name, kind and coach note of a part, trimmed', async () => {
+    it('publishes the WOD with its description, kind and coach note, trimmed', async () => {
       const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
       open(detail);
-      await fill(wod.day);
-      const partA = within(screen.getByRole('region', { name: 'Partie A' }));
-      fireEvent.change(partA.getByRole('textbox', { name: 'Nom (facultatif)' }), {
-        target: { value: ' Minutes impaires ' },
-      });
-      fireEvent.click(partA.getByRole('button', { name: 'Strength / Skill' }));
-      fireEvent.change(partA.getByRole('textbox', { name: 'Note du coach (facultatif)' }), {
-        target: { value: 'Charge lourde' },
+      await fill(wod.day, 'For Time', ' 21-15-9\nthrusters et tractions ');
+      fireEvent.click(screen.getByRole('button', { name: 'Strength / Skill' }));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Note du coach (facultatif)' }), {
+        target: { value: ' Charge\nlourde ' },
       });
       publish();
-      const parts = [
-        {
-          description: '21-15-9',
-          name: 'Minutes impaires',
-          kind: 'strength_skill',
-          coach_note: 'Charge lourde',
-        },
-      ];
-      await waitFor(() => expect(sent.mock.calls).toEqual([[{ ...published, parts }]]));
-    });
-
-    it('sends every part in the order of the screen', async () => {
-      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
-      open(detail);
-      await fill(wod.day);
-      fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie' }));
-      const second = within(await screen.findByRole('region', { name: 'Partie B' }));
-      const part = second.getByRole('textbox', { name: 'Description de la partie' });
-      fireEvent.change(part, { target: { value: 'Max reps' } });
-      publish();
-      const parts = [...wod.parts, { description: 'Max reps' }];
-      await waitFor(() => expect(sent.mock.calls).toEqual([[{ ...published, parts }]]));
-    });
-
-    it('sends the parts left once one is removed, their values kept', async () => {
-      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
-      open(detail);
-      await fill(wod.day);
-      const add = screen.getByRole('button', { name: 'Ajouter une partie' });
-      fireEvent.click(add);
-      fireEvent.click(add);
-      ['Partie B', 'Partie C'].forEach((name, index) => {
-        const part = within(screen.getByRole('region', { name }));
-        fireEvent.change(part.getByRole('textbox', { name: 'Description de la partie' }), {
-          target: { value: index === 0 ? 'Max reps' : 'Max cal' },
-        });
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Retirer la partie B' }));
-      publish();
-      const parts = [...wod.parts, { description: 'Max cal' }];
-      await waitFor(() => expect(sent.mock.calls).toEqual([[{ ...published, parts }]]));
-    });
-
-    it('sends the parts in their new order once one is moved', async () => {
-      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
-      open(detail);
-      await fill(wod.day);
-      fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie' }));
-      const second = within(await screen.findByRole('region', { name: 'Partie B' }));
-      const part = second.getByRole('textbox', { name: 'Description de la partie' });
-      fireEvent.change(part, { target: { value: 'Max deadlift' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Monter la partie B' }));
-      publish();
-      const parts = [{ description: 'Max deadlift' }, ...wod.parts];
-      await waitFor(() => expect(sent.mock.calls).toEqual([[{ ...published, parts }]]));
+      const described = {
+        ...published,
+        description: '21-15-9\nthrusters et tractions',
+        kind: 'strength_skill',
+        coach_note: 'Charge\nlourde',
+      };
+      await waitFor(() => expect(sent.mock.calls).toEqual([[described]]));
     });
 
     it('sends an AMRAP with its time given', async () => {
@@ -684,9 +515,7 @@ describe('WodCreate', () => {
       await fill(wod.day);
       publish();
       expect(await screen.findByRole('alert')).toHaveTextContent("Tu n'as pas accès à cette page.");
-      expect(screen.getByRole('textbox', { name: 'Description du WOD (facultative)' })).toHaveValue(
-        'Fran',
-      );
+      expect(screen.getByRole('textbox', { name: 'Description du WOD' })).toHaveValue('21-15-9');
       expect(screen.getByRole('button', { name: 'Publier le WOD' })).toBeEnabled();
     });
   });
@@ -718,7 +547,7 @@ describe('WodCreate', () => {
 
     it('shows the fields refused by the server, the first one focused', async () => {
       open({});
-      await refuse('2026-12-04', 400, 'validation_failed', 'parts.0.description,format');
+      await refuse('2026-12-04', 400, 'validation_failed', 'coach_note,kind,format');
       const formats = screen.getByRole('group', { name: 'Type du WOD' });
       const invalid = 'Valeur refusée. Vérifie-la, puis réessaie.';
       await waitFor(() =>
@@ -726,10 +555,13 @@ describe('WodCreate', () => {
       );
       // The format comes first on the screen.
       expect(within(formats).getByRole('radio', { name: 'AMRAP' })).toHaveFocus();
-      const part = screen.getByRole('textbox', { name: 'Description de la partie' });
-      expect(part).toHaveAccessibleDescription(invalid);
-      const whole = screen.getByRole('textbox', { name: 'Description du WOD (facultative)' });
-      expect(whole).not.toHaveAttribute('aria-invalid');
+      expect(
+        screen.getByRole('group', { name: 'Nature (facultatif)' }),
+      ).toHaveAccessibleDescription(invalid);
+      const note = screen.getByRole('textbox', { name: 'Note du coach (facultatif)' });
+      expect(note).toHaveAccessibleDescription(invalid);
+      const description = screen.getByRole('textbox', { name: 'Description du WOD' });
+      expect(description).not.toHaveAttribute('aria-invalid');
       expect(screen.getByText(/^Certaines informations sont invalides/)).toBeInTheDocument();
     });
 
@@ -802,22 +634,19 @@ describe('WodCreate', () => {
       expect(name).toHaveFocus();
     });
 
-    it('shows a field of the second part refused by the server on it, in English too', async () => {
+    it('shows a description refused by the server under it, in English too', async () => {
       server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
       open({});
-      fireEvent.click(await screen.findByRole('button', { name: 'Add a part' }));
-      await screen.findByRole('region', { name: 'Part B' });
-      await refuse('2026-12-04', 400, 'validation_failed', 'parts.1.description');
-      const [first, second] = screen.getAllByRole('textbox', { name: 'Part description' });
+      await refuse('2026-12-04', 400, 'validation_failed', 'description');
+      const description = screen.getByRole('textbox', { name: 'WOD description' });
       const invalid = 'Value refused. Check it, then try again.';
-      await waitFor(() => expect(second).toHaveAccessibleDescription(invalid));
-      expect(second).toHaveFocus();
-      expect(first).not.toHaveAttribute('aria-invalid');
+      await waitFor(() => expect(description).toHaveAccessibleDescription(invalid));
+      expect(description).toHaveFocus();
     });
 
     it('says above the button that a field it does not show is refused', async () => {
       open({});
-      await refuse('2026-12-04', 400, 'validation_failed', 'parts');
+      await refuse('2026-12-04', 400, 'validation_failed', 'max_unit');
       const alert = await screen.findByRole('alert');
       expect(alert).toHaveTextContent(/^Certaines informations sont invalides/);
     });
@@ -893,7 +722,7 @@ describe('WodCreate', () => {
       await waitFor(() => expect(warnsOnClose()).toBe(true));
       // Midnight passes in Montréal: the next render finds no day left.
       vi.setSystemTime(new Date('2026-12-07T05:00:00Z'));
-      fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'AMRAP' }));
       expect(await screen.findByText(/^Plus aucun jour/)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('link', { name: 'Hiver à la box' }));
       await waitFor(() => expect(path()).toBe(programPath));

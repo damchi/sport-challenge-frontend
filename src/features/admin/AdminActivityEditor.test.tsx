@@ -333,13 +333,9 @@ describe('AdminActivityEditor', () => {
       joined_at: '2026-10-22T14:00:00Z',
       abandoned_at: participant_status === 'abandoned' ? '2026-11-03T14:00:00Z' : null,
     });
-    const part = {
-      ...{ id: 'part-a', position: 1, description: '50 burpees' },
-      ...{ name: null, kind: null, coach_note: null, editable: true },
-    };
     // The WODs of the week of 9 November, locked since the 16th, Tabatas: a total of reps.
     const tabata = { format: 'tabata', variant: 'total', scoring: 'reps' } as const;
-    const typed = { ...tabata, duration_seconds: null, time_cap_seconds: null, parts: [part] };
+    const typed = { ...tabata, duration_seconds: null, time_cap_seconds: null };
     const wods = [
       { id: 'fran', day: '2026-11-09', title: 'Fran', description: '21-15-9', ...typed },
       { id: 'murph', day: '2026-11-10', title: 'Murph', description: 'Run', ...typed },

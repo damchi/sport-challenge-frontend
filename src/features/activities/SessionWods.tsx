@@ -9,7 +9,7 @@ import { LoadingState } from '../../components/states/LoadingState';
 import { carriedWods, crossfitChallengesAt, weekAt } from '../../domain/activity';
 import { weekDays } from '../../domain/challengeWindow';
 import { activityStart, challengeDay, otherTimeZoneName } from '../../domain/format/challengeDates';
-import type { ActivityCreateInput } from '../../domain/schemas/activity';
+import type { ActivityCreateInput, ChosenWod } from '../../domain/schemas/activity';
 import { FieldError } from '../challenges/create/FieldError';
 import { choiceFrameClass } from '../challenges/create/fields';
 import { useWodName } from '../challenges/program/useWodName';
@@ -119,6 +119,11 @@ const focusOnMount = (element: HTMLElement | null) => element?.focus();
 /** The session changed, as far as its WODs go. */
 export type EditedSession = Pick<Activity, 'id' | 'wod_results'>;
 
+/** A WOD whose result a session takes. */
+type EnterableWod = WOD & Pick<ChosenWod, 'format' | 'scoring'>;
+// shortcut: a Max WOD is not offered until SC-WEB-419 enters its result.
+const enterable = (wod: WOD): wod is EnterableWod => wod.format !== 'max' && wod.scoring !== 'max';
+
 /** The WOD ids checked in each challenge. */
 export type ChosenWods = Readonly<Record<string, readonly string[]>>;
 
@@ -202,7 +207,7 @@ function SessionChallenge({
           key={week.number}
           challengeId={challenge.id}
           labelledBy={titleId}
-          wods={wods.data.filter((wod) => days.includes(wod.day))}
+          wods={wods.data.filter(enterable).filter((wod) => days.includes(wod.day))}
           carried={carried}
           recorded={
             chosenWods?.[challenge.id] ??
@@ -235,7 +240,7 @@ function WodChecks({
 }: {
   challengeId: string;
   labelledBy: string;
-  wods: WOD[];
+  wods: EnterableWod[];
   carried: ReadonlyMap<string, string>;
   recorded: readonly string[];
   timeZone: string;
@@ -245,7 +250,7 @@ function WodChecks({
   const locale = i18n.resolvedLanguage ?? 'fr';
   const wodName = useWodName();
   const name = useId();
-  const open = (wod: WOD) => !carried.has(wod.id);
+  const open = (wod: EnterableWod) => !carried.has(wod.id);
   const choice = useWodChoice(
     challengeId,
     wods.filter((wod) => recorded.includes(wod.id) && open(wod)),
@@ -273,7 +278,7 @@ function WodChecks({
           start: activityStart(new Date(start), timeZone, locale),
         });
   };
-  const toggle = (wod: WOD) =>
+  const toggle = (wod: EnterableWod) =>
     choice.field.onChange(
       wods.filter((candidate) =>
         candidate === wod ? !checked.includes(wod) : checked.includes(candidate),
@@ -343,7 +348,7 @@ function WodChecks({
  * notify `useWatch`: the summary counts the challenge at once. Not dirty: a
  * mere display does not warn before leaving.
  */
-function useWodChoice(challengeId: string, initial: WOD[]) {
+function useWodChoice(challengeId: string, initial: EnterableWod[]) {
   const path = `wod_choices.${challengeId}` as const;
   const choice = useController<ActivityCreateInput, typeof path>({
     name: path,
