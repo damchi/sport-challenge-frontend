@@ -255,10 +255,10 @@ describe('ChallengeParticipants', () => {
         `/challenges/${id}/participants/10000000-0000-4000-8000-000000000001`,
       ),
     );
-    expect(screen.getByRole('link', { name: 'Participants' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    // Under the title on a phone and in « Détails » from md.
+    expect(
+      screen.getAllByRole('link', { name: /^Participants \d+$/, current: 'page' }),
+    ).toHaveLength(2);
   });
 
   it('does not link to the activities for a visitor of a public challenge', async () => {

@@ -694,7 +694,7 @@
       },
       "elevationInSentence": "total elevation gain"
     },
-    "tabs": {
+    "sections": {
       "label": "Challenge sections",
       "leaderboard": "Leaderboard",
       "participants": "Participants",

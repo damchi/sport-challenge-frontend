@@ -158,8 +158,11 @@ describe('ChallengeActivities', () => {
     // A participant who abandoned stays, named even without a name.
     expect(activities[1]).toHaveAccessibleName('Membre sans nom, Padel');
     expect(requests[0]?.pathname).toBe(`/api/v1/challenges/${id}/activities`);
-    const nav = screen.getByRole('navigation', { name: 'Sections du défi' });
-    expect(within(nav).getByRole('link', { name: 'Activités' })).toHaveAttribute(
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Activités du défi' }),
+    ).toBeInTheDocument();
+    const [nav] = screen.getAllByRole('navigation', { name: 'Sections du défi' });
+    expect(within(nav as HTMLElement).getByRole('link', { name: 'Activités' })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -206,8 +209,8 @@ describe('ChallengeActivities', () => {
     renderAt(path);
 
     expect(within(await list()).getAllByRole('article')).toHaveLength(1);
-    const nav = screen.getByRole('navigation', { name: 'Sections du défi' });
-    expect(within(nav).getByRole('link', { name: 'Activités' })).toBeInTheDocument();
+    const [nav] = screen.getAllByRole('navigation', { name: 'Sections du défi' });
+    expect(within(nav as HTMLElement).getByRole('link', { name: 'Activités' })).toBeInTheDocument();
   });
 
   it('asks for 10 by default, then 50 once chosen, and keeps it', async () => {
@@ -292,9 +295,11 @@ describe('ChallengeActivities', () => {
       renderAt(path);
 
       expect(await screen.findByText('Ces activités ne sont pas disponibles.')).toBeInTheDocument();
-      const nav = screen.getByRole('navigation', { name: 'Sections du défi' });
-      expect(within(nav).getAllByRole('link')).toHaveLength(2);
-      expect(within(nav).queryByRole('link', { name: 'Activités' })).not.toBeInTheDocument();
+      const [nav] = screen.getAllByRole('navigation', { name: 'Sections du défi' });
+      expect(within(nav as HTMLElement).getAllByRole('link')).toHaveLength(2);
+      expect(
+        within(nav as HTMLElement).queryByRole('link', { name: 'Activités' }),
+      ).not.toBeInTheDocument();
       expect(requests).toHaveLength(0);
     },
   );
