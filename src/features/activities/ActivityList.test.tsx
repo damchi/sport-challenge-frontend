@@ -278,13 +278,14 @@ describe('ActivityList', () => {
       reps: 143,
       max_value: null,
     };
-    // An untitled AMRAP of the box challenge, Rx.
+    // An untitled AMRAP of 15 min of the box challenge, Rx.
     const amrap = {
       ...forTime,
       challenge_id: BOX,
       wod_id: '00000000-0000-4000-8000-0000000006a4',
       wod_title: null,
       format: 'amrap',
+      duration_seconds: 900,
       scoring: 'rounds_reps',
       rx: true,
       rounds: 5,
@@ -319,7 +320,11 @@ describe('ActivityList', () => {
       renderList();
 
       expect(resultsOf(await item('CrossFit'))).toEqual([
-        ['AMRAP du mardi 1 déc. · Hiver à la box', 'AMRAP', '5 + 255 tours et 25 repsRx'],
+        [
+          'AMRAP 15 min du mardi 1 déc. · Hiver à la box',
+          'AMRAP 15 min',
+          '5 + 255 tours et 25 repsRx',
+        ],
         [
           'Grace · Open entre amis',
           'mardi 1 déc.',
@@ -336,7 +341,7 @@ describe('ActivityList', () => {
 
       expect(resultsOf(await item('CrossFit')).map(([title]) => title)).toEqual([
         'Grace · Open entre amis',
-        'AMRAP du mardi 1 déc.',
+        'AMRAP 15 min du mardi 1 déc.',
       ]);
     });
   });
