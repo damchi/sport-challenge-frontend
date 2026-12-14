@@ -392,27 +392,25 @@ carte (largeur minimale 240 px).
 `Mobile · Carte de WOD affiche · Programme@2x.png` et `· Saisie@2x.png`, leurs
 versions `Mobile sombre` et `Web`) : un WOD lu comme l'affiche d'une box, avec
 les seuls jetons de l'app, sans photo ni illustration de personne. Même carte
-dans le programme, l'aperçu du formulaire (`WodAside`) et la saisie.
+dans le programme, l'aperçu du formulaire (`WodAside`), le classement d'un
+WOD et la saisie. ✅ Un WOD n'a plus de parties (Q-N, décision du 2026-12-13,
+SC-WEB-417) : ces maquettes, qui en montrent, sont à refaire.
 
-- **En-tête** : jour, titre du WOD en gras, puis le **type en grand** (style
+- **En-tête** : jour, nom du WOD en gras (son titre, sinon « AMRAP 15 min du
+  mardi 8 déc. », SC-WEB-414), puis le **type en grand** (style
   « Type d'un WOD » du tableau de typographie) :
-  « AMRAP 20 MIN », « EMOM 12 MIN », « FOR TIME », « TABATA » ; dessous, en
+  « AMRAP 20 MIN », « EMOM 12 MIN », « FOR TIME », « TABATA », « MAX · KG » ; dessous, en
   `--color-muted` 14 px / 600, ce qui le règle : icône `timer` et « Time cap
   30 min » (For Time avec cap), icône `repeat` et la variante (« Max reps »,
-  « Pire intervalle · 8 × 20 s / 10 s »). Puis la description du WOD en
-  `--color-muted` et un filet `--color-border`.
-- **Partie complète** : bandeau de nature sur toute la largeur (fond
-  `--color-segment`, rayon 10 px) avec la lettre (Space Grotesk 15 px / 700)
-  et la nature en libellé de section (« STRENGTH / SKILL », « METCON »,
-  « AUTRE ») ; le nom (« Puis 5 tours », Space Grotesk 18 px / 700) ; la
-  description, retours à la ligne gardés ; l'encadré « Coach » (fond
-  `--color-bg`, bordure `--color-border`, rayon 14 px, icône
-  `message-square`, libellé « COACH » en `--color-muted`), absent sans note.
-  Un champ vide ne laisse ni bandeau ni titre vide.
-- **Partie sans ces champs** : l'affichage actuel, lettre en gras puis
-  description (onglet « Programme », section « Écrans de référence »).
-- **Saisie** : la carte radio du WOD choisi s'ouvre sur la même carte (sans
-  le jour, déjà dans la carte radio), puis le texte explicatif du type
+  « Pire intervalle · 8 × 20 s / 10 s »), et un filet `--color-border`.
+- **Corps** : bandeau de nature sur toute la largeur (fond `--color-segment`,
+  rayon 10 px), la nature en libellé de section (« STRENGTH / SKILL »,
+  « METCON », « AUTRE ») ; la description, retours à la ligne gardés ;
+  l'encadré « Coach » (fond `--color-bg`, bordure `--color-border`, rayon
+  14 px, icône `message-square`, libellé « COACH » en `--color-muted`).
+  Sans nature ni note, ni bandeau ni encadré vide.
+- **Saisie** : la case du WOD coché s'ouvre sur la même carte, puis le
+  texte explicatif du type
   (icône `info`, fond `--color-segment`, rayon 14 px), les champs du score
   selon le type, l'unité dans le champ : AMRAP, « Tours » et « Reps du tour
   entamé » ; EMOM Death by, « Minutes réussies » et « Reps de la minute
@@ -420,12 +418,13 @@ dans le programme, l'aperçu du formulaire (`WodAside`) et la saisie.
   case « Pas fini avant le cap », qui les remplace par les reps) ; EMOM Max
   reps et Tabata, un champ de reps nommé d'après la variante (« Reps du
   second mouvement », « Total des 8 intervalles », « Ta plus petite
-  série ») ; puis Rx / Scaled en sélecteur à onglets et « Rx passe toujours
-  devant Scaled. » en `--color-muted`. Le résumé reprend le type (« AMRAP
+  série ») ; Max, un champ de valeur, l'unité du WOD dedans (« kg », « lbs »,
+  « cm »), sans Rx / Scaled (SC-WEB-419) ; puis, sauf pour un Max, Rx /
+  Scaled en sélecteur à onglets et « Rx passe toujours devant Scaled. » en
+  `--color-muted`. Le résumé reprend le type (« AMRAP
   20 min ») et le score en grand chiffre (« 14 + 22 », pastille Rx).
 - **Accessibilité** : titres dans l'ordre, sous le titre de la page : le
-  type du WOD, puis le nom de chaque partie un niveau en dessous ; en
-  saisie, seule la ligne du jour est le libellé du bouton radio, la carte
+  type du WOD ; en saisie, seul le nom du WOD est le libellé de la case, la carte
   ouverte et ses champs viennent après lui, hors du libellé ; le type lu
   en entier (« AMRAP 20 min », pas l'abréviation seule) ; icônes
   décoratives `aria-hidden`.
@@ -501,7 +500,7 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      « 18 km / 25 km » et barre, ou la distance de la semaine et « Pas
      de minimum en semaine 1 », ou « Éliminé en semaine N » ; Grand prix :
      points provisoires sous le nom. Défi CrossFit (absent des maquettes) : une
-     ligne par classement, « Présence », « WOD · Hommes » puis « WOD · Scratch »
+     ligne par classement du WOD, « WOD · Hommes » puis « WOD · Scratch »
      (scratch seul sans division), points provisoires sous le nom comme le Grand
      prix (SC-WEB-215, décision du 2026-12-02).
    - Carte à venir : badge « Tu as abandonné » (« Abandonné » en mobile) ;
@@ -560,14 +559,13 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      droite, « Détails » (période, durée, fuseau, visibilité, invitations,
      sport de référence) ; en mobile, dans cet ordre sous le classement.
      Mêmes encarts que la page d'un défi à venir (décision du 2026-11-22).
-   - Défi CrossFit : les cartes « Présence » (icône `calendar-check`) et
-     « WOD » (icône `dumbbell`, barème et règles en liste) de « Comment on
-     gagne » reprennent les textes de « Règles des catégories » des maquettes
-     `Web · Page d'un défi CrossFit@2x.png` et `Mobile · Page d'un défi
-     CrossFit@2x.png`, avec le scratch, absent des maquettes (SC-WEB-157).
-     Présence : « 14 séances » au podium, dans la suite du classement et sur la
-     carte de « Où tu en es », sans « dont 3 cette semaine », absent du contrat
-     (SC-WEB-163).
+   - Défi CrossFit : la carte « WOD » seule (icône `dumbbell`, barème et
+     règles en liste, types dont Max ; Q-U, décision du 2026-12-13,
+     SC-WEB-413) de « Comment on gagne » reprend les textes de « Règles des
+     catégories » des maquettes `Web · Page d'un défi CrossFit@2x.png` et
+     `Mobile · Page d'un défi CrossFit@2x.png`, avec le scratch, absent des
+     maquettes (SC-WEB-157) ; ces maquettes, qui montrent encore une
+     deuxième catégorie, sont à refaire.
      Classement du WOD (SC-WEB-209) : sélecteur à onglets « Hommes », « Femmes »,
      « Scratch » sous la phrase de la catégorie ;
      au-dessus en mobile, à sa gauche en web, « Général » / « Semaine N » (ouvre
@@ -576,8 +574,9 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      (SC-WEB-164) ; dessous, dans la même colonne, les puces S1…Sn du Programme
      pour les semaines commencées, sans puces au général ni pour une seule
      semaine (SC-WEB-214, décision du 2026-12-02). Troisième choix « Par WOD »,
-     pour les membres (comme le Programme) : mêmes puces, puis les WOD de la
-     semaine par jour (jour, titre dessous), chacun ouvrant son classement, sans
+     pour les membres (comme le Programme) : mêmes puces, puis les WODs de la
+     semaine par jour, ceux d'un jour sous son titre dans l'ordre de création
+     (SC-WEB-415), chacun nommé (SC-WEB-414) et ouvrant son classement, sans
      sélecteur Hommes/Femmes/Scratch (SC-WEB-245) ; points et points provisoires
      comme le Grand prix, avec la phrase qui dit quand ils sont acquis. Ouvert
      sur la division de la personne, sinon sur le scratch (SC-WEB-212). ✅ Si
@@ -593,10 +592,10 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      « hommes » des maquettes ; sans division, le scratch seul. Une carte ouvre
      le classement général (SC-WEB-165, décision du 2026-12-02).
      Page « Classement d'un WOD » (`Mobile · Classement d'un WOD@2x.png`, même
-     colonne en web ; SC-WEB-246) : sous les onglets des parties, la carte de
-     la partie (`--color-surface`, bordure `--color-border`, `--radius-card`) :
-     lettre, description et pastille comme le Programme, puis en gras la règle
-     de gain et « Rx passe devant Scaled. » (pas la phrase de la maquette).
+     colonne en web ; SC-WEB-246) : la carte du WOD (« Carte de WOD
+     « affiche » »), puis en gras la règle de gain et « Rx passe devant
+     Scaled. » (pas la phrase de la maquette) ; un Max : la valeur la plus
+     haute d'abord, avec son unité, sans phrase ni pastille Rx (SC-WEB-419).
      Classement calculé avant le `locks_at` de la semaine : « points
      provisoires » à droite de « PODIUM », et « Les points deviennent
      définitifs … » (fuseau du défi, nommé s'il diffère) sous le classement, en
@@ -609,15 +608,14 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      `locks_at`, fuseau du défi, nommé sous la liste s'il diffère et que la
      note des points ne le nomme pas déjà, pas le « jusqu'à dimanche » de la
      maquette) ; rien quand la liste est vide.
-     Création, étape 3 (`Mobile · Créer un défi · étape 3@2x.png`) : ces deux
-     cartes, toujours incluses ; « Bon à savoir » aussi en mobile (SC-WEB-178).
+     Création, étape 3 (`Mobile · Créer un défi · étape 3@2x.png`, à refaire) :
+     la carte WOD seule, toujours incluse (Q-U, SC-WEB-412) ; « Bon à savoir »
+     aussi en mobile (SC-WEB-178).
      Onglet « Programme » (`Web · Programme de la semaine@2x.png`, `Mobile ·
-     Programme@2x.png`), un seul WOD par jour malgré les maquettes (SC-WEB-158).
-     Chaque WOD : titre, description en `--color-muted`, puis ses parties, lettre
-     en gras et description (sans titre de partie, absent du contrat), sans
-     pastille de score malgré les maquettes : une partie ne fait que décrire ses
-     exercices, le WOD porte son type (SC-WEB-179, pastille retirée par
-     SC-WEB-360).
+     Programme@2x.png`, à refaire : elles montrent des parties) : les WODs d'un
+     jour l'un sous l'autre, dans l'ordre de création, sous un seul titre de
+     jour (✅ Q-M, décision du 2026-12-13, SC-WEB-415) ; chaque WOD, la carte
+     « affiche » (SC-WEB-417).
      Choix de la semaine (SC-WEB-180) : puces S1…Sn (44 px, rayon 10 px,
      `aria-pressed`), sous les dates en web, au-dessus du titre en mobile, où
      elles défilent sur une ligne ; la choisie en `--color-accent` sur
@@ -628,27 +626,31 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      `--color-accent-soft`) après la date et bordure de 2 px en
      `--color-accent`, en tirets sans WOD.
      « + Ajouter un WOD » (SC-WEB-220), bouton principal pour les créateurs tant
-     qu'un jour libre reste, aujourd'hui compris : sous les dates en web ; en
+     qu'un jour reste, aujourd'hui ou à venir, même avec des WODs (Q-M) : sous les dates en web ; en
      mobile, flottant en bas à droite tant que le programme est à l'écran, posé
      à sa fin. ❓ Lien « Ajouter » par jour de la maquette
      web : pas encore fait, à décider.
      « Modifier » (SC-WEB-240, pas de maquette, décision du 2026-12-03) : lien
      texte en `--color-accent`, souligné, comme ceux du récapitulatif de
-     création, en haut à droite de chaque WOD, zone de 44 px, nommé « Modifier
-     le WOD du … » ; pour les créateurs, tant que le WOD est modifiable
+     création, en haut à droite de chaque WOD, zone de 44 px, nommé
+     « Modifier » et le nom du WOD (SC-WEB-414) ; pour les créateurs, tant que le WOD est modifiable
      (`editable` du WOD : jusqu'au verrouillage de sa semaine, 7 h le premier
      jour de la semaine suivante, avec ou sans score ; SC-WEB-234, SC-WEB-342,
      SC-WEB-368).
+     « Dupliquer » (✅ Q-W, décision du 2026-12-13, SC-WEB-421, pas de
+     maquette) : même lien, à côté de « Modifier », pour les créateurs, sur
+     tout WOD, même d'une semaine verrouillée ; libellé accessible
+     « Dupliquer {nom du WOD} » ; il ouvre « Ajouter un WOD » prérempli (type,
+     réglages, titre, description, nature, note du coach), le jour vide.
      Page « Modifier le WOD » (SC-WEB-239) : celle d'« Ajouter un WOD », remplie,
      avec « Enregistrer » ; le jour du WOD reste dans la liste même passé. Un
      WOD disparu ou devenu non modifiable laisse le titre et une phrase.
      WOD dont un résultat compte (`has_counting_result`, SC-WEB-234,
      SC-WEB-404, pas de maquette) : le jour est grisé (`disabled`, fond
      `--color-segment`), sa phrase d'aide remplacée par « Un résultat de ce WOD
-     compte déjà : le jour ne change plus. » ; ni ajout ni corbeille de partie,
-     la tuile remplacée par sa phrase en `--color-muted` ; les flèches restent
-     (SC-WEB-317 : le serveur retrouve les parties par leur `id`), comme les
-     textes et la nature des parties. Le type du WOD et ses réglages sont
+     compte déjà : le jour ne change plus. » ; le titre, la description, la
+     nature et la note du coach restent modifiables (Q-N, SC-WEB-416). Le type
+     du WOD et ses réglages, unité d'un Max comprise (SC-WEB-418), sont
      grisés (`disabled`, fond `--color-segment`, texte `--color-muted`, curseur
      interdit, sans survol), le type choisi gardé en `--color-accent`, et « Un
      résultat de ce WOD compte déjà : son type ne change plus. » sous le rappel
@@ -663,44 +665,35 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      gauche du titre et nom du défi dessous ; en web, « ‹ nom du défi » au-dessus
      du titre. Le titre reste pendant le chargement, l'erreur et le refus d'accès,
      celui-ci avec « ‹ nom du défi » vers le défi, en mobile aussi (SC-WEB-192).
-     Encart en tirets quand aucun jour n'est libre. Formulaire
+     Encart en tirets quand aucun jour ne reste, aujourd'hui ou à venir. Formulaire
      (SC-WEB-189) dans une carte en web, sans carte en mobile : d'abord « Type
-     du WOD » (SC-WEB-344, pas de maquette), quatre cartes radio (AMRAP, For
-     Time, EMOM, Tabata ; une colonne en mobile, deux en web), chacune avec son
+     du WOD » (SC-WEB-344, pas de maquette), cinq cartes radio (AMRAP, For
+     Time, EMOM, Tabata, Max ; une colonne en mobile, deux en web), chacune avec son
      nom en gras et son texte explicatif en `--color-muted` 14 px, aucune
      choisie au départ, puis en `--color-muted` « Rx passe toujours devant
-     Scaled. » ; sous un AMRAP, « Temps imparti », champs « min » et « s » côte
+     Scaled. », caché sous un Max ; sous un AMRAP, « Temps imparti », champs « min » et « s » côte
      à côte, 360 px au plus en web, de 1 min à 4 h, l'erreur sous les deux
      champs, tous deux en erreur (SC-WEB-377) ; sous un For Time, de même,
      « Time cap (facultatif) », 1 s à 4 h (SC-WEB-378) ; sous un EMOM, « Variante », trois
      cartes comme celles du type, chacune avec son texte, aucune choisie au départ
      (SC-WEB-379), puis « Durée », un champ « min », 360 px au plus en web,
      de 1 à 240 minutes entières (SC-WEB-382) ; sous un Tabata, « Variante »,
-     deux cartes de même, « Total » choisie au départ (SC-WEB-380) ; tous grisés avec le type ; puis le jour (liste des
-     jours libres ; le jour choisi y reste, refusé, s'il passe pendant la
-     saisie), nom du WOD « (facultatif) », sans l'aide ni l'exemple des maquettes
-     (un seul WOD par jour, SC-WEB-196), description, puis « Parties » et sa
-     phrase en `--color-muted` (trois classements, hommes, femmes et scratch,
-     top 10 de chacun, malgré les maquettes), et une carte par partie,
-     « Partie A », « Partie B »… : sa description, et un nom, une nature et une
-     note du coach facultatifs (SC-WEB-364 ; SC-WEB-344 : le type de score, le
-     time cap et l'unité d'une partie sont retirés, le type du WOD décidant de
-     la saisie).
-     Sous les cartes, tuile en tirets « + Ajouter une partie », jusqu'à 10
-     parties, puis la phrase de la limite à sa place ; la nouvelle partie prend
-     le focus et son ajout est annoncé (SC-WEB-185). Tant qu'il y a au moins
-     deux parties, corbeille « Retirer la partie A » en haut à droite de chaque
-     carte (icône seule de 44 px, survol `hover-fill`) ; les lettres suivent,
-     la carte qui prend la place (ou la précédente) prend le focus et le
-     retrait est annoncé (SC-WEB-226). Devant la corbeille, flèches « Monter la
-     partie B » et « Descendre la partie B » (mêmes icônes et survol) ; en
-     bout de liste, la flèche reste, grisée (`aria-disabled`) ; la flèche
-     utilisée garde le focus et le changement est annoncé (« Partie B devient
-     la partie A. », SC-WEB-227).
+     deux cartes de même, « Total » choisie au départ (SC-WEB-380) ; sous un
+     Max, « Unité », trois cartes « kg », « lbs », « cm », aucune choisie au
+     départ, et le texte « Ta meilleure charge, ou ta meilleure hauteur.
+     Saisis-la dans l'unité du WOD. La plus haute gagne. » (SC-WEB-418) ; tous
+     grisés avec le type ; puis le jour (aujourd'hui et chaque jour à venir non
+     verrouillé, même avec des WODs ; le jour choisi y reste, refusé, s'il passe
+     pendant la saisie), nom du WOD « (facultatif) » (SC-WEB-196), description
+     (obligatoire), nature (facultative : Strength / Skill, Metcon, Autre) et
+     note du coach (facultative), puis la phrase des classements en
+     `--color-muted` (trois classements, hommes, femmes et scratch, top 10 de
+     chacun) ; plus de parties (✅ Q-N, décision du 2026-12-13, SC-WEB-416 ;
+     maquettes à refaire).
      « Publier le WOD » sur toute la largeur en mobile ; en web, sous un filet,
      avec « Annuler » ; le refus du serveur au-dessus (SC-WEB-193). Un champ
-     refusé porte aussi son erreur, le premier prend le focus ; jour pris ou
-     semaine terminée : sous le jour seulement (SC-WEB-190). Quitter une saisie
+     refusé porte aussi son erreur, le premier prend le focus ; semaine
+     terminée : sous le jour seulement (SC-WEB-190). Quitter une saisie
      commencée demande confirmation, pas après la publication (SC-WEB-195).
      À partir de `lg`, colonne de droite « Aperçu dans le programme » (le WOD
      comme le programme le montre, mis à jour pendant la saisie) et « Bon à
@@ -732,10 +725,12 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
    - L'encart du lien d'invitation de la maquette n'est pas fait.
    - Onglet « Activités » et activités d'un participant (maquettes `Web ·
      Activités du défi avec scores de WOD@2x.png` et `Mobile · Activités d'un
-     participant avec scores@2x.png`, SC-WEB-207) : sous la durée, l'encart
-     du WOD du défi (fond `--color-bg`, sans nom du défi) : titre, sinon « WOD
-     du mardi 1 déc. », puis par partie lettre en gras, valeur, pastille Rx
-     (fond `--color-segment`) ou Scaled (bordure `--color-muted`).
+     participant avec scores@2x.png`, à refaire, SC-WEB-207) : sous la durée, l'encart
+     de chaque WOD du défi (fond `--color-bg`, sans nom du défi) : son nom
+     (titre, sinon « AMRAP 15 min du mardi 1 déc. », SC-WEB-414), son résultat
+     et la pastille Rx (fond `--color-segment`) ou Scaled (bordure
+     `--color-muted`) ; un Max, sa valeur et son unité, sans pastille
+     (SC-WEB-419).
 3. **Classement**
    - Mobile : retour, titre et nom du défi ; sélecteur « Semaine N » /
      « Général » ; phrase de contexte (objectif, clôture et fuseau) ; liste
@@ -807,38 +802,31 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
    - « Scores de WOD » (maquettes `Web · Séance CrossFit et scores@2x.png` et
      `Mobile · 2e séance du jour (deux défis CrossFit)@2x.png`, SC-WEB-223) :
      sous la durée d'une séance CrossFit, par défi, titre en petites
-     capitales, semaine, puis une carte radio par WOD (jour en gras, titre ou
-     description, deux lignes au plus) et « Aucun WOD », choisi au départ.
+     capitales, semaine, puis une case par WOD (nom du WOD en gras,
+     description, deux lignes au plus), autant qu'on en veut, aucune cochée au
+     départ (✅ Q-S, décision du 2026-12-13, SC-WEB-420 ; maquettes à refaire :
+     elles montrent un seul choix et « Aucun WOD »).
      Sans la phrase « restent à faire un autre jour » : fausse en fin de semaine.
      Un WOD déjà saisi dans une autre séance de la semaine reste à sa place,
-     sans bouton radio : cadenas, fond `--color-segment`, jour, puis « déjà
+     sans case : cadenas, fond `--color-segment`, nom du WOD, puis « déjà
      saisi dans ta séance du » et son début dans le fuseau du défi
      (SC-WEB-202).
-     Une autre séance du même jour (dans le fuseau du défi) porte déjà un WOD
-     de ce défi : plus de choix, un encadré sur le même fond avec le cadenas,
-     « Tu as déjà enregistré un WOD ce jour-là dans ce défi : celui du
-     **mardi 1 déc.**, dans ta séance de 18:05. » puis, en `--color-muted`,
-     « Cette séance compte pour ta présence. » (SC-WEB-232).
-     Sous le WOD choisi, chaque partie : lettre et description, type à droite
-     (« Temps · cap 8 min »), champs avec l'unité dedans, puis Rx / Scaled.
-     Temps : min et s ; avec un cap, case « Pas fini avant le cap », qui les
-     remplace par « reps faites ». Rounds + reps : deux champs (SC-WEB-201).
+     Sous chaque WOD coché, sa carte et les champs de son type (« Carte de WOD
+     « affiche » »).
    - Carte « Résumé » (sport, début avec le jour, durée, distance), remplie
      au fil de la saisie, sans allure ni vitesse : sous les champs en
      mobile, en colonne de droite à partir de `lg`, avec la phrase sur
      l'allure et la vitesse calculées après l'enregistrement. Séance CrossFit
-     dans un défi CrossFit : « Présence · +1 séance », puis chaque WOD choisi
-     et le score de ses parties avec Rx ou Scaled, et le rappel d'un seul WOD
-     par jour à la place de cette phrase (SC-WEB-206). Sous les WOD
-     choisis, une seule fois, « Scores modifiables jusqu'à … » : l'échéance
+     dans un défi CrossFit : chaque WOD coché, nommé, et son résultat avec Rx
+     ou Scaled (sans pour un Max), à la place de cette phrase (SC-WEB-206).
+     Sous les WODs cochés, une seule fois, « Scores modifiables jusqu'à … » : l'échéance
      que donne l'API, le plus proche des verrous des défis où la séance
      compte, dans le fuseau qu'elle donne, nommé s'il diffère ; rien si elle
      est déjà passée (SC-WEB-341).
      Pour l'admin, qui saisit même dans une semaine verrouillée, cette
-     échéance n'est pas affichée, et le rappel d'un seul WOD par jour parle
-     des séances du compte (décision du 2026-12-04, SC-WEB-294). Semaine
+     échéance n'est pas affichée (décision du 2026-12-04, SC-WEB-294). Semaine
      déjà verrouillée (hors admin) : encadré au cadenas à la place du choix,
-     ni échéance ni présence pour ce défi (décision du 2026-12-09,
+     sans échéance pour ce défi (décision du 2026-12-09,
      SC-WEB-340).
    - « Enregistrer l'activité » tenu en bas de l'écran en mobile ; à partir
      de `md`, dans le pied de la carte avec « Annuler ». Quitter une saisie
@@ -876,7 +864,7 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
    - Totaux de chaque semaine (« 4 séances · 2:36 · 26 km », distance omise
      à 0) : sous le titre en mobile, à droite à partir de `lg`.
    - Scores de WOD (maquettes `Web · Mes activités avec scores de WOD@2x.png`
-     et `Mobile · …`, SC-WEB-208) : un encart par WOD, comme dans les
+     et `Mobile · …`, à refaire, SC-WEB-208) : un encart par WOD, comme dans les
      activités d'un défi, suivi de « · » et du titre de son défi en
      `--color-muted` (omis pour un défi quitté, son encart en dernier), dans
      l'ordre de « Compte pour ». Sous les chiffres en mobile, l'un sous
@@ -933,15 +921,16 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
 
 9. **Page de présentation : le CrossFit** (maquettes `Web · Landing · défi
    CrossFit@2x.png`, `Mobile · Landing · défi CrossFit@2x.png` et `Mobile
-   sombre · Landing · défi CrossFit@2x.png`)
+   sombre · Landing · défi CrossFit@2x.png`, à refaire : elles montrent une
+   deuxième catégorie)
    - Sous les cinq cartes de « Comment on gagne », un bloc `--color-surface`
      à bordure accent de 2 px : icône `dumbbell`, titre et texte à gauche en
-     web, au-dessus en mobile, puis les cartes « Présence » et « WOD » sur
-     `--color-bg`, toujours incluses. Carte « WOD » : icône `dumbbell`, comme
+     web, au-dessus en mobile, puis la carte « WOD » seule sur
+     `--color-bg`, toujours incluse (Q-U, SC-WEB-412). Carte « WOD » : icône `dumbbell`, comme
      partout dans l'application, malgré le trophée des maquettes ; ses trois
      classements en encadrés (SC-WEB-211).
    - « Tous les sports » : pastille CrossFit à bordure accent de 2 px,
-     « temps · Présence · WOD », et sa phrase sous les coefficients
+     « temps · WOD », et sa phrase sous les coefficients
      (SC-WEB-169).
 
 À dessiner plus tard dans le même style, en mobile et en web : lien
