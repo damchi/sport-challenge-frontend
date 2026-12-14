@@ -53,9 +53,9 @@ export function CreationPreview({ now }: { now: Date }) {
   // Read once per render, like the cards of the list.
   const zone = period && otherTimeZoneName(timeZone, deviceTimeZone(), locale);
   const categories = [
-    // A CrossFit challenge has these two alone: the others are unchecked.
+    // A CrossFit challenge has the WOD alone (Q-U): the others are unchecked.
     ...(reference === CROSSFIT
-      ? [t('challengeDetail.categories.attendance.name'), t('challengeDetail.categories.wod.name')]
+      ? [t('challengeDetail.categories.wod.name')]
       : [t('challengeCreate.categories.time.name')]),
     ...(distance ? [t('challengeCreate.categories.distance.name')] : []),
     ...(elimination

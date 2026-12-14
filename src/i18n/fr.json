@@ -792,7 +792,7 @@
         "label": "Sport de référence",
         "hint": "L'élimination se joue dans ce sport.",
         "required": "Choisis le sport de référence.",
-        "crossfit": "Un défi CrossFit a ses propres catégories. Elles sont toujours incluses.",
+        "crossfit": "Un défi CrossFit a sa propre catégorie, le WOD. Elle est toujours incluse.",
         "withoutDistance": "Sport sans distance : pas de distance cumulée, de D+ cumulé ni d'élimination, et pas de critère de distance, de D+ ou de sortie course au Grand prix."
       },
       "eliminationStep": {
@@ -836,10 +836,6 @@
         "name": "Temps cumulé",
         "explanation": "Le temps total de toutes les activités, tous sports confondus.",
         "always": "Toujours inclus"
-      },
-      "attendance": {
-        "explanation": "Chaque séance de CrossFit compte, où et quand on veut. Le plus de séances gagne.",
-        "always": "Toujours incluse"
       },
       "distance": {
         "name": "Distance cumulée",

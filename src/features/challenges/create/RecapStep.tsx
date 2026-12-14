@@ -186,12 +186,6 @@ export function RecapStep({
           value={sportName(reference)}
         />
         <Row
-          label={t('challengeDetail.categories.attendance.name')}
-          offered={crossfit}
-          value={t('challengeCreate.recap.includedFeminine')}
-          detail={t('challengeDetail.categories.attendance.explanation')}
-        />
-        <Row
           label={t('challengeDetail.categories.wod.name')}
           offered={crossfit}
           value={t('challengeCreate.recap.included')}

@@ -26,7 +26,7 @@ export const ELIMINATION_FIRST_WEEK_MINIMUM_METERS = 1000;
 /** The reference sport, by default. */
 export const DEFAULT_REFERENCE_SPORT = 'run';
 
-/** The reference of a challenge with the attendance and the WOD alone (API contract). */
+/** The reference of a challenge with the WOD alone (README §2, Q-U). */
 export const CROSSFIT = 'crossfit';
 
 /**
