@@ -690,6 +690,7 @@ describe('ChallengeLeaderboard, elimination', () => {
       // Never the colour alone: a label with its icon.
       const pill = within(row).getByText(label);
       expect(pill.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+      expect(pill.querySelector('svg')).not.toHaveClass('max-md:hidden');
       expect(within(row).getByText(progress)).toBeInTheDocument();
       // The score that ranks a survivor is its value, signed, as the server gives it.
       expect(row).toHaveTextContent(total);
@@ -772,7 +773,10 @@ describe('ChallengeLeaderboard, elimination', () => {
       expect.stringContaining('marc'),
       expect.stringContaining('sofia'),
     ]);
-    expect(screen.queryByText(/10 km cette semaine/)).not.toBeInTheDocument();
+    for (const card of podium) {
+      expect(within(card).getByText('0 km sur 10 km cette semaine')).toBeInTheDocument();
+      expect(card).not.toHaveTextContent('Quitte ou double');
+    }
     expect(within(await section('Éliminés')).getByText('Éliminé en semaine 2')).toBeInTheDocument();
   });
 
@@ -858,6 +862,79 @@ describe('ChallengeLeaderboard, elimination', () => {
     expect(second).not.toHaveTextContent('+0');
   });
 
+  it("shows each podium survivor's week: status with its icon, minimum, bar and total", async () => {
+    answer({ current_week: 3 });
+    leaderboard([
+      {
+        type: 'elimination',
+        ranked_count: 0,
+        entries: [
+          runner('julie', 1, 30_000, {
+            status: 'reached',
+            minimum_meters: 10_000,
+            distance_meters: 15_100,
+            progress_meters: 43_000,
+          }),
+          runner('marc', 2, 35_000, {
+            status: 'in_progress',
+            minimum_meters: 18_000,
+            distance_meters: 0,
+            progress_meters: 37_000,
+          }),
+          runner('sofia', 3, 20_000, {
+            status: 'at_risk',
+            minimum_meters: 13_000,
+            distance_meters: 9_400,
+            progress_meters: 31_000,
+          }),
+        ],
+      },
+    ]);
+    renderAt(at);
+
+    const podium = within(await section('Podium')).getAllByRole('listitem');
+    const [first, second, third] = podium as [HTMLElement, HTMLElement, HTMLElement];
+    for (const [card, label, week, total, share] of [
+      [first, 'Objectif atteint', '15,1 km sur 10 km cette semaine', '30 km au total', '100%'],
+      [second, 'En cours', '0 km sur 18 km cette semaine', '35 km au total', '0%'],
+      [
+        third,
+        'À risque',
+        '9,4 km sur 13 km cette semaine',
+        '20 km au total',
+        `${(9.4 / 13) * 100}%`,
+      ],
+    ] as const) {
+      // Never the colour alone: its label, and its icon from a tablet on
+      // (the card is too narrow on a phone).
+      const pill = within(card).getByText(label);
+      expect(pill.querySelector('svg')).toHaveClass('max-md:hidden');
+      expect(within(card).getByText(week)).toBeInTheDocument();
+      // The bar, filled with the share of the minimum done.
+      expect(card.querySelector('[aria-hidden="true"] > span')).toHaveStyle({ width: share });
+      // The cumulated km stay under the bar, the progress stays the value.
+      expect(within(card).getByText(total)).toBeInTheDocument();
+    }
+    expect(first).toHaveTextContent('+43 km de progression');
+  });
+
+  it('keeps the podium of a week 1 that is not judged without minimum nor status', async () => {
+    answer({ current_week: 1, elimination_first_week_minimum_meters: null });
+    leaderboard([
+      {
+        type: 'elimination',
+        ranked_count: 0,
+        entries: [runner('julie', 1, 6_000, { distance_meters: 6_000, progress_meters: 0 })],
+      },
+    ]);
+    renderAt(at);
+
+    const card = within(await section('Podium')).getAllByRole('listitem')[0] as HTMLElement;
+    expect(card).toHaveTextContent('0 km de progression');
+    expect(within(card).getByText('6 km au total')).toBeInTheDocument();
+    expect(card).not.toHaveTextContent(/cette semaine|En cours|À risque|Objectif atteint/);
+  });
+
   it('shows no score on the podium when the server gives none, nor in another category', async () => {
     // An outsider, so the tabs choose the category (no cards of their own).
     answer({ my_role: 'outsider', my_status: null, current_week: 3, ...timeAnd('elimination') });
@@ -879,6 +956,7 @@ describe('ChallengeLeaderboard, elimination', () => {
     fireEvent.click(categories.getByRole('button', { name: 'Temps cumulé' }));
     expect(await within(await section('Podium')).findByText('sofia')).toBeInTheDocument();
     expect(screen.queryByText(/de progression/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/cette semaine/)).not.toBeInTheDocument();
   });
 
   it.each([

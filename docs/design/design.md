@@ -274,7 +274,11 @@ sa progression totale (« +2,5 km », « 0 km » sans signe, police d'affichage
 en grand), « de progression » dessous en petit `--color-muted` ; ses km
 cumulés passent sous la barre (« 62,5 km au total »), sur la ligne comme sur
 le podium. Une personne en sursis et un défi classé par km cumulés gardent les
-km en valeur ; un éliminé reste sans valeur.
+km en valeur ; un éliminé reste sans valeur. Une carte du podium montre aussi
+la semaine du survivant, comme sa ligne : badge de statut, « 15,1 km sur 14 km
+cette semaine » et la barre, centrés ; sur téléphone, la carte est trop étroite
+et le badge y perd son icône, son libellé et sa couleur restent (décisions du
+2026-12-14, SC-WEB-434 ; les maquettes ne l'ont pas).
 
 **Classement général** (maquettes `Web · Classement · Général …`) : même
 ligne, avec à droite les médailles au lieu d'une valeur, dans l'ordre or,
