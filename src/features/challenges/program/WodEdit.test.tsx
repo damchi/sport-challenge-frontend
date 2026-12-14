@@ -46,6 +46,8 @@ const wod = (id: string, day: string, countingResult = false): WOD => ({
   day,
   title: `Fran ${id}`,
   description: 'Pour le temps',
+  kind: null,
+  coach_note: null,
   format: 'for_time',
   variant: null,
   duration_seconds: null,

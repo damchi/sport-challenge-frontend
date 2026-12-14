@@ -555,6 +555,8 @@ describe('ChallengeLeaderboard', () => {
         wod('f1', '2026-11-03', 'Murph'),
         wod('f2', '2026-11-17', 'Fran'),
         wod('f3', '2026-11-19', null),
+        // A second WOD of Tuesday, created after: under the same day.
+        wod('f4', '2026-11-17', 'Grace'),
       ];
       const ranking = (suffix: string) => `/challenges/${id}/program/${wodId(suffix)}/ranking`;
 
@@ -570,54 +572,44 @@ describe('ChallengeLeaderboard', () => {
           'fr',
           'Par WOD',
           'Semaine',
-          /^mardi 17 nov\.\s*Fran$/i,
-          /^jeudi 19 nov\.\s*For Time$/i,
+          ['mardi 17 nov.', 'jeudi 19 nov.'],
           'Pas de WOD en semaine 2.',
         ],
-        [
-          'en',
-          'By WOD',
-          'Week',
-          /^Tuesday, Nov 17\s*Fran$/,
-          /^Thursday, Nov 19\s*For Time$/,
-          'No WOD in week 2.',
-        ],
-      ])(
-        'lists the WODs of a started week (%s)',
-        async (language, byWod, name, fran, day, none) => {
-          server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language })));
-          const router = renderAt(`/challenges/${id}?category=wod&division=men`);
+        ['en', 'By WOD', 'Week', ['Tuesday, Nov 17', 'Thursday, Nov 19'], 'No WOD in week 2.'],
+      ])('lists the WODs of a started week (%s)', async (language, byWod, name, days, none) => {
+        server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language })));
+        const router = renderAt(`/challenges/${id}?category=wod&division=men`);
 
-          fireEvent.click(await screen.findByRole('radio', { name: byWod }));
-          // The current week, its WODs by day, each opening its ranking.
-          const links = await screen.findAllByRole('link', { name: /nov/i });
-          expect(links.map((link) => link.getAttribute('href'))).toEqual([
-            ranking('f2'),
-            ranking('f3'),
-          ]);
-          expect(links[0]).toHaveTextContent(fran);
-          expect(links[1]).toHaveTextContent(day);
-          // Each WOD's ranking chooses its division.
-          expect(screen.queryByRole('radio', { name: 'Scratch' })).not.toBeInTheDocument();
+        fireEvent.click(await screen.findByRole('radio', { name: byWod }));
+        // The current week, its WODs under their day, each opening its ranking.
+        const headings = await screen.findAllByRole('heading', { level: 3, name: /nov/i });
+        expect(headings.map((heading) => heading.textContent)).toEqual(days);
+        const links = screen.getAllByRole('link', { name: /^(Fran|Grace|For Time)$/ });
+        expect(links.map((link) => link.getAttribute('href'))).toEqual([
+          ranking('f2'),
+          ranking('f4'),
+          ranking('f3'),
+        ]);
+        // Each WOD's ranking chooses its division.
+        expect(screen.queryByRole('radio', { name: 'Scratch' })).not.toBeInTheDocument();
 
-          fireEvent.click(screen.getByRole('button', { name: /^[SW]2$/ }));
-          expect(await screen.findByText(none)).toBeInTheDocument();
-          fireEvent.click(screen.getByRole('button', { name: /^[SW]1$/ }));
-          expect(await screen.findByRole('link', { name: /Murph/ })).toHaveAttribute(
-            'href',
-            ranking('f1'),
-          );
-          const address = () => new URLSearchParams(router.state.location.search);
-          expect(address().get('week')).toBe('1');
-          expect(address().get('view')).toBe('wods');
+        fireEvent.click(screen.getByRole('button', { name: /^[SW]2$/ }));
+        expect(await screen.findByText(none)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: /^[SW]1$/ }));
+        expect(await screen.findByRole('link', { name: /Murph/ })).toHaveAttribute(
+          'href',
+          ranking('f1'),
+        );
+        const address = () => new URLSearchParams(router.state.location.search);
+        expect(address().get('week')).toBe('1');
+        expect(address().get('view')).toBe('wods');
 
-          // The week chosen stays for « Semaine ».
-          fireEvent.click(screen.getByRole('radio', { name: `${name} 1` }));
-          expect(await screen.findByRole('radio', { name: 'Scratch' })).toBeInTheDocument();
-          expect(address().get('week')).toBe('1');
-          expect(address().has('view')).toBe(false);
-        },
-      );
+        // The week chosen stays for « Semaine ».
+        fireEvent.click(screen.getByRole('radio', { name: `${name} 1` }));
+        expect(await screen.findByRole('radio', { name: 'Scratch' })).toBeInTheDocument();
+        expect(address().get('week')).toBe('1');
+        expect(address().has('view')).toBe(false);
+      });
 
       it('retries the WODs that failed to load', async () => {
         let failed = false;

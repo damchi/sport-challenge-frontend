@@ -46,6 +46,8 @@ const fran: WOD = {
   day: '2026-12-01',
   title: 'Fran',
   description: 'Pour le temps',
+  kind: null,
+  coach_note: null,
   format: 'for_time',
   variant: null,
   duration_seconds: null,

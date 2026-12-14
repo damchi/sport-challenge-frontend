@@ -269,7 +269,7 @@
     "ranking": "Ranking",
     "rankingLabel": "Ranking of the WOD {{name}}",
     "title": "Program · Week {{week}}",
-    "dates": "{{start}} to {{end}} · Each WOD is done on any day of the week, only one per day.",
+    "dates": "{{start}} to {{end}} · Each WOD is done on any day of the week.",
     "noWod": "No WOD",
     "today": "Today",
     "coming": "{{label}} (upcoming)",
