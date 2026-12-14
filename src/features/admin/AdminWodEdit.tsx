@@ -14,9 +14,9 @@ import { useWods, type WOD } from '../../api/hooks/useChallenges';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { freeWodDays, isChallengeId } from '../../domain/challenge';
-import { challengeStartDay } from '../../domain/format/challengeDates';
 import { wodInput, type WodInput, type WodValues } from '../../domain/schemas/wod';
 import { WodForm } from '../challenges/program/WodForm';
+import { useWodName } from '../challenges/program/useWodName';
 import { RecomputeFlow } from './RecomputeFlow';
 
 const CARD = 'rounded-card border border-border bg-surface p-4 lg:p-5';
@@ -90,12 +90,11 @@ function Flow({
   wod: WOD;
   others: WOD[];
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const reloadIfStale = useReloadStaleProgram(challenge.id);
-  // A calendar day, read as it is written.
-  const day = challengeStartDay(wod.day, 'UTC', i18n.resolvedLanguage ?? 'fr');
-  const title = t('admin.wods.edit.title', { day });
+  const wodName = useWodName();
+  const title = t('admin.wods.edit.title', { name: wodName(wod) });
   // The entry sent for the preview: read by `send` at once, and the form's
   // content when it comes back to the fields, started then.
   const asked = useRef<WodValues | null>(null);
@@ -115,9 +114,13 @@ function Flow({
       confirmLabel={t('admin.wods.edit.confirm')}
       errorScope="admin.wods.errors"
       send={send}
-      // The sheet says the WOD is changed, on its day as sent.
+      // The sheet says the WOD is changed, by its name as sent.
       onDone={() =>
-        void navigate(sheetPath(challenge.id), { state: { changedWod: asked.current?.day } })
+        void navigate(sheetPath(challenge.id), {
+          state: {
+            changedWod: asked.current && wodName(asked.current),
+          },
+        })
       }
     >
       {({ showPreview }) => (

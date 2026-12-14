@@ -5,7 +5,8 @@ import { challengeStartDay } from '../../../domain/format/challengeDates';
 import { formatTimeCap } from '../../../domain/format/duration';
 
 /** What names a WOD: its title, else its format (with its duration, when known) and day. */
-export type NamedWod = Pick<WOD, 'title' | 'format' | 'day'> & {
+export type NamedWod = Pick<WOD, 'format' | 'day'> & {
+  title?: string | null;
   duration_seconds?: number | null;
 };
 

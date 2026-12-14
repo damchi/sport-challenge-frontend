@@ -119,11 +119,14 @@ describe('AdminChallengeProgram', () => {
   it('links each WOD, scored in a locked week included, to its change', async () => {
     const fields = { description: 'For time', name: null, kind: null, coach_note: null };
     const locked = { id: 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e', position: 1, ...fields };
-    serveProgram('crossfit', [{ ...fran, parts: [{ ...locked, editable: false }] }]);
+    // Untitled: named by its type and day.
+    serveProgram('crossfit', [{ ...fran, title: null, parts: [{ ...locked, editable: false }] }]);
     renderSheet();
 
     const part = await program();
-    const link = await part.findByRole('link', { name: 'Modifier le WOD du lundi 2 nov.' });
+    const link = await part.findByRole('link', {
+      name: 'Modifier le WOD For Time du lundi 2 nov.',
+    });
     expect(link).toHaveAttribute('href', `/admin/challenges/${challenge.id}/wods/${fran.id}/edit`);
     expect(link).toHaveTextContent('Modifier');
   });
@@ -162,13 +165,13 @@ describe('AdminChallengeProgram', () => {
   });
 
   it.each([
-    ['fr', 'Programme', 'Le WOD du lundi 2 nov. est ajouté et les classements sont recalculés.'],
-    ['en', 'Program', 'The WOD of Monday, Nov 2 is added and the rankings are recalculated.'],
+    ['fr', 'Programme', 'Le WOD Fran est ajouté et les classements sont recalculés.'],
+    ['en', 'Program', 'The WOD Fran is added and the rankings are recalculated.'],
   ])('says the WOD added, back on the sheet (%s)', async (language, title, message) => {
     await i18n.changeLanguage(language);
     try {
       serveProgram('crossfit', [fran]);
-      const router = renderSheet({ addedWod: fran.day });
+      const router = renderSheet({ addedWod: 'Fran' });
 
       const part = await program(title);
       const status = await part.findByText(message);
@@ -181,13 +184,13 @@ describe('AdminChallengeProgram', () => {
   });
 
   it.each([
-    ['fr', 'Programme', 'Le WOD du lundi 2 nov. est modifié et les classements sont recalculés.'],
-    ['en', 'Program', 'The WOD of Monday, Nov 2 is changed and the rankings are recalculated.'],
+    ['fr', 'Programme', 'Le WOD Fran est modifié et les classements sont recalculés.'],
+    ['en', 'Program', 'The WOD Fran is changed and the rankings are recalculated.'],
   ])('says the WOD changed, back on the sheet (%s)', async (language, title, message) => {
     await i18n.changeLanguage(language);
     try {
       serveProgram('crossfit', [fran]);
-      const router = renderSheet({ changedWod: fran.day });
+      const router = renderSheet({ changedWod: 'Fran' });
 
       const part = await program(title);
       const status = await part.findByText(message);
@@ -236,7 +239,7 @@ describe('AdminChallengeProgram', () => {
     renderSheet();
 
     const part = await program();
-    fireEvent.click(await part.findByRole('button', { name: 'Supprimer le WOD du lundi 2 nov.' }));
+    fireEvent.click(await part.findByRole('button', { name: 'Supprimer le WOD Fran' }));
     await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     const dialog = screen.getByRole('dialog', { name: 'Supprimer le WOD ?' });
@@ -246,7 +249,7 @@ describe('AdminChallengeProgram', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer le WOD' }));
 
     const status = await screen.findByText(
-      'Le WOD du lundi 2 nov. est supprimé et les classements sont recalculés.',
+      'Le WOD Fran est supprimé et les classements sont recalculés.',
     );
     await waitFor(() => expect(status).toHaveFocus());
     expect(await screen.findByText("Aucun WOD n'est publié dans ce défi.")).toBeInTheDocument();
@@ -266,7 +269,7 @@ describe('AdminChallengeProgram', () => {
       renderSheet();
 
       const part = await program('Program');
-      fireEvent.click(await part.findByRole('button', { name: 'Delete the WOD of Monday, Nov 2' }));
+      fireEvent.click(await part.findByRole('button', { name: 'Delete the WOD Fran' }));
       expect(await part.findByRole('alert')).toHaveTextContent('This WOD no longer exists.');
       expect(screen.queryByText('gone')).toBeNull();
     } finally {
