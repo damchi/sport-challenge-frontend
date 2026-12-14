@@ -191,7 +191,7 @@ frontend/
 | Entrée | Connexion / inscription, prénom et nom, pseudo facultatif, avatar, langue |
 | Accueil | ✅ À `/challenges` (décision du 2026-11-23) : challenges publics ouverts, mes challenges (en cours, à venir, terminés) |
 | Création | Assistant en 4 étapes (SC-WEB-073) : Infos (titre, description, visibilité, les participants peuvent inviter) → Dates (durée, premier jour, fuseau, calendrier des semaines) → Catégories (sport de référence ; temps cumulé toujours ; distance cumulée, élimination avec sa hausse minimale X, Grand prix et D+ cumulé au choix) → Vérifier (récapitulatif avec « Modifier » par partie) et envoi ; en web, aperçu du défi dans la liste à côté des étapes |
-| Challenge | Classement par catégorie (onglets), statut live (« objectif atteint », « à risque »), participants, activités, badges du challenge, infos, invitations |
+| Challenge | ✅ Classement par catégorie et général, choisi par les vignettes « Où tu en es » (sans vignettes : sélecteur de catégorie) ; plus d'onglets : Activités et Participants sont des boutons en haut de la carte Détails (sous le titre en mobile), et les activités du défi sont groupées par semaine (décisions du 2026-12-14, SC-WEB-430) ; statut live (« objectif atteint », « à risque »), participants, activités, badges du challenge, infos, invitations |
 | Activité | Saisie : sport, date, durée, distance si le sport en produit |
 | Profil | Prénom et nom modifiables, e-mail (lecture seule), pseudo modifiable, avatar, langue, badges obtenus, supprimer le compte (traité comme un abandon) |
 | Badges (créateur) | Création et gestion des badges d'un challenge : nom, description, assistant de condition |

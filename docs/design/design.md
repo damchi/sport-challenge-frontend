@@ -384,9 +384,9 @@ venir » en pointillés).
   | Danger | `--color-danger-hover` (#991b1b) | `--color-danger-hover` (#fca5a5) | `hover-danger` |
   | Secondaire, icône seule, élément de menu | fond `--color-segment` | fond `--color-segment` | `hover-fill` |
   | Icône seule sur fond `--color-surface-raised` (bandeau d'erreur) | fond `--color-track-raised` | fond `--color-track-raised` | `hover-fill-raised` |
-  | Carte ou tuile cliquable, puce de filtre inactive | bordure `--color-muted` | bordure `--color-muted` | `hover-border` |
+  | Carte ou tuile cliquable, bouton de section d'un défi, puce de filtre inactive | bordure `--color-muted` | bordure `--color-muted` | `hover-border` |
   | Choix d'un formulaire (carte ou puce de radio, case à cocher) non coché | bordure `--color-muted` | bordure `--color-muted` | `hover-choice` |
-  | Onglet inactif d'un sélecteur ou d'un défi | texte `--color-ink` | texte `--color-ink` | `hover-ink` |
+  | Onglet inactif d'un sélecteur | texte `--color-ink` | texte `--color-ink` | `hover-ink` |
   | Onglet inactif de la barre de navigation | fond `--color-segment` | fond `--color-segment` | `hover-fill` |
   | Lien texte souligné | soulignement de 2 px | soulignement de 2 px | `hover-link` |
 
@@ -422,7 +422,7 @@ le conteneur de 1120 px, sous la barre de navigation.
 **Défis**, **Activités**, **Profil** en V1 (**Badges** s'ajoute en V1.1, entre
 Activités et Profil), icône au-dessus du libellé. Onglet actif en
 `--color-accent` avec `aria-current="page"`. ✅ Un onglet (mobile et web) reste actif sur les
-pages qui en dépendent : **Défis** sur la page d'un défi (et ses onglets) et
+pages qui en dépendent : **Défis** sur la page d'un défi (et ses sections) et
 sur la création d'un défi, **Activités** sur l'ajout et la modification d'une
 activité, **Profil** sur la section d'administration, qu'on ouvre depuis le
 profil (décision du 2026-11-26, SC-WEB-123). Dans un
@@ -511,22 +511,40 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      carte « Général » (sauf CrossFit) : icône médaille, les trois médailles
      en grand (pastille et nombre, or, argent, bronze ; un nombre nul en
      `--color-muted`), « médailles sur 4 catégories », rang « 3e sur 8 » ;
-     puis une carte par catégorie dans leur ordre (grille en web, défilement horizontal en
-     mobile) : libellé en majuscules avec icône, grand chiffre, sous-titre,
+     puis une carte par catégorie dans leur ordre : libellé en majuscules avec icône, grand chiffre, sous-titre,
      rang « 4e sur 8 » (`ranked_count`) ; élimination : « 18 km / 25 km »,
      barre, progression totale (« +43 km de progression ») quand le serveur
      la donne, badge de statut, bordure à risque ; en sursis, badge « Quitte
      ou double » sous le libellé et « pour rester en lice, en course, cette
      semaine » ; Grand prix : points et
-     points provisoires. Chaque carte est un lien qui choisit le classement ;
-     celui affiché (le général par défaut, sauf CrossFit) a la bordure accent
-     et le fond accent léger.
-   - Colonne de gauche : onglets Classement / Participants / Activités ;
+     points provisoires. ✅ Les cartes sont le choix du classement (décisions
+     du 2026-12-14, SC-WEB-430) : phrase « Choisis une vignette pour voir son
+     classement. » sous le titre ; toutes visibles en grille (2 colonnes en
+     mobile, 3 à partir de `md`), sans défilement de côté ; chaque carte est
+     un lien avec un rond à cocher décoratif en haut à droite (`aria-current`
+     porte l'état), coché (icône `Check`)
+     sur le classement affiché (le général par défaut, sauf CrossFit), qui a
+     aussi la bordure accent et le fond accent léger ; aucune n'est cochée
+     sur les pages Activités et Participants.
+   - ✅ Sections du défi, sans barre d'onglets (décisions du 2026-12-14,
+     SC-WEB-430) : Activités et Participants (avec le nombre de
+     participants) sont des boutons en haut de la carte « Détails » à partir
+     de `md`, sous le titre du défi en mobile (44 px de haut au moins) ;
+     celui de la section ouverte a
+     `aria-current="page"` et la bordure accent (Participants aussi sur la
+     page d'un participant). Une carte « Où tu en es » ramène au classement ;
+     sans cartes (visiteur, abandon), un bouton « Classement » vient en
+     premier. Activités seulement pour qui peut les lire. Les adresses ne
+     changent pas.
+   - Colonne de gauche : la section ouverte, avec son titre. Classement :
      carte « Classement · <catégorie> » avec la phrase de la catégorie,
      podium (3 colonnes, ex æquo compris), « Suite du classement », « En
-     sursis » (seulement s'il a des membres) et « Éliminés ». Sans cartes (visiteur, abandon, défi à venir), un
-     sélecteur à onglets choisit la catégorie.
-   - Sous les onglets, « Comment on gagne » : d'abord la carte « Général »
+     sursis » (seulement s'il a des membres) et « Éliminés ». Sans cartes (visiteur, abandon), un
+     sélecteur à onglets choisit la catégorie. « Activités du défi » :
+     groupées par semaine du défi, sous un titre « Semaine 3 » (« · en
+     cours » pour la semaine en cours d'un défi en cours), d'après la semaine
+     que donne l'API ; une semaine coupée par une page n'a qu'un titre.
+   - Sous la section, « Comment on gagne » : d'abord la carte « Général »
      (icône médaille sur `--color-surface`, fond `--color-accent-soft` sans
      bordure visible : des médailles par podium de la semaine et par podium
      final de chaque catégorie, ex æquo compris, « Le plus d'or gagne, puis… »), puis une carte par
@@ -544,7 +562,7 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      diffère), « N semaines, jusqu'au … inclus » (`week_count`), frise
      S1…Sn (dates de chaque semaine : à venir du backend, SC-API-143), phrase
      « Seules les activités faites à partir du départ compteront ».
-   - Pas d'onglets avant le départ. Colonne principale : carte
+   - Pas de sections avant le départ (ni boutons ni onglets). Colonne principale : carte
      « Participants » (inscrits seulement : invitations par lien), « Comment
      on gagne » (la carte « Général » d'abord, comme sur la page d'un défi
      commencé, puis une carte par catégorie : icône, règle, « Le plus de …

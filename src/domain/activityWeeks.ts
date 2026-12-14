@@ -80,3 +80,19 @@ export function missesOlderWeek(monday: string | undefined, loaded: Iterable<str
     if (oldest === undefined || candidate < oldest) oldest = candidate;
   return oldest === undefined || monday < oldest;
 }
+
+/**
+ * Activities of a challenge, in the server's order, grouped by the `week`
+ * the API gives each one: a new group each time the week changes.
+ */
+export function groupByChallengeWeek<A extends { week: number }>(
+  activities: readonly A[],
+): { week: number; activities: A[] }[] {
+  const groups: { week: number; activities: A[] }[] = [];
+  for (const activity of activities) {
+    const last = groups.at(-1);
+    if (last?.week === activity.week) last.activities.push(activity);
+    else groups.push({ week: activity.week, activities: [activity] });
+  }
+  return groups;
+}

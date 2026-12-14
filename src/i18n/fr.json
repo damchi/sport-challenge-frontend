@@ -261,6 +261,8 @@
     "mine": "Tes activités"
   },
   "challengeActivities": {
+    "week": "Semaine {{week}}",
+    "current": "en cours",
     "label": "Activités du défi",
     "empty": "Aucune activité dans ce défi pour l'instant.",
     "notFound": "Ces activités ne sont pas disponibles."
@@ -708,7 +710,7 @@
       },
       "elevationInSentence": "D+ cumulé"
     },
-    "tabs": {
+    "sections": {
       "label": "Sections du défi",
       "leaderboard": "Classement",
       "participants": "Participants",
@@ -973,6 +975,7 @@
     "activities": "Voir les activités"
   },
   "standings": {
+    "hint": "Choisis une vignette pour voir son classement.",
     "title": "Où tu en es",
     "time": "tous sports confondus",
     "distance": "tous sports confondus",

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
 import { challengePeriod, timeZoneName } from '../../../domain/format/challengeDates';
@@ -8,10 +9,12 @@ const CARD = 'rounded-card border border-border bg-surface p-4 lg:p-5';
 /**
  * « Détails »: period, duration (the server's week_count), time zone,
  * visibility, who invites and the reference sport. No distance factor is
- * shown: every km counts as one km, whatever the sport.
+ * shown: every km counts as one km, whatever the sport. `children` (the
+ * sections of a started challenge) come first, under the title.
  */
 export function ChallengeDetails({
   challenge,
+  children,
 }: {
   challenge: Pick<
     ChallengeDetail,
@@ -23,6 +26,7 @@ export function ChallengeDetails({
     | 'reference_sport'
     | 'week_count'
   >;
+  children?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -55,6 +59,7 @@ export function ChallengeDetails({
       <h2 id="upcoming-details" className="font-display text-lg font-bold">
         {t('challengeDetail.upcoming.details.title')}
       </h2>
+      {children}
       <dl className="mt-3">
         {rows.map(([term, value]) => (
           <div

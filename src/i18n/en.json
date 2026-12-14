@@ -254,6 +254,8 @@
     "mine": "Your activities"
   },
   "challengeActivities": {
+    "week": "Week {{week}}",
+    "current": "current",
     "label": "Challenge activities",
     "empty": "No activity in this challenge yet.",
     "notFound": "These activities aren't available."
@@ -694,7 +696,7 @@
       },
       "elevationInSentence": "total elevation gain"
     },
-    "tabs": {
+    "sections": {
       "label": "Challenge sections",
       "leaderboard": "Leaderboard",
       "participants": "Participants",
@@ -948,6 +950,7 @@
     "activities": "See the activities"
   },
   "standings": {
+    "hint": "Pick a card to see its ranking.",
     "title": "Where you stand",
     "time": "all sports together",
     "distance": "all sports together",
