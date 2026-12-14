@@ -280,6 +280,7 @@ describe('WOD results', () => {
     variant: null,
     duration_seconds: null,
     time_cap_seconds: null,
+    max_unit: null,
     ...typed,
   });
   const forTime = wodOf('grace', { format: 'for_time', scoring: 'time', time_cap_seconds: 600 });
@@ -416,7 +417,7 @@ describe('WOD results', () => {
     expect(values.wod_results).toEqual({ grace: { rx: true, minutes: '10', seconds: '0' } });
   });
 
-  it('leaves a Max result out of the form, and defaults a null Rx to false', () => {
+  it("reads a Max result back in the user's language, and defaults a null Rx to false", () => {
     const noValue = { time_seconds: null, rounds: null, reps: null, max_value: null };
     const values = activityFormValues(
       {
@@ -427,9 +428,12 @@ describe('WOD results', () => {
         ],
       },
       'America/Toronto',
-      'en',
+      'fr',
     );
-    expect(values.wod_results).toEqual({ cindy: { rx: false, rounds: '3', reps: '1' } });
+    expect(values.wod_results).toEqual({
+      squat: { value: '112,5' },
+      cindy: { rx: false, rounds: '3', reps: '1' },
+    });
   });
 
   it('finds the form field of a refused result, by the WOD sent at its index', () => {

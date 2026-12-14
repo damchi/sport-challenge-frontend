@@ -27,10 +27,14 @@ export function JournalValue({ field, value }: { field: string; value: unknown }
               {written}
             </span>
             {spoken !== undefined && <span className="sr-only">{spoken}</span>}
-            {/* Read « 5 tours et 25 reps, Rx », without the dot. */}
-            <span aria-hidden="true"> · </span>
-            <span className="sr-only">, </span>
-            {t(result.rx ? 'wodScores.rx' : 'wodScores.scaled')}
+            {/* Read « 5 tours et 25 reps, Rx », without the dot; a Max has neither. */}
+            {result.rx !== null && (
+              <>
+                <span aria-hidden="true"> · </span>
+                <span className="sr-only">, </span>
+                {t(result.rx ? 'wodScores.rx' : 'wodScores.scaled')}
+              </>
+            )}
           </li>
         );
       })}

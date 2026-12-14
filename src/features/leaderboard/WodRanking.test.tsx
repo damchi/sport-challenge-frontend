@@ -187,6 +187,38 @@ describe('WodRanking', () => {
     expect(within(podium).getByText('11:42')).toBeInTheDocument();
   });
 
+  it('ranks a Max by its value in its unit, without Rx or Scaled', async () => {
+    const max: WOD = {
+      ...fran,
+      format: 'max',
+      time_cap_seconds: null,
+      max_unit: 'kg',
+      scoring: 'max',
+    };
+    const [scratch] = ranking.categories;
+    const [first] = scratch?.podium ?? [];
+    const score = { rx: null, time_seconds: null, rounds: null, reps: null, max_value: 112.5 };
+    const maxRanking: Leaderboard = {
+      ...ranking,
+      wod: { format: 'max', variant: null, max_unit: 'kg', scoring: 'max' },
+      categories: scratch && first ? [{ ...scratch, podium: [{ ...first, score }] }] : [],
+    };
+    open(`${programPath}/${fran.id}/ranking`, {
+      wods: [max],
+      handlers: [
+        http.get('*/api/v1/challenges/:challengeId/wods/:wodId/leaderboard', () =>
+          HttpResponse.json(maxRanking),
+        ),
+      ],
+    });
+    const podium = await screen.findByRole('region', { name: 'Podium' });
+    expect(within(podium).getByText('112,5 kg')).toBeInTheDocument();
+    expect(within(podium).queryByText('Rx')).not.toBeInTheDocument();
+    expect(screen.getByText(/^Ta meilleure charge, ou ta meilleure hauteur\./)).toHaveTextContent(
+      /La plus haute gagne\.$/,
+    );
+  });
+
   it('explains a WOD by the text of its variant', async () => {
     const deathBy: WOD = {
       ...fran,

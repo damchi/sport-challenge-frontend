@@ -8,14 +8,30 @@ import { timeSeconds } from './wod';
 // any language.
 
 const MAX_COUNT = 10_000;
+// A Max as typed: a point or a comma, one decimal at most (a load to 0.5).
+const MAX_VALUE = /^\d+(?:[.,]\d)?$/;
 
 /** A typed WOD (README backend §2.3, Q-C), as far as its result goes. */
 export interface ResultWod {
   id: string;
-  scoring: 'time' | 'rounds_reps' | 'reps';
+  scoring: 'time' | 'rounds_reps' | 'reps' | 'max';
   variant: string | null;
   duration_seconds: number | null;
   time_cap_seconds: number | null;
+  max_unit: 'kg' | 'lbs' | 'cm' | null;
+}
+
+/**
+ * The value of a Max in `unit` (README §2, Q-O): a load in kg or lbs from
+ * 0.5 to 1,000 to the 0.5, a height in cm from 1 to 500, whole.
+ */
+function maxValue(value: string, unit: ResultWod['max_unit']): number | undefined {
+  const text = value.trim();
+  if (!MAX_VALUE.test(text)) return undefined;
+  const number = Number(text.replace(',', '.'));
+  if (unit === 'cm')
+    return Number.isInteger(number) && number >= 1 && number <= 500 ? number : undefined;
+  return Number.isInteger(number * 2) && number >= 0.5 && number <= 1000 ? number : undefined;
 }
 
 /**
@@ -26,7 +42,8 @@ export interface ResultWod {
  *   with a cap only, `not_finished` gives the reps done at the cap instead;
  * - `rounds_reps`, rounds and reps, an empty field counting as 0; the
  *   rounds of an EMOM Death by, its minutes done, at most its minutes;
- * - `reps`, reps; 0 is a result.
+ * - `reps`, reps; 0 is a result;
+ * - `max`, a value in the WOD's unit, without Rx/Scaled (Q-T).
  * Nothing typed, the WOD has no result: undefined.
  */
 export function wodResultSchema(wod: ResultWod) {
@@ -38,14 +55,24 @@ export function wodResultSchema(wod: ResultWod) {
       not_finished: z.boolean().default(false),
       rounds: z.string().default(''),
       reps: z.string().default(''),
+      value: z.string().default(''),
       rx: z.boolean().default(false),
     })
-    .transform(({ minutes, seconds, not_finished, rounds, reps, rx }, context) => {
-      const refuse = (field: 'minutes' | 'rounds' | 'reps', message: string) => {
+    .transform(({ minutes, seconds, not_finished, rounds, reps, value, rx }, context) => {
+      const refuse = (field: 'minutes' | 'rounds' | 'reps' | 'value', message: string) => {
         context.addIssue({ code: 'custom', path: [field], message });
         return z.NEVER;
       };
       const result = <Values extends object>(values: Values) => ({ wod_id: wod.id, rx, ...values });
+      if (wod.scoring === 'max') {
+        if (value.trim() === '') return undefined;
+        const max = maxValue(value, wod.max_unit);
+        if (max !== undefined) return { wod_id: wod.id, max_value: max };
+        return refuse(
+          'value',
+          wod.max_unit === 'cm' ? 'wodResult.max.height' : 'wodResult.max.load',
+        );
+      }
       const cap = wod.time_cap_seconds;
       if (wod.scoring === 'time' && not_finished && cap !== null) {
         // Required: the reps done replace the time.

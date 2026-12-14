@@ -277,6 +277,7 @@ describe('ActivityList', () => {
       rounds: null,
       reps: 143,
       max_value: null,
+      max_unit: null,
     };
     // An untitled AMRAP of 15 min of the box challenge, Rx.
     const amrap = {

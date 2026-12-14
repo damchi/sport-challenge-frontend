@@ -2,9 +2,19 @@ import i18n from 'i18next';
 import { loadLanguage } from '../../i18n';
 import { wodResultValue, type WodResult } from './wodResultValue';
 
-type Values = Pick<WodResult, 'scoring' | 'variant' | 'time_seconds' | 'rounds' | 'reps'>;
+type Values = Pick<
+  WodResult,
+  'scoring' | 'variant' | 'time_seconds' | 'rounds' | 'reps' | 'max_value' | 'max_unit'
+>;
 
-const nothing = { variant: null, time_seconds: null, rounds: null, reps: null };
+const nothing = {
+  variant: null,
+  time_seconds: null,
+  rounds: null,
+  reps: null,
+  max_value: null,
+  max_unit: null,
+};
 const forTime: Values = { ...nothing, scoring: 'time' };
 const amrap: Values = { ...nothing, scoring: 'rounds_reps' };
 const emom = (variant: Values['variant']): Values => ({
@@ -13,6 +23,12 @@ const emom = (variant: Values['variant']): Values => ({
   variant,
 });
 const tabata = (variant: Values['variant']): Values => ({ ...nothing, scoring: 'reps', variant });
+const max = (max_value: number, max_unit: Values['max_unit']): Values => ({
+  ...nothing,
+  scoring: 'max',
+  max_value,
+  max_unit,
+});
 
 // Intl and the texts separate a number from its unit by a no-break space.
 const plain = (text: string | undefined) => text?.replace(/\s/gu, ' ');
@@ -31,6 +47,9 @@ describe('wodResultValue', () => {
     [{ ...emom('cumulative_time'), time_seconds: 192 }, '3:12 de travail', '3:12 of work'],
     [{ ...tabata('total'), reps: 86 }, '86 reps', '86 reps'],
     [{ ...tabata('lowest_interval'), reps: 1 }, '1 rep', '1 rep'],
+    [max(112.5, 'kg'), '112,5 kg', '112.5 kg'],
+    [max(1000, 'lbs'), '1 000 lbs', '1,000 lbs'],
+    [max(75, 'cm'), '75 cm', '75 cm'],
   ])('writes %j as "%s" in French, "%s" in English', (result, french, english) => {
     expect(plain(wodResultValue(result, i18n.getFixedT('fr')).written)).toBe(french);
     expect(plain(wodResultValue(result, i18n.getFixedT('en')).written)).toBe(english);

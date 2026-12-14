@@ -104,7 +104,9 @@ function WodRankingContent({ challenge }: { challenge: ChallengeDetail }) {
         <WodDetails wod={{ ...wod, title: null }} level={2} />
       </div>
       <p className="mt-3 text-sm text-muted">
-        {t(`wodForm.${kind}.text`)} {t('wodRanking.rx')}
+        {t(`wodForm.${kind}.text`)}
+        {/* A Max has no Rx/Scaled (Q-T). */}
+        {wod.scoring !== 'max' && ` ${t('wodRanking.rx')}`}
       </p>
       <WodLeaderboard
         challengeId={challenge.id}

@@ -36,7 +36,7 @@ import { shownDivision, WOD_DIVISIONS } from './shownCategory';
 import { useDivisionName } from './useDivisionName';
 
 // How the WOD counts, as the server gives it with its ranking.
-type Counting = Pick<WodResult, 'scoring' | 'variant'>;
+type Counting = Pick<WodResult, 'scoring' | 'variant' | 'max_unit'>;
 
 /**
  * The rankings of a WOD, one at a time among men, women and scratch

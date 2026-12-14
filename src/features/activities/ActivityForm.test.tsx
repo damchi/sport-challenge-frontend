@@ -1335,7 +1335,7 @@ describe('ActivityForm', () => {
               {
                 ...{ ...wod, format: 'for_time' as const, variant: null },
                 ...{ scoring: 'time' as const, time_seconds: 425, rounds: null, reps: null },
-                ...{ duration_seconds: null, max_value: null },
+                ...{ duration_seconds: null, max_value: null, max_unit: null },
               },
             ],
           };
@@ -1687,18 +1687,6 @@ describe('ActivityForm', () => {
           await screen.findByRole('checkbox', { name: /Fran/ });
         };
 
-        it('does not offer a Max yet, until SC-WEB-419 enters its result', async () => {
-          const max = { ...typedFran, id: 'max', title: 'Clean', format: 'max', scoring: 'max' };
-          listWods.mockImplementation(() => HttpResponse.json({ wods: [typedFran, max] }));
-          mine(() => page([crossfit]));
-          details([crossfit]);
-          renderForm();
-          await pick('CrossFit');
-          typeStart('2026-11-19', '07:30');
-          await screen.findByRole('checkbox', { name: /Fran/ });
-          expect(screen.queryByRole('checkbox', { name: /Clean/ })).not.toBeInTheDocument();
-        });
-
         it('sends a result for each of two WODs of the same day', async () => {
           await checkWods();
           const sent = recordWith(() => recorded());
@@ -1814,6 +1802,21 @@ describe('ActivityForm', () => {
         fireEvent.click(save());
         await waitFor(() => expect(sent).toHaveLength(1));
         expect(sent[0]?.body.wod_results).toEqual([{ wod_id: 'fran', rx: true, ...result }]);
+      });
+
+      it('takes the value of a Max in its unit, without Rx or Scaled', async () => {
+        await chooseTyped({ ...typed, format: 'max', scoring: 'max', max_unit: 'kg' });
+        expect(screen.queryByRole('group', { name: 'Rx ou Scaled' })).not.toBeInTheDocument();
+        const sent = recordWith(() => recorded());
+        type(field('Valeur (kg)'), '112,3');
+        fireEvent.click(save());
+        expect(
+          await screen.findByText('Indique une charge de 0,5 à 1 000, au 0,5 près.'),
+        ).toBeInTheDocument();
+        type(field('Valeur (kg)'), '112,5');
+        fireEvent.click(save());
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body.wod_results).toEqual([{ wod_id: 'fran', max_value: 112.5 }]);
       });
 
       it('marks the result field the server refuses, which takes the focus', async () => {
