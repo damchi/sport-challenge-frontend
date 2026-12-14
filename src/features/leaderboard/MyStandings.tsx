@@ -214,7 +214,7 @@ function StandingCard({
         <Icon aria-hidden="true" size={16} strokeWidth={2} className="flex-none" />
         {categoryName(category.type)}
       </span>
-      {elimination?.double_or_nothing && (
+      {minimum !== null && elimination?.double_or_nothing && (
         <span className="mt-1 flex">
           <DoubleOrNothingPill />
         </span>
