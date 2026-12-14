@@ -1,11 +1,11 @@
 import { Trophy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import type { OverallEntry } from '../../api/hooks/useChallenges';
+import type { ChallengeDetail, OverallEntry } from '../../api/hooks/useChallenges';
 import { Sheet } from '../../components/Sheet';
 import { EmptyState } from '../../components/states/EmptyState';
 import { useCategoryName } from '../challenges/detail/categoryNames';
-import { MEDAL_COLORS, medalsByWeek, type MedalWeek } from './medals';
+import { isProvisional, MEDAL_COLORS, medalsByWeek, type MedalWeek } from './medals';
 
 /** The participant whose medals are detailed, as the overall ranking names them. */
 export interface MedalsParticipant {
@@ -16,6 +16,8 @@ export interface MedalsParticipant {
   href: string | undefined;
   /** Their line of the overall ranking: rank, medal counts and medals. */
   entry: OverallEntry;
+  /** When the server computed that line, kept with it: its medals are those of that instant. */
+  computedAt: string;
 }
 
 type Medal = OverallEntry['medals'][number];
@@ -25,14 +27,16 @@ const PLACES = ['gold', 'silver', 'bronze'] as const;
 /**
  * Where the medals of a participant of the overall ranking come from, in a
  * sheet over the leaderboard: their counts, then one line per week, the
- * most recent first (« en cours » for the challenge's current week), the
- * final medals last, each medal with its place and the category of its
- * podium. Nothing is counted again here.
+ * most recent first (« en cours » for the challenge's current week,
+ * « provisoire » for the others that may still change), the final medals
+ * last, each medal with its place and the category of its podium. Nothing
+ * is counted again here.
  */
 export function MedalsBreakdownSheet({
   participant,
   referenceSport,
   currentWeek,
+  weeks,
   onClose,
 }: {
   participant: MedalsParticipant | null;
@@ -40,6 +44,8 @@ export function MedalsBreakdownSheet({
   referenceSport: string;
   /** The challenge's current week; null before the start and after the end. */
   currentWeek: number | null;
+  /** The challenge's weeks, whose locks end their provisional medals. */
+  weeks: ChallengeDetail['weeks'];
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -55,6 +61,7 @@ export function MedalsBreakdownSheet({
           participant={participant}
           referenceSport={referenceSport}
           currentWeek={currentWeek}
+          weeks={weeks}
         />
       )}
     </Sheet>
@@ -65,10 +72,12 @@ function Breakdown({
   participant,
   referenceSport,
   currentWeek,
+  weeks,
 }: {
   participant: MedalsParticipant;
   referenceSport: string;
   currentWeek: number | null;
+  weeks: ChallengeDetail['weeks'];
 }) {
   const { t } = useTranslation();
   const categoryName = useCategoryName(referenceSport);
@@ -121,6 +130,7 @@ function Breakdown({
                 key={run.week ?? 'final'}
                 run={run}
                 current={run.week !== null && run.week === currentWeek}
+                provisional={isProvisional(run.week, participant.computedAt, weeks)}
                 categoryName={categoryName}
               />
             ))}
@@ -141,17 +151,21 @@ function Breakdown({
 }
 
 /**
- * A week of medals (or the final ones, set apart): « Semaine 3 », then each
- * medal as a chip, its place written next to its dot (never the color alone)
- * and the category of its podium.
+ * A week of medals (or the final ones, set apart): « Semaine 3 », « en cours »
+ * or « provisoire » under it (the current week is provisional too, which
+ * « en cours » says already), then each medal as a chip, its place written
+ * next to its dot (never the color alone) and the category of its podium.
  */
 function WeekRow({
   run,
   current,
+  provisional,
   categoryName,
 }: {
   run: MedalWeek;
   current: boolean;
+  /** Whether its medals may still change, its week not locked yet. */
+  provisional: boolean;
   categoryName: (category: Medal['category']) => string;
 }) {
   const { t } = useTranslation();
@@ -167,10 +181,16 @@ function WeekRow({
           {final && <Trophy aria-hidden="true" className="size-5" />}
           {final ? t('medalsBreakdown.final') : t('medalsBreakdown.week', { week: run.week })}
         </span>
-        {current && (
+        {current ? (
           <span className="block text-sm font-semibold text-accent">
             {t('medalsBreakdown.current')}
           </span>
+        ) : (
+          provisional && (
+            <span className="block text-sm font-semibold text-muted">
+              {t('medalsBreakdown.provisional')}
+            </span>
+          )
         )}
       </span>
       <ul className="flex min-w-0 flex-wrap gap-2">

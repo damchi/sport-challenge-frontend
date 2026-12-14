@@ -1,4 +1,4 @@
-import type { OverallEntry } from '../../api/hooks/useChallenges';
+import type { ChallengeDetail, OverallEntry } from '../../api/hooks/useChallenges';
 
 /** Whether the participant has a medal of the overall ranking. */
 export const hasMedal = (entry: OverallEntry) => entry.gold + entry.silver + entry.bronze > 0;
@@ -40,4 +40,19 @@ export function medalsByWeek(medals: readonly Medal[]): MedalWeek[] {
       if (second.week === null) return -1;
       return second.week - first.week;
     });
+}
+
+/**
+ * Whether the medals of a week (`week` null: the final ones) may still
+ * change: the ranking was computed before the week locked, the final medals
+ * staying open until the results freeze, when the last week locks (backend
+ * README §2.3). Two instants of the server, never the device's clock.
+ */
+export function isProvisional(
+  week: number | null,
+  computedAt: string,
+  weeks: ChallengeDetail['weeks'],
+): boolean {
+  const judged = week === null ? weeks.at(-1) : weeks.find((item) => item.number === week);
+  return judged !== undefined && Date.parse(computedAt) < Date.parse(judged.locks_at);
 }
