@@ -10,7 +10,6 @@ import {
   resultsToKeep,
   sortSportsForEntry,
   weekAt,
-  wodOfTheDay,
 } from './activity';
 
 describe('activityTimeZone', () => {
@@ -252,44 +251,5 @@ describe('carriedWods', () => {
       { started_at: '2026-11-20T23:00:00Z' },
     ];
     expect([...carriedWods(sessions, 'box')]).toEqual([['grace', '2026-11-18T23:00:00Z']]);
-  });
-});
-
-describe('wodOfTheDay', () => {
-  const result = (challenge_id: string, day: string) => ({ challenge_id, day });
-  // Tuesday 18:05 in Montréal, already Wednesday 8:05 in Tokyo.
-  const sessions = [
-    { started_at: '2026-11-17T20:00:00Z', wod_results: [result('other', '2026-11-15')] },
-    { started_at: '2026-11-17T23:05:00Z', wod_results: [result('box', '2026-11-16')] },
-  ];
-  const ofTheDay = (instant: string, timeZone: string, challengeId = 'box') =>
-    wodOfTheDay(sessions, challengeId, new Date(instant), timeZone);
-
-  it('finds the WOD of the challenge a session of that day carries, with its start', () => {
-    const found = { day: '2026-11-16', startedAt: '2026-11-17T23:05:00Z' };
-    expect(ofTheDay('2026-11-18T01:30:00Z', 'America/Toronto')).toEqual(found);
-    expect(ofTheDay('2026-11-17T23:05:00Z', 'America/Toronto', 'other')?.day).toBe('2026-11-15');
-  });
-
-  it('reads the day in the time zone of the challenge, up to its midnights', () => {
-    // Tuesday 0:00 and 23:59 in Montréal, then Wednesday.
-    expect(ofTheDay('2026-11-17T05:00:00Z', 'America/Toronto')).toBeDefined();
-    expect(ofTheDay('2026-11-18T04:59:00Z', 'America/Toronto')).toBeDefined();
-    expect(ofTheDay('2026-11-18T05:00:00Z', 'America/Toronto')).toBeUndefined();
-    // Wednesday 0:00 and 23:59 in Tokyo, after Tuesday 23:59.
-    expect(ofTheDay('2026-11-17T14:59:00Z', 'Asia/Tokyo')).toBeUndefined();
-    expect(ofTheDay('2026-11-17T15:00:00Z', 'Asia/Tokyo')).toBeDefined();
-    expect(ofTheDay('2026-11-18T14:59:00Z', 'Asia/Tokyo')).toBeDefined();
-  });
-
-  it('ignores a session of that day without a typed WOD result', () => {
-    const withoutResult = [{ started_at: '2026-11-17T23:05:00Z' }];
-    expect(
-      wodOfTheDay(withoutResult, 'box', new Date('2026-11-17T23:30:00Z'), 'America/Toronto'),
-    ).toBeUndefined();
-  });
-
-  it('finds none without a WOD of the challenge that day', () => {
-    expect(ofTheDay('2026-11-17T23:30:00Z', 'UTC', 'gone')).toBeUndefined();
   });
 });

@@ -17,8 +17,8 @@ import { WodsSummary } from './WodsSummary';
  * `timeZone`), duration, distance (for a sport with km). No pace nor speed:
  * the API computes them once recorded (owner's decision of 2026-11-22).
  * A CrossFit session in a CrossFit challenge adds one attendance, then the
- * WODs chosen with their scores and until when they can change, unless
- * past at `now`, and the reminder of one WOD a day; `forAdmin`, for the
+ * WODs checked and until when their scores can change, unless past at
+ * `now`; `forAdmin`, for the
  * account's session, says no deadline and speaks of its sessions and
  * challenges. Beside the form (from `lg`), it also says what happens next.
  */
@@ -61,9 +61,10 @@ export function ActivitySummary({
       : input.sport_code
         ? sportName(input.sport_code)
         : undefined;
-  // A WOD choice, even « Aucun WOD », is a CrossFit challenge it counts in.
+  // WODs shown, even none checked: a CrossFit challenge it counts in.
   const counts = draft.start !== undefined && Object.keys(input.wod_choices ?? {}).length > 0;
-  const choosesWod = counts && Object.values(input.wod_choices ?? {}).some(Boolean);
+  const choosesWod =
+    counts && Object.values(input.wod_choices ?? {}).some((wods) => (wods?.length ?? 0) > 0);
   const rows = [
     ...(sport ? [{ key: 'sport', value: sport }] : []),
     ...(draft.start ? [{ key: 'start', value: activityStart(draft.start, timeZone, locale) }] : []),
@@ -109,11 +110,7 @@ export function ActivitySummary({
           forAdmin={forAdmin}
         />
       )}
-      {choosesWod ? (
-        <p className="mt-4 text-muted">
-          {t(forAdmin ? 'admin.activityForm.summary.wodNote' : 'activityForm.summary.wodNote')}
-        </p>
-      ) : (
+      {!choosesWod && (
         <p className="mt-4 hidden text-muted lg:block">
           {t(forAdmin ? 'admin.activityForm.summary.note' : 'activityForm.summary.note')}
         </p>

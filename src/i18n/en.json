@@ -43,7 +43,6 @@
     "validation_failed": "Some details are invalid. Check them, then try again.",
     "week_locked": "The week of this activity has ended in one of your challenges: it can no longer be added. Check the start date.",
     "wod_already_entered": "You already entered this WOD in another activity: it is entered only once.",
-    "wod_day_already_entered": "You already have a WOD that day in this challenge: only one per day. Check the start date.",
     "wod_not_found": "This WOD no longer exists.",
     "wod_other_week": "This activity's WOD is in a different week from its start date. Check the date.",
     "wod_part_unavailable": "This activity's WOD is no longer available, or the activity does not count in its challenge on this date.",
@@ -439,14 +438,10 @@
   },
   "sessionWods": {
     "title": "WOD scores",
-    "hint": "Choose the WOD done during this session: only one per day in each CrossFit challenge.",
+    "hint": "Check the WODs done during this session, as many as you like in each CrossFit challenge.",
     "empty": "No WOD this week: the session counts for your attendance.",
-    "none": "No WOD",
-    "noneHint": "attendance only",
-    "noScore": "Enter at least one score for this WOD, or choose “No WOD”.",
+    "noScore": "Enter the result of each checked WOD, or uncheck it.",
     "carried": "already entered in your session on {{start}}",
-    "dayTaken": "You already recorded a WOD that day in this challenge: the one for <b>{{day}}</b>, in your session at {{time}}.",
-    "attendanceOnly": "This session counts for your attendance.",
     "weekLocked": "This date's week is over in this challenge: the session can no longer be recorded in it. Check the start date.",
     "resultLevel": "Rx or Scaled",
     "result": {
@@ -575,7 +570,6 @@
       "note": "Pace and speed are computed from the duration and the distance. Once saved, you'll see what the activity brings to each of your challenges.",
       "presence": "Attendance",
       "presenceValue": "+1 session",
-      "wodNote": "Only one WOD per day in each CrossFit challenge: your other sessions that day will count there for your attendance, without a score.",
       "scoresUntil": "Scores can be changed until {{deadline}}."
     },
     "leave": {
@@ -968,7 +962,7 @@
         "name": "WOD",
         "explanation": "Each WOD has three rankings: men, women and scratch (everyone). Rx ranks ahead of Scaled, and the top 10 of each one scores points. For the week and overall, the total of the secured points makes the rank. The WOD type (AMRAP, For Time, EMOM or Tabata) says what you enter and who wins: its text shows when you enter your score.",
         "scale": "Top 10 of each WOD: 25, 18, 15, 12, 10, 8, 6, 4, 2 and 1 point. The week adds up its WODs.",
-        "week": "A WOD is done on any day of its week, only one per day: the other sessions of the day only count for the attendance",
+        "week": "A WOD is done on any day of its week, once per person; a session can carry several",
         "provisional": "The points stay provisional until the day after the week ends, at 7 a.m., challenge time"
       }
     },

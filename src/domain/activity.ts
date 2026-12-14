@@ -5,7 +5,6 @@
 // whose window holds it.
 
 import { CROSSFIT } from './challengeCreate';
-import { localDate } from './challengeWindow';
 import { isUuid } from './uuid';
 
 /** A challenge of the user, as far as the time zone of an entry goes. */
@@ -67,7 +66,7 @@ export function crossfitChallengesAt<
 /**
  * The WODs of a challenge these sessions already carry, by a typed WOD's
  * result, each with the start of its session: a WOD is carried once only,
- * whatever the day of its session (README backend §2.5, Q3).
+ * whatever the day of its session (README backend §2.5, Q-S).
  */
 export function carriedWods(
   sessions: readonly {
@@ -85,32 +84,6 @@ export function carriedWods(
     }
   }
   return carried;
-}
-
-/**
- * Finds the WOD of a challenge that a session of the same day as `start`, in
- * the challenge's `timeZone`, already carries, by a typed WOD's result, and
- * returns its day with the start of that session: one session a day carries
- * a WOD of a challenge, the others count for the attendance only (README
- * backend §2.5, Q3).
- */
-export function wodOfTheDay(
-  sessions: readonly {
-    started_at: string;
-    wod_results?: readonly { challenge_id: string; day: string }[];
-  }[],
-  challengeId: string,
-  start: Date,
-  timeZone: string,
-): { day: string; startedAt: string } | undefined {
-  const startDay = localDate(start, timeZone);
-  for (const session of sessions) {
-    const wod = session.wod_results?.find(({ challenge_id }) => challenge_id === challengeId);
-    if (wod && localDate(new Date(session.started_at), timeZone) === startDay) {
-      return { day: wod.day, startedAt: session.started_at };
-    }
-  }
-  return undefined;
 }
 
 /** The week, or window, of the API that holds an instant, its end excluded. */

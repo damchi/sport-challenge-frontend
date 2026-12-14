@@ -311,45 +311,87 @@ describe('ActivityEdit', () => {
         ...{ ...tabata, rx: true, time_seconds: null, rounds: null, reps: 86 },
       };
 
-      /** The session opened among `others`: its week holds it, Fran not closed. */
-      async function openWithResult(others: Activity[] = []) {
-        listing([{ ...crossfit, wod_results: [result] }, ...others]);
+      /**
+       * The session carrying `results` (Fran's) opened among `others`, the
+       * program `program`: its week holds it, Fran not closed.
+       */
+      async function openWithResult(others: Activity[] = [], results = [result], program = wods) {
+        listing([{ ...crossfit, wod_results: results }, ...others]);
         const sent = replaceWith((body) => HttpResponse.json<Activity>({ ...crossfit, ...body }));
         server.use(
           http.get('*/api/v1/challenges', () =>
             HttpResponse.json({ items: [box], next_cursor: null, counts: {} }),
           ),
-          http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods })),
+          http.get('*/api/v1/challenges/:challengeId/wods', () =>
+            HttpResponse.json({ wods: program }),
+          ),
         );
         renderEdit();
-        expect(await screen.findByRole('radio', { name: /Fran/ })).toBeChecked();
+        expect(await screen.findByRole('checkbox', { name: /Fran/ })).toBeChecked();
         return sent;
       }
+      /** The result field of the WOD named `label`, under its box. */
+      const totalOf = (label: RegExp) => {
+        const frame = screen.getByRole('checkbox', { name: label }).closest('label')?.parentElement;
+        if (!frame) throw new Error(`No WOD ${String(label)}`);
+        return within(frame).getByRole('textbox', { name: 'Total des 8 intervalles' });
+      };
 
-      it('removes it when moved to a day whose WOD another session carries', async () => {
+      it('keeps it when moved to a day whose WOD another session carries', async () => {
         // Wednesday 9:00 in Montréal, Murph's day.
         const other = { ...crossfit, id: 'other', started_at: '2026-11-18T14:00:00Z' };
         const sent = await openWithResult([
           { ...other, wod_results: [{ ...result, wod_id: 'murph' }] },
         ]);
-        // Wednesday 13:30 in Paris, 7:30 in Montréal.
+        // Wednesday 13:30 in Paris, 7:30 in Montréal: another session that
+        // day blocks nothing, Murph alone closed.
         fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-11-18' } });
-        expect(await screen.findByText(/^Tu as déjà enregistré un WOD/)).toBeInTheDocument();
+        expect(await screen.findByText(/déjà saisi dans ta séance du/)).toBeInTheDocument();
+        expect(screen.queryByRole('checkbox', { name: /Murph/ })).not.toBeInTheDocument();
+        expect(screen.getByRole('checkbox', { name: /Fran/ })).toBeChecked();
         fireEvent.click(save());
 
         await waitFor(() => expect(sent).toHaveLength(1));
-        expect(sent[0]?.body).not.toHaveProperty('wod_results');
+        expect(sent[0]?.body.wod_results).toEqual([{ wod_id: 'fran', rx: true, reps: 86 }]);
       });
 
-      it('sends the result of another WOD chosen instead', async () => {
+      it('sends the result of another WOD checked instead', async () => {
         const sent = await openWithResult();
-        fireEvent.click(screen.getByRole('radio', { name: /Murph/ }));
+        fireEvent.click(screen.getByRole('checkbox', { name: /Fran/ }));
+        fireEvent.click(screen.getByRole('checkbox', { name: /Murph/ }));
         const total = screen.getByRole('textbox', { name: 'Total des 8 intervalles' });
         fireEvent.change(total, { target: { value: '50' } });
         fireEvent.click(save());
 
         await waitFor(() => expect(sent).toHaveLength(1));
         expect(sent[0]?.body.wod_results).toEqual([{ wod_id: 'murph', rx: false, reps: 50 }]);
+      });
+
+      it('keeps, adds and removes WODs of the session', async () => {
+        const murph: WODResult = { ...result, wod_id: 'murph', wod_title: 'Murph', reps: 60 };
+        // Thursday's other WOD.
+        const cindy = { id: 'cindy', day: '2026-11-19', title: 'Cindy', description: 'AMRAP' };
+        const sent = await openWithResult(
+          [],
+          [result, murph],
+          [...wods, { ...cindy, ...typed, parts }],
+        );
+        // Both WODs it carries checked, with their results.
+        expect(screen.getByRole('checkbox', { name: /Murph/ })).toBeChecked();
+        expect(screen.getByRole('checkbox', { name: /Cindy/ })).not.toBeChecked();
+        expect(totalOf(/Fran/)).toHaveValue('86');
+        expect(totalOf(/Murph/)).toHaveValue('60');
+        // Fran kept, Murph removed, Cindy added.
+        fireEvent.click(screen.getByRole('checkbox', { name: /Murph/ }));
+        fireEvent.click(screen.getByRole('checkbox', { name: /Cindy/ }));
+        fireEvent.change(totalOf(/Cindy/), { target: { value: '40' } });
+        fireEvent.click(save());
+
+        await waitFor(() => expect(sent).toHaveLength(1));
+        expect(sent[0]?.body.wod_results).toEqual([
+          { wod_id: 'fran', rx: true, reps: 86 },
+          { wod_id: 'cindy', rx: false, reps: 40 },
+        ]);
       });
     });
 
@@ -391,7 +433,7 @@ describe('ActivityEdit', () => {
           ),
         );
         renderEdit();
-        expect(await screen.findByRole('radio', { name: /Grace/ })).toBeChecked();
+        expect(await screen.findByRole('checkbox', { name: /Grace/ })).toBeChecked();
         return sent;
       }
 
@@ -446,18 +488,15 @@ describe('ActivityEdit', () => {
       });
     });
 
-    it.each([
-      ['wod_day_already_entered', /déjà un WOD ce jour-là/],
-      ['wod_already_entered', /déjà saisi ce WOD/],
-    ])('says why the change is refused with them (%s)', async (code, message) => {
+    it('says why the change is refused with them (wod_already_entered)', async () => {
       listing([crossfit]);
-      replaceWith(() => refusal(code, 422));
+      replaceWith(() => refusal('wod_already_entered', 422));
       renderEdit();
       await screen.findByRole('radio', { name: 'CrossFit', checked: true });
 
       fireEvent.click(save());
 
-      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      expect(await screen.findByRole('alert')).toHaveTextContent(/déjà saisi ce WOD/);
     });
 
     describe('no longer allowed by the change', () => {

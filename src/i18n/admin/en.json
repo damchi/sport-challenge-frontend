@@ -507,15 +507,12 @@
       "profile_incomplete": "This account has not completed its profile yet (first name, last name and division): no activity can be added to it.",
       "user_not_found": "This account no longer exists.",
       "activity_not_found": "This activity no longer exists: it may have been deleted in the meantime.",
-      "wod_day_already_entered": "This account already has a WOD that day in this challenge: only one per day. Check the start date.",
       "wod_already_entered": "This account already entered this WOD in another activity: it is entered only once."
     },
     "zoned": "{{start}} ({{zone}})",
     "sessionWods": {
       "empty": "No WOD this week: the session counts for its attendance.",
-      "carried": "already entered in its session on {{start}}",
-      "dayTaken": "This account already recorded a WOD that day in this challenge: the one for <b>{{day}}</b>, in its session at {{time}}.",
-      "attendanceOnly": "This session only counts for its attendance."
+      "carried": "already entered in its session on {{start}}"
     },
     "removeWod": {
       "title_one": "Remove the WOD?",
@@ -534,8 +531,7 @@
       "cancel_other": "Keep the WODs"
     },
     "summary": {
-      "note": "Pace and speed are computed from the duration and the distance. The preview shows what the activity brings to each of the account's challenges.",
-      "wodNote": "Only one WOD per day in each CrossFit challenge: the account's other sessions that day will count there for its attendance, without a score."
+      "note": "Pace and speed are computed from the duration and the distance. The preview shows what the activity brings to each of the account's challenges."
     }
   },
   "lifecycle": {

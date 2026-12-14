@@ -1074,13 +1074,13 @@ describe('ActivityForm', () => {
       listWods.mockReset();
       server.use(http.get('*/api/v1/challenges/:challengeId/wods', listWods));
     });
-    const radio = (challengeTitle: string, label: RegExp) =>
-      within(screen.getByRole('group', { name: challengeTitle })).getByRole('radio', {
+    const wodBox = (challengeTitle: string, label: RegExp) =>
+      within(screen.getByRole('group', { name: challengeTitle })).getByRole('checkbox', {
         name: label,
       });
     const choices = (challengeTitle: string) =>
       within(screen.getByRole('group', { name: challengeTitle }))
-        .getAllByRole('radio')
+        .queryAllByRole('checkbox')
         .map((choice) => choice.closest('label')?.textContent);
 
     /** Answers the detail of these challenges, those in `failing` with an error. */
@@ -1174,7 +1174,7 @@ describe('ActivityForm', () => {
       await pick('CrossFit');
       // Sunday in Montréal, already Monday in Tokyo.
       typeStart('2026-11-15', '11:00');
-      fireEvent.click(await screen.findByRole('radio', { name: /5 km run/ }));
+      fireEvent.click(await screen.findByRole('checkbox', { name: /^Tabata/ }));
       const summary = screen.getByRole('region', { name: 'Résumé' });
       const deadlines = () =>
         within(summary)
@@ -1186,18 +1186,19 @@ describe('ActivityForm', () => {
       );
       expect(starts).toContain('2026-11-15T16:00:00.000Z');
       // Two challenges with a WOD, their locks apart: the server's, once.
-      fireEvent.click(radio(tokyo.title, /Fran/));
+      fireEvent.click(wodBox(tokyo.title, /Fran/));
       expect(deadlines()).toEqual(["Scores modifiables jusqu'à lundi 16 novembre à 07 h."]);
       await act(() => i18n.changeLanguage('en'));
       expect(deadlines()).toEqual(['Scores can be changed until Monday, November 16 at 7 AM.']);
       await act(() => i18n.changeLanguage('fr'));
-      fireEvent.click(radio(crossfit.title, /^Aucun WOD/));
-      fireEvent.click(radio(tokyo.title, /^Aucun WOD/));
+      // Both unchecked: no deadline.
+      fireEvent.click(wodBox(crossfit.title, /^Tabata/));
+      fireEvent.click(wodBox(tokyo.title, /Fran/));
       expect(deadlines()).toEqual([]);
       // Another start, locked first in Tokyo: its time zone named.
       lock = { locks_at: '2026-11-22T22:00:00Z', timezone: 'Asia/Tokyo' };
       typeStart('2026-11-15', '11:30');
-      fireEvent.click(await screen.findByRole('radio', { name: /5 km run/ }));
+      fireEvent.click(await screen.findByRole('checkbox', { name: /^Tabata/ }));
       await waitFor(() =>
         expect(deadlines()).toEqual([
           expect.stringMatching(/^Scores modifiables jusqu'à lundi 23 novembre à 07 h\..*Japon/),
@@ -1206,13 +1207,14 @@ describe('ActivityForm', () => {
       // A lock already past at NOW: no deadline.
       lock = { locks_at: '2026-11-15T17:00:00Z', timezone: 'America/Montreal' };
       typeStart('2026-11-15', '11:45');
-      fireEvent.click(await screen.findByRole('radio', { name: /5 km run/ }));
+      // The same week: still checked.
+      expect(await screen.findByRole('checkbox', { name: /^Tabata/ })).toBeChecked();
       await waitFor(() => expect(starts).toContain('2026-11-15T16:45:00.000Z'));
       expect(deadlines()).toEqual([]);
       // A session that counts in no challenge (204): no deadline.
       lock = null;
       typeStart('2026-11-15', '12:00');
-      fireEvent.click(await screen.findByRole('radio', { name: /5 km run/ }));
+      expect(await screen.findByRole('checkbox', { name: /^Tabata/ })).toBeChecked();
       await waitFor(() => expect(starts).toContain('2026-11-15T17:00:00.000Z'));
       expect(deadlines()).toEqual([]);
     });
@@ -1231,34 +1233,42 @@ describe('ActivityForm', () => {
       await pick('CrossFit');
       typeStart('2026-11-19', '07:30');
       await waitFor(() => expect(weeks()[0]).toMatch(/^Semaine du 13 nov\./));
-      await waitFor(() => expect(choices(over.title)).toHaveLength(3));
+      await waitFor(() => expect(choices(over.title)).toHaveLength(2));
     });
 
-    it('offers the WODs of the week of each challenge, one choice in each', async () => {
+    it('offers the WODs of the week of each challenge, none checked at first', async () => {
       mine(() => page([crossfit, tokyo]));
       details([crossfit, tokyo]);
       renderForm({ now: SUNDAY });
       await pick('CrossFit');
       // Sunday in Montréal, already Monday in Tokyo.
       typeStart('2026-11-15', '11:00');
-      await waitFor(() => expect(choices(tokyo.title)).toHaveLength(3));
-      expect(choices(crossfit.title)).toEqual([
-        'dimanche 15 nov. · 5 km run',
-        'Aucun WOD · présence seulement',
-      ]);
-      expect(radio(tokyo.title, /^Aucun WOD/)).toBeChecked();
-      fireEvent.click(radio(crossfit.title, /5 km run/));
-      fireEvent.click(radio(tokyo.title, /Fran/));
-      expect(radio(crossfit.title, /5 km run/)).toBeChecked();
-      expect(radio(tokyo.title, /Fran/)).toBeChecked();
+      await waitFor(() => expect(choices(tokyo.title)).toHaveLength(2));
+      // Named by its title, else its type and day.
+      expect(choices(crossfit.title)).toEqual(['Tabata du dimanche 15 nov. · 5 km run']);
+      expect(choices(tokyo.title)).toEqual(['Fran · 21-15-9', 'Murph · 21-15-9']);
+      expect(screen.queryAllByRole('checkbox', { checked: true })).toHaveLength(0);
+      expect(screen.getByText(/^Coche les WODs faits pendant cette séance/)).toHaveTextContent(
+        'Coche les WODs faits pendant cette séance, autant que tu veux dans chaque défi CrossFit.',
+      );
+      fireEvent.click(wodBox(crossfit.title, /^Tabata/));
+      fireEvent.click(wodBox(tokyo.title, /Fran/));
+      expect(wodBox(crossfit.title, /^Tabata/)).toBeChecked();
+      expect(wodBox(tokyo.title, /Fran/)).toBeChecked();
+      expect(wodBox(tokyo.title, /Murph/)).not.toBeChecked();
       await act(() => i18n.changeLanguage('en'));
-      expect(choices(crossfit.title)).toEqual([
-        'Sunday, Nov 15 · 5 km run',
-        // The level of the result of the WOD chosen, under it.
-        'Rx',
-        'Scaled',
-        'No WOD · attendance only',
-      ]);
+      expect(choices(crossfit.title)).toEqual(['Tabata on Sunday, Nov 15 · 5 km run']);
+      // The level of the result of the WOD checked, under it.
+      expect(
+        within(screen.getByRole('group', { name: crossfit.title }))
+          .getAllByRole('radio')
+          .map((level) => level.closest('label')?.textContent),
+      ).toEqual(['Rx', 'Scaled']);
+      expect(
+        screen.getByText(
+          'Check the WODs done during this session, as many as you like in each CrossFit challenge.',
+        ),
+      ).toBeInTheDocument();
       await act(() => i18n.changeLanguage('fr'));
     });
 
@@ -1284,35 +1294,37 @@ describe('ActivityForm', () => {
       expect(attendance()).toBeUndefined();
     });
 
-    it('keeps the choice in the same week only, and for CrossFit only', async () => {
+    it('keeps the WODs checked in the same week only, and for CrossFit only', async () => {
       mine(() => page([crossfit]));
       details([crossfit]);
       renderForm();
       await pick('CrossFit');
       typeStart('2026-11-19', '07:30');
       await screen.findByRole('group', { name: crossfit.title });
-      fireEvent.click(radio(crossfit.title, /Fran/));
-      // Hidden while the date or the hour is typed again, the choice kept.
+      fireEvent.click(wodBox(crossfit.title, /Fran/));
+      // Hidden while the date or the hour is typed again, the WOD kept.
       type(startDate(), '');
       expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
       type(startDate(), '2026-11-19');
-      expect(radio(crossfit.title, /Fran/)).toBeChecked();
+      expect(wodBox(crossfit.title, /Fran/)).toBeChecked();
       type(startHour(), '');
       expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
       type(startHour(), '18');
-      expect(radio(crossfit.title, /Fran/)).toBeChecked();
-      // Only one in a challenge, later than the session too.
-      fireEvent.click(radio(crossfit.title, /Murph/));
-      expect(radio(crossfit.title, /Fran/)).not.toBeChecked();
-      // Typed again in another week, then back: no choice left.
+      expect(wodBox(crossfit.title, /Fran/)).toBeChecked();
+      // As many as wanted in a challenge, later than the session too.
+      fireEvent.click(wodBox(crossfit.title, /Murph/));
+      expect(wodBox(crossfit.title, /Fran/)).toBeChecked();
+      expect(wodBox(crossfit.title, /Murph/)).toBeChecked();
+      // Typed again in another week, then back: none checked left.
       type(startHour(), '');
       typeStart('2026-11-12', '18:30');
       typeStart('2026-11-19', '18:30');
-      expect(radio(crossfit.title, /^Aucun WOD/)).toBeChecked();
-      fireEvent.click(radio(crossfit.title, /Fran/));
+      expect(wodBox(crossfit.title, /Fran/)).not.toBeChecked();
+      expect(wodBox(crossfit.title, /Murph/)).not.toBeChecked();
+      fireEvent.click(wodBox(crossfit.title, /Fran/));
       await pick('Yoga');
       await pick('CrossFit');
-      expect(radio(crossfit.title, /^Aucun WOD/)).toBeChecked();
+      expect(wodBox(crossfit.title, /Fran/)).not.toBeChecked();
     });
 
     describe('the WODs already carried', () => {
@@ -1361,12 +1373,7 @@ describe('ActivityForm', () => {
         renderForm();
         await pick('CrossFit');
         typeStart('2026-11-19', '07:30');
-        await waitFor(() =>
-          expect(choices(tokyo.title)).toEqual([
-            'dimanche 22 nov. · Murph',
-            'Aucun WOD · présence seulement',
-          ]),
-        );
+        await waitFor(() => expect(choices(tokyo.title)).toEqual(['Murph · 21-15-9']));
       });
 
       it('retries the sessions of the week that failed, then offers the WODs', async () => {
@@ -1382,7 +1389,7 @@ describe('ActivityForm', () => {
         expect(screen.queryByRole('group', { name: crossfit.title })).not.toBeInTheDocument();
         answer = () => HttpResponse.json<ActivityPage>({ items: [], next_cursor: null });
         fireEvent.click(retry);
-        await waitFor(() => expect(choices(crossfit.title)).toHaveLength(3));
+        await waitFor(() => expect(choices(crossfit.title)).toHaveLength(2));
       });
 
       it('closes a WOD carried by a session of another day, and says which one', async () => {
@@ -1393,24 +1400,18 @@ describe('ActivityForm', () => {
         renderForm();
         await pick('CrossFit');
         typeStart('2026-11-19', '07:30');
-        await waitFor(() =>
-          expect(choices(tokyo.title)).toEqual([
-            'dimanche 22 nov. · Murph',
-            'Aucun WOD · présence seulement',
-          ]),
-        );
-        expect(screen.getByText('lundi 16 nov.').closest('label')?.textContent).toBe(
-          'lundi 16 nov. · déjà saisi dans ta séance du mercredi 18 nov., 8:00',
+        await waitFor(() => expect(choices(tokyo.title)).toEqual(['Murph · 21-15-9']));
+        // Not a box: its name, then its session, a group named by the WOD.
+        expect(screen.queryByRole('checkbox', { name: /Fran/ })).not.toBeInTheDocument();
+        expect(screen.getByRole('group', { name: 'Fran' }).textContent).toBe(
+          'Fran · déjà saisi dans ta séance du mercredi 18 nov., 8:00',
         );
         const week = mockChallengeDetail(tokyo).weeks.find(({ number }) => number === 3);
         expect(asked[0]?.get('from')).toBe(week?.starts_at);
         expect(asked[0]?.get('to')).toBe(week?.ends_at);
       });
 
-      /** The box that replaces the WODs of a challenge whose day already carries one. */
-      const dayTaken = () => screen.queryByText(/^Tu as déjà enregistré/)?.textContent;
-
-      it('offers no WOD to a second session of the day, the other challenge still', async () => {
+      it('still offers the WODs to a second session of the day, counting its attendance', async () => {
         // Thursday 7:00 in Montréal, already 21:00 in Tokyo.
         carrying(['2026-11-19T12:00:00Z', crossfit.id, 'fran']);
         mine(() => page([crossfit, tokyo]));
@@ -1419,51 +1420,16 @@ describe('ActivityForm', () => {
         await pick('CrossFit');
         // Thursday 18:30 in Montréal, Friday in Tokyo.
         typeStart('2026-11-19', '18:30');
-        await waitFor(() => expect(dayTaken()).toBeDefined());
-        expect(dayTaken()).toBe(
-          'Tu as déjà enregistré un WOD ce jour-là dans ce défi : celui du lundi 16 nov., ' +
-            'dans ta séance de 7:00. Cette séance compte pour ta présence.',
-        );
-        expect(screen.queryByRole('group', { name: crossfit.title })).not.toBeInTheDocument();
-        expect(radio(tokyo.title, /Fran/)).toBeInTheDocument();
+        // Only the WOD the other session carries is closed.
+        await waitFor(() => expect(choices(crossfit.title)).toEqual(['Murph · 21-15-9']));
+        expect(choices(tokyo.title)).toEqual(['Fran · 21-15-9', 'Murph · 21-15-9']);
+        expect(attendance()).toBe('+1 séance');
+        // None checked: none sent.
         const sent = recordWith(() => recorded());
         type(minutes(), '45');
         fireEvent.click(save());
         await waitFor(() => expect(sent).toHaveLength(1));
         expect(sent[0]?.body).not.toHaveProperty('wod_results');
-      });
-
-      it('counts the attendance with the box alone, without a click', async () => {
-        carrying(['2026-11-19T12:00:00Z', crossfit.id, 'fran']);
-        mine(() => page([crossfit]));
-        details([crossfit]);
-        renderForm();
-        await pick('CrossFit');
-        typeStart('2026-11-19', '18:30');
-        await waitFor(() => expect(dayTaken()).toBeDefined());
-        expect(attendance()).toBe('+1 séance');
-      });
-
-      it('reads the day in the time zone of the challenge, not the device one', async () => {
-        // Tuesday 18:00 in Montréal, Wednesday 8:00 in Tokyo.
-        carrying(['2026-11-17T23:00:00Z', tokyo.id, 'fran']);
-        mine(() => page([tokyo]));
-        details([tokyo]);
-        renderForm();
-        await pick('CrossFit');
-        // Wednesday in Montréal, still Wednesday in Tokyo: taken.
-        typeStart('2026-11-18', '08:00');
-        await waitFor(() => expect(dayTaken()).toMatch(/dans ta séance de 8:00\./));
-        expect(screen.queryByRole('group', { name: tokyo.title })).not.toBeInTheDocument();
-        // Tuesday in Montréal, as the session, but Tuesday 23:00 in Tokyo: free.
-        typeStart('2026-11-17', '09:00');
-        await waitFor(() =>
-          expect(choices(tokyo.title)).toEqual([
-            'dimanche 22 nov. · Murph',
-            'Aucun WOD · présence seulement',
-          ]),
-        );
-        expect(dayTaken()).toBeUndefined();
       });
     });
 
@@ -1482,7 +1448,7 @@ describe('ActivityForm', () => {
         renderForm();
         await pick('CrossFit');
         typeStart('2026-11-19', '07:30');
-        fireEvent.click(await screen.findByRole('radio', { name: /Fran/ }));
+        fireEvent.click(await screen.findByRole('checkbox', { name: /Fran/ }));
       };
       const total = () => screen.getByRole('textbox', { name: 'Total des 8 intervalles' });
       const level = (name: string) =>
@@ -1498,23 +1464,23 @@ describe('ActivityForm', () => {
         retype('2026-11-01');
         retype('2026-11-18');
         fireEvent.blur(startDate());
-        expect(radio(crossfit.title, /Fran/)).toBeChecked();
+        expect(wodBox(crossfit.title, /Fran/)).toBeChecked();
         expect(total()).toHaveValue('124');
         expect(level('Rx')).toBeChecked();
-        // Left in another week, then back: no choice left.
+        // Left in another week, then back: none checked left.
         fireEvent.keyDown(startDate(), { key: '2' });
         retype('2026-11-12');
         expect(total()).toHaveValue('124');
         fireEvent.blur(startDate());
-        expect(screen.queryByRole('radio', { name: /Fran/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('checkbox', { name: /Fran/ })).not.toBeInTheDocument();
         type(startDate(), '2026-11-19');
-        expect(await screen.findByRole('radio', { name: /^Aucun WOD/ })).toBeChecked();
+        expect(await screen.findByRole('checkbox', { name: /Fran/ })).not.toBeChecked();
         // Typed, then picked in the calendar: followed at once.
-        fireEvent.click(radio(crossfit.title, /Fran/));
+        fireEvent.click(wodBox(crossfit.title, /Fran/));
         fireEvent.keyDown(startDate(), { key: '1' });
         fireEvent.pointerDown(startDate());
         retype('2026-11-12');
-        expect(screen.queryByRole('radio', { name: /Fran/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('checkbox', { name: /Fran/ })).not.toBeInTheDocument();
       });
 
       it('sends no result when Enter sends a day typed in another week', async () => {
@@ -1543,12 +1509,13 @@ describe('ActivityForm', () => {
         await pick('CrossFit');
         typeStart('2026-11-19', '07:30');
         type(minutes(), '45');
-        fireEvent.click(await screen.findByRole('radio', { name: /Fran/ }));
+        fireEvent.click(await screen.findByRole('checkbox', { name: /Fran/ }));
         type(total(), '100');
         listWods.mockImplementation(() => HttpResponse.json({ wods: [wods[2]] }));
         await refreshAll(queryClient);
         expect(screen.getByRole('region', { name: 'Résumé' })).not.toHaveTextContent('Fran');
-        expect(radio(crossfit.title, /Aucun WOD/)).toBeChecked();
+        expect(screen.queryByRole('checkbox', { name: /Fran/ })).not.toBeInTheDocument();
+        expect(wodBox(crossfit.title, /Murph/)).not.toBeChecked();
         const sent = recordWith(() => recorded());
         fireEvent.click(save());
         await waitFor(() => expect(sent).toHaveLength(1));
@@ -1628,7 +1595,7 @@ describe('ActivityForm', () => {
           type(total(), '100');
           fireEvent.click(save());
           await screen.findByRole('alert');
-          fireEvent.click(radio(crossfit.title, /Aucun WOD/));
+          fireEvent.click(wodBox(crossfit.title, /Fran/));
           fireEvent.click(save());
 
           expect(await screen.findByText('Activité enregistrée.')).toBeInTheDocument();
@@ -1645,19 +1612,20 @@ describe('ActivityForm', () => {
             .getAllByRole('term')
             .slice(2)
             .map((term) => [term.textContent, term.nextElementSibling?.textContent]);
+        const paceNote = /^L'allure et la vitesse sont calculées/;
         type(total(), '100');
         expect(within(summary).getByRole('heading', { level: 3 })).toHaveTextContent('Fran');
         expect(rows()).toEqual([['Présence', '+1 séance']]);
-        expect(summary).toHaveTextContent(/Un seul WOD par jour dans chaque défi CrossFit/);
+        // A WOD checked: no note under it.
+        expect(within(summary).queryByText(paceNote)).not.toBeInTheDocument();
         await act(() => i18n.changeLanguage('en'));
         expect(rows()[0]).toEqual(['Attendance', '+1 session']);
-        expect(summary).toHaveTextContent(/Only one WOD per day in each CrossFit challenge/);
         await act(() => i18n.changeLanguage('fr'));
-        // « Aucun WOD »: the attendance alone.
-        fireEvent.click(radio(crossfit.title, /^Aucun WOD/));
+        // Unchecked: the attendance alone, and the note of the pace.
+        fireEvent.click(wodBox(crossfit.title, /Fran/));
         expect(rows()).toEqual([['Présence', '+1 séance']]);
         expect(within(summary).queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
-        expect(summary).not.toHaveTextContent(/Un seul WOD/);
+        expect(within(summary).getByText(paceNote)).toBeInTheDocument();
         // Another sport: its choices go, the attendance with them.
         await pick('Yoga');
         expect(within(summary).queryByText('Présence')).not.toBeInTheDocument();
@@ -1665,7 +1633,6 @@ describe('ActivityForm', () => {
 
       it.each([
         ['wod_already_entered', 422, 'Tu as déjà saisi ce WOD dans une autre activité'],
-        ['wod_day_already_entered', 422, 'Tu as déjà un WOD ce jour-là dans ce défi'],
         ['wod_other_week', 422, 'Le WOD de cette activité est dans une autre semaine'],
         ['wod_part_unavailable', 422, "Le WOD de cette activité n'est plus disponible"],
       ])('says %s in « Scores de WOD », where the focus goes', async (code, status, text) => {
@@ -1699,24 +1666,99 @@ describe('ActivityForm', () => {
         await act(() => i18n.changeLanguage('fr'));
       });
 
-      it('asks for a result, or « Aucun WOD », once a WOD is chosen', async () => {
+      it('asks for a result of each WOD checked, or to uncheck it', async () => {
         await chooseFran();
+        fireEvent.click(wodBox(crossfit.title, /Murph/));
         const sent = recordWith(() => recorded());
         type(minutes(), '45');
+        // Murph's result only: Fran still asks for one.
+        const murph = wodBox(crossfit.title, /Murph/).closest('label')?.parentElement;
+        if (!murph) throw new Error('No Murph');
+        type(within(murph).getByRole('textbox', { name: 'Total des 8 intervalles' }), '90');
         fireEvent.click(save());
-        await waitFor(() => expect(radio(crossfit.title, /Fran/)).toHaveFocus());
+        // The first WOD checked takes the focus; said once, for the challenge.
+        await waitFor(() => expect(wodBox(crossfit.title, /Fran/)).toHaveFocus());
         expect(screen.getByRole('group', { name: crossfit.title })).toHaveAccessibleDescription(
-          'Saisis au moins un score de ce WOD, ou choisis « Aucun WOD ».',
+          'Saisis le résultat de chaque WOD coché, ou décoche-le.',
         );
+        expect(screen.getAllByText(/^Saisis le résultat/)).toHaveLength(1);
         await act(() => i18n.changeLanguage('en'));
         expect(
-          screen.getByText('Enter at least one score for this WOD, or choose “No WOD”.'),
+          screen.getByText('Enter the result of each checked WOD, or uncheck it.'),
         ).toBeInTheDocument();
         await act(() => i18n.changeLanguage('fr'));
-        fireEvent.click(radio(crossfit.title, /^Aucun WOD/));
+        expect(sent).toHaveLength(0);
+        fireEvent.click(wodBox(crossfit.title, /Fran/));
+        fireEvent.click(wodBox(crossfit.title, /Murph/));
         fireEvent.click(save());
         await waitFor(() => expect(sent).toHaveLength(1));
         expect(sent[0]?.body).not.toHaveProperty('wod_results');
+      });
+
+      describe('several WODs checked in a challenge', () => {
+        /** The result field of the WOD named `label`, under its box. */
+        const totalOf = (label: RegExp) => {
+          const frame = wodBox(crossfit.title, label).closest('label')?.parentElement;
+          if (!frame) throw new Error(`No WOD ${String(label)}`);
+          return within(frame).getByRole('textbox', { name: 'Total des 8 intervalles' });
+        };
+        /** Fran, Grace the same Monday, then Murph on Sunday, each a Tabata. */
+        const checkWods = async () => {
+          const grace = { ...typedFran, id: 'grace', title: 'Grace' };
+          const murph = { ...typedFran, id: 'last', day: '2026-11-22', title: 'Murph' };
+          listWods.mockImplementation(() =>
+            HttpResponse.json({ wods: [{ ...typedFran, parts }, grace, murph] }),
+          );
+          mine(() => page([crossfit]));
+          details([crossfit]);
+          renderForm();
+          await pick('CrossFit');
+          typeStart('2026-11-19', '07:30');
+          type(minutes(), '45');
+          await screen.findByRole('checkbox', { name: /Fran/ });
+        };
+
+        it('sends a result for each of two WODs of the same day', async () => {
+          await checkWods();
+          const sent = recordWith(() => recorded());
+          fireEvent.click(wodBox(crossfit.title, /Grace/));
+          fireEvent.click(wodBox(crossfit.title, /Fran/));
+          type(totalOf(/Grace/), '90');
+          type(totalOf(/Fran/), '100');
+          const summary = within(screen.getByRole('region', { name: 'Résumé' }));
+          expect(
+            summary.getAllByRole('heading', { level: 3 }).map((title) => title.textContent),
+          ).toEqual(['Fran', 'Grace']);
+          fireEvent.click(save());
+          await waitFor(() => expect(sent).toHaveLength(1));
+          // In the order of the program.
+          expect(sent[0]?.body.wod_results).toEqual([
+            { wod_id: 'fran', rx: false, reps: 100 },
+            { wod_id: 'grace', rx: false, reps: 90 },
+          ]);
+        });
+
+        it('sends the WODs of two days of its week, not one unchecked', async () => {
+          await checkWods();
+          const sent = recordWith(() => recorded());
+          fireEvent.click(wodBox(crossfit.title, /Murph/));
+          fireEvent.click(wodBox(crossfit.title, /Fran/));
+          fireEvent.click(wodBox(crossfit.title, /Grace/));
+          type(totalOf(/Murph/), '80');
+          type(totalOf(/Fran/), '100');
+          type(totalOf(/Grace/), '90');
+          // Unchecked, its field goes, and what it held.
+          fireEvent.click(wodBox(crossfit.title, /Grace/));
+          expect(screen.getAllByRole('textbox', { name: 'Total des 8 intervalles' })).toHaveLength(
+            2,
+          );
+          fireEvent.click(save());
+          await waitFor(() => expect(sent).toHaveLength(1));
+          expect(sent[0]?.body.wod_results).toEqual([
+            { wod_id: 'fran', rx: false, reps: 100 },
+            { wod_id: 'last', rx: false, reps: 80 },
+          ]);
+        });
       });
     });
 
@@ -1739,7 +1781,7 @@ describe('ActivityForm', () => {
         renderForm();
         await pick('CrossFit');
         typeStart('2026-11-19', '07:30');
-        fireEvent.click(await screen.findByRole('radio', { name: /Fran/ }));
+        fireEvent.click(await screen.findByRole('checkbox', { name: /Fran/ }));
         type(minutes(), '45');
       };
       const field = (name: string) => screen.getByRole('textbox', { name });
@@ -1981,13 +2023,13 @@ describe('ActivityForm', () => {
         expect(alert).toHaveTextContent('Tu as déjà saisi ce WOD dans une autre activité');
       });
 
-      it('asks for a result, or « Aucun WOD », which sends none', async () => {
+      it('asks for a result, or the WOD unchecked, which sends none', async () => {
         await chooseTyped(amrap);
         const sent = recordWith(() => recorded());
         fireEvent.click(save());
-        await waitFor(() => expect(radio(crossfit.title, /Fran/)).toHaveFocus());
+        await waitFor(() => expect(wodBox(crossfit.title, /Fran/)).toHaveFocus());
         type(field('Tours'), '5');
-        fireEvent.click(radio(crossfit.title, /^Aucun WOD/));
+        fireEvent.click(wodBox(crossfit.title, /Fran/));
         expect(screen.queryByRole('textbox', { name: 'Tours' })).not.toBeInTheDocument();
         fireEvent.click(save());
         await waitFor(() => expect(sent).toHaveLength(1));
@@ -2020,7 +2062,7 @@ describe('ActivityForm', () => {
         renderForm({ now: new Date(LOCKS_AT - 1) });
         await pick('CrossFit');
         typeStart('2026-11-12', '07:30');
-        await waitFor(() => expect(choices(crossfit.title)).toHaveLength(2));
+        await waitFor(() => expect(choices(crossfit.title)).toHaveLength(1));
         expect(screen.queryByText(locked)).not.toBeInTheDocument();
       });
 
@@ -2034,9 +2076,9 @@ describe('ActivityForm', () => {
         details([crossfit]);
         renderForm({ now: new Date(LOCKS_AT) });
         await pick('CrossFit');
-        // A WOD chosen in the open week, then the start moved to the locked one.
+        // A WOD checked in the open week, then the start moved to the locked one.
         typeStart('2026-11-19', '07:30');
-        fireEvent.click(await screen.findByRole('radio', { name: /Fran/ }));
+        fireEvent.click(await screen.findByRole('checkbox', { name: /Fran/ }));
         const summary = within(screen.getByRole('region', { name: 'Résumé' }));
         expect(await summary.findByText(/^Scores modifiables/)).toBeInTheDocument();
         typeStart('2026-11-12', '07:30');
@@ -2044,7 +2086,7 @@ describe('ActivityForm', () => {
           'La semaine de cette date est terminée dans ce défi : la séance ne peut plus y être ' +
             'enregistrée. Vérifie la date de début.',
         );
-        expect(screen.queryByRole('radio', { name: /^Aucun WOD/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('checkbox', { name: /^Tabata/ })).not.toBeInTheDocument();
         expect(summary.queryByText('Fran')).not.toBeInTheDocument();
         expect(summary.queryByText(/^Scores modifiables/)).not.toBeInTheDocument();
         expect(attendance()).toBeUndefined();

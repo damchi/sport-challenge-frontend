@@ -510,15 +510,12 @@
       "profile_incomplete": "Ce compte n'a pas encore complété son profil (prénom, nom et division) : on ne peut pas lui ajouter d'activité.",
       "user_not_found": "Ce compte n'existe plus.",
       "activity_not_found": "Cette activité n'existe plus : elle a peut-être été supprimée entre-temps.",
-      "wod_day_already_entered": "Ce compte a déjà un WOD ce jour-là dans ce défi : un seul par jour. Vérifie la date de début.",
       "wod_already_entered": "Ce compte a déjà saisi ce WOD dans une autre activité : il se saisit une seule fois."
     },
     "zoned": "{{start}} ({{zone}})",
     "sessionWods": {
       "empty": "Pas de WOD cette semaine : la séance compte pour sa présence.",
-      "carried": "déjà saisi dans sa séance du {{start}}",
-      "dayTaken": "Ce compte a déjà enregistré un WOD ce jour-là dans ce défi : celui du <b>{{day}}</b>, dans sa séance de {{time}}.",
-      "attendanceOnly": "Cette séance ne compte que pour sa présence."
+      "carried": "déjà saisi dans sa séance du {{start}}"
     },
     "removeWod": {
       "title_one": "Retirer le WOD ?",
@@ -544,8 +541,7 @@
       "cancel_other": "Garder les WOD"
     },
     "summary": {
-      "note": "L'allure et la vitesse sont calculées à partir de la durée et de la distance. L'aperçu montre ce que l'activité apporte à chacun des défis du compte.",
-      "wodNote": "Un seul WOD par jour dans chaque défi CrossFit : les autres séances de ce compte ce jour-là y compteront pour sa présence, sans score."
+      "note": "L'allure et la vitesse sont calculées à partir de la durée et de la distance. L'aperçu montre ce que l'activité apporte à chacun des défis du compte."
     }
   },
   "lifecycle": {

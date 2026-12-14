@@ -1,29 +1,24 @@
 import { Lock } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { useController, useFormContext, useFormState } from 'react-hook-form';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import type { WOD } from '../../api/hooks/useChallenges';
 import type { Activity } from '../../api/hooks/useActivities';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { carriedWods, crossfitChallengesAt, weekAt, wodOfTheDay } from '../../domain/activity';
+import { carriedWods, crossfitChallengesAt, weekAt } from '../../domain/activity';
 import { weekDays } from '../../domain/challengeWindow';
-import { activityClock } from '../../domain/format/activityDates';
-import {
-  activityStart,
-  challengeDay,
-  challengeStartDay,
-  otherTimeZoneName,
-} from '../../domain/format/challengeDates';
+import { activityStart, challengeDay, otherTimeZoneName } from '../../domain/format/challengeDates';
 import type { ActivityCreateInput } from '../../domain/schemas/activity';
 import { FieldError } from '../challenges/create/FieldError';
 import { choiceFrameClass } from '../challenges/create/fields';
+import { useWodName } from '../challenges/program/useWodName';
 import { WodResultFields } from './WodResultFields';
 import type { WodChallenge, WodSource } from './wodSource';
 
 /**
  * The CrossFit challenges of `source` a session started at `start` counts
- * in, each with its week that holds the start and the choice of the WOD done. Nothing
+ * in, each with its week that holds the start and the WODs done. Nothing
  * without such a challenge, nor while they first load: those already found
  * show while the next pages load. Hidden while the start is incomplete: it
  * keeps the last complete one, so the choices stay while the week does.
@@ -32,8 +27,8 @@ import type { WodChallenge, WodSource } from './wodSource';
  * `timeZone` is the one the start is entered in. `refusal`, the translation
  * key and values of the server's refusal of the WODs sent, is said under the hint and
  * takes the focus. The `edited` session's WODs are not already entered.
- * `chosenWods`, the WOD id chosen in a challenge (null: none), is chosen at
- * first there, in place of the `edited` one's.
+ * `chosenWods`, the WOD ids checked in a challenge, are checked at first
+ * there, in place of the `edited` one's.
  * `forAdmin` speaks of the account's sessions, not of the reader's.
  * `now` tells the weeks already locked.
  */
@@ -124,8 +119,8 @@ const focusOnMount = (element: HTMLElement | null) => element?.focus();
 /** The session changed, as far as its WODs go. */
 export type EditedSession = Pick<Activity, 'id' | 'wod_results'>;
 
-/** The WOD id chosen in each challenge, null for none. */
-export type ChosenWods = Readonly<Record<string, string | null>>;
+/** The WOD ids checked in each challenge. */
+export type ChosenWods = Readonly<Record<string, readonly string[]>>;
 
 /** The key of a text about the sessions: the account's for an admin, else the reader's. */
 const sessionsKey = (key: string, forAdmin: boolean) =>
@@ -134,8 +129,8 @@ const sessionsKey = (key: string, forAdmin: boolean) =>
 /**
  * One challenge: its week, from the server, in its own time zone, named when
  * it is not `timeZone`, and the WODs of that week, those another session
- * than the `edited` one already carries closed, none when one of the same
- * day already carries one (README backend §2.5, Q3). Once the week is locked
+ * than the `edited` one already carries closed, as many as the session
+ * takes (README backend §2.5, Q-S). Once the week is locked
  * at `now`, said in place of the WODs, except to an admin, who corrects it
  * (README backend §2.12).
  */
@@ -171,7 +166,6 @@ function SessionChallenge({
   const zone = otherTimeZoneName(challenge.timezone, timeZone, locale);
   const others = sessions.data?.filter((session) => session.id !== edited?.id);
   const carried = others && carriedWods(others, challenge.id);
-  const dayWod = others && wodOfTheDay(others, challenge.id, start, challenge.timezone);
   const failed = [detail, wods, sessions].filter((query) => !query.data && query.isError);
   return (
     <li>
@@ -202,27 +196,19 @@ function SessionChallenge({
           <span className="min-w-0 [overflow-wrap:anywhere]">{t('sessionWods.weekLocked')}</span>
         </p>
       )}
-      {!locked && week && wods.data && carried && dayWod && (
-        <DayTaken
-          challengeId={challenge.id}
-          dayWod={dayWod}
-          timeZone={challenge.timezone}
-          forAdmin={forAdmin}
-        />
-      )}
-      {!locked && week && wods.data && carried && !dayWod && (
-        // Another week: another choice, none at first.
-        <WodChoice
+      {!locked && week && wods.data && carried && (
+        // Another week: other WODs, none checked at first.
+        <WodChecks
           key={week.number}
           challengeId={challenge.id}
           labelledBy={titleId}
           wods={wods.data.filter((wod) => days.includes(wod.day))}
           carried={carried}
           recorded={
-            chosenWods && challenge.id in chosenWods
-              ? (chosenWods[challenge.id] ?? undefined)
-              : edited?.wod_results?.find((recorded) => recorded.challenge_id === challenge.id)
-                  ?.wod_id
+            chosenWods?.[challenge.id] ??
+            (edited?.wod_results ?? []).flatMap((recorded) =>
+              recorded.challenge_id === challenge.id ? [recorded.wod_id] : [],
+            )
           }
           timeZone={challenge.timezone}
           forAdmin={forAdmin}
@@ -233,49 +219,12 @@ function SessionChallenge({
 }
 
 /**
- * In place of the WODs: another session that day carries one of the
- * challenge, `dayWod`, in `timeZone`. This one goes with « Aucun WOD », as
- * the box says: a changed session's scores of the challenge are removed.
+ * These WODs, each with its box, as many checked as wanted (README backend
+ * §2.5, Q-S); those `carried` closed with the start of their session in
+ * `timeZone`; at first the `recorded` ones still there. Each checked one, a
+ * field of the form, shows the fields of its result.
  */
-function DayTaken({
-  challengeId,
-  dayWod,
-  timeZone,
-  forAdmin,
-}: {
-  challengeId: string;
-  dayWod: { day: string; startedAt: string };
-  timeZone: string;
-  forAdmin: boolean;
-}) {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.resolvedLanguage ?? 'fr';
-  useWodChoice(challengeId, null);
-  return (
-    <div className="mt-3 flex gap-3 rounded-row bg-segment p-4">
-      <Lock aria-hidden="true" className="mt-0.5 size-5 flex-none text-muted" />
-      <p className="min-w-0 [overflow-wrap:anywhere]">
-        <Trans
-          i18nKey={sessionsKey('dayTaken', forAdmin)}
-          values={{
-            // A calendar day, read as it is written.
-            day: challengeStartDay(dayWod.day, 'UTC', locale),
-            time: activityClock(dayWod.startedAt, timeZone, locale),
-          }}
-          components={{ b: <strong /> }}
-        />{' '}
-        <span className="text-muted">{t(sessionsKey('attendanceOnly', forAdmin))}</span>
-      </p>
-    </div>
-  );
-}
-
-/**
- * One of these WODs, those `carried` closed with the start of their session
- * in `timeZone`; at first the `recorded` one if it is still there, else none.
- * The chosen one, a field of the form, shows the fields of its result.
- */
-function WodChoice({
+function WodChecks({
   challengeId,
   labelledBy,
   wods,
@@ -288,31 +237,32 @@ function WodChoice({
   labelledBy: string;
   wods: WOD[];
   carried: ReadonlyMap<string, string>;
-  recorded: string | undefined;
+  recorded: readonly string[];
   timeZone: string;
   forAdmin: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
+  const wodName = useWodName();
   const name = useId();
+  const open = (wod: WOD) => !carried.has(wod.id);
   const choice = useWodChoice(
     challengeId,
-    wods.find((wod) => wod.id === recorded && !carried.has(wod.id)) ?? null,
+    wods.filter((wod) => recorded.includes(wod.id) && open(wod)),
   );
   const error = useFormState<ActivityCreateInput>({ name: choice.field.name }).errors.wod_choices?.[
     challengeId
   ];
   const { setValue } = useFormContext<ActivityCreateInput>();
-  const held = choice.field.value ?? null;
-  const chosen = held?.id ?? '';
-  // A WOD deleted or carried meanwhile is no longer chosen.
-  const chosenWod = wods.find((wod) => wod.id === chosen && !carried.has(wod.id)) ?? null;
-  // The program reloaded: what is checked, sent and summed up is the WOD shown,
-  // its parts as they are now. The form holds a copy: compared by content.
-  const outdated = JSON.stringify(held) !== JSON.stringify(chosenWod);
+  const held = choice.field.value ?? [];
+  // A WOD deleted or carried meanwhile is no longer checked; in the program's order.
+  const checked = wods.filter((wod) => held.some(({ id }) => id === wod.id) && open(wod));
+  // The program reloaded: what is checked, sent and summed up is the WODs shown,
+  // as they are now. The form holds copies: compared by content.
+  const outdated = JSON.stringify(held) !== JSON.stringify(checked);
   useEffect(() => {
-    if (outdated) setValue(choice.field.name, chosenWod);
-  }, [outdated, chosenWod, choice.field.name, setValue]);
+    if (outdated) setValue(choice.field.name, checked);
+  }, [outdated, checked, choice.field.name, setValue]);
   if (wods.length === 0)
     return <p className="mt-2 text-sm text-muted">{t(sessionsKey('empty', forAdmin))}</p>;
   const carriedIn = (wodId: string) => {
@@ -323,62 +273,77 @@ function WodChoice({
           start: activityStart(new Date(start), timeZone, locale),
         });
   };
-  const options = [
-    ...wods.map((wod) => ({
-      id: wod.id,
-      // A calendar day, read as it is written.
-      label: challengeStartDay(wod.day, 'UTC', locale),
-      text: carriedIn(wod.id) ?? wod.title ?? wod.description,
-    })),
-    { id: '', label: t('sessionWods.none'), text: t('sessionWods.noneHint') },
-  ];
+  const toggle = (wod: WOD) =>
+    choice.field.onChange(
+      wods.filter((candidate) =>
+        candidate === wod ? !checked.includes(wod) : checked.includes(candidate),
+      ),
+    );
   return (
     <fieldset
       aria-labelledby={labelledBy}
       aria-describedby={error ? `${name}-error` : undefined}
       className="mt-3 flex min-w-0 flex-col gap-3"
     >
-      {options.map(({ id, label, text }) => (
-        <div key={id} className={carried.has(id) ? 'rounded-row bg-segment' : choiceFrameClass}>
-          <label className="flex min-h-11 items-start gap-3 p-4 has-[input]:cursor-pointer">
-            {carried.has(id) ? (
-              <Lock aria-hidden="true" className="mt-0.5 size-5 flex-none text-muted" />
-            ) : (
-              <input
-                type="radio"
-                name={name}
-                // « Aucun WOD » checked once the chosen one is gone, as sent.
-                checked={id === chosen}
-                onChange={() => choice.field.onChange(wods.find((wod) => wod.id === id) ?? null)}
-                // A WOD chosen without a result takes the focus.
-                ref={chosenWod && id === chosenWod.id ? choice.field.ref : undefined}
-                className="mt-0.5 size-5 flex-none accent-accent"
-              />
-            )}
-            {/* A closed one says its session whole. */}
-            <span
-              className={`min-w-0 [overflow-wrap:anywhere] ${carried.has(id) ? '' : 'line-clamp-2'}`}
-            >
-              <span className="inline-block font-bold first-letter:uppercase">{label}</span>
-              <span className="text-muted"> · {text}</span>
-            </span>
-          </label>
-          {/* Another WOD chosen, these fields go, and what they held. */}
-          {chosenWod?.id === id && <WodResultFields wod={chosenWod} />}
-        </div>
-      ))}
+      {wods.map((wod) => {
+        // The WOD's name alone names its box and the group of its fields;
+        // the rest describes it (design.md, card « affiche », Accessibilité).
+        const nameId = `${name}-${wod.id}-name`;
+        const textId = `${name}-${wod.id}-text`;
+        const first = wod.id === checked[0]?.id;
+        const Row = open(wod) ? 'label' : 'div';
+        return (
+          <div
+            key={wod.id}
+            role="group"
+            aria-labelledby={nameId}
+            className={open(wod) ? choiceFrameClass : 'rounded-row bg-segment'}
+          >
+            <Row className="flex min-h-11 items-start gap-3 p-4 has-[input]:cursor-pointer">
+              {open(wod) ? (
+                <input
+                  type="checkbox"
+                  checked={checked.includes(wod)}
+                  onChange={() => toggle(wod)}
+                  aria-labelledby={nameId}
+                  aria-describedby={first && error ? `${textId} ${name}-error` : textId}
+                  // A WOD checked without a result: the first one checked takes the focus.
+                  ref={first ? choice.field.ref : undefined}
+                  className="mt-0.5 size-5 flex-none accent-accent"
+                />
+              ) : (
+                <Lock aria-hidden="true" className="mt-0.5 size-5 flex-none text-muted" />
+              )}
+              {/* A closed one says its session whole. */}
+              <span
+                className={`min-w-0 [overflow-wrap:anywhere] ${open(wod) ? 'line-clamp-2' : ''}`}
+              >
+                <span id={nameId} className="font-bold">
+                  {wodName(wod)}
+                </span>
+                <span id={textId} className="text-muted">
+                  {' '}
+                  · {carriedIn(wod.id) ?? wod.description}
+                </span>
+              </span>
+            </Row>
+            {/* Unchecked, these fields go, and what they held. */}
+            {checked.includes(wod) && <WodResultFields wod={wod} />}
+          </div>
+        );
+      })}
       <FieldError id={`${name}-error`} message={error?.message} />
     </fieldset>
   );
 }
 
 /**
- * The field of the WOD chosen in a challenge, at first `initial`, gone with
+ * The field of the WODs checked in a challenge, at first `initial`, gone with
  * its component. Set again once mounted, as registering it alone does not
- * notify `useWatch`: the summary counts the attendance at once. Not dirty: a
+ * notify `useWatch`: the summary counts the challenge at once. Not dirty: a
  * mere display does not warn before leaving.
  */
-function useWodChoice(challengeId: string, initial: WOD | null) {
+function useWodChoice(challengeId: string, initial: WOD[]) {
   const path = `wod_choices.${challengeId}` as const;
   const choice = useController<ActivityCreateInput, typeof path>({
     name: path,

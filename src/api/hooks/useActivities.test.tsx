@@ -84,7 +84,6 @@ describe('useCreateActivity', () => {
 
   it.each([
     ['wod_already_entered', 422],
-    ['wod_day_already_entered', 422],
     ['week_locked', 422],
   ])('reloads the activities and the challenges when refused (%s)', async (code, status) => {
     const { keys, wrapper, invalidated } = setup();

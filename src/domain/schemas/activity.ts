@@ -184,10 +184,10 @@ export function activityCreateSchema(
       seconds: z.string(),
       distance_km: z.string(),
       elevation_m: z.string(),
-      // In « Scores de WOD »: the WOD chosen in each CrossFit challenge of the
-      // session (null for none), then what is typed for the result of a
-      // typed WOD, by WOD.
-      wod_choices: z.record(z.string(), z.custom<ChosenWod | null>()).optional(),
+      // In « Scores de WOD »: the WODs checked in each CrossFit challenge of
+      // the session (README backend §2.5, Q-S), then what is typed for the
+      // result of a typed WOD, by WOD.
+      wod_choices: z.record(z.string(), z.custom<ChosenWod[]>()).optional(),
       wod_results: z.record(z.string(), typedResult).optional(),
     })
     .superRefine((input, context) => {
@@ -246,16 +246,19 @@ export function activityCreateSchema(
         issue('elevation_m', 'activityForm.fields.elevation.range');
       }
 
-      // Each result typed is checked, on its field; a WOD chosen needs a
-      // result.
-      Object.entries(input.wod_choices ?? {}).forEach(([challengeId, wod]) => {
-        if (!wod) return;
-        const result = wodResult(wod, input.wod_results);
-        result?.error?.issues.forEach(({ path, message }) =>
-          context.addIssue({ code: 'custom', path: ['wod_results', wod.id, ...path], message }),
-        );
-        // Not for a WOD gone, its fields with it.
-        if (result?.success && result.data === undefined) {
+      // Each result typed is checked, on its field; a WOD checked needs a
+      // result, said once for its challenge.
+      Object.entries(input.wod_choices ?? {}).forEach(([challengeId, wods]) => {
+        let missing = false;
+        for (const wod of wods) {
+          const result = wodResult(wod, input.wod_results);
+          result?.error?.issues.forEach(({ path, message }) =>
+            context.addIssue({ code: 'custom', path: ['wod_results', wod.id, ...path], message }),
+          );
+          // Not for a WOD gone, its fields with it.
+          if (result?.success && result.data === undefined) missing = true;
+        }
+        if (missing) {
           context.addIssue({
             code: 'custom',
             path: ['wod_choices', challengeId],
@@ -272,7 +275,7 @@ export function activityCreateSchema(
       const climb = elevation === undefined ? undefined : elevationMeters(elevation);
       // Valid by now: the refinement above passed.
       const start = startOf(input, timeZone) ?? new Date(Number.NaN);
-      const wods = Object.values(input.wod_choices ?? {}).filter((wod) => wod !== null);
+      const wods = Object.values(input.wod_choices ?? {}).flat();
       const results = wods.flatMap((wod) => wodResult(wod, input.wod_results)?.data ?? []);
       return {
         sport_code: input.sport_code,

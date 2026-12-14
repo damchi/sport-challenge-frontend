@@ -286,7 +286,7 @@ describe('WOD results', () => {
   const amrap = wodOf('cindy', { format: 'amrap', scoring: 'rounds_reps', duration_seconds: 1200 });
   const tabata = wodOf('tabata', { format: 'tabata', variant: 'total', scoring: 'reps' });
   const entry = (
-    wod_choices: Record<string, ChosenWod | null>,
+    wod_choices: Record<string, ChosenWod[]>,
     wod_results: NonNullable<ActivityCreateInput['wod_results']>,
   ) => ({ ...valid, wod_choices, wod_results });
   const issues = (input: ActivityCreateInput) =>
@@ -294,7 +294,7 @@ describe('WOD results', () => {
 
   it('sends the result of each scoring, one per typed WOD chosen', () => {
     const sent = (wod: ChosenWod, typed: NonNullable<ActivityCreateInput['wod_results']>[string]) =>
-      schema.parse(entry({ box: wod }, { [wod.id]: typed }));
+      schema.parse(entry({ box: [wod] }, { [wod.id]: typed }));
     expect(sent(forTime, { minutes: '7', seconds: '5', rx: true }).wod_results).toEqual([
       { wod_id: 'grace', rx: true, time_seconds: 425 },
     ]);
@@ -309,42 +309,52 @@ describe('WOD results', () => {
     });
   });
 
-  it('sends a result for each challenge with a WOD chosen', () => {
+  it('sends a result for each WOD checked, several in a challenge', () => {
     const values = schema.parse(
       entry(
-        { box: forTime, gym: amrap, none: null },
-        { grace: { minutes: '9', rx: true }, cindy: { rounds: '20', rx: false } },
+        { box: [forTime, tabata], gym: [amrap], none: [] },
+        {
+          grace: { minutes: '9', rx: true },
+          tabata: { reps: '80', rx: true },
+          cindy: { rounds: '20', rx: false },
+        },
       ),
     );
     expect(values.wod_results).toEqual([
       { wod_id: 'grace', rx: true, time_seconds: 540 },
+      { wod_id: 'tabata', rx: true, reps: 80 },
       { wod_id: 'cindy', rx: false, rounds: 20, reps: 0 },
     ]);
   });
 
-  it('asks for a result once a typed WOD is chosen', () => {
-    expect(issues(entry({ box: forTime }, { grace: { minutes: ' ', rx: false } }))).toEqual([
+  it('asks for a result once a typed WOD is checked', () => {
+    expect(issues(entry({ box: [forTime] }, { grace: { minutes: ' ', rx: false } }))).toEqual([
       ['wod_choices.box', 'sessionWods.noScore'],
     ]);
-    expect(issues(entry({ box: tabata }, { tabata: { reps: '', rx: false } }))).toEqual([
+    expect(issues(entry({ box: [tabata] }, { tabata: { reps: '', rx: false } }))).toEqual([
+      ['wod_choices.box', 'sessionWods.noScore'],
+    ]);
+    // Said once for the challenge, whichever WOD lacks it.
+    const typed = { grace: { minutes: '9', rx: false }, tabata: { reps: '', rx: false } };
+    expect(issues(entry({ box: [forTime, tabata] }, typed))).toEqual([
       ['wod_choices.box', 'sessionWods.noScore'],
     ]);
     // Not for a WOD gone, its fields with it.
-    expect(schema.parse(entry({ box: forTime }, {}))).not.toHaveProperty('wod_results');
+    expect(schema.parse(entry({ box: [forTime] }, {}))).not.toHaveProperty('wod_results');
   });
 
   it('says a refused result on its field, for each scoring', () => {
-    expect(issues(entry({ box: forTime }, { grace: { minutes: '11', rx: false } }))).toEqual([
+    expect(issues(entry({ box: [forTime] }, { grace: { minutes: '11', rx: false } }))).toEqual([
       ['wod_results.grace.minutes', 'wodResult.time.cap'],
     ]);
     const unfinished = { not_finished: true, reps: '', rx: false };
-    expect(issues(entry({ box: forTime }, { grace: unfinished }))).toEqual([
+    expect(issues(entry({ box: [forTime] }, { grace: unfinished }))).toEqual([
       ['wod_results.grace.reps', 'wodResult.reps'],
     ]);
-    expect(issues(entry({ box: amrap }, { cindy: { rounds: 'x', rx: false } }))).toEqual([
+    expect(issues(entry({ box: [amrap] }, { cindy: { rounds: 'x', rx: false } }))).toEqual([
       ['wod_results.cindy.rounds', 'wodResult.rounds'],
     ]);
-    expect(issues(entry({ box: tabata }, { tabata: { reps: '-1', rx: false } }))).toEqual([
+    expect(issues(entry({ box: [tabata] }, { tabata: { reps: '-1', rx: false } }))).toEqual([
       ['wod_results.tabata.reps', 'wodResult.reps'],
     ]);
   });
@@ -368,7 +378,7 @@ describe('WOD results', () => {
     });
     const sent = schema.parse({
       ...values,
-      wod_choices: { box: forTime, gym: amrap, club: tabata },
+      wod_choices: { box: [forTime], gym: [amrap], club: [tabata] },
     });
     expect(sent.wod_results).toEqual([
       { wod_id: 'grace', rx: true, time_seconds: 425 },
