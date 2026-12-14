@@ -106,6 +106,15 @@ describe('WodEdit', () => {
     expect(links[1]).toHaveTextContent('Modifier');
   });
 
+  it('links its creators to the copy of each WOD of this week, scored or not', async () => {
+    open(programPath);
+    const links = await screen.findAllByRole('link', { name: /^Dupliquer le WOD / });
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(
+      [counted, past, later, scored].map(({ id }) => `${programPath}/new?from=${id}`),
+    );
+    expect(links[1]).toHaveAccessibleName('Dupliquer le WOD Fran 1');
+  });
+
   it('links no change to a WOD the server says no longer changes, whatever the time', async () => {
     // Of this week, before its locks_at: the server alone decides.
     open(programPath, challenge, [past, { ...later, editable: false }, scored, counted, locked]);

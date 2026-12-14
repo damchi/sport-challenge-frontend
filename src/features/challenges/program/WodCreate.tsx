@@ -1,7 +1,7 @@
 import { ChevronLeft, X } from 'lucide-react';
 import { useEffect, useEffectEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ApiError } from '../../../api/errors';
 import {
   useChallenge,
@@ -21,13 +21,15 @@ import {
   weekOfDay,
   wodDays,
 } from '../../../domain/challenge';
+import { isUuid } from '../../../domain/uuid';
 import { ChallengeNotFound } from '../detail/ChallengeNotFound';
 import { WodForm } from './WodForm';
 
 /**
- * Page to add a WOD to a CrossFit challenge, or to change one (`wodId` of the
- * path), for its creators only (the server's role): nothing more is asked for
- * anyone else. Its title stays in every state.
+ * Page to add a WOD to a CrossFit challenge, a copy of the WOD `from` of the
+ * address if any (Q-W), or to change one (`wodId` of the path), for its
+ * creators only (the server's role): nothing more is asked for anyone else.
+ * Its title stays in every state.
  */
 export function WodCreate() {
   const { challengeId } = useParams();
@@ -125,6 +127,11 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
   const { wodId } = useParams();
   const wods = useWods(challenge.id);
   const wod = wodId === undefined ? undefined : wods.data?.find(({ id }) => id === wodId);
+  // Checked before use: an unknown or invalid one opens an empty form.
+  const [searchParams] = useSearchParams();
+  const from = searchParams.get('from');
+  const copied =
+    wodId === undefined && isUuid(from) ? wods.data?.find(({ id }) => id === from) : undefined;
   const saveWod = useSaveWod(challenge.id, wod?.id);
   const deleteWod = useDeleteWod(challenge.id);
   const navigate = useNavigate();
@@ -193,6 +200,7 @@ function WodCreateContent({ challenge }: { challenge: ChallengeDetail }) {
           <WodForm
             timeZone={challenge.timezone}
             wod={wod}
+            copied={copied}
             // From today on, in the time zone of the challenge.
             offeredDays={() => wodDays(challenge, new Date())}
             save={(entry) => saveWod.mutateAsync(entry)}

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
+import type { ChallengeDetail, WOD } from '../../../api/hooks/useChallenges';
 import { mockChallengeDetail, mockChallenges, mockMe } from '../../../mocks/handlers';
 import { server } from '../../../mocks/server';
 import { routes } from '../../../routes/routes';
@@ -34,6 +34,10 @@ const refusal = (status: number) =>
 
 let opened: ReturnType<typeof createMemoryRouter>;
 function open(detail: Partial<ChallengeDetail> | Response, ...answers: Response[]) {
+  return openAt(`${programPath}/new`, detail, ...answers);
+}
+
+function openAt(path: string, detail: Partial<ChallengeDetail> | Response, ...answers: Response[]) {
   const list = vi.fn(() => answers.shift() ?? HttpResponse.json({ wods: [] }));
   server.use(
     http.get('*/api/v1/challenges/:challengeId', () =>
@@ -41,7 +45,7 @@ function open(detail: Partial<ChallengeDetail> | Response, ...answers: Response[
     ),
     http.get('*/api/v1/challenges/:challengeId/wods', list),
   );
-  const router = createMemoryRouter(routes, { initialEntries: [`${programPath}/new`] });
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>
       <RouterProvider router={router} />
@@ -287,6 +291,72 @@ describe('WodCreate', () => {
     expect(screen.getByRole('button', { name: 'Publish the WOD' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Preview in the program' })).toBeInTheDocument();
     expect(screen.getAllByText(/^Participants see the WOD as soon as it/)).toHaveLength(2);
+  });
+
+  describe('duplicating', () => {
+    const model: WOD = {
+      id: '00000000-0000-4000-8000-0000000000a1',
+      day: '2026-12-01',
+      title: 'Grace',
+      description: '30 clean and jerks',
+      kind: 'metcon',
+      coach_note: 'Lourd',
+      format: 'amrap',
+      variant: null,
+      duration_seconds: 1200,
+      time_cap_seconds: null,
+      max_unit: null,
+      scoring: 'rounds_reps',
+      // Its week locked, its result counting: its content is copied all the same.
+      editable: false,
+      has_counting_result: true,
+    };
+    const detail = { current_week: 1, status: 'ongoing' } as const;
+    const publish = () => fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
+
+    it('opens with all of the WOD but its day, then publishes a new one', async () => {
+      const sent = vi.fn();
+      server.use(
+        http.post('*/api/v1/challenges/:challengeId/wods', async ({ request }) => {
+          sent(await request.json());
+          return HttpResponse.json({}, { status: 500 });
+        }),
+      );
+      openAt(`${programPath}/new?from=${model.id}`, detail, HttpResponse.json({ wods: [model] }));
+      expect(await screen.findByRole('textbox', { name: /Nom du WOD/ })).toHaveValue('Grace');
+      expect(screen.getByRole('radio', { name: 'AMRAP' })).toBeChecked();
+      expect(screen.getByRole('radio', { name: 'AMRAP' })).toBeEnabled();
+      const day = screen.getByLabelText('Jour');
+      expect(day).toHaveValue('');
+      expect(within(day).getByRole('option', { name: 'Choisis un jour' })).toBeDisabled();
+      publish();
+      await waitFor(() =>
+        expect(day).toHaveAccessibleDescription(/Choisis un jour, aujourd'hui ou plus tard\./),
+      );
+      expect(sent).not.toHaveBeenCalled();
+      fireEvent.change(day, { target: { value: '2026-12-06' } });
+      publish();
+      await waitFor(() =>
+        expect(sent).toHaveBeenCalledWith({
+          format: 'amrap',
+          day: '2026-12-06',
+          title: 'Grace',
+          description: '30 clean and jerks',
+          kind: 'metcon',
+          coach_note: 'Lourd',
+          duration_seconds: 1200,
+        }),
+      );
+    });
+
+    it.each(['grace', '00000000-0000-4000-8000-0000000000ff'])(
+      'opens an empty form for the WOD %s, unknown or not an id',
+      async (from) => {
+        openAt(`${programPath}/new?from=${from}`, detail, HttpResponse.json({ wods: [model] }));
+        expect(await screen.findByRole('textbox', { name: /Nom du WOD/ })).toHaveValue('');
+        expect(screen.getByLabelText('Jour')).not.toHaveValue('');
+      },
+    );
   });
 
   describe('publishing', () => {

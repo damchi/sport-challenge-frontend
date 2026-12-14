@@ -640,8 +640,11 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      « Dupliquer » (✅ Q-W, décision du 2026-12-13, SC-WEB-421, pas de
      maquette) : même lien, à côté de « Modifier », pour les créateurs, sur
      tout WOD, même d'une semaine verrouillée ; libellé accessible
-     « Dupliquer {nom du WOD} » ; il ouvre « Ajouter un WOD » prérempli (type,
-     réglages, titre, description, nature, note du coach), le jour vide.
+     « Dupliquer le WOD {nom du WOD} » ; il ouvre « Ajouter un WOD » prérempli (type,
+     réglages, titre, description, nature, note du coach), le jour vide : la
+     liste commence par « Choisis un jour » (désactivé), « Publier » sans jour
+     dit « Choisis un jour, aujourd'hui ou plus tard. » sous le jour, et
+     l'aperçu n'affiche le jour qu'une fois choisi (SC-WEB-421).
      Page « Modifier le WOD » (SC-WEB-239) : celle d'« Ajouter un WOD », remplie,
      avec « Enregistrer » ; le jour du WOD reste dans la liste même passé. Un
      WOD disparu ou devenu non modifiable laisse le titre et une phrase.
