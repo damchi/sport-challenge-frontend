@@ -547,6 +547,7 @@ describe('ChallengeLeaderboard', () => {
         day,
         title,
         description: 'Pour le temps',
+        format: 'for_time',
         parts: [],
       });
       // Weeks 1 and 3 have WODs, week 2 none.
@@ -570,7 +571,7 @@ describe('ChallengeLeaderboard', () => {
           'Par WOD',
           'Semaine',
           /^mardi 17 nov\.\s*Fran$/i,
-          /^jeudi 19 nov\.$/i,
+          /^jeudi 19 nov\.\s*For Time$/i,
           'Pas de WOD en semaine 2.',
         ],
         [
@@ -578,7 +579,7 @@ describe('ChallengeLeaderboard', () => {
           'By WOD',
           'Week',
           /^Tuesday, Nov 17\s*Fran$/,
-          /^Thursday, Nov 19$/,
+          /^Thursday, Nov 19\s*For Time$/,
           'No WOD in week 2.',
         ],
       ])(

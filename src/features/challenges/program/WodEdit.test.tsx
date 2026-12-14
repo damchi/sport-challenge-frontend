@@ -101,19 +101,19 @@ describe('WodEdit', () => {
 
   it('links its creators to the change of each WOD of this week, scored or not', async () => {
     open(programPath);
-    const links = await screen.findAllByRole('link', { name: /^Modifier le WOD du/ });
+    const links = await screen.findAllByRole('link', { name: /^Modifier le WOD / });
     expect(links.map((link) => link.getAttribute('href'))).toEqual(
       [twoParts, past, later, scored].map(({ id }) => `${programPath}/${id}/edit`),
     );
-    expect(links[1]).toHaveAccessibleName('Modifier le WOD du mardi 1 déc.');
+    expect(links[1]).toHaveAccessibleName('Modifier le WOD Fran 1');
     expect(links[1]).toHaveTextContent('Modifier');
   });
 
   it('links no change to a WOD the server says no longer changes, whatever the time', async () => {
     // Of this week, before its locks_at: the server alone decides.
     open(programPath, challenge, [past, { ...later, editable: false }, scored, twoParts, locked]);
-    expect(await screen.findAllByRole('link', { name: /^Modifier le WOD du/ })).toHaveLength(3);
-    expect(screen.queryByRole('link', { name: /^Modifier.* 4 déc/ })).not.toBeInTheDocument();
+    expect(await screen.findAllByRole('link', { name: /^Modifier le WOD / })).toHaveLength(3);
+    expect(screen.queryByRole('link', { name: 'Modifier le WOD Fran 2' })).not.toBeInTheDocument();
   });
 
   it('keeps a scored WOD of last week changeable while the server says so', async () => {
@@ -122,7 +122,7 @@ describe('WodEdit', () => {
     open(programPath, challenge, [...wods.slice(0, 4), { ...locked, editable: true }]);
     await screen.findByText('Fran 1');
     fireEvent.click(screen.getByRole('button', { name: 'S1' }));
-    fireEvent.click(await screen.findByRole('link', { name: /^Modifier le WOD du mercredi 25/ }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Modifier le WOD Fran 5' }));
     expect(await screen.findByLabelText('Jour')).toBeDisabled();
   });
 
@@ -704,8 +704,8 @@ describe('WodEdit', () => {
   it('names the link in English', async () => {
     server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
     open(programPath);
-    expect(
-      await screen.findByRole('link', { name: 'Edit the WOD for Tuesday, Dec 1' }),
-    ).toHaveTextContent('Edit');
+    expect(await screen.findByRole('link', { name: 'Edit the WOD Fran 1' })).toHaveTextContent(
+      'Edit',
+    );
   });
 });

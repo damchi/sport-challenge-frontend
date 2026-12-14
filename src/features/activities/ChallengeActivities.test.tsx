@@ -207,7 +207,7 @@ describe('ChallengeActivities', () => {
       );
     expect(boxes).toEqual([
       ['Grace', 'mardi 1 déc.', 'For Time', 'Pas fini · 143 repsPas fini au cap, 143 repsScaled'],
-      ['WOD du mercredi 2 déc.', 'AMRAP', '5 + 255 tours et 25 repsRx'],
+      ['AMRAP du mercredi 2 déc.', 'AMRAP', '5 + 255 tours et 25 repsRx'],
     ]);
     expect(within(other as HTMLElement).queryByRole('heading', { level: 3 })).toBeNull();
   });

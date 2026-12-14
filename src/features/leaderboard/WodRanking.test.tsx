@@ -141,20 +141,20 @@ describe('WodRanking', () => {
 
   it('links each WOD of a started week of the program to its ranking', async () => {
     open(programPath);
-    const links = await screen.findAllByRole('link', { name: /^Classement du WOD du/ });
+    const links = await screen.findAllByRole('link', { name: /^Classement du WOD / });
     expect(links.map((link) => link.getAttribute('href'))).toEqual(
       [fran, untitled].map(({ id }) => `${programPath}/${id}/ranking`),
     );
-    expect(links[0]).toHaveAccessibleName('Classement du WOD du mardi 1 déc.');
+    expect(links[0]).toHaveAccessibleName('Classement du WOD Fran');
     expect(links[0]).toHaveTextContent('Classement');
   });
 
   it('names the ranking link in English too', async () => {
     english();
     open(programPath);
-    expect(
-      await screen.findByRole('link', { name: 'Ranking of the WOD for Tuesday, Dec 1' }),
-    ).toHaveTextContent('Ranking');
+    expect(await screen.findByRole('link', { name: 'Ranking of the WOD Fran' })).toHaveTextContent(
+      'Ranking',
+    );
   });
 
   it('gives no ranking link in a week to come', async () => {
@@ -202,18 +202,18 @@ describe('WodRanking', () => {
     expect(await screen.findByText(/^Minute 1 : 1 rep, minute 2 : 2 reps/)).toBeInTheDocument();
   });
 
-  it('names a WOD by its day', async () => {
+  it('names an untitled WOD by its type and day', async () => {
     open(`${programPath}/${untitled.id}/ranking`);
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'WOD du jeudi 3 déc.' }),
+      await screen.findByRole('heading', { level: 1, name: 'For Time du jeudi 3 déc.' }),
     ).toBeInTheDocument();
   });
 
-  it('names a WOD by its day in English too', async () => {
+  it('names an untitled WOD by its type and day in English too', async () => {
     english();
     open(`${programPath}/${untitled.id}/ranking`);
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'WOD of Thursday, Dec 3' }),
+      await screen.findByRole('heading', { level: 1, name: 'For Time on Thursday, Dec 3' }),
     ).toBeInTheDocument();
   });
 
@@ -224,7 +224,7 @@ describe('WodRanking', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Fran' })).toBeInTheDocument();
     fireEvent.click(within(screen.getByRole('main')).getByRole('link', { name: summary.title }));
     expect(await screen.findByText('Programme · Semaine 2')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^Classement du WOD du/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /^Classement du WOD / })).toHaveAttribute(
       'href',
       `${programPath}/${next.id}/ranking`,
     );

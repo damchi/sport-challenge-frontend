@@ -317,7 +317,7 @@ describe('ActivityList', () => {
       renderList();
 
       expect(resultsOf(await item('CrossFit'))).toEqual([
-        ['WOD du mardi 1 déc. · Hiver à la box', 'AMRAP', '5 + 255 tours et 25 repsRx'],
+        ['AMRAP du mardi 1 déc. · Hiver à la box', 'AMRAP', '5 + 255 tours et 25 repsRx'],
         [
           'Grace · Open entre amis',
           'mardi 1 déc.',
@@ -334,7 +334,7 @@ describe('ActivityList', () => {
 
       expect(resultsOf(await item('CrossFit')).map(([title]) => title)).toEqual([
         'Grace · Open entre amis',
-        'WOD du mardi 1 déc.',
+        'AMRAP du mardi 1 déc.',
       ]);
     });
   });

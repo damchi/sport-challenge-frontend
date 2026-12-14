@@ -1,11 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { challengeStartDay } from '../../domain/format/challengeDates';
 import { WodFormatPill } from '../challenges/program/WodDetails';
+import { useWodName } from '../challenges/program/useWodName';
 import { wodResultValue, type WodResult } from './wodResultValue';
 
 /**
- * The result of a typed WOD of an activity: the WOD's title and its day
- * (the day alone, « WOD du mardi 1 déc. », without a title), its format,
+ * The result of a typed WOD of an activity: the WOD's title and its day, or
+ * its name alone without a title (« AMRAP du mardi 1 déc. », the result
+ * giving no duration), its format,
  * then the value and Rx or Scaled. With `challengeTitle`, the title of the
  * WOD's challenge follows its own; its heading is of `level` (4 under the
  * sport's heading of a row).
@@ -20,6 +22,7 @@ export function WodResultBox({
   level?: 3 | 4;
 }) {
   const { t, i18n } = useTranslation();
+  const wodName = useWodName();
   const locale = i18n.resolvedLanguage ?? 'fr';
   // A calendar day, read as it is written.
   const day = challengeStartDay(result.day, 'UTC', locale);
@@ -28,7 +31,7 @@ export function WodResultBox({
   return (
     <div className="mt-3 rounded-card bg-bg px-4 py-3 text-sm md:max-w-lg">
       <Heading className="font-bold [overflow-wrap:anywhere]">
-        {result.wod_title ?? t('wodScores.untitled', { day })}
+        {wodName({ ...result, title: result.wod_title })}
         {challengeTitle && <span className="font-normal text-muted"> · {challengeTitle}</span>}
       </Heading>
       {result.wod_title !== null && <p className="text-muted first-letter:uppercase">{day}</p>}

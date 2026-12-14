@@ -24,6 +24,7 @@ import { deviceTimeZone } from '../../../domain/timeZones';
 import { useNow } from '../../../lib/useNow';
 import { WeekPicker } from './WeekPicker';
 import { WodDetails } from './WodDetails';
+import { useWodName } from './useWodName';
 
 /**
  * The Program section of a CrossFit challenge: the days of the chosen week
@@ -48,6 +49,7 @@ export function ChallengeProgram() {
 function Program({ challenge }: { challenge: ChallengeDetail }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
+  const wodName = useWodName();
   const { timezone, current_week } = challenge;
   const upcoming = challenge.status === 'upcoming';
   const now = useNow();
@@ -128,7 +130,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
               {creator && wod.editable && (
                 <Link
                   to={`/challenges/${challenge.id}/program/${wod.id}/edit`}
-                  aria-label={t('challengeProgram.editLabel', { day: name })}
+                  aria-label={t('challengeProgram.editLabel', { name: wodName(wod) })}
                   className="float-right -mt-3 ml-2 inline-flex h-11 items-center font-semibold text-accent underline underline-offset-4 hover-link"
                 >
                   {t('challengeProgram.edit')}
@@ -142,7 +144,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
               {ranked && (
                 <Link
                   to={`/challenges/${challenge.id}/program/${wod.id}/ranking`}
-                  aria-label={t('challengeProgram.rankingLabel', { day: name })}
+                  aria-label={t('challengeProgram.rankingLabel', { name: wodName(wod) })}
                   className="-ml-2 mt-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 font-semibold text-accent hover-fill"
                 >
                   {t('challengeProgram.ranking')}

@@ -7,6 +7,7 @@ import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { weekOfDay } from '../../domain/challenge';
 import { challengeStartDay } from '../../domain/format/challengeDates';
+import { formatName } from '../challenges/program/useWodName';
 
 /**
  * « Par WOD » of the leaderboard: the WODs of a started `week` of a CrossFit
@@ -46,9 +47,10 @@ export function WeekWods({ challenge, week }: { challenge: ChallengeDetail; week
                 {/* A calendar day, read as it is written. */}
                 {challengeStartDay(wod.day, 'UTC', locale)}
               </span>
-              {wod.title && (
-                <span className="text-sm text-muted [overflow-wrap:anywhere]">{wod.title}</span>
-              )}
+              {/* Its title, else its type: the day is just above. */}
+              <span className="text-sm text-muted [overflow-wrap:anywhere]">
+                {wod.title ?? formatName(wod.format, wod.duration_seconds, t, locale)}
+              </span>
             </span>
             <ChevronRight
               aria-hidden="true"
