@@ -809,7 +809,7 @@
         "title": "How to win",
         "intro_one": "{{count}} category, with its leaderboard and its podium. Set at creation.",
         "intro_other": "{{count}} categories, each with its leaderboard and its podium. Set at creation.",
-        "overall": "A medal is a place on the podium of a category: gold for 1st, silver for 2nd, bronze for 3rd, ties included.",
+        "overall": "Each week, each category has its podium of the week, on the result of the week: gold for 1st, silver for 2nd, bronze for 3rd, ties included. At the end of the challenge, the final podium of each category gives its medals too. All medals are worth the same.",
         "wins": {
           "overall": "The most gold wins, then the most silver, then the most bronze",
           "cumulative_time": "The most total time, all sports together, wins",
@@ -883,10 +883,10 @@
     },
     "overall": {
       "name": "Overall",
-      "explanation": "Every participant, ranked by medals: most gold, then silver, then bronze. A medal is a place on the podium of a category.",
+      "explanation": "Every participant, ranked by medals: most gold, then silver, then bronze. Each week, the current week included, the podium of the week of each category gives medals; at the end of the challenge, the final podium of each category too. All medals are worth the same.",
       "medals": "Medals: {{gold}} gold, {{silver}} silver, {{bronze}} bronze",
       "none": "No medal",
-      "emptyPodium": "Nobody has a medal yet. The podium fills up as soon as a category has its first ranked participants.",
+      "emptyPodium": "No ranked participant has a medal yet. The podium fills up as soon as a category has its first ranked participants of the week.",
       "noMedal": "No medal",
       "noMedalTied": "No medal · tied",
       "everyone": "Every participant",
@@ -904,6 +904,15 @@
   "medalsBreakdown": {
     "title": "{{name}}'s medals",
     "titleMine": "Your medals",
+    "total_one": "{{count}} medal",
+    "total_other": "{{count}} medals",
+    "finals_one": "{{count}} of them final",
+    "finals_other": "{{count}} of them final",
+    "withFinals": "{{total}}, {{finals}}",
+    "rank": "{{rank}} overall",
+    "withRank": "{{summary}} · {{rank}}",
+    "week": "Week {{week}}",
+    "final": "Final",
     "places": {
       "gold": "Gold",
       "silver": "Silver",

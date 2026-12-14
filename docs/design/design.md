@@ -281,25 +281,36 @@ sans médaille suivent dans leur section « Sans médaille », titrée « Tous
 les participants » quand personne n'a de médaille (podium vide), suivi de
 « · ex æquo » quand au moins deux de ses lignes partagent le rang (comme la
 marque « ex æquo » des lignes). « Général » est la première entrée du
-sélecteur de catégorie ; les abandons suivent sous « Abandons ». En haut, le
-podium (rangs 1 à 3 du serveur, ex æquo compris, que des médaillés) : mêmes
+sélecteur de catégorie ; les abandons suivent sous « Abandons », sans rang,
+avec les compteurs de leurs médailles s'ils en ont gardé (jamais sur le
+podium). En haut, le podium (rangs 1 à 3 du serveur, ex æquo compris, que
+des médaillés) : mêmes
 cartes que le podium d'une catégorie, avec les médailles à la place de la
 valeur, empilées en mobile et en ligne à partir de `md`.
 Chaque ligne et chaque carte (abandons compris) est un bouton qui ouvre, comme
 le détail des points du Grand prix, le panneau « Médailles de <pseudo> »
-(« Tes médailles » pour soi) : une ligne par médaille, dans l'ordre du
-serveur (de l'or au bronze, puis dans l'ordre des catégories), bordure
-`--color-border`, rayon de ligne, 44 px de haut au moins, le nom de la
-catégorie à gauche et à droite la place écrite (« Or », « Argent »,
-« Bronze ») en gras derrière sa pastille de 10 px, décorative ; sans médaille,
+(« Tes médailles » pour soi) : en haut, trois tuiles « Or », « Argent »,
+« Bronze » (pastille de 10 px décorative, libellé en majuscules
+`--color-muted`, nombre du serveur en `font-display` 30 px), puis « 119
+médailles, dont 4 finales · 1er au général » en `--color-muted` (sans rang
+pour un abandon) ; ensuite une section par place, titrée « ● OR · 58 », et
+dans chacune une ligne par semaine, dans l'ordre du serveur (de l'or au
+bronze, puis de la semaine 1 à la dernière, la finale ensuite, puis l'ordre
+des catégories), rien n'est reclassé : bordure `--color-border`, rayon de
+ligne, 44 px de haut au moins, « Semaine 3 » en gras dans une colonne de
+96 px, puis les catégories en puces (icône de la catégorie et nom, fond
+`--color-segment`, arrondies) qui passent à la ligne. La ligne « Finale »
+est mise en avant : fond `--color-accent-soft` sans bordure, trophée et
+« Finale » en `--color-accent`, puces sur `--color-surface`. Sans médaille,
 l'état vide « Aucune médaille ». En bas, pour qui peut les voir, le bouton secondaire
 « Voir les activités » du participant.
 Sans médaillé (podium du serveur vide) mais avec des participants classés,
 le podium vide : trois places en pointillés (`--color-border-dashed`,
 « 1er », « 2e », « 3e » et un rond en pointillés, en `--color-muted`,
-masquées aux lecteurs d'écran), puis la phrase « Personne n'a encore de
-médaille. Le podium se remplit dès qu'une catégorie a ses premiers
-classés. », la même dans un défi terminé (cas rare accepté, décision du
+masquées aux lecteurs d'écran), puis la phrase « Aucun participant classé
+n'a encore de médaille. Le podium se remplit dès qu'une catégorie a ses
+premiers classés de la semaine. » (un abandon peut avoir gardé des
+médailles), la même dans un défi terminé (cas rare accepté, décision du
 2026-12-07) ; sans participant classé, pas de podium : l'état vide du
 classement, ou seulement « Abandons » s'il ne reste que des abandons.
 
@@ -505,8 +516,8 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      sélecteur à onglets choisit la catégorie.
    - Sous les onglets, « Comment on gagne » : d'abord la carte « Général »
      (icône médaille sur `--color-surface`, fond `--color-accent-soft` sans
-     bordure visible : une médaille par place sur le podium d'une catégorie,
-     ex æquo compris, « Le plus d'or gagne, puis… »), puis une carte par
+     bordure visible : des médailles par podium de la semaine et par podium
+     final de chaque catégorie, ex æquo compris, « Le plus d'or gagne, puis… »), puis une carte par
      catégorie (règle, réglages figés, « Le plus de … gagne ») ; colonne de
      droite, « Détails » (période, durée, fuseau, visibilité, invitations,
      sport de référence) ; en mobile, dans cet ordre sous le classement.
