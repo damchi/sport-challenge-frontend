@@ -1992,11 +1992,9 @@ describe('ChallengeLeaderboard, overall', () => {
     return screen.findByRole('dialog');
   }
 
-  // One section per place, its weeks (or « Finale ») and their categories.
+  // One line per week (or « Finale »), its medals: place and category.
   const medalsOf = (sheet: HTMLElement) =>
-    within(sheet)
-      .getAllByRole('region')
-      .map((place) => place.textContent);
+    [...(within(sheet).getAllByRole('list')[0]?.children ?? [])].map((week) => week.textContent);
 
   it('opens the medals of a participant from the podium, each with its place, week and category', async () => {
     answer({ my_role: 'outsider', my_status: null });
@@ -2005,38 +2003,29 @@ describe('ChallengeLeaderboard, overall', () => {
 
     const julie = await openMedals('Podium', /julie/);
     expect(julie).toHaveAccessibleName('Médailles de julie');
-    expect(medalsOf(julie)).toEqual([
-      'Or · 1FinaleTemps cumulé',
-      'Argent · 1FinaleDistance cumulée',
-    ]);
+    expect(medalsOf(julie)).toEqual(['FinaleOr·Temps cumuléArgent·Distance cumulée']);
     fireEvent.click(within(julie).getByRole('button', { name: 'Fermer' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     // A tie at the 1st place: Marc has the gold of the time too.
     const marc = await openMedals('Podium', /marc/);
-    expect(medalsOf(marc)).toEqual([
-      'Or · 1FinaleTemps cumulé',
-      'Bronze · 1FinaleDistance cumulée',
-    ]);
+    expect(medalsOf(marc)).toEqual(['FinaleOr·Temps cumuléBronze·Distance cumulée']);
     fireEvent.click(within(marc).getByRole('button', { name: 'Fermer' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     // The server's order: the gold first, whatever the order of the categories.
     const sofia = await openMedals('Podium', /sofia/);
-    expect(medalsOf(sofia)).toEqual([
-      'Or · 1FinaleDistance cumulée',
-      'Bronze · 1FinaleTemps cumulé',
-    ]);
+    expect(medalsOf(sofia)).toEqual(['FinaleOr·Distance cumuléeBronze·Temps cumulé']);
     // Neither the visitor's sheet nor the rows lead to the activities.
     expect(within(sofia).queryByRole('link')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /julie/ })).not.toBeInTheDocument();
   });
 
-  it('shows the medals as the server gives them, by place then week, neither recounted nor sorted again', async () => {
-    answer({ my_role: 'outsider', my_status: null });
+  it('shows the medals by week, the current one said, the final last, in the server order inside a week, not recounted', async () => {
+    answer({ my_role: 'outsider', my_status: null, current_week: 4 });
     // Not what the categories give: weeks, a final, the same category thrice,
-    // the distance before the time in week 1 and a gold after the bronze,
-    // which a sort would change; counts that are not the list's length.
+    // the distance before the time in week 1, which a sort by category would
+    // change; counts that are not the list's length.
     const servedMedals: OverallEntry['medals'] = [
       { category: 'cumulative_distance', week: 1, place: 'gold' },
       { category: 'cumulative_time', week: 1, place: 'gold' },
@@ -2070,9 +2059,11 @@ describe('ChallengeLeaderboard, overall', () => {
 
     const julie = await openMedals('Podium', /julie/);
     expect(medalsOf(julie)).toEqual([
-      'Or · 4Semaine 1Distance cumuléeTemps cumuléSemaine 3Temps cumuléFinaleTemps cumulé',
-      'Bronze · 1Semaine 2Distance cumulée',
-      'Or · 1Semaine 4Course avec élimination',
+      'Semaine 4en coursOr·Course avec élimination',
+      'Semaine 3Or·Temps cumulé',
+      'Semaine 2Bronze·Distance cumulée',
+      'Semaine 1Or·Distance cumuléeOr·Temps cumulé',
+      'FinaleOr·Temps cumulé',
     ]);
     expect(julie).toHaveTextContent('Or9Argent0Bronze1');
     expect(julie).toHaveTextContent('10 médailles, dont 1 finale · 1er au général');
@@ -2080,15 +2071,15 @@ describe('ChallengeLeaderboard, overall', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     const leo = await openMedals('Abandons', /leo/);
-    expect(medalsOf(leo)).toEqual(['Argent · 1Semaine 2Temps cumulé']);
+    expect(medalsOf(leo)).toEqual(['Semaine 2Argent·Temps cumulé']);
     expect(leo).toHaveTextContent(/1 médaille(?!s)/);
     expect(leo).not.toHaveTextContent(/finale|au général/);
   });
 
   it('shows the medals kept by a participant who abandoned, without rank nor podium', async () => {
     // Nobody ranked has a medal: the podium stays empty, the medals of the one
-    // who abandoned do not fill it.
-    answer({ my_role: 'outsider', my_status: null });
+    // who abandoned do not fill it. Finished: no week is current any more.
+    answer({ my_role: 'outsider', my_status: null, status: 'finished', current_week: null });
     const leoMedals: OverallEntry['medals'] = [
       { category: 'cumulative_time', week: 1, place: 'gold' },
       { category: 'cumulative_distance', week: 2, place: 'silver' },
@@ -2122,10 +2113,8 @@ describe('ChallengeLeaderboard, overall', () => {
     expect(screen.queryByRole('region', { name: 'Suite du classement' })).not.toBeInTheDocument();
 
     const leo = await openMedals('Abandons', /leo/);
-    expect(medalsOf(leo)).toEqual([
-      'Or · 1Semaine 1Temps cumulé',
-      'Argent · 1Semaine 2Distance cumulée',
-    ]);
+    expect(medalsOf(leo)).toEqual(['Semaine 2Argent·Distance cumulée', 'Semaine 1Or·Temps cumulé']);
+    expect(leo).not.toHaveTextContent('en cours');
   });
 
   it('names the user’s sheet « Tes médailles », said without a medal, and leads to the activities', async () => {
@@ -2159,7 +2148,7 @@ describe('ChallengeLeaderboard, overall', () => {
 
     const julie = await openMedals('Podium', /julie/);
     expect(julie).toHaveAccessibleName("julie's medals");
-    expect(medalsOf(julie)).toEqual(['Gold · 1FinalTotal time', 'Silver · 1FinalTotal distance']);
+    expect(medalsOf(julie)).toEqual(['FinalGold·Total timeSilver·Total distance']);
     expect(julie).toHaveTextContent('2 medals, 2 of them final · 1st overall');
   });
 

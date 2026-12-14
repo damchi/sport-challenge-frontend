@@ -135,6 +135,7 @@ export function ChallengeLeaderboard() {
         <OverallLeaderboard
           challengeId={challenge.data.id}
           referenceSport={challenge.data.reference_sport}
+          currentWeek={challenge.data.current_week}
           linked={canSeeParticipantActivities(challenge.data.my_role)}
           myId={me.data?.id}
           size={size}

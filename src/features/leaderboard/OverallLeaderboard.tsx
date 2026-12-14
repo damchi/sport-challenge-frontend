@@ -39,6 +39,7 @@ const NO_MEDAL_TITLES = {
 export function OverallLeaderboard({
   challengeId,
   referenceSport,
+  currentWeek,
   linked,
   myId,
   size,
@@ -47,6 +48,8 @@ export function OverallLeaderboard({
   challengeId: string;
   /** The challenge's reference sport, which names its elimination. */
   referenceSport: string;
+  /** The challenge's current week, said in the medals sheet; null outside the challenge. */
+  currentWeek: number | null;
   /** Whether the user may open a participant's activities. */
   linked: boolean;
   myId: string | undefined;
@@ -212,6 +215,7 @@ export function OverallLeaderboard({
           <MedalsBreakdownSheet
             participant={detailed}
             referenceSport={referenceSport}
+            currentWeek={currentWeek}
             onClose={() => setDetailed(null)}
           />
         </>

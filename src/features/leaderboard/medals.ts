@@ -12,3 +12,32 @@ export const MEDAL_COLUMN = 'w-8 justify-end text-right';
 
 /** The color of a medal's dot (the place itself is always written too). */
 export const MEDAL_COLORS = { gold: 'bg-gold', silver: 'bg-silver', bronze: 'bg-bronze' } as const;
+
+type Medal = OverallEntry['medals'][number];
+
+/** The medals of one week of the challenge, or of its final podium (`week` null). */
+export interface MedalWeek {
+  week: number | null;
+  medals: Medal[];
+}
+
+/**
+ * The medals grouped by week, the most recent first, the final ones last;
+ * inside a week, in the server's order (from gold to bronze, then the order
+ * of the categories). Nothing is counted again: only the display order changes.
+ */
+export function medalsByWeek(medals: readonly Medal[]): MedalWeek[] {
+  const weeks = new Map<number | null, Medal[]>();
+  for (const medal of medals) {
+    const run = weeks.get(medal.week);
+    if (run) run.push(medal);
+    else weeks.set(medal.week, [medal]);
+  }
+  return [...weeks]
+    .map(([week, weekMedals]) => ({ week, medals: weekMedals }))
+    .sort((first, second) => {
+      if (first.week === null) return 1;
+      if (second.week === null) return -1;
+      return second.week - first.week;
+    });
+}

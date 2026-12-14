@@ -946,6 +946,7 @@
     "withRank": "{{summary}} · {{rank}}",
     "week": "Semaine {{week}}",
     "final": "Finale",
+    "current": "en cours",
     "places": {
       "gold": "Or",
       "silver": "Argent",
