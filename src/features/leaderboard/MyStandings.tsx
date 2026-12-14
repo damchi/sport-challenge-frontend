@@ -65,7 +65,8 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
         {t('standings.title')}
       </h2>
       <p className="mt-1 text-sm text-muted">{t('standings.hint')}</p>
-      <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3">
+      {/* Two columns on a phone, one once the text is enlarged (rem). */}
+      <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-3 md:grid-cols-3">
         {/* The user's overall line, as the server gives it (none in CrossFit). */}
         {overall?.me && (
           <li>
