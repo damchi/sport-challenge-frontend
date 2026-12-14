@@ -239,6 +239,9 @@ describe('MyStandings', () => {
     ).toBeInTheDocument();
     expect(time).not.toHaveAttribute('aria-current');
     expect(distance).not.toHaveAttribute('aria-current');
+    expect(
+      within(await standings()).getByText('Choisis une vignette pour voir son classement.'),
+    ).toBeInTheDocument();
     // No other selector: the cards choose.
     expect(
       screen.queryByRole('group', { name: 'Catégorie du classement' }),
@@ -451,6 +454,7 @@ describe('MyStandings', () => {
 
     const standing = await screen.findByRole('region', { name: 'Where you stand' });
     const [overall, , distance] = within(standing).getAllByRole('link') as HTMLElement[];
+    expect(standing).toHaveTextContent('Pick a card to see its ranking.');
     expect(distance).toHaveTextContent('41.8 kmall sports together');
     expect(overall).toHaveTextContent('Overall');
     expect(overall).toHaveTextContent('Medals: 0 gold, 2 silver, 0 bronze');
