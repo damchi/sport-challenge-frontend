@@ -50,6 +50,8 @@ describe('wodResultValue', () => {
     [max(112.5, 'kg'), '112,5 kg', '112.5 kg'],
     [max(1000, 'lbs'), '1 000 lbs', '1,000 lbs'],
     [max(75, 'cm'), '75 cm', '75 cm'],
+    [max(75, null), '', ''],
+    [{ ...max(75, 'kg'), max_value: null }, '', ''],
   ])('writes %j as "%s" in French, "%s" in English', (result, french, english) => {
     expect(plain(wodResultValue(result, i18n.getFixedT('fr')).written)).toBe(french);
     expect(plain(wodResultValue(result, i18n.getFixedT('en')).written)).toBe(english);

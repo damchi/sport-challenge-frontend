@@ -23,11 +23,12 @@ export function wodResultValue(
   >,
   t: TFunction,
 ): ResultValue {
-  // The API gives a Max its value and its unit (the journal reads none without them).
   if (result.scoring === 'max') {
+    // The API always gives both; without them, nothing rather than a guessed « 0 kg ».
+    if (result.max_value === null || result.max_unit === null) return { written: '' };
     // Not `unit`: i18next hands the values to Intl.NumberFormat, where it is an option.
-    const symbol = result.max_unit ? t(`wodForm.maxUnit.${result.max_unit}.name`) : '';
-    return { written: t('wodResult.value.max', { value: result.max_value ?? 0, symbol }) };
+    const symbol = t(`wodForm.maxUnit.${result.max_unit}.name`);
+    return { written: t('wodResult.value.max', { value: result.max_value, symbol }) };
   }
   const reps = t('wodResult.value.reps', { count: result.reps ?? 0 });
   if (result.scoring === 'reps') return { written: reps };
