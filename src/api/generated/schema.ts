@@ -394,7 +394,10 @@ export interface paths {
          *     survivors first, by total progress over their base week
          *     (`progress_meters`) then by distance, or by distance alone in a
          *     challenge whose `elimination_ranking` is `cumulative_distance`
-         *     (finished before the rule); then the eliminated, the last
+         *     (finished before the rule); then the participants in a
+         *     double-or-nothing week (`double_or_nothing` true), the furthest
+         *     towards their double first (distance of the week over its minimum),
+         *     then by cumulative distance; then the eliminated, the last
          *     eliminated first. `status` is `reached` once the distance of the
          *     week reaches the minimum, else `at_risk` when the end of the week is
          *     at most the configured threshold (24 h by default) away, else
@@ -2765,9 +2768,9 @@ export interface components {
              * @enum {string|null}
              */
             status: "reached" | "at_risk" | "in_progress" | "eliminated" | null;
-            /** @description The week the participant was eliminated in, judged when it locked; null if not eliminated. */
+            /** @description The week the participant was eliminated in, judged when it locked (after a missed double, the double-or-nothing week); null if not eliminated. */
             eliminated_week: number | null;
-            /** @description The distance the current week needs; null when eliminated, outside the weeks, or in week 1 for a participant not judged in it. Until the week before locks, it may still rise. */
+            /** @description The distance the current week needs; in a double-or-nothing week, twice the missed minimum, and in the week after a double reached, the missed minimum plus the step. Null when eliminated, outside the weeks, or in week 1 for a participant not judged in it. Until the week before locks, it may still rise. */
             minimum_meters: number | null;
             /** @description The distance already covered in the reference sport in the current week; 0 when eliminated or outside the weeks. */
             distance_meters: number;
@@ -2779,14 +2782,29 @@ export interface components {
             /**
              * @description The total progress that ranks a survivor (README §2.3): the sum,
              *     over each week after their base week (week 1, or the week they
-             *     joined in) up to the current one, of its distance minus the
-             *     distance of the base week. 0 during the base week; negative when
-             *     the weeks after it are below it (at the start of a week, it counts
-             *     0 − base until the first run). After the end of the challenge, the
-             *     final score. Null when eliminated, before the start, and in a
-             *     challenge whose `elimination_ranking` is `cumulative_distance`.
+             *     joined in) up to the current one, of what its distance is above
+             *     the distance of the base week, 0 for a week under it: never below
+             *     0. 0 during the base week; at the start of a week, that week
+             *     counts 0 until its distance passes the base. After the end of the
+             *     challenge, the final score. The missed week and the
+             *     double-or-nothing week of a participant who had one never count,
+             *     and when the missed week is
+             *     the base week, the base is the missed minimum, not the distance
+             *     covered. Given in a double-or-nothing week too, where it does not
+             *     rank (`double_or_nothing`). Null when eliminated, before the
+             *     start, and in a challenge whose `elimination_ranking` is
+             *     `cumulative_distance`.
              */
             progress_meters: number | null;
+            /**
+             * @description True from the lock of a week whose minimum the participant
+             *     missed, for the first time and not in the last week, to the lock
+             *     of the next one, their double-or-nothing week (README §2.3):
+             *     `minimum_meters` is then twice the missed minimum and `status`
+             *     keeps its usual values. False otherwise, and always in the
+             *     frozen results.
+             */
+            double_or_nothing: boolean;
         };
         ChallengeSummary: {
             /** Format: uuid */

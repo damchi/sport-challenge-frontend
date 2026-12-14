@@ -14,7 +14,7 @@ import { formatDuration } from '../../domain/format/duration';
 import { CATEGORY_ICONS } from '../challenges/detail/categoryIcons';
 import { useCategoryName } from '../challenges/detail/categoryNames';
 import { useSportName } from '../challenges/create/useSportName';
-import { EliminationStatusPill, TotalProgress } from './EliminationProgress';
+import { DoubleOrNothingPill, EliminationStatusPill, TotalProgress } from './EliminationProgress';
 import { minimumShare, STATUS_BARS } from './eliminationWeek';
 import { MedalCounts } from './LeaderboardEntries';
 import { hasStandings, myLines, shownRanking } from './shownCategory';
@@ -197,9 +197,14 @@ function StandingCard({
             done: amount(elimination.distance_meters),
             minimum: amount(minimum),
           });
-    detail = t(minimum !== null ? 'standings.eliminationWeek' : 'standings.elimination', {
-      sport,
-    });
+    detail = t(
+      minimum === null
+        ? 'standings.elimination'
+        : elimination.double_or_nothing
+          ? 'standings.eliminationDouble'
+          : 'standings.eliminationWeek',
+      { sport },
+    );
   }
 
   const eliminatedWeek = elimination?.eliminated_week ?? null;
@@ -209,6 +214,11 @@ function StandingCard({
         <Icon aria-hidden="true" size={16} strokeWidth={2} className="flex-none" />
         {categoryName(category.type)}
       </span>
+      {minimum !== null && elimination?.double_or_nothing && (
+        <span className="mt-1 flex">
+          <DoubleOrNothingPill />
+        </span>
+      )}
       {/* No value only for one who abandoned, who has no cards: nothing shown. */}
       {value && <span className="mt-1 font-display text-3xl font-bold tabular-nums">{value}</span>}
       {detail && <span className="text-sm text-muted">{detail}</span>}

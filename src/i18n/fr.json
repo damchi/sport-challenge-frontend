@@ -438,7 +438,8 @@
       "ended": "Terminé le {{date}}",
       "bestResult": "{{rank}} en {{category}}",
       "bestResultNote": "ton meilleur résultat",
-      "noMinimumWeek1": "Pas de minimum en semaine 1"
+      "noMinimumWeek1": "Pas de minimum en semaine 1",
+      "doubleOrNothing": "Quitte ou double : {{minimum}} pour rester en lice"
     }
   },
   "wizard": {
@@ -574,10 +575,10 @@
         "explanation": "Les km de toutes les activités à distance, tous sports confondus : chaque km compte pour 1 km."
       },
       "elimination": {
-        "explanation": "{{sport}} seulement, en distance réelle. Chaque semaine, il faut au moins égaler la semaine précédente plus une hausse, sinon on est éliminé de cette catégorie.",
+        "explanation": "{{sport}} seulement, en distance réelle. Chaque semaine, il faut au moins égaler la semaine précédente plus une hausse. Un premier minimum manqué donne un quitte ou double : la semaine suivante, il faut faire le double de l'objectif manqué, sinon on est éliminé de cette catégorie. Une seule chance par défi ; manquer le minimum de la dernière semaine élimine directement.",
         "firstWeekMinimum": "En semaine 1, il faut au moins {{minimum}}, sauf si l'on arrive après le début du défi.",
         "firstWeekFree": "Pas d'élimination en semaine 1.",
-        "totalProgress": "La plus forte progression gagne : chaque semaine, l'écart en km avec ta semaine de départ s'additionne.",
+        "totalProgress": "La plus forte progression gagne : chaque semaine, les km au-dessus de ta semaine de départ s'additionnent ; une semaine en dessous ne retire rien.",
         "example": "{{done}} en semaine {{week}} → au moins <b>{{needed}}</b> en semaine {{next}}",
         "exampleTitle": "Exemple"
       },
@@ -876,6 +877,8 @@
     "rank_ordinal_one": "{{count}}er",
     "rank_ordinal_other": "{{count}}e",
     "out": "Éliminés",
+    "double": "En sursis",
+    "doubleRule": "Quitte ou double cette semaine : le double de l'objectif manqué, sinon c'est l'élimination.",
     "abandoned": "A abandonné",
     "eliminated": "Éliminé en semaine {{week}}",
     "you": "Toi",
@@ -896,11 +899,16 @@
       "reached": "Objectif atteint",
       "in_progress": "En cours",
       "at_risk": "À risque",
+      "doubleOrNothingBadge": "Quitte ou double",
       "progress": "{{done}} sur {{minimum}} cette semaine",
+      "progressDouble": "{{done}} sur {{minimum}} pour rester en lice",
       "totalProgress": "{{progress}} de progression",
+      "progressLabel": "de progression",
+      "total": "{{distance}} au total",
       "firstWeek": "Le premier minimum s'applique en semaine 2.",
       "rule": "Le minimum de la semaine suivante = ta distance de cette semaine + {{step}}. Si tu fais plus que le minimum, ta distance devient la nouvelle base.",
-      "ranking": "Ta semaine de départ est la semaine 1, ou celle de ton arrivée. À progression égale, le plus de km cumulés passe devant."
+      "doubleOrNothing": "Un premier minimum manqué donne un quitte ou double : la semaine suivante, il faut le double de l'objectif manqué. Réussi, le minimum d'après revient à l'objectif manqué + {{step}} ; manqué, c'est l'élimination. Une seule chance par défi : un deuxième minimum manqué, ou celui de la dernière semaine, élimine directement. La semaine manquée et celle du quitte ou double ne te donnent aucune médaille d'élimination.",
+      "ranking": "Ta semaine de départ est la semaine 1, ou celle de ton arrivée. Chaque semaine, les km au-dessus de ta semaine de départ s'ajoutent à ta progression ; une semaine en dessous ne retire rien. La semaine manquée et celle du quitte ou double ne comptent pas. À progression égale, le plus de km cumulés passe devant."
     },
     "overall": {
       "name": "Général",
@@ -970,6 +978,7 @@
     "distance": "tous sports confondus",
     "elimination": "en {{sport}}",
     "eliminationWeek": "en {{sport}}, cette semaine",
+    "eliminationDouble": "pour rester en lice, en {{sport}}, cette semaine",
     "eliminationValue": "{{done}} / {{minimum}}",
     "elevation": "de dénivelé positif, tous sports",
     "overall_one": "médailles sur {{count}} catégorie",
