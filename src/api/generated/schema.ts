@@ -512,6 +512,8 @@ export interface paths {
          *     the week was already locked when they left. The
          *     author's own listing (`/me/activities`) may still show an activity
          *     locked by another challenge.
+         *     `week` is the week of the challenge the activity started in, in the
+         *     time zone of the challenge.
          */
         get: operations["listParticipantActivities"];
         put?: never;
@@ -2798,9 +2800,10 @@ export interface components {
             progress_meters: number | null;
             /**
              * @description True from the lock of a week whose minimum the participant
-             *     missed, for the first time, not in the last week and with more
-             *     than 0 meters run in that week, to the lock
-             *     of the next one, their double-or-nothing week (README §2.3):
+             *     missed, for the first time, not in the last week and having
+             *     run more than 0 meters of the reference sport since the start
+             *     of the challenge (even 0 in that week), to the lock of the next
+             *     one, their double-or-nothing week (README §2.3):
              *     `minimum_meters` is then twice the missed minimum and `status`
              *     keeps its usual values. False otherwise, and always in the
              *     frozen results.
@@ -3307,6 +3310,59 @@ export interface components {
         };
         ChallengeActivityPage: {
             items: components["schemas"]["ChallengeActivity"][];
+            /** @description Pass it as `cursor` for the next page; null on the last page. */
+            next_cursor: string | null;
+        };
+        /**
+         * @description An activity in the list of a participant of a challenge: the fields
+         *     of `Activity`, `contributions` and `locked` read from this challenge
+         *     only, plus its week.
+         */
+        ParticipantActivity: {
+            /** Format: uuid */
+            id: string;
+            sport_code: string;
+            /** @description Label of the sport `other`, cleaned; null for the others. */
+            sport_label: string | null;
+            /** Format: date-time */
+            started_at: string;
+            duration_seconds: number;
+            distance_meters: number | null;
+            /** @description Positive elevation gain in meters; null when not entered. */
+            elevation_gain_meters: number | null;
+            /** @enum {string} */
+            source: "manual";
+            /**
+             * Format: double
+             * @description Speed in meters per second, computed; null without distance.
+             */
+            speed_mps: number | null;
+            /**
+             * Format: double
+             * @description Pace in seconds per kilometer, computed; null without distance.
+             */
+            pace_seconds_per_km: number | null;
+            /**
+             * @description What the activity brings, now, to this challenge when it counts
+             *     in it: at most one item, none for a participant who abandoned.
+             */
+            contributions: components["schemas"]["ActivityContribution"][];
+            /**
+             * @description True once the week of the activity is locked in this challenge,
+             *     where it counts, at 7 am, local time of the challenge, on the
+             *     first day of the next week; for a participant who abandoned, only
+             *     when the week was already locked when they left.
+             */
+            locked: boolean;
+            /**
+             * @description Week of the challenge the activity started in, from 1, in the
+             *     time zone of the challenge; given for a participant who abandoned
+             *     too.
+             */
+            week: number;
+        };
+        ParticipantActivityPage: {
+            items: components["schemas"]["ParticipantActivity"][];
             /** @description Pass it as `cursor` for the next page; null on the last page. */
             next_cursor: string | null;
         };
@@ -4230,7 +4286,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ActivityPage"];
+                    "application/json": components["schemas"]["ParticipantActivityPage"];
                 };
             };
             400: components["responses"]["ValidationFailed"];

@@ -9,11 +9,10 @@ import { PageSizeChoice } from '../../components/PageSizeChoice';
 import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { groupByChallengeWeek } from '../../domain/activityWeeks';
 import { canSeeParticipantActivities } from '../../domain/challenge';
 import { otherTimeZoneName } from '../../domain/format/challengeDates';
 import { usePageSize } from '../../lib/pageSize';
-import { ActivityCard } from './ActivityCard';
+import { ActivitiesByChallengeWeek } from './ActivitiesByChallengeWeek';
 import { deviceTimeZone } from '../../domain/timeZones';
 
 /**
@@ -85,32 +84,11 @@ function ChallengeActivitiesContent({
       ) : (
         <>
           {zone && <p className="mb-3 text-sm text-muted">{t('activities.timeZone', { zone })}</p>}
-          {/* The groups follow the loaded list: a week cut by a page goes on
-              under the same title. */}
-          <div className="flex flex-col gap-6">
-            {groupByChallengeWeek(items).map((group) => (
-              <div key={group.activities[0]?.id}>
-                <h3 className="mb-3 font-display font-bold">
-                  {t('challengeActivities.week', { week: group.week })}
-                  {group.week === currentWeek && (
-                    <span className="text-accent"> · {t('challengeActivities.current')}</span>
-                  )}
-                </h3>
-                <ul className="grid grid-cols-1 gap-3">
-                  {group.activities.map(({ user, ...activity }) => (
-                    <li key={activity.id}>
-                      <ActivityCard
-                        activity={activity}
-                        timeZone={timeZone}
-                        author={user}
-                        headingLevel={4}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+          <ActivitiesByChallengeWeek
+            activities={items}
+            timeZone={timeZone}
+            currentWeek={currentWeek}
+          />
           <LoadMore
             hasMore={activities.hasNextPage}
             loading={activities.isFetchingNextPage}

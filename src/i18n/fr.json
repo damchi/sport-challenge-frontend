@@ -186,6 +186,8 @@
     "listLabel": "Mes activités enregistrées",
     "empty": "Aucune activité pour le moment. Ajoute ta première : elle comptera dans les défis dont les dates la contiennent.",
     "timeZone": "Heures affichées : {{zone}}.",
+    "challengeWeek": "Semaine {{week}}",
+    "currentWeek": "en cours",
     "add": "Ajouter",
     "thisWeek": "Cette semaine",
     "lastWeek": "Semaine dernière",
@@ -261,8 +263,6 @@
     "mine": "Tes activités"
   },
   "challengeActivities": {
-    "week": "Semaine {{week}}",
-    "current": "en cours",
     "label": "Activités du défi",
     "empty": "Aucune activité dans ce défi pour l'instant.",
     "notFound": "Ces activités ne sont pas disponibles."
