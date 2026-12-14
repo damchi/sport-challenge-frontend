@@ -948,6 +948,7 @@
     "activities": "See the activities"
   },
   "standings": {
+    "hint": "Pick a card to see its ranking.",
     "title": "Where you stand",
     "time": "all sports together",
     "distance": "all sports together",

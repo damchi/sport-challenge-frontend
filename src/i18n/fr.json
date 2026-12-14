@@ -973,6 +973,7 @@
     "activities": "Voir les activités"
   },
   "standings": {
+    "hint": "Choisis une vignette pour voir son classement.",
     "title": "Où tu en es",
     "time": "tous sports confondus",
     "distance": "tous sports confondus",

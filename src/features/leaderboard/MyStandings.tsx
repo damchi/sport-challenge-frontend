@@ -1,4 +1,4 @@
-import { Medal } from 'lucide-react';
+import { Check, Medal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useMatch, useSearchParams } from 'react-router';
 import {
@@ -22,11 +22,12 @@ import { useEliminationAmount } from './useEntryValue';
 
 type CategoryRanking = Leaderboard['categories'][number];
 
-const CARD = 'flex h-full min-h-40 flex-col gap-1 rounded-card p-4';
+const CARD = 'relative flex h-full min-h-40 flex-col gap-1 rounded-card p-4';
 const CARD_ON = 'border-2 border-accent bg-accent-soft';
 const CARD_RISK = 'border-2 border-risk-border bg-surface';
 const CARD_OFF = 'border border-border bg-surface hover-border';
-const ITEM = 'w-[80%] max-w-72 flex-none snap-start md:w-auto md:max-w-none';
+// Leaves room for the check circle in the card's corner.
+const LABEL = 'flex items-center gap-2 pr-6 text-xs font-bold tracking-wide text-muted uppercase';
 
 /**
  * « Où tu en es »: the user's place in the overall ranking (none in
@@ -36,7 +37,8 @@ const ITEM = 'w-[80%] max-w-72 flex-none snap-start md:w-auto md:max-w-none';
  * leaderboard shows stands out (aria-current), the overall one by default
  * (decision of 2026-12-07). Every figure is the server's: value, rank among
  * the ranked ones, the elimination's week and status, the provisional
- * points. A phone scrolls the cards sideways.
+ * points. All the cards show in a grid, each with a check circle, ticked on
+ * the ranking shown (decision of 2026-12-14).
  */
 export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
   const { t } = useTranslation();
@@ -62,16 +64,17 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
       <h2 id="my-standings" className="font-display text-lg font-bold">
         {t('standings.title')}
       </h2>
-      {/* The padding keeps the focus ring whole inside the scrolling row. */}
-      <ul className="-mx-5 mt-3 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 py-1 md:mx-0 md:grid md:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] md:overflow-visible md:px-0">
+      <p className="mt-1 text-sm text-muted">{t('standings.hint')}</p>
+      <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3">
         {/* The user's overall line, as the server gives it (none in CrossFit). */}
         {overall?.me && (
-          <li className={ITEM}>
+          <li>
             <Link
               to={`/challenges/${challenge.id}?category=overall`}
               aria-current={shown === 'overall' ? 'true' : undefined}
               className={`${CARD} ${shown === 'overall' ? CARD_ON : CARD_OFF}`}
             >
+              <CheckCircle checked={shown === 'overall'} />
               <OverallCard
                 entry={overall.me}
                 rankedCount={overall.ranked_count}
@@ -81,7 +84,7 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
           </li>
         )}
         {cards.map(({ category, entry }) => (
-          <li key={category.type} className={ITEM}>
+          <li key={category.type}>
             <Link
               to={`/challenges/${challenge.id}?category=${category.type}`}
               aria-current={category.type === shown ? 'true' : undefined}
@@ -93,6 +96,7 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
                     : CARD_OFF
               }`}
             >
+              <CheckCircle checked={category.type === shown} />
               <StandingCard
                 category={category}
                 entry={entry}
@@ -103,6 +107,20 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Decorative: the link's aria-current says which card is chosen. */
+function CheckCircle({ checked }: { checked: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`absolute top-3.5 right-3.5 flex size-5 items-center justify-center rounded-full ${
+        checked ? 'bg-accent text-on-accent' : 'border-2 border-border-dashed'
+      }`}
+    >
+      {checked && <Check size={14} strokeWidth={3} />}
+    </span>
   );
 }
 
@@ -122,7 +140,7 @@ function OverallCard({
   const { t } = useTranslation();
   return (
     <>
-      <span className="flex items-center gap-2 text-xs font-bold tracking-wide text-muted uppercase">
+      <span className={LABEL}>
         <Medal aria-hidden="true" size={16} strokeWidth={2} className="flex-none" />
         {t('leaderboard.overall.name')}
       </span>
@@ -210,7 +228,7 @@ function StandingCard({
   const eliminatedWeek = elimination?.eliminated_week ?? null;
   return (
     <>
-      <span className="flex items-center gap-2 text-xs font-bold tracking-wide text-muted uppercase">
+      <span className={LABEL}>
         <Icon aria-hidden="true" size={16} strokeWidth={2} className="flex-none" />
         {categoryName(category.type)}
       </span>
