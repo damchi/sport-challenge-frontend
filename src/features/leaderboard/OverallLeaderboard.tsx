@@ -11,6 +11,7 @@ import { sharedRanks } from '../../domain/format/rank';
 import type { PageSize } from '../../domain/pageSize';
 import {
   EmptyPodium,
+  MedalCounts,
   MY_ROW,
   OFFSCREEN_ROW,
   OutRow,
@@ -59,7 +60,7 @@ export function OverallLeaderboard({
 
   const pages = ranking.data?.pages;
   const first = pages?.[0];
-  // Medallists only (openapi.yaml): never one who abandoned, who has no medal.
+  // Ranked medallists only (openapi.yaml): never one who abandoned, even with medals.
   const podium = first?.podium ?? [];
   const loaded = [...podium, ...(pages?.flatMap((page) => page.entries) ?? [])];
   const mine = first?.me ?? null;
@@ -189,7 +190,10 @@ export function OverallLeaderboard({
               <ul className="mt-2 grid grid-cols-1 gap-2">
                 {out.map((entry) => (
                   <li key={entry.user.id} className={OFFSCREEN_ROW}>
-                    <OutRow entry={entry} href={undefined} {...rowProps(entry)} />
+                    <OutRow entry={entry} href={undefined} {...rowProps(entry)}>
+                      {/* The medals of the weeks locked before they left, no rank. */}
+                      {hasMedal(entry) && <MedalCounts entry={entry} />}
+                    </OutRow>
                   </li>
                 ))}
               </ul>

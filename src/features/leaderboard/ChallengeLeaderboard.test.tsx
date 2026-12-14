@@ -1546,6 +1546,8 @@ describe('ChallengeLeaderboard, overall', () => {
     const out = within(await section('Abandons')).getAllByRole('listitem');
     expect(out).toHaveLength(1);
     expect(out[0]).toHaveTextContent('A abandonné');
+    // Without a medal: no counts, as before.
+    expect(out[0]).not.toHaveTextContent('Médailles');
     expect(rankOf(out[0])).not.toMatch(/\d/);
     expect(within(await section('Podium')).queryByText('A abandonné')).not.toBeInTheDocument();
   });
@@ -1842,6 +1844,49 @@ describe('ChallengeLeaderboard, overall', () => {
     expect(medalsOf(leo)).toEqual(['Argent · 1Semaine 2Temps cumulé']);
     expect(leo).toHaveTextContent(/1 médaille(?!s)/);
     expect(leo).not.toHaveTextContent(/finale|au général/);
+  });
+
+  it('shows the medals kept by a participant who abandoned, without rank nor podium', async () => {
+    // Nobody ranked has a medal: the podium stays empty, the medals of the one
+    // who abandoned do not fill it.
+    answer({ my_role: 'outsider', my_status: null });
+    const leoMedals: OverallEntry['medals'] = [
+      { category: 'cumulative_time', week: 1, place: 'gold' },
+      { category: 'cumulative_distance', week: 2, place: 'silver' },
+    ];
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) => {
+        const answered = served(request, medalCategories());
+        const overall = answered.overall && {
+          ...answered.overall,
+          podium: [],
+          entries: [...(answered.overall.podium ?? []), ...answered.overall.entries].map((line) =>
+            line.user.pseudo === 'leo'
+              ? { ...line, gold: 1, silver: 1, medals: leoMedals }
+              : { ...line, gold: 0, silver: 0, bronze: 0, medals: [] },
+          ),
+        };
+        return HttpResponse.json<Leaderboard>({ ...answered, overall });
+      }),
+    );
+    renderAt(`/challenges/${id}`);
+
+    const out = within(await section('Abandons')).getAllByRole('listitem');
+    expect(out).toHaveLength(1);
+    // Initials, name, status and medals: no rank anywhere.
+    expect(out[0]).toHaveTextContent(
+      /^LEleoA abandonnéMédailles : 1 d'or, 1 d'argent, 0 de bronze110$/,
+    );
+    expect(await section('Podium')).toHaveTextContent(
+      "Aucun participant classé n'a encore de médaille.",
+    );
+    expect(screen.queryByRole('region', { name: 'Suite du classement' })).not.toBeInTheDocument();
+
+    const leo = await openMedals('Abandons', /leo/);
+    expect(medalsOf(leo)).toEqual([
+      'Or · 1Semaine 1Temps cumulé',
+      'Argent · 1Semaine 2Distance cumulée',
+    ]);
   });
 
   it('names the user’s sheet « Tes médailles », said without a medal, and leads to the activities', async () => {

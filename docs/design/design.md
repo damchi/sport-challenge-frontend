@@ -281,8 +281,10 @@ sans médaille suivent dans leur section « Sans médaille », titrée « Tous
 les participants » quand personne n'a de médaille (podium vide), suivi de
 « · ex æquo » quand au moins deux de ses lignes partagent le rang (comme la
 marque « ex æquo » des lignes). « Général » est la première entrée du
-sélecteur de catégorie ; les abandons suivent sous « Abandons ». En haut, le
-podium (rangs 1 à 3 du serveur, ex æquo compris, que des médaillés) : mêmes
+sélecteur de catégorie ; les abandons suivent sous « Abandons », sans rang,
+avec les compteurs de leurs médailles s'ils en ont gardé (jamais sur le
+podium). En haut, le podium (rangs 1 à 3 du serveur, ex æquo compris, que
+des médaillés) : mêmes
 cartes que le podium d'une catégorie, avec les médailles à la place de la
 valeur, empilées en mobile et en ligne à partir de `md`.
 Chaque ligne et chaque carte (abandons compris) est un bouton qui ouvre, comme
@@ -305,9 +307,10 @@ l'état vide « Aucune médaille ». En bas, pour qui peut les voir, le bouton s
 Sans médaillé (podium du serveur vide) mais avec des participants classés,
 le podium vide : trois places en pointillés (`--color-border-dashed`,
 « 1er », « 2e », « 3e » et un rond en pointillés, en `--color-muted`,
-masquées aux lecteurs d'écran), puis la phrase « Personne n'a encore de
-médaille. Le podium se remplit dès qu'une catégorie a ses premiers
-classés. », la même dans un défi terminé (cas rare accepté, décision du
+masquées aux lecteurs d'écran), puis la phrase « Aucun participant classé
+n'a encore de médaille. Le podium se remplit dès qu'une catégorie a ses
+premiers classés de la semaine. » (un abandon peut avoir gardé des
+médailles), la même dans un défi terminé (cas rare accepté, décision du
 2026-12-07) ; sans participant classé, pas de podium : l'état vide du
 classement, ou seulement « Abandons » s'il ne reste que des abandons.
 

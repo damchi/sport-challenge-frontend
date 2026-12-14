@@ -219,7 +219,12 @@ export function OutRow({
   me,
   href,
   onOpen,
-}: Omit<EntryProps, 'entry' | 'type'> & { entry: OutLine }) {
+  children,
+}: Omit<EntryProps, 'entry' | 'type'> & {
+  entry: OutLine;
+  /** After the status: the medals kept in the overall ranking. */
+  children?: ReactNode;
+}) {
   const { t } = useTranslation();
   const name = useEntryName(entry, me);
   const week = entry.elimination?.eliminated_week;
@@ -238,6 +243,7 @@ export function OutRow({
           ? t('leaderboard.abandoned')
           : t('leaderboard.eliminated', { week })}
       </span>
+      {children}
     </EntryBox>
   );
 }
@@ -280,7 +286,7 @@ export function MedalCounts({
           className={`flex items-center gap-1 ${variant === 'row' ? MEDAL_COLUMN : ''} ${entry[medal] === 0 ? 'font-normal text-muted' : ''}`}
         >
           <span
-            className={`${variant === 'card' ? 'size-4' : 'size-2.5'} rounded-full ${MEDAL_COLORS[medal]}`}
+            className={`${variant === 'card' ? 'size-4' : 'size-2.5'} shrink-0 rounded-full ${MEDAL_COLORS[medal]}`}
           />
           {entry[medal]}
         </span>
