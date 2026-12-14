@@ -67,7 +67,7 @@ const marc = {
 // The WOD's ranking, a single line in each division.
 const ranking: Leaderboard = {
   computed_at: '2026-12-02T12:00:00Z',
-  wod: { format: 'for_time', variant: null, scoring: 'time' },
+  wod: { format: 'for_time', variant: null, max_unit: null, scoring: 'time' },
   week: null,
   overall: null,
   categories: [
@@ -83,7 +83,7 @@ const ranking: Leaderboard = {
           abandoned: false,
           elimination: null,
           provisional_points: null,
-          score: { rx: true, time_seconds: 702, rounds: null, reps: null },
+          score: { rx: true, time_seconds: 702, rounds: null, reps: null, max_value: null },
         },
       ],
       entries: [],

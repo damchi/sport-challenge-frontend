@@ -448,7 +448,7 @@
   "sessionWods": {
     "title": "Scores de WOD",
     "hint": "Coche les WODs faits pendant cette séance, autant que tu veux dans chaque défi CrossFit.",
-    "empty": "Pas de WOD cette semaine : la séance compte pour ta présence.",
+    "empty": "Pas de WOD cette semaine.",
     "noScore": "Saisis le résultat de chaque WOD coché, ou décoche-le.",
     "carried": "déjà saisi dans ta séance du {{start}}",
     "weekLocked": "La semaine de cette date est terminée dans ce défi : la séance ne peut plus y être enregistrée. Vérifie la date de début.",
@@ -545,7 +545,7 @@
         "unitMinutes": "min",
         "unitSeconds": "s",
         "session": "Durée de la séance",
-        "sessionHint": "Tout le temps passé à la box, échauffement compris. La séance compte pour le temps cumulé de tes autres défis, et pour une présence dans chacun de tes défis CrossFit."
+        "sessionHint": "Tout le temps passé à la box, échauffement compris. La séance compte pour le temps cumulé de tes autres défis."
       },
       "distance": {
         "label": "Distance",
@@ -579,8 +579,6 @@
       "distance": "Distance",
       "empty": "Il se remplit au fil de ta saisie.",
       "note": "L'allure et la vitesse sont calculées à partir de la durée et de la distance. Après l'enregistrement, tu verras ce que l'activité apporte à chacun de tes défis.",
-      "presence": "Présence",
-      "presenceValue": "+1 séance",
       "scoresUntil": "Scores modifiables jusqu'à {{deadline}}."
     },
     "leave": {
@@ -975,13 +973,9 @@
         "fastestRun": "La sortie course la plus rapide retient la meilleure allure d'une seule séance de course, en distance réelle, quel que soit le sport de référence"
       },
       "elevationInSentence": "D+ cumulé",
-      "attendance": {
-        "name": "Présence",
-        "explanation": "Chaque séance de CrossFit compte, où et quand on veut : deux séances le même jour comptent pour deux."
-      },
       "wod": {
         "name": "WOD",
-        "explanation": "Chaque WOD a trois classements : hommes, femmes et scratch (tout le monde). Rx passe devant Scaled, et le top 10 de chacun marque des points. À la semaine et au général, le total des points acquis fait le rang. Le type du WOD (AMRAP, For Time, EMOM ou Tabata) dit ce que tu saisis et qui gagne : son texte s'affiche à la saisie du score.",
+        "explanation": "Chaque WOD a trois classements : hommes, femmes et scratch (tout le monde). Rx passe devant Scaled (sauf pour un Max), et le top 10 de chacun marque des points. À la semaine et au général, le total des points acquis fait le rang. Le type du WOD (AMRAP, For Time, EMOM, Tabata ou Max) dit ce que tu saisis et qui gagne : son texte s'affiche à la saisie du score.",
         "scale": "Top 10 de chaque WOD : 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point. La semaine additionne ses WODs.",
         "week": "Un WOD se fait n'importe quel jour de sa semaine, une fois par personne ; une séance peut en porter plusieurs",
         "provisional": "Les points restent provisoires jusqu'au lendemain de la fin de la semaine, à 7 h, heure du défi"
@@ -1119,7 +1113,6 @@
           "eliminationCumulative": "Le plus de km cumulés, parmi ceux encore en lice, gagne",
           "points": "Le plus de points gagne",
           "cumulative_elevation": "Le plus de mètres de dénivelé positif gagne",
-          "attendance": "Le plus de séances gagne",
           "wod": "Le plus de points gagne, dans chaque classement"
         }
       },

@@ -234,10 +234,10 @@ describe('ActivityForm', () => {
     await pick('Autre');
     type(screen.getByRole('textbox', { name: 'Quel sport ?' }), '  Padel ');
     expect(within(summary).getByText('Padel')).toBeInTheDocument();
-    // CrossFit without a CrossFit challenge: its duration, no attendance.
+    // CrossFit without a CrossFit challenge: its duration.
     await pick('CrossFit');
     expect(screen.getByRole('group', { name: 'Durée de la séance' })).toHaveAccessibleDescription(
-      /^Tout le temps passé à la box, .* une présence dans chacun de tes défis CrossFit\.$/,
+      /^Tout le temps passé à la box, .* le temps cumulé de tes autres défis\.$/,
     );
     expect(within(summary).queryByText('Présence')).not.toBeInTheDocument();
   });
@@ -1273,26 +1273,15 @@ describe('ActivityForm', () => {
       await act(() => i18n.changeLanguage('fr'));
     });
 
-    /** The attendance row of the summary, if any. */
-    const attendance = () =>
-      within(screen.getByRole('region', { name: 'Résumé' })).queryByText('Présence')
-        ?.nextElementSibling?.textContent;
-
-    it('counts the attendance as soon as the WODs show, for CrossFit only', async () => {
+    it('speaks of no attendance in the summary once the WODs show', async () => {
       mine(() => page([crossfit]));
       details([crossfit]);
       renderForm();
       await pick('CrossFit');
       typeStart('2026-11-19', '07:30');
       await screen.findByRole('group', { name: crossfit.title });
-      expect(attendance()).toBe('+1 séance');
-      // Out of every CrossFit challenge, then another sport: none.
-      typeStart('2026-10-01', '07:30');
-      expect(attendance()).toBeUndefined();
-      typeStart('2026-11-19', '07:30');
-      await screen.findByRole('group', { name: crossfit.title });
-      await pick('Yoga');
-      expect(attendance()).toBeUndefined();
+      const summary = within(screen.getByRole('region', { name: 'Résumé' }));
+      expect(summary.queryByText(/présence/i)).not.toBeInTheDocument();
     });
 
     it('keeps the WODs checked in the same week only, and for CrossFit only', async () => {
@@ -1346,6 +1335,7 @@ describe('ActivityForm', () => {
               {
                 ...{ ...wod, format: 'for_time' as const, variant: null },
                 ...{ scoring: 'time' as const, time_seconds: 425, rounds: null, reps: null },
+                ...{ duration_seconds: null, max_value: null },
               },
             ],
           };
@@ -1412,7 +1402,7 @@ describe('ActivityForm', () => {
         expect(asked[0]?.get('to')).toBe(week?.ends_at);
       });
 
-      it('still offers the WODs to a second session of the day, counting its attendance', async () => {
+      it('still offers the WODs to a second session of the day', async () => {
         // Thursday 7:00 in Montréal, already 21:00 in Tokyo.
         carrying(['2026-11-19T12:00:00Z', crossfit.id, 'fran']);
         mine(() => page([crossfit, tokyo]));
@@ -1424,7 +1414,6 @@ describe('ActivityForm', () => {
         // Only the WOD the other session carries is closed.
         await waitFor(() => expect(choices(crossfit.title)).toEqual(['Murph · 21-15-9']));
         expect(choices(tokyo.title)).toEqual(['Fran · 21-15-9', 'Murph · 21-15-9']);
-        expect(attendance()).toBe('+1 séance');
         // None checked: none sent.
         const sent = recordWith(() => recorded());
         type(minutes(), '45');
@@ -1599,31 +1588,18 @@ describe('ActivityForm', () => {
         });
       });
 
-      it('sums up the attendance, then the WOD chosen', async () => {
+      it('sums up the WOD chosen', async () => {
         await chooseFran();
         const summary = screen.getByRole('region', { name: 'Résumé' });
-        const rows = () =>
-          within(summary)
-            .getAllByRole('term')
-            .slice(2)
-            .map((term) => [term.textContent, term.nextElementSibling?.textContent]);
         const paceNote = /^L'allure et la vitesse sont calculées/;
         type(total(), '100');
         expect(within(summary).getByRole('heading', { level: 3 })).toHaveTextContent('Fran');
-        expect(rows()).toEqual([['Présence', '+1 séance']]);
         // A WOD checked: no note under it.
         expect(within(summary).queryByText(paceNote)).not.toBeInTheDocument();
-        await act(() => i18n.changeLanguage('en'));
-        expect(rows()[0]).toEqual(['Attendance', '+1 session']);
-        await act(() => i18n.changeLanguage('fr'));
-        // Unchecked: the attendance alone, and the note of the pace.
+        // Unchecked: the note of the pace.
         fireEvent.click(wodBox(crossfit.title, /Fran/));
-        expect(rows()).toEqual([['Présence', '+1 séance']]);
         expect(within(summary).queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
         expect(within(summary).getByText(paceNote)).toBeInTheDocument();
-        // Another sport: its choices go, the attendance with them.
-        await pick('Yoga');
-        expect(within(summary).queryByText('Présence')).not.toBeInTheDocument();
       });
 
       it.each([
@@ -2055,7 +2031,6 @@ describe('ActivityForm', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
       expect(await screen.findByText(/^Pas de WOD cette semaine/)).toBeInTheDocument();
       expect(screen.queryByRole('group', { name: crossfit.title })).not.toBeInTheDocument();
-      expect(attendance()).toBe('+1 séance');
     });
 
     describe('a week the server locked', () => {
@@ -2073,7 +2048,7 @@ describe('ActivityForm', () => {
         expect(screen.queryByText(locked)).not.toBeInTheDocument();
       });
 
-      it('says so in place of its WODs, with neither deadline nor attendance', async () => {
+      it('says so in place of its WODs, with no deadline', async () => {
         server.use(
           http.get('*/api/v1/me/activities/lock', () =>
             HttpResponse.json({ locks_at: '2026-11-23T12:00:00Z', timezone: crossfit.timezone }),
@@ -2096,7 +2071,6 @@ describe('ActivityForm', () => {
         expect(screen.queryByRole('checkbox', { name: /^Tabata/ })).not.toBeInTheDocument();
         expect(summary.queryByText('Fran')).not.toBeInTheDocument();
         expect(summary.queryByText(/^Scores modifiables/)).not.toBeInTheDocument();
-        expect(attendance()).toBeUndefined();
         await act(() => i18n.changeLanguage('en'));
         expect(screen.getByText(locked)).toHaveTextContent(
           "This date's week is over in this challenge: the session can no longer be recorded " +

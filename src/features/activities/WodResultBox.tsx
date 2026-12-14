@@ -45,7 +45,7 @@ export function WodResultBox({
           {written}
         </span>
         {spoken !== undefined && <span className="sr-only">{spoken}</span>}
-        <RxBadge rx={result.rx} />
+        {result.rx !== null && <RxBadge rx={result.rx} />}
       </p>
     </div>
   );

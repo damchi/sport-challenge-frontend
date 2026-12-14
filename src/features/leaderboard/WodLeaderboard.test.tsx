@@ -13,11 +13,13 @@ import { createTestQueryClient } from '../../test/render';
 import { WodLeaderboard } from './WodLeaderboard';
 
 type Score = NonNullable<LeaderboardEntry['score']>;
-type Counting = NonNullable<Leaderboard['wod']>;
+// Every type but the Max, so no unit.
+type Counting = Omit<NonNullable<Leaderboard['wod']>, 'max_unit'>;
 const score = (rx: boolean, value: Partial<Score>): Score => ({
   time_seconds: null,
   rounds: null,
   reps: null,
+  max_value: null,
   rx,
   ...value,
 });
@@ -101,7 +103,7 @@ function answer(
       return HttpResponse.json<Leaderboard>(
         {
           computed_at: '2026-12-02T12:00:00Z',
-          wod,
+          wod: { ...wod, max_unit: null },
           week: null,
           categories: [ranking],
           overall: null,

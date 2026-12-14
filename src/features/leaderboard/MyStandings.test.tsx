@@ -225,42 +225,13 @@ describe('MyStandings', () => {
     expect(elevation).toHaveTextContent('2e sur 2');
   });
 
-  it.each([
-    [14, '14 séances'],
-    [1, '1 séance'],
-    [0, '0 séance'],
-  ])('shows the sessions and the rank of the attendance (%i)', async (sessions, shown) => {
-    answer({
-      reference_sport: 'crossfit',
-      categories: [{ type: 'attendance', position: 6, params: {} }],
-      has_overall: false,
-    });
-    leaderboard([
-      { type: 'attendance', ranked_count: 8, entries: [line(1, 20), line(3, sessions, true)] },
-    ]);
-    renderAt(`/challenges/${id}`);
-
-    const [attendance] = await cards();
-    expect(within(attendance as HTMLElement).getByText(shown)).toBeInTheDocument();
-    expect(attendance).toHaveTextContent('Présence');
-    expect(attendance).toHaveTextContent('3e sur 8');
-  });
-
   describe('WOD', () => {
-    // A CrossFit challenge has exactly these two categories.
+    // A CrossFit challenge has the WOD alone.
     const crossfit: Partial<ChallengeDetail> = {
       reference_sport: 'crossfit',
-      categories: [
-        { type: 'attendance', position: 6, params: {} },
-        { type: 'wod', position: 7, params: {} },
-      ],
+      categories: [{ type: 'wod', position: 7, params: {} }],
       has_overall: false,
     };
-    const attendance = (): FullRanking => ({
-      type: 'attendance',
-      ranked_count: 8,
-      entries: [line(3, 14, true)],
-    });
     const scratch = (): FullRanking => ({
       type: 'wod',
       division: 'scratch',
@@ -278,44 +249,38 @@ describe('MyStandings', () => {
         answer(crossfit);
         const mine = { ...line(2, 112, true), provisional_points: 33 };
         leaderboard([
-          attendance(),
           { type: 'wod', division, ranked_count: 5, entries: [line(1, 134), mine] },
           scratch(),
         ]);
         const router = renderAt(`/challenges/${id}`);
 
         const shown = await cards();
-        expect(shown).toHaveLength(3);
-        expect(shown.map((card) => card.getAttribute('aria-current'))).toEqual([
-          'true',
-          null,
-          null,
-        ]);
-        expect(shown[1]).toHaveTextContent(name);
-        expect(shown[1]).toHaveTextContent(`112 pts${provisional}${rank}`);
-        expect(shown[2]).toHaveTextContent(/^WOD · Scratch60 pts6/);
+        expect(shown).toHaveLength(2);
+        expect(shown.map((card) => card.getAttribute('aria-current'))).toEqual(['true', null]);
+        expect(shown[0]).toHaveTextContent(name);
+        expect(shown[0]).toHaveTextContent(`112 pts${provisional}${rank}`);
+        expect(shown[1]).toHaveTextContent(/^WOD · Scratch60 pts6/);
 
-        fireEvent.click(shown[2] as HTMLElement);
+        fireEvent.click(shown[1] as HTMLElement);
         expect(await screen.findByRole('radio', { name: 'Scratch' })).toBeChecked();
         expect(router.state.location.search).toBe('?category=wod&division=scratch');
         const marks = (await cards()).map((card) => card.getAttribute('aria-current'));
-        expect(marks).toEqual([null, null, 'true']);
+        expect(marks).toEqual([null, 'true']);
       },
     );
 
     it('shows the scratch alone without a division', async () => {
       answer(crossfit);
       leaderboard([
-        attendance(),
         { type: 'wod', division: 'men', ranked_count: 1, entries: [line(1, 134)] },
         scratch(),
       ]);
       renderAt(`/challenges/${id}?category=wod`);
 
       const shown = await cards();
-      expect(shown).toHaveLength(2);
-      expect(shown[1]).toHaveTextContent(/^WOD · Scratch60 pts6e sur 8$/);
-      expect(shown[1]).toHaveAttribute('aria-current', 'true');
+      expect(shown).toHaveLength(1);
+      expect(shown[0]).toHaveTextContent(/^WOD · Scratch60 pts6e sur 8$/);
+      expect(shown[0]).toHaveAttribute('aria-current', 'true');
     });
   });
 

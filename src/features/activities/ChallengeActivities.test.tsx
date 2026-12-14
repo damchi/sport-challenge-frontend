@@ -176,10 +176,12 @@ describe('ChallengeActivities', () => {
       format: 'for_time',
       variant: null,
       scoring: 'time',
+      duration_seconds: null,
       rx: false,
       time_seconds: null,
       rounds: null,
       reps: 143,
+      max_value: null,
     };
     const amrap: ChallengeActivity['wod_results'][number] = {
       ...forTime,

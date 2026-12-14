@@ -360,7 +360,7 @@ describe('WOD results', () => {
   });
 
   it('fills in a recorded result in the fields of its scoring, and sends it back the same', () => {
-    const noValue = { time_seconds: null, rounds: null, reps: null };
+    const noValue = { time_seconds: null, rounds: null, reps: null, max_value: null };
     const recorded = [
       { wod_id: 'grace', scoring: 'time', rx: true, ...noValue, time_seconds: 425 },
       { wod_id: 'cindy', scoring: 'rounds_reps', rx: false, ...noValue, rounds: 12, reps: 0 },
@@ -388,7 +388,13 @@ describe('WOD results', () => {
   });
 
   it('fills in a time not finished at the cap as the reps done', () => {
-    const notFinished = { wod_id: 'grace', scoring: 'time', rx: false, rounds: null } as const;
+    const notFinished = {
+      wod_id: 'grace',
+      scoring: 'time',
+      rx: false,
+      rounds: null,
+      max_value: null,
+    } as const;
     const values = activityFormValues(
       { ...RUN_RECORDED, wod_results: [{ ...notFinished, time_seconds: null, reps: 28 }] },
       'America/Toronto',
@@ -400,11 +406,30 @@ describe('WOD results', () => {
   it('fills in a time of whole minutes with seconds 0', () => {
     const tenMinutes = { wod_id: 'grace', scoring: 'time', rx: true, time_seconds: 600 } as const;
     const values = activityFormValues(
-      { ...RUN_RECORDED, wod_results: [{ ...tenMinutes, rounds: null, reps: null }] },
+      {
+        ...RUN_RECORDED,
+        wod_results: [{ ...tenMinutes, rounds: null, reps: null, max_value: null }],
+      },
       'America/Toronto',
       'en',
     );
     expect(values.wod_results).toEqual({ grace: { rx: true, minutes: '10', seconds: '0' } });
+  });
+
+  it('leaves a Max result out of the form, and defaults a null Rx to false', () => {
+    const noValue = { time_seconds: null, rounds: null, reps: null, max_value: null };
+    const values = activityFormValues(
+      {
+        ...RUN_RECORDED,
+        wod_results: [
+          { wod_id: 'squat', scoring: 'max', rx: null, ...noValue, max_value: 112.5 },
+          { wod_id: 'cindy', scoring: 'rounds_reps', rx: null, ...noValue, rounds: 3, reps: 1 },
+        ],
+      },
+      'America/Toronto',
+      'en',
+    );
+    expect(values.wod_results).toEqual({ cindy: { rx: false, rounds: '3', reps: '1' } });
   });
 
   it('finds the form field of a refused result, by the WOD sent at its index', () => {

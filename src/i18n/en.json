@@ -440,7 +440,7 @@
   "sessionWods": {
     "title": "WOD scores",
     "hint": "Check the WODs done during this session, as many as you like in each CrossFit challenge.",
-    "empty": "No WOD this week: the session counts for your attendance.",
+    "empty": "No WOD this week.",
     "noScore": "Enter the result of each checked WOD, or uncheck it.",
     "carried": "already entered in your session on {{start}}",
     "weekLocked": "This date's week is over in this challenge: the session can no longer be recorded in it. Check the start date.",
@@ -535,7 +535,7 @@
         "unitMinutes": "min",
         "unitSeconds": "s",
         "session": "Session duration",
-        "sessionHint": "All the time spent at the box, warm-up included. The session counts toward the total time of your other challenges, and as one attendance in each of your CrossFit challenges."
+        "sessionHint": "All the time spent at the box, warm-up included. The session counts toward the total time of your other challenges."
       },
       "distance": {
         "label": "Distance",
@@ -569,8 +569,6 @@
       "distance": "Distance",
       "empty": "It fills in as you type.",
       "note": "Pace and speed are computed from the duration and the distance. Once saved, you'll see what the activity brings to each of your challenges.",
-      "presence": "Attendance",
-      "presenceValue": "+1 session",
       "scoresUntil": "Scores can be changed until {{deadline}}."
     },
     "leave": {
@@ -951,13 +949,9 @@
         "fastestRun": "The fastest run keeps the best pace of a single run, in real distance, whatever the reference sport"
       },
       "elevationInSentence": "total elevation gain",
-      "attendance": {
-        "name": "Attendance",
-        "explanation": "Every CrossFit session counts, wherever and whenever: two sessions on the same day count as two."
-      },
       "wod": {
         "name": "WOD",
-        "explanation": "Each WOD has three rankings: men, women and scratch (everyone). Rx ranks ahead of Scaled, and the top 10 of each one scores points. For the week and overall, the total of the secured points makes the rank. The WOD type (AMRAP, For Time, EMOM or Tabata) says what you enter and who wins: its text shows when you enter your score.",
+        "explanation": "Each WOD has three rankings: men, women and scratch (everyone). Rx ranks ahead of Scaled (except for a Max), and the top 10 of each one scores points. For the week and overall, the total of the secured points makes the rank. The WOD type (AMRAP, For Time, EMOM, Tabata or Max) says what you enter and who wins: its text shows when you enter your score.",
         "scale": "Top 10 of each WOD: 25, 18, 15, 12, 10, 8, 6, 4, 2 and 1 point. The week adds up its WODs.",
         "week": "A WOD is done on any day of its week, once per person; a session can carry several",
         "provisional": "The points stay provisional until the day after the week ends, at 7 a.m., challenge time"
@@ -1089,7 +1083,6 @@
           "eliminationCumulative": "The most km among those still in wins",
           "points": "The most points wins",
           "cumulative_elevation": "The most meters of elevation gain wins",
-          "attendance": "The most sessions wins",
           "wod": "The most points wins, in each ranking"
         }
       },

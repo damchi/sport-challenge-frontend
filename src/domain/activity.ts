@@ -187,10 +187,12 @@ export function holdsEntry(recorded: EntryFields, entry: EntryFields): boolean {
 /** The values of a typed WOD's result, as recorded: null when not entered. */
 export interface RecordedResult {
   wod_id: string;
-  rx: boolean;
+  /** Null for a Max, which has no Rx/Scaled. */
+  rx: boolean | null;
   time_seconds: number | null;
   rounds: number | null;
   reps: number | null;
+  max_value: number | null;
 }
 
 /**
@@ -200,9 +202,10 @@ export interface RecordedResult {
 export function resultsToKeep(results: readonly RecordedResult[]) {
   return results.map((result) => ({
     wod_id: result.wod_id,
-    rx: result.rx,
+    rx: result.rx ?? undefined,
     time_seconds: result.time_seconds ?? undefined,
     rounds: result.rounds ?? undefined,
     reps: result.reps ?? undefined,
+    max_value: result.max_value ?? undefined,
   }));
 }

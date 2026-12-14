@@ -511,7 +511,7 @@
     },
     "zoned": "{{start}} ({{zone}})",
     "sessionWods": {
-      "empty": "No WOD this week: the session counts for its attendance.",
+      "empty": "No WOD this week.",
       "carried": "already entered in its session on {{start}}"
     },
     "removeWod": {
