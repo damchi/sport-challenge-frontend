@@ -16,11 +16,12 @@ import { canSeeParticipantActivities, isUserId } from '../../domain/challenge';
 import { displayName } from '../../domain/displayName';
 import { otherTimeZoneName } from '../../domain/format/challengeDates';
 import { usePageSize } from '../../lib/pageSize';
-import { ActivityCard } from './ActivityCard';
+import { ActivitiesByChallengeWeek } from './ActivitiesByChallengeWeek';
 import { deviceTimeZone } from '../../domain/timeZones';
 
 /**
  * Activities of a participant in a challenge, read only, most recent first,
+ * under the week of the challenge the API gives each one,
  * 10, 50 or all of them (kept on the device), page by page, their starts in
  * the challenge's time zone (named when it is not the device's). Neither an id that cannot be one nor a user whose role
  * keeps them out (the API would answer 404) is sent to the API. Titled with
@@ -41,6 +42,7 @@ export function ParticipantActivities() {
       challengeId={challengeId}
       userId={userId}
       timeZone={challenge.data.timezone}
+      currentWeek={challenge.data.current_week}
     />
   );
 }
@@ -82,10 +84,13 @@ function ParticipantActivitiesContent({
   challengeId,
   userId,
   timeZone,
+  currentWeek,
 }: {
   challengeId: string;
   userId: string;
   timeZone: string;
+  /** Null before the start and after the end: no week is then "current". */
+  currentWeek: number | null;
 }) {
   const { t, i18n } = useTranslation();
   const [size, setSize] = usePageSize('participantActivities');
@@ -128,13 +133,11 @@ function ParticipantActivitiesContent({
       ) : (
         <>
           {zone && <p className="mb-3 text-sm text-muted">{t('activities.timeZone', { zone })}</p>}
-          <ul className="grid grid-cols-1 gap-3">
-            {items.map((activity) => (
-              <li key={activity.id}>
-                <ActivityCard activity={activity} timeZone={timeZone} />
-              </li>
-            ))}
-          </ul>
+          <ActivitiesByChallengeWeek
+            activities={items}
+            timeZone={timeZone}
+            currentWeek={currentWeek}
+          />
           <LoadMore
             hasMore={activities.hasNextPage}
             loading={activities.isFetchingNextPage}

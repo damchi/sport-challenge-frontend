@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import type { Activity } from '../../api/hooks/useActivities';
 import type { ChallengeDetail } from '../../api/hooks/useChallenges';
 import type { components } from '../../api/generated/schema';
 import { mockChallengeDetail, mockChallenges, mockMe } from '../../mocks/handlers';
@@ -10,7 +9,8 @@ import { routes } from '../../routes/routes';
 import { AppProviders } from '../../test/AppProviders';
 import { createFakeAuth } from '../../test/fakeAuth';
 
-type ActivityPage = components['schemas']['ActivityPage'];
+type ParticipantActivity = components['schemas']['ParticipantActivity'];
+type ParticipantActivityPage = components['schemas']['ParticipantActivityPage'];
 
 const found = mockChallenges[1];
 if (!found) throw new Error('No mock challenge');
@@ -19,8 +19,8 @@ const id = summary.id;
 const USER_ID = '10000000-0000-4000-8000-000000000001';
 const path = `/challenges/${id}/participants/${USER_ID}`;
 
-// A run at 7:30 in Montréal, the time zone of the mock challenges.
-const run: Activity = {
+// A run at 7:30 in Montréal, the time zone of the mock challenges, in week 3.
+const run: ParticipantActivity = {
   id: '00000000-0000-4000-8000-0000000001a1',
   sport_code: 'run',
   sport_label: null,
@@ -33,10 +33,11 @@ const run: Activity = {
   pace_seconds_per_km: 333,
   contributions: [],
   locked: false,
+  week: 3,
 };
 
-// Padel ("other", no distance), of a week that has ended.
-const padel: Activity = {
+// Padel ("other", no distance), of week 1, which has ended.
+const padel: ParticipantActivity = {
   ...run,
   id: '00000000-0000-4000-8000-0000000002a1',
   sport_code: 'other',
@@ -46,6 +47,7 @@ const padel: Activity = {
   speed_mps: null,
   pace_seconds_per_km: null,
   locked: true,
+  week: 1,
 };
 
 // A challenge of Montréal joined by the user.
@@ -63,7 +65,7 @@ function answer(detail: Partial<ChallengeDetail> = {}) {
 }
 
 /** The list answers these pages, one per cursor (none, then "2"...). */
-function listing(...pages: Activity[][]) {
+function listing(...pages: ParticipantActivity[][]) {
   const requests: URL[] = [];
   server.use(
     http.get('*/api/v1/challenges/:challengeId/participants/:userId/activities', ({ request }) => {
@@ -71,7 +73,7 @@ function listing(...pages: Activity[][]) {
       requests.push(url);
       const cursor = url.searchParams.get('cursor');
       const index = cursor === null ? 0 : Number(cursor) - 1;
-      return HttpResponse.json<ActivityPage>({
+      return HttpResponse.json<ParticipantActivityPage>({
         items: pages[index] ?? [],
         next_cursor: index + 1 < pages.length ? String(index + 2) : null,
       });
@@ -108,9 +110,9 @@ function renderAt(initialPath: string) {
 }
 
 // The region, once its list is loaded (the size choice shows before it).
-const list = async () => {
-  const region = await screen.findByRole('region', { name: 'Activités du participant' });
-  await within(region).findByRole('list');
+const list = async (name = 'Activités du participant') => {
+  const region = await screen.findByRole('region', { name });
+  await within(region).findAllByRole('list');
   return region;
 };
 
@@ -303,6 +305,56 @@ describe('ParticipantActivities', () => {
     expect(
       await screen.findByText("Ce participant n'a pas encore d'activité dans ce défi."),
     ).toBeInTheDocument();
+  });
+
+  /** The week titles of the list, in order. */
+  const weekTitles = async (regionName?: string) =>
+    within(await list(regionName))
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent);
+
+  it('groups the activities under their week, in the server order, the current one marked', async () => {
+    answer({ current_week: 3 });
+    const earlier = { ...run, id: '00000000-0000-4000-8000-0000000005a1' };
+    listing([run, earlier, padel]);
+    renderAt(path);
+
+    expect(await weekTitles()).toEqual(['Semaine 3 · en cours', 'Semaine 1']);
+    const [current, first] = within(await list()).getAllByRole('list');
+    expect(within(current as HTMLElement).getAllByRole('article')).toHaveLength(2);
+    expect(within(first as HTMLElement).getAllByRole('article')).toHaveLength(1);
+    // The page title (h2), then « Semaine N » (h3), then each sport (h4).
+    expect(within(await list()).getAllByRole('heading', { level: 2 })).toHaveLength(1);
+    expect(within(await list()).getAllByRole('heading', { level: 4 })).toHaveLength(3);
+  });
+
+  it('gives a week cut by a page a single title', async () => {
+    answer({ current_week: 3 });
+    listing([run], [{ ...run, id: '00000000-0000-4000-8000-0000000005a1' }, padel]);
+    renderAt(path);
+
+    await list();
+    fireEvent.click(screen.getByRole('button', { name: 'Charger plus' }));
+
+    expect(await screen.findByRole('heading', { name: 'Padel' })).toBeInTheDocument();
+    expect(await weekTitles()).toEqual(['Semaine 3 · en cours', 'Semaine 1']);
+  });
+
+  it('marks no week as current once the challenge is over', async () => {
+    answer({ status: 'finished', current_week: null });
+    listing([run, padel]);
+    renderAt(path);
+
+    expect(await weekTitles()).toEqual(['Semaine 3', 'Semaine 1']);
+  });
+
+  it('names the weeks in English', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+    answer({ current_week: 3 });
+    listing([run, padel]);
+    renderAt(path);
+
+    expect(await weekTitles("Participant's activities")).toEqual(['Week 3 · current', 'Week 1']);
   });
 
   it('offers a retry when the activities cannot load', async () => {

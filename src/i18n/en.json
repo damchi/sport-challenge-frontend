@@ -184,6 +184,8 @@
     "listLabel": "My recorded activities",
     "empty": "No activities yet. Add your first one: it will count in the challenges whose dates it falls within.",
     "timeZone": "Times shown: {{zone}}.",
+    "challengeWeek": "Week {{week}}",
+    "currentWeek": "current",
     "add": "Add",
     "thisWeek": "This week",
     "lastWeek": "Last week",
@@ -254,8 +256,6 @@
     "mine": "Your activities"
   },
   "challengeActivities": {
-    "week": "Week {{week}}",
-    "current": "current",
     "label": "Challenge activities",
     "empty": "No activity in this challenge yet.",
     "notFound": "These activities aren't available."

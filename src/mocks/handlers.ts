@@ -27,6 +27,7 @@ type Activity = components['schemas']['Activity'];
 type ActivityCreate = components['schemas']['ActivityCreate'];
 type ActivityPage = components['schemas']['ActivityPage'];
 type ChallengeActivityPage = components['schemas']['ChallengeActivityPage'];
+type ParticipantActivityPage = components['schemas']['ParticipantActivityPage'];
 type InvitationCreated = components['schemas']['InvitationCreated'];
 type AdminStats = components['schemas']['AdminStats'];
 type AdminChallengeSummary = components['schemas']['AdminChallengeSummary'];
@@ -464,6 +465,11 @@ export const mockActivities: Activity[] = Array.from({ length: 24 }, (_, index) 
   };
 });
 
+/** The week of the challenge of the mock activity at `index`: two per week, the oldest in week 1. */
+function mockActivityWeek(index: number): number {
+  return Math.ceil((mockActivities.length - index) / 2);
+}
+
 /** The token of the link the mocks create, and the challenge it leads to (private, upcoming). */
 export const mockInvitationToken = 'mock-invitation-token';
 export const mockInvitedChallengeId = '00000000-0000-4000-8000-000000000004';
@@ -865,9 +871,11 @@ export const handlers = [
       const query = new URL(request.url).searchParams;
       const from = Number(query.get('cursor') ?? 0);
       const size = Number(query.get('limit') ?? PAGE_SIZE);
-      const items = mockActivities.slice(from, from + size);
+      const items = mockActivities
+        .slice(from, from + size)
+        .map((activity, index) => ({ ...activity, week: mockActivityWeek(from + index) }));
       const next = from + size < mockActivities.length ? String(from + size) : null;
-      return HttpResponse.json<ActivityPage>({ items, next_cursor: next });
+      return HttpResponse.json<ParticipantActivityPage>({ items, next_cursor: next });
     },
   ),
   // Every challenge shows the mock activities, each from a participant in
@@ -887,7 +895,7 @@ export const handlers = [
       const author = mockParticipants[(from + index) % mockParticipants.length];
       if (!author) throw new Error('No mock participant');
       const { user_id: id, pseudo, first_name, last_name } = author;
-      const week = Math.ceil((mockActivities.length - from - index) / 2);
+      const week = mockActivityWeek(from + index);
       return { ...activity, week, user: { id, pseudo, first_name, last_name, avatar: null } };
     });
     const next = from + size < mockActivities.length ? String(from + size) : null;
