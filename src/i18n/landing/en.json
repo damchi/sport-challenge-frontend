@@ -62,7 +62,7 @@
       "win": "Most km wins."
     },
     "elimination": {
-      "text": "Cover at least 1 km in the first week. Then, every week, cover at least your distance of the week before, plus a few km. Otherwise, you're out of this category. And this one only.",
+      "text": "Cover at least 1 km in the first week. Then, every week, cover at least your distance of the week before, plus a few km. Miss it once and you get a double or nothing: twice the missed target the next week. Otherwise, you're out of this category. And this one only.",
       "win": "Among those still in, the biggest progress since the first week wins."
     },
     "points": {

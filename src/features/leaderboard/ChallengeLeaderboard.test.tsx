@@ -796,7 +796,36 @@ describe('ChallengeLeaderboard, elimination', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Ta semaine de départ est la semaine 1, ou celle de ton arrivée. À progression égale, le plus de km cumulés passe devant.',
+        "Un premier minimum manqué donne un quitte ou double : la semaine suivante, il faut le double de l'objectif manqué. Réussi, le minimum d'après revient à l'objectif manqué + 2 km ; manqué, c'est l'élimination. Une seule chance par défi : un deuxième minimum manqué, ou celui de la dernière semaine, élimine directement. La semaine manquée et celle du quitte ou double ne te donnent aucune médaille d'élimination.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Ta semaine de départ est la semaine 1, ou celle de ton arrivée. La semaine manquée et celle du quitte ou double ne comptent pas. À progression égale, le plus de km cumulés passe devant.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('explains the double or nothing in English', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+    answer({ current_week: 3 });
+    leaderboard([
+      {
+        type: 'elimination',
+        ranked_count: 0,
+        entries: [runner('julie', 1, 30_000, { status: 'reached', minimum_meters: 10_000 })],
+      },
+    ]);
+    renderAt(at);
+
+    expect(
+      await screen.findByText(
+        "A first missed minimum gives a double or nothing: the next week, you need twice the missed target. Make it and the following minimum goes back to the missed target + 2 km; miss it and you are eliminated. One chance per challenge: a second missed minimum, or the last week's, eliminates you directly. The missed week and the double-or-nothing week give you no elimination medal.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Your starting week is week 1, or the week you joined. The missed week and the double-or-nothing week do not count. With equal progress, the most total km comes first.',
       ),
     ).toBeInTheDocument();
   });
@@ -838,7 +867,7 @@ describe('ChallengeLeaderboard, elimination', () => {
     // The rule, above the ranking and in the list of categories.
     expect(
       await screen.findAllByText(
-        /de cette catégorie\. En semaine 1, il faut au moins 1 km, sauf si l'on arrive après le début du défi\. La plus forte progression gagne : chaque semaine, l'écart en km avec ta semaine de départ s'additionne\.$/,
+        /élimine directement\. En semaine 1, il faut au moins 1 km, sauf si l'on arrive après le début du défi\. La plus forte progression gagne : chaque semaine, l'écart en km avec ta semaine de départ s'additionne\.$/,
       ),
     ).not.toHaveLength(0);
     expect(screen.queryByText(/Le premier minimum s'applique/)).not.toBeInTheDocument();
@@ -917,7 +946,7 @@ describe('ChallengeLeaderboard, elimination', () => {
     ).toBeInTheDocument();
     expect(
       screen.getAllByText(
-        /de cette catégorie\. Pas d'élimination en semaine 1\. La plus forte progression gagne : chaque semaine, l'écart en km avec ta semaine de départ s'additionne\.$/,
+        /élimine directement\. Pas d'élimination en semaine 1\. La plus forte progression gagne : chaque semaine, l'écart en km avec ta semaine de départ s'additionne\.$/,
       ),
     ).not.toHaveLength(0);
     const ranking = await section('Suite du classement');

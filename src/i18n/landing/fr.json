@@ -62,7 +62,7 @@
       "win": "Le plus de km gagne."
     },
     "elimination": {
-      "text": "Fais au moins 1 km la première semaine. Ensuite, fais chaque semaine au moins ta distance de la semaine d'avant, plus quelques km. Sinon, tu sors de cette catégorie. Et d'elle seule.",
+      "text": "Fais au moins 1 km la première semaine. Ensuite, fais chaque semaine au moins ta distance de la semaine d'avant, plus quelques km. Un premier minimum manqué te laisse un quitte ou double : le double de l'objectif manqué la semaine suivante. Sinon, tu sors de cette catégorie. Et d'elle seule.",
       "win": "Parmi ceux qui tiennent, la plus forte progression depuis la première semaine gagne."
     },
     "points": {
