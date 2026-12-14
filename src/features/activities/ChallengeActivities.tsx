@@ -26,11 +26,15 @@ import { deviceTimeZone } from '../../domain/timeZones';
  */
 export function ChallengeActivities() {
   const { challengeId = '' } = useParams();
+  const { t } = useTranslation();
   const challenge = useChallenge(challengeId);
   if (!challenge.data) return null;
   if (!canSeeParticipantActivities(challenge.data.my_role)) return <ChallengeActivitiesNotFound />;
   return (
-    <ChallengeActivitiesContent challengeId={challengeId} timeZone={challenge.data.timezone} />
+    <>
+      <h2 className="mb-3 font-display text-lg font-bold">{t('challengeActivities.label')}</h2>
+      <ChallengeActivitiesContent challengeId={challengeId} timeZone={challenge.data.timezone} />
+    </>
   );
 }
 

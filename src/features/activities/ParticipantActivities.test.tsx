@@ -202,10 +202,10 @@ describe('ParticipantActivities', () => {
     expect(requests[0]?.pathname).toBe(
       `/api/v1/challenges/${id}/participants/${USER_ID}/activities`,
     );
-    expect(screen.getByRole('link', { name: 'Participants' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    // Under the title on a phone and in « Détails » from md.
+    expect(
+      screen.getAllByRole('link', { name: /^Participants \d+$/, current: 'page' }),
+    ).toHaveLength(2);
   });
 
   it('opens for a creator too', async () => {

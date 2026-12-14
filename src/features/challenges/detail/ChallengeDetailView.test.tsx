@@ -583,7 +583,8 @@ describe('ChallengeDetailView', () => {
     ).toBeInTheDocument();
     expect(within(section).getByText('Incrément X : 2 km')).toBeInTheDocument();
     expect(within(section).queryByText(/×0,3/)).not.toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Sections du défi' })).toBeInTheDocument();
+    // Under the title on a phone, in « Détails » from md: one shown at a time.
+    expect(screen.getAllByRole('navigation', { name: 'Sections du défi' })).toHaveLength(2);
   });
 
   it.each([
@@ -800,23 +801,46 @@ describe('ChallengeDetailView', () => {
     ).toBeInTheDocument();
   });
 
-  it('links the three sections, the leaderboard first', async () => {
-    answer({});
+  it('links the activities and the participants, their cards leading back to the leaderboard', async () => {
+    answer({ participant_count: 9 });
     renderAt(`/challenges/${id}/participants`);
 
-    const nav = await screen.findByRole('navigation', { name: 'Sections du défi' });
-    expect(within(nav).getByRole('link', { name: 'Classement' })).toHaveAttribute(
-      'href',
-      `/challenges/${id}`,
-    );
-    expect(within(nav).getByRole('link', { name: 'Participants' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-    expect(within(nav).getByRole('link', { name: 'Activités' })).toHaveAttribute(
-      'href',
-      `/challenges/${id}/activities`,
-    );
+    const [nav] = await screen.findAllByRole('navigation', { name: 'Sections du défi' });
+    const links = within(nav as HTMLElement).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual(['Activités', 'Participants 9']);
+    expect(links[0]).toHaveAttribute('href', `/challenges/${id}/activities`);
+    expect(links[0]).not.toHaveAttribute('aria-current');
+    expect(links[1]).toHaveAttribute('aria-current', 'page');
+    expect(links[1]).toHaveClass('border-accent');
+    expect(screen.getByRole('heading', { level: 2, name: 'Participants' })).toBeInTheDocument();
+  });
+
+  it('links the leaderboard first without cards, for one who abandoned', async () => {
+    answer({ my_role: 'abandoned', my_status: 'abandoned' });
+    renderAt(`/challenges/${id}`);
+
+    const [nav] = await screen.findAllByRole('navigation', { name: 'Sections du défi' });
+    const links = within(nav as HTMLElement).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Classement',
+      'Activités',
+      `Participants ${base.participant_count}`,
+    ]);
+    expect(links[0]).toHaveAttribute('href', `/challenges/${id}`);
+    expect(links[0]).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('speaks English in its sections', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+    answer({ my_role: 'outsider', my_status: null });
+    renderAt(`/challenges/${id}`);
+
+    const [nav] = await screen.findAllByRole('navigation', { name: 'Challenge sections' });
+    expect(
+      within(nav as HTMLElement)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Leaderboard', `Participants ${base.participant_count}`]);
   });
 
   it('keeps the link just created and the focus on the tab across its sections', async () => {
@@ -830,13 +854,13 @@ describe('ChallengeDetailView', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Inviter des amis' }));
     const link = await screen.findByRole('textbox', { name: 'Lien à partager' });
 
-    const nav = screen.getByRole('navigation', { name: 'Sections du défi' });
-    for (const name of ['Participants', 'Activités']) {
-      const tab = within(nav).getByRole('link', { name });
-      tab.focus();
-      fireEvent.click(tab);
-      await screen.findByRole('link', { name, current: 'page' });
-      expect(tab).toHaveFocus();
+    const [nav] = screen.getAllByRole('navigation', { name: 'Sections du défi' });
+    for (const name of [/^Participants/, /^Activités/]) {
+      const button = within(nav as HTMLElement).getByRole('link', { name });
+      button.focus();
+      fireEvent.click(button);
+      await vi.waitFor(() => expect(button).toHaveAttribute('aria-current', 'page'));
+      expect(button).toHaveFocus();
     }
 
     expect(screen.getByRole('textbox', { name: 'Lien à partager' })).toBe(link);
