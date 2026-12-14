@@ -902,7 +902,7 @@ describe('ChallengeLeaderboard, elimination', () => {
         'À risque',
         '9,4 km sur 13 km cette semaine',
         '20 km au total',
-        `${(9.4 / 13) * 100}%`,
+        `${(9_400 / 13_000) * 100}%`,
       ],
     ] as const) {
       // Never the colour alone: its label, and its icon from a tablet on
