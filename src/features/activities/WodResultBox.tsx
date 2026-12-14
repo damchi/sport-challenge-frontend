@@ -6,9 +6,8 @@ import { wodResultValue, type WodResult } from './wodResultValue';
 
 /**
  * The result of a typed WOD of an activity: the WOD's title and its day, or
- * its name alone without a title (« AMRAP du mardi 1 déc. », the result
- * giving no duration), its format,
- * then the value and Rx or Scaled. With `challengeTitle`, the title of the
+ * its name alone without a title (« AMRAP 15 min du mardi 1 déc. »), its
+ * format, then the value and Rx or Scaled. With `challengeTitle`, the title of the
  * WOD's challenge follows its own; its heading is of `level` (4 under the
  * sport's heading of a row).
  */

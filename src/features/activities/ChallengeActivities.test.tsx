@@ -167,7 +167,8 @@ describe('ChallengeActivities', () => {
   });
 
   it("shows the result of each WOD of an activity in its type's format", async () => {
-    // A For Time not finished at the cap, titled, Scaled; then an untitled AMRAP, Rx.
+    // A For Time not finished at the cap, titled, Scaled; then an untitled AMRAP
+    // and an untitled EMOM, named with their duration.
     const forTime: ChallengeActivity['wod_results'][number] = {
       challenge_id: id,
       wod_id: '00000000-0000-4000-8000-0000000006a3',
@@ -189,13 +190,24 @@ describe('ChallengeActivities', () => {
       wod_title: null,
       day: '2026-12-02',
       format: 'amrap',
+      duration_seconds: 900,
       scoring: 'rounds_reps',
       rx: true,
       rounds: 5,
       reps: 25,
     };
+    const emom: ChallengeActivity['wod_results'][number] = {
+      ...amrap,
+      wod_id: '00000000-0000-4000-8000-0000000006a5',
+      format: 'emom',
+      variant: 'max_reps',
+      duration_seconds: 600,
+      scoring: 'reps',
+      rounds: null,
+      reps: 86,
+    };
     answer();
-    listing([{ ...run, sport_code: 'crossfit', wod_results: [forTime, amrap] }, padel]);
+    listing([{ ...run, sport_code: 'crossfit', wod_results: [forTime, amrap, emom] }, padel]);
     renderAt(path);
 
     const [crossfit, other] = within(await list()).getAllByRole('article');
@@ -209,7 +221,8 @@ describe('ChallengeActivities', () => {
       );
     expect(boxes).toEqual([
       ['Grace', 'mardi 1 déc.', 'For Time', 'Pas fini · 143 repsPas fini au cap, 143 repsScaled'],
-      ['AMRAP du mercredi 2 déc.', 'AMRAP', '5 + 255 tours et 25 repsRx'],
+      ['AMRAP 15 min du mercredi 2 déc.', 'AMRAP 15 min', '5 + 255 tours et 25 repsRx'],
+      ['EMOM 10 min du mercredi 2 déc.', 'EMOM 10 min · Max reps', '86 repsRx'],
     ]);
     expect(within(other as HTMLElement).queryByRole('heading', { level: 3 })).toBeNull();
   });

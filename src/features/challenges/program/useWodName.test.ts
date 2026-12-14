@@ -18,7 +18,7 @@ describe('useWodName', () => {
     [{ format: 'emom', duration_seconds: 720 }, 'EMOM 12\u00a0min du mardi 8 déc.'],
     [{ format: 'for_time' }, 'For Time du mardi 8 déc.'],
     [{ format: 'tabata' }, 'Tabata du mardi 8 déc.'],
-    // The duration unknown, as in the results of an activity.
+    // The duration not given: the type and day alone.
     [{ format: 'amrap' }, 'AMRAP du mardi 8 déc.'],
   ] as const)('names an untitled %o by its type and day', (format, expected) => {
     expect(name({ ...untitled, ...format })).toBe(expected);
