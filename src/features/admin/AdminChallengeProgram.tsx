@@ -10,24 +10,25 @@ import type { ApiClient } from '../../api/client';
 import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { freeWodDays, readWodDay } from '../../domain/challenge';
+import { freeWodDays, readWodName } from '../../domain/challenge';
 import { challengeStartDay } from '../../domain/format/challengeDates';
 import { WodDetails } from '../challenges/program/WodDetails';
+import { useWodName } from '../challenges/program/useWodName';
 import { RecomputeFlow } from './RecomputeFlow';
 import { SheetPart } from './SheetPart';
 
-/** The WOD to delete, and its day as written. */
+/** The WOD to delete, and its name. */
 interface Target {
   wodId: string;
-  day: string;
+  name: string;
 }
 
 /** The WOD changed by `AdminWodEdit` or added by `AdminWodCreate`, and what to say of it. */
 function readBack(state: unknown) {
-  const changed = readWodDay(state, 'changedWod');
-  if (changed) return { day: changed, message: 'admin.wods.edit.made' } as const;
-  const added = readWodDay(state, 'addedWod');
-  return added ? ({ day: added, message: 'admin.wods.create.made' } as const) : undefined;
+  const changed = readWodName(state, 'changedWod');
+  if (changed) return { name: changed, message: 'admin.wods.edit.made' } as const;
+  const added = readWodName(state, 'addedWod');
+  return added ? ({ name: added, message: 'admin.wods.create.made' } as const) : undefined;
 }
 
 /**
@@ -46,7 +47,7 @@ export function AdminChallengeProgram({
   challenge: AdminChallengeDetail;
   children: (program: ReactNode) => ReactNode;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const location = useLocation();
   const challengeId = challenge.id;
   const [target, setTarget] = useState<Target | null>(null);
@@ -66,12 +67,8 @@ export function AdminChallengeProgram({
   const asked = useRef<Target | null>(null);
 
   let said: string | undefined;
-  if (made) said = t('admin.wods.delete.made', { day: made.day });
-  else if (back) {
-    // A calendar day, read as it is written, like the days of the program.
-    const day = challengeStartDay(back.day, 'UTC', i18n.resolvedLanguage ?? 'fr');
-    said = t(back.message, { day });
-  }
+  if (made) said = t('admin.wods.delete.made', { name: made.name });
+  else if (back) said = t(back.message, { name: back.name });
 
   const send = (client: ApiClient, body: CorrectionBody) => {
     const current = asked.current;
@@ -82,7 +79,7 @@ export function AdminChallengeProgram({
   return (
     <RecomputeFlow
       key={round}
-      change={{ title: t('admin.wods.delete.title', { day: target?.day ?? '' }) }}
+      change={{ title: t('admin.wods.delete.title', { name: target?.name ?? '' }) }}
       reasonTitle={t('admin.wods.delete.reasonTitle')}
       confirmLabel={t('admin.wods.delete.confirm')}
       variant="danger"
@@ -137,6 +134,7 @@ function Program({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
+  const wodName = useWodName();
   const challengeId = challenge.id;
   const wods = useWods(challengeId);
   const outcome = useRef<HTMLParagraphElement>(null);
@@ -156,6 +154,7 @@ function Program({
           {wods.data.map((wod) => {
             // A calendar day, read as it is written.
             const day = challengeStartDay(wod.day, 'UTC', locale);
+            const name = wodName(wod);
             return (
               <li key={wod.id} className="rounded-card border border-border bg-surface p-4">
                 <h4 className="text-xs font-bold tracking-[0.6px] text-muted uppercase">{day}</h4>
@@ -163,7 +162,7 @@ function Program({
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Link
                     to={`/admin/challenges/${encodeURIComponent(challengeId)}/wods/${encodeURIComponent(wod.id)}/edit`}
-                    aria-label={t('admin.wods.edit.label', { day })}
+                    aria-label={t('admin.wods.edit.label', { name })}
                     className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-surface px-4 text-sm font-bold hover-fill"
                   >
                     <Pencil aria-hidden="true" size={18} />
@@ -172,9 +171,9 @@ function Program({
                   <button
                     type="button"
                     aria-disabled={pending}
-                    aria-label={t('admin.wods.delete.label', { day })}
+                    aria-label={t('admin.wods.delete.label', { name })}
                     onClick={() => {
-                      if (!pending) onDelete({ wodId: wod.id, day });
+                      if (!pending) onDelete({ wodId: wod.id, name });
                     }}
                     className="inline-flex h-11 items-center gap-2 rounded-full border border-danger bg-surface px-4 text-sm font-bold text-danger hover-fill aria-disabled:opacity-60"
                   >

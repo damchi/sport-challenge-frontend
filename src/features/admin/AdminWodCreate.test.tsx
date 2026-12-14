@@ -66,10 +66,10 @@ function open(answer?: () => Response, sport = 'crossfit') {
 }
 
 /** Writes a WOD of one part for time on `day`, then asks for the preview. */
-async function fillAndPreview(day = '2026-11-02') {
+async function fillAndPreview(day = '2026-11-02', title = 'Grace') {
   fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: day } });
   fireEvent.change(screen.getByRole('textbox', { name: /Nom du WOD/ }), {
-    target: { value: 'Grace' },
+    target: { value: title },
   });
   fireEvent.change(screen.getByRole('textbox', { name: /Description du WOD/ }), {
     target: { value: '30 clean and jerks' },
@@ -96,6 +96,12 @@ describe('AdminWodCreate', () => {
     expect(days).not.toContain(fran.day);
   });
 
+  it('names an untitled WOD by its type and day in the preview', async () => {
+    open();
+    await fillAndPreview('2026-11-02', '');
+    expect(await screen.findAllByText('Ajouter le WOD Tabata du lundi 2 nov.')).not.toHaveLength(0);
+  });
+
   it('adds a WOD in a locked week: the preview, then the reason, back to the sheet', async () => {
     const { sent, router } = open();
     await fillAndPreview();
@@ -113,8 +119,8 @@ describe('AdminWodCreate', () => {
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Ajouter le WOD' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(sheet));
-    // The sheet says the WOD added, and its day.
-    expect(router.state.location.state).toEqual({ addedWod: '2026-11-02' });
+    // The sheet says the WOD added, by its name.
+    expect(router.state.location.state).toEqual({ addedWod: 'Grace' });
     expect(sent[1]).toMatchObject({ dry_run: false, reason: 'WOD oublié', day: '2026-11-02' });
   });
 

@@ -5,7 +5,7 @@ import {
   isUserId,
   programWeeks,
   readProgramWeek,
-  readWodDay,
+  readWodName,
   weekOfDay,
   wodDays,
   freeWodDays,
@@ -82,28 +82,22 @@ describe('programWeeks', () => {
   );
 });
 
-describe('readWodDay', () => {
-  it('reads the day of the WOD changed or added, a real calendar day only', () => {
-    expect(readWodDay({ changedWod: '2026-11-02' }, 'changedWod')).toBe('2026-11-02');
-    expect(readWodDay({ changedWod: '2028-02-29', week: 2 }, 'changedWod')).toBe('2028-02-29');
-    expect(readWodDay({ addedWod: '2026-11-03' }, 'addedWod')).toBe('2026-11-03');
+describe('readWodName', () => {
+  it('reads the name of the WOD changed or added, a short text only', () => {
+    expect(readWodName({ changedWod: 'Fran' }, 'changedWod')).toBe('Fran');
+    expect(readWodName({ changedWod: 'Fran', week: 2 }, 'changedWod')).toBe('Fran');
+    expect(readWodName({ changedWod: 'x'.repeat(200) }, 'changedWod')).toHaveLength(200);
+    expect(readWodName({ addedWod: 'For Time du mardi 3 nov.' }, 'addedWod')).toBe(
+      'For Time du mardi 3 nov.',
+    );
     // Each reads its own key only.
-    expect(readWodDay({ addedWod: '2026-11-03' }, 'changedWod')).toBeUndefined();
-    expect(readWodDay({ changedWod: '2026-11-02' }, 'addedWod')).toBeUndefined();
-    const states = [null, undefined, '2026-11-02', [], {}, { week: 2 }, { changedWod: 2 }];
-    const days = [
-      null,
-      '',
-      '2026-1-2',
-      '2026-11-02T00:00',
-      ' 2026-11-02',
-      '2026-02-30',
-      '2027-02-29',
-    ];
-    for (const state of [...states, ...days.map((changedWod) => ({ changedWod }))]) {
-      expect(readWodDay(state, 'changedWod')).toBeUndefined();
+    expect(readWodName({ addedWod: 'Fran' }, 'changedWod')).toBeUndefined();
+    expect(readWodName({ changedWod: 'Fran' }, 'addedWod')).toBeUndefined();
+    const states = [null, undefined, 'Fran', [], {}, { week: 2 }, { changedWod: 2 }];
+    const names = [null, '', 'x'.repeat(201)];
+    for (const state of [...states, ...names.map((changedWod) => ({ changedWod }))]) {
+      expect(readWodName(state, 'changedWod')).toBeUndefined();
     }
-    for (const addedWod of days) expect(readWodDay({ addedWod }, 'addedWod')).toBeUndefined();
   });
 });
 

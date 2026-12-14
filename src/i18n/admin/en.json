@@ -570,25 +570,25 @@
     "empty": "No WOD is published in this challenge.",
     "delete": {
       "button": "Delete",
-      "label": "Delete the WOD of {{day}}",
-      "title": "Delete the WOD of {{day}}",
+      "label": "Delete the WOD {{name}}",
+      "title": "Delete the WOD {{name}}",
       "reasonTitle": "Delete the WOD?",
       "confirm": "Delete the WOD",
-      "made": "The WOD of {{day}} is deleted and the rankings are recalculated."
+      "made": "The WOD {{name}} is deleted and the rankings are recalculated."
     },
     "create": {
       "title": "Add a WOD",
       "note": "<b>Admin mode.</b> The WOD can be added to any free day of the challenge, past days and locked weeks included. The rankings of the weeks it touches are recalculated.",
-      "change": "Add the WOD of {{day}}",
+      "change": "Add the WOD {{name}}",
       "reasonTitle": "Add the WOD?",
       "confirm": "Add the WOD",
-      "made": "The WOD of {{day}} is added and the rankings are recalculated."
+      "made": "The WOD {{name}} is added and the rankings are recalculated."
     },
     "edit": {
       "button": "Edit",
-      "label": "Edit the WOD of {{day}}",
-      "made": "The WOD of {{day}} is changed and the rankings are recalculated.",
-      "title": "Change the WOD of {{day}}",
+      "label": "Edit the WOD {{name}}",
+      "made": "The WOD {{name}} is changed and the rankings are recalculated.",
+      "title": "Change the WOD {{name}}",
       "note": "<b>Admin mode.</b> The WOD can be changed even once scored or in a locked week, and moved to any free day of the challenge, past ones included; out of its week, the move is refused if it keeps scores that count. Changing the type, variant, duration or time cap deletes the scores that do not count and are no longer valid. Once a score counts, the type and variant can't change, nor can a duration or time cap that would make it invalid.",
       "dayScored": "A result of this WOD already counts: out of its week, the move is refused.",
       "deleted": "This challenge is deleted: restore it before changing its WODs.",

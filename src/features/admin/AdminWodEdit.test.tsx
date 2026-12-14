@@ -108,7 +108,7 @@ describe('AdminWodEdit', () => {
   it('opens a WOD with every part editable on the free days of the challenge, past included', async () => {
     open(cindy.id);
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD du mardi 17 nov.' }),
+      await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD Fran' }),
     ).toBeInTheDocument();
     const days = dayOptions();
     expect(days).toHaveLength(26);
@@ -197,8 +197,8 @@ describe('AdminWodEdit', () => {
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer la modification' }));
     await waitFor(() => expect(router.state.location.pathname).toBe(sheet));
-    // The sheet says which WOD is changed, on its new day.
-    expect(router.state.location.state).toEqual({ changedWod: '2026-11-05' });
+    // The sheet says which WOD is changed, by its name as sent.
+    expect(router.state.location.state).toEqual({ changedWod: 'Fran' });
     expect(sent[1]).toMatchObject({ dry_run: false, reason: 'Type corrigé' });
     expect(sent[1]?.parts).toEqual(sent[0]?.parts);
   });
@@ -376,7 +376,7 @@ describe('AdminWodEdit', () => {
     try {
       open();
       expect(
-        await screen.findByRole('heading', { level: 2, name: /^Change the WOD of/ }),
+        await screen.findByRole('heading', { level: 2, name: 'Change the WOD Fran' }),
       ).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'See the preview' })).toBeInTheDocument();
       expect(

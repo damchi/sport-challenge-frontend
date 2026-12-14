@@ -15,9 +15,9 @@ import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { freeWodDays, isChallengeId } from '../../domain/challenge';
 import { CROSSFIT } from '../../domain/challengeCreate';
-import { challengeStartDay } from '../../domain/format/challengeDates';
 import { newWodInput, wodInput, type WodInput, type WodValues } from '../../domain/schemas/wod';
 import { WodForm } from '../challenges/program/WodForm';
+import { useWodName } from '../challenges/program/useWodName';
 import { RecomputeFlow } from './RecomputeFlow';
 
 const CARD = 'rounded-card border border-border bg-surface p-4 lg:p-5';
@@ -80,7 +80,7 @@ function Entry({ challenge }: { challenge: AdminChallengeDetail }) {
 }
 
 function Flow({ challenge, wods }: { challenge: AdminChallengeDetail; wods: WOD[] }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const reloadIfStale = useReloadStaleProgram(challenge.id);
   const title = t('admin.wods.create.title');
@@ -88,8 +88,9 @@ function Flow({ challenge, wods }: { challenge: AdminChallengeDetail; wods: WOD[
   // content when it comes back to the fields (none before).
   const asked = useRef<WodValues | null>(null);
   const [entry, setEntry] = useState<WodInput | null>(null);
-  // A calendar day, read as it is written.
-  const day = entry && challengeStartDay(entry.day, 'UTC', i18n.resolvedLanguage ?? 'fr');
+  // The WOD sent for the preview, by name.
+  const [name, setName] = useState('');
+  const wodName = useWodName();
 
   const send = (client: ApiClient, body: CorrectionBody) => {
     const values = asked.current;
@@ -99,14 +100,12 @@ function Flow({ challenge, wods }: { challenge: AdminChallengeDetail; wods: WOD[
 
   return (
     <RecomputeFlow
-      change={{ title: t('admin.wods.create.change', { day }) }}
+      change={{ title: t('admin.wods.create.change', { name }) }}
       reasonTitle={t('admin.wods.create.reasonTitle')}
       confirmLabel={t('admin.wods.create.confirm')}
       errorScope="admin.wods.errors"
       send={send}
-      onDone={() =>
-        void navigate(sheetPath(challenge.id), { state: { addedWod: asked.current?.day } })
-      }
+      onDone={() => void navigate(sheetPath(challenge.id), { state: { addedWod: name } })}
     >
       {({ showPreview }) => (
         <div className="flex flex-col gap-6">
@@ -132,6 +131,7 @@ function Flow({ challenge, wods }: { challenge: AdminChallengeDetail; wods: WOD[
               new Promise<void>((resolve, reject) => {
                 asked.current = values;
                 setEntry(wodInput(values));
+                setName(wodName(values));
                 showPreview({ onShown: resolve, onRefused: reject });
               })
             }
