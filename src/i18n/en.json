@@ -427,7 +427,8 @@
       "ended": "Ended {{date}}",
       "bestResult": "{{rank}} in {{category}}",
       "bestResultNote": "your best result",
-      "noMinimumWeek1": "No minimum in week 1"
+      "noMinimumWeek1": "No minimum in week 1",
+      "doubleOrNothing": "Double or nothing: {{minimum}} to stay in"
     }
   },
   "wizard": {
@@ -857,6 +858,8 @@
     "rank_ordinal_few": "{{count}}rd",
     "rank_ordinal_other": "{{count}}th",
     "out": "Eliminated",
+    "double": "On reprieve",
+    "doubleRule": "Double or nothing this week: twice the missed target, or elimination.",
     "abandoned": "Abandoned",
     "eliminated": "Eliminated in week {{week}}",
     "you": "You",
@@ -875,7 +878,9 @@
       "reached": "Goal reached",
       "in_progress": "In progress",
       "at_risk": "At risk",
+      "doubleOrNothingBadge": "Double or nothing",
       "progress": "{{done}} of {{minimum}} this week",
+      "progressDouble": "{{done}} of {{minimum}} to stay in",
       "totalProgress": "{{progress}} of progress",
       "firstWeek": "The first minimum applies in week 2.",
       "rule": "Next week's minimum = your distance this week + {{step}}. Go beyond the minimum and your distance becomes the new base.",
@@ -946,6 +951,7 @@
     "distance": "all sports together",
     "elimination": "{{sport}} only",
     "eliminationWeek": "{{sport}} only, this week",
+    "eliminationDouble": "to stay in, {{sport}} only, this week",
     "eliminationValue": "{{done}} / {{minimum}}",
     "elevation": "of elevation gain, every sport",
     "overall_one": "medals across {{count}} category",

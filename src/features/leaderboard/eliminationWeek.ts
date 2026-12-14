@@ -22,8 +22,18 @@ export function minimumShare(progress: Progress): number {
 export type EliminationLine =
   /** Out of the ranking since that week. */
   | { kind: 'eliminated'; week: number }
-  /** A survivor's week against its minimum: status, meters and the bar's share. */
-  | { kind: 'live'; status: LiveStatus; done: number; minimum: number; share: number }
+  /**
+   * A survivor's week against its minimum: status, meters and the bar's
+   * share; `double` in a double-or-nothing week, whose minimum is the double.
+   */
+  | {
+      kind: 'live';
+      status: LiveStatus;
+      done: number;
+      minimum: number;
+      share: number;
+      double: boolean;
+    }
   /** No minimum (not judged in week 1): the meters of the week alone. */
   | { kind: 'distance'; done: number };
 
@@ -40,7 +50,14 @@ export function eliminationLine(progress: Progress): EliminationLine {
   const status = progress.status;
   const { distance_meters: done, minimum_meters: minimum } = progress;
   if (status && status !== 'eliminated' && minimum !== null) {
-    return { kind: 'live', status, done, minimum, share: minimumShare(progress) };
+    return {
+      kind: 'live',
+      status,
+      done,
+      minimum,
+      share: minimumShare(progress),
+      double: progress.double_or_nothing,
+    };
   }
   return { kind: 'distance', done };
 }

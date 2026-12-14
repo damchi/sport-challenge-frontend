@@ -1,6 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import type { ChallengeSummary } from '../../api/hooks/useChallenges';
-import { EliminationStatusPill, TotalProgress } from '../leaderboard/EliminationProgress';
+import {
+  DoubleOrNothingPill,
+  EliminationStatusPill,
+  TotalProgress,
+} from '../leaderboard/EliminationProgress';
 import { eliminationLine, STATUS_BARS } from '../leaderboard/eliminationWeek';
 import { useEliminationAmount } from '../leaderboard/useEntryValue';
 import { useCategoryName } from './detail/categoryNames';
@@ -12,7 +16,8 @@ type MyRanking = MyWeek['rankings'][number];
  * The user's line in each category of an ongoing challenge, on its card:
  * the category, then the rank among the ranked ones ("4e sur 8"); the
  * elimination shows the week's distance against its minimum, with its status and
- * a bar, or the amount alone without a minimum in week 1, then the total
+ * a bar (in a double-or-nothing week, its mark and the doubled minimum to
+ * stay in), or the amount alone without a minimum in week 1, then the total
  * progress that ranks it; the points add the provisional ones.
  * Every value is the server's (my_week).
  */
@@ -52,6 +57,9 @@ function RankingRow({ ranking, name }: { ranking: MyRanking; name: string }) {
       done: amount(line.done),
       minimum: amount(line.minimum),
     });
+    if (line.double) {
+      detail = t('challenges.card.doubleOrNothing', { minimum: amount(line.minimum) });
+    }
   } else if (line?.kind === 'distance') {
     value = amount(line.done);
     detail = t('challenges.card.noMinimumWeek1');
@@ -61,6 +69,7 @@ function RankingRow({ ranking, name }: { ranking: MyRanking; name: string }) {
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       {/* The name keeps its width: the status and the value wrap below it instead. */}
       <span className="min-w-40 flex-1">{name}</span>
+      {live?.double && <DoubleOrNothingPill />}
       {live && live.status !== 'in_progress' && <EliminationStatusPill status={live.status} />}
       <span className="font-bold tabular-nums">{value}</span>
       {live && (

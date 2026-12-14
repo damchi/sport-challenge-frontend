@@ -1,3 +1,4 @@
+import { Dices } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
@@ -182,16 +183,24 @@ function CategoryLeaderboard({
   const lines = pages?.flatMap((page) => page.entries) ?? [];
   const empty = first !== undefined && podiumLines.length === 0 && lines.length === 0;
 
-  // Eliminated ones follow the survivors, abandoned ones come last (server's order).
+  // In the server's order: the survivors, those in a double-or-nothing week,
+  // the eliminated, then the abandoned.
   const loaded = [...podiumLines, ...lines];
   const mine = first?.me ?? null;
   // Not loaded yet: shown after the loaded lines it comes after, until its page is.
   const apart = mine && !loaded.some((entry) => entry.user.id === mine.user.id) ? mine : null;
-  // An eliminated one keeps out of the podium, even at the end (decision of 2026-11-20).
-  const podium = podiumLines.filter((entry) => !isOut(entry));
-  const rest = [
-    ...lines.filter((entry) => !isOut(entry)),
-    ...(apart && !isOut(apart) ? [apart] : []),
+  // A double-or-nothing week ranks apart, between the survivors and the eliminated.
+  const inDouble = (entry: LeaderboardEntry) =>
+    !isOut(entry) && entry.elimination?.double_or_nothing === true;
+  // An eliminated one keeps out of the podium, even at the end (decision of
+  // 2026-11-20), and so does one in a double-or-nothing week.
+  const survives = (entry: LeaderboardEntry) => !isOut(entry) && !inDouble(entry);
+  const podium = podiumLines.filter(survives);
+  const rest = [...lines.filter(survives), ...(apart && survives(apart) ? [apart] : [])];
+  const doubles = [
+    ...podiumLines.filter(inDouble),
+    ...lines.filter(inDouble),
+    ...(apart && inDouble(apart) ? [apart] : []),
   ];
   const out = [
     ...podiumLines.filter(isOut),
@@ -200,7 +209,7 @@ function CategoryLeaderboard({
   ];
   // « ex æquo » among the loaded lines: a tie with a line not loaded yet is
   // noted once its page is (the rank itself is always the server's).
-  const ties = sharedRanks([...podium, ...rest].map((entry) => entry.rank));
+  const ties = sharedRanks([...podium, ...rest, ...doubles].map((entry) => entry.rank));
   const linked = canSeeParticipantActivities(challenge.my_role);
   // Grand prix: an entry opens where its points come from (the activities
   // are reached from there); the other categories link to the activities.
@@ -220,6 +229,14 @@ function CategoryLeaderboard({
     };
   };
   const locale = i18n.resolvedLanguage ?? 'fr';
+  const rankedRow = (entry: LeaderboardEntry) => {
+    const props = rowProps(entry);
+    return (
+      <li key={entry.user.id} className={props.me ? MY_ROW : OFFSCREEN_ROW}>
+        <LeaderboardRow entry={entry} tied={ties.has(entry.rank ?? 0)} {...props} />
+      </li>
+    );
+  };
 
   return (
     <>
@@ -286,16 +303,21 @@ function CategoryLeaderboard({
               <h3 id="leaderboard-ranking" className="text-sm font-bold text-muted uppercase">
                 {t('leaderboard.ranking')}
               </h3>
-              <ol className="mt-2 grid grid-cols-1 gap-2">
-                {rest.map((entry) => {
-                  const props = rowProps(entry);
-                  return (
-                    <li key={entry.user.id} className={props.me ? MY_ROW : OFFSCREEN_ROW}>
-                      <LeaderboardRow entry={entry} tied={ties.has(entry.rank ?? 0)} {...props} />
-                    </li>
-                  );
-                })}
-              </ol>
+              <ol className="mt-2 grid grid-cols-1 gap-2">{rest.map(rankedRow)}</ol>
+            </section>
+          )}
+
+          {doubles.length > 0 && (
+            <section aria-labelledby="leaderboard-double" className="mt-6">
+              <h3
+                id="leaderboard-double"
+                className="flex items-center gap-2 text-sm font-bold text-muted uppercase"
+              >
+                <Dices aria-hidden="true" size={16} strokeWidth={2} className="flex-none" />
+                {t('leaderboard.double')}
+              </h3>
+              <p className="mt-1 text-sm text-muted">{t('leaderboard.doubleRule')}</p>
+              <ol className="mt-2 grid grid-cols-1 gap-2">{doubles.map(rankedRow)}</ol>
             </section>
           )}
 
