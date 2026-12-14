@@ -86,6 +86,7 @@ describe('readWodName', () => {
   it('reads the name of the WOD changed or added, a short text only', () => {
     expect(readWodName({ changedWod: 'Fran' }, 'changedWod')).toBe('Fran');
     expect(readWodName({ changedWod: 'Fran', week: 2 }, 'changedWod')).toBe('Fran');
+    expect(readWodName({ changedWod: 'x'.repeat(200) }, 'changedWod')).toHaveLength(200);
     expect(readWodName({ addedWod: 'For Time du mardi 3 nov.' }, 'addedWod')).toBe(
       'For Time du mardi 3 nov.',
     );

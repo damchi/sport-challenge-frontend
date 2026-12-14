@@ -64,10 +64,10 @@ function open(answer?: () => Response, sport = 'crossfit') {
 }
 
 /** Writes a WOD of one part for time on `day`, then asks for the preview. */
-async function fillAndPreview(day = '2026-11-02') {
+async function fillAndPreview(day = '2026-11-02', title = 'Grace') {
   fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: day } });
   fireEvent.change(screen.getByRole('textbox', { name: /Nom du WOD/ }), {
-    target: { value: 'Grace' },
+    target: { value: title },
   });
   fireEvent.change(screen.getByRole('textbox', { name: /Description du WOD/ }), {
     target: { value: '30 clean and jerks' },
@@ -92,6 +92,12 @@ describe('AdminWodCreate', () => {
     expect(days).toHaveLength(27);
     expect(days).toContain('2026-11-02');
     expect(days).not.toContain(fran.day);
+  });
+
+  it('names an untitled WOD by its type and day in the preview', async () => {
+    open();
+    await fillAndPreview('2026-11-02', '');
+    expect(await screen.findAllByText('Ajouter le WOD Tabata du lundi 2 nov.')).not.toHaveLength(0);
   });
 
   it('adds a WOD in a locked week: the preview, then the reason, back to the sheet', async () => {
