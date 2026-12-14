@@ -1318,7 +1318,8 @@ describe('ChallengeCreateWizard', () => {
       ).toBeInTheDocument();
       // In the step on a phone, beside it on a large screen.
       expect(screen.getAllByText(/^Tu ajouteras les WOD.*et au scratch/s)).toHaveLength(2);
-      expect(screen.getByRole('complementary')).toHaveTextContent(/semainesWODSport de référence/);
+      expect(screen.getByRole('complementary')).toHaveTextContent(/WODSport de référence/);
+      expect(screen.getByRole('complementary')).not.toHaveTextContent(/Présence/);
 
       // The cards come back, unchecked.
       fireEvent.change(reference(), { target: { value: 'run' } });
