@@ -33,6 +33,7 @@ const run: ChallengeActivity = {
   pace_seconds_per_km: 333,
   contributions: [],
   locked: false,
+  week: 3,
   user: {
     id: '10000000-0000-4000-8000-000000000001',
     pseudo: 'marie_92',
@@ -53,6 +54,7 @@ const padel: ChallengeActivity = {
   speed_mps: null,
   pace_seconds_per_km: null,
   locked: true,
+  week: 1,
   user: {
     id: '10000000-0000-4000-8000-000000000002',
     pseudo: null,
@@ -131,7 +133,7 @@ const statOf = (activity: HTMLElement, term: string) =>
 // The region, once its list is loaded (the size choice shows before it).
 const list = async () => {
   const region = await screen.findByRole('region', { name: 'Activités du défi' });
-  await within(region).findByRole('list');
+  await within(region).findAllByRole('list');
   return region;
 };
 
@@ -312,6 +314,67 @@ describe('ChallengeActivities', () => {
     expect(
       await screen.findByText("Aucune activité dans ce défi pour l'instant."),
     ).toBeInTheDocument();
+  });
+
+  /** The week titles of the list, in order. */
+  const weekTitles = async () =>
+    within(await list())
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent);
+
+  it('groups the activities under their week, in the server order, the current one marked', async () => {
+    answer({ current_week: 3 });
+    const earlier = { ...run, id: '00000000-0000-4000-8000-0000000005a1' };
+    listing([run, earlier, padel]);
+    renderAt(path);
+
+    expect(await weekTitles()).toEqual(['Semaine 3 en cours', 'Semaine 1']);
+    const [current, first] = within(await list()).getAllByRole('list');
+    expect(within(current as HTMLElement).getAllByRole('article')).toHaveLength(2);
+    expect(within(first as HTMLElement).getAllByRole('article')).toHaveLength(1);
+  });
+
+  it('gives a week cut by a page a single title', async () => {
+    answer({ current_week: 3 });
+    listing([run], [{ ...run, id: '00000000-0000-4000-8000-0000000005a1' }, padel]);
+    renderAt(path);
+
+    await list();
+    fireEvent.click(screen.getByRole('button', { name: 'Charger plus' }));
+
+    expect(await screen.findByRole('heading', { name: 'Padel' })).toBeInTheDocument();
+    expect(await weekTitles()).toEqual(['Semaine 3 en cours', 'Semaine 1']);
+  });
+
+  it('marks no week as current once the challenge is over', async () => {
+    answer({ status: 'finished', current_week: null });
+    listing([run, padel]);
+    renderAt(path);
+
+    expect(await weekTitles()).toEqual(['Semaine 3', 'Semaine 1']);
+  });
+
+  it('marks no title when the current week holds no listed activity', async () => {
+    answer({ current_week: 2 });
+    listing([run, padel]);
+    renderAt(path);
+
+    expect(await weekTitles()).toEqual(['Semaine 3', 'Semaine 1']);
+  });
+
+  it('names the weeks in English', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+    answer({ current_week: 3 });
+    listing([run, padel]);
+    renderAt(path);
+
+    const region = await screen.findByRole('region', { name: 'Challenge activities' });
+    await within(region).findAllByRole('article');
+    expect(
+      within(region)
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(['Week 3 current', 'Week 1']);
   });
 
   it('offers a retry when the activities cannot load', async () => {

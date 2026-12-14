@@ -254,6 +254,8 @@
     "mine": "Your activities"
   },
   "challengeActivities": {
+    "week": "Week {{week}}",
+    "current": "current",
     "label": "Challenge activities",
     "empty": "No activity in this challenge yet.",
     "notFound": "These activities aren't available."

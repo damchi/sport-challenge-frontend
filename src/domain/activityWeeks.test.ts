@@ -1,5 +1,6 @@
 import {
   dayKind,
+  groupByChallengeWeek,
   groupByWeek,
   missesOlderWeek,
   mondayOf,
@@ -109,5 +110,32 @@ describe('missesOlderWeek', () => {
     expect(missesOlderWeek('2026-11-09', ['2026-11-09', '2026-11-16'])).toBe(false);
     expect(missesOlderWeek('2026-11-16', [])).toBe(true);
     expect(missesOlderWeek(undefined, [])).toBe(false);
+  });
+});
+
+describe('groupByChallengeWeek', () => {
+  it('groups activities by their week, in the order received', () => {
+    const activities = [
+      { id: 'a', week: 3 },
+      { id: 'b', week: 3 },
+      { id: 'c', week: 1 },
+    ];
+    expect(
+      groupByChallengeWeek(activities).map(({ week, activities: group }) => [
+        week,
+        group.map(({ id }) => id),
+      ]),
+    ).toEqual([
+      [3, ['a', 'b']],
+      [1, ['c']],
+    ]);
+    expect(groupByChallengeWeek([])).toEqual([]);
+  });
+
+  it('keeps the server order: a week met again later is a new group, never reordered', () => {
+    const weeks = groupByChallengeWeek([{ week: 1 }, { week: 3 }, { week: 1 }]).map(
+      ({ week }) => week,
+    );
+    expect(weeks).toEqual([1, 3, 1]);
   });
 });
