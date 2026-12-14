@@ -871,7 +871,8 @@ export const handlers = [
     },
   ),
   // Every challenge shows the mock activities, each from a participant in
-  // turn; the cursor is the index of the next one.
+  // turn, two per week of the challenge (the oldest in week 1); the cursor is
+  // the index of the next one.
   http.get('*/api/v1/challenges/:challengeId/activities', ({ params, request }) => {
     if (!mockChallenges.some((challenge) => challenge.id === params.challengeId)) {
       const body: ApiErrorBody = {
@@ -886,7 +887,8 @@ export const handlers = [
       const author = mockParticipants[(from + index) % mockParticipants.length];
       if (!author) throw new Error('No mock participant');
       const { user_id: id, pseudo, first_name, last_name } = author;
-      return { ...activity, user: { id, pseudo, first_name, last_name, avatar: null } };
+      const week = Math.ceil((mockActivities.length - from - index) / 2);
+      return { ...activity, week, user: { id, pseudo, first_name, last_name, avatar: null } };
     });
     const next = from + size < mockActivities.length ? String(from + size) : null;
     return HttpResponse.json<ChallengeActivityPage>({ items, next_cursor: next });

@@ -2798,7 +2798,8 @@ export interface components {
             progress_meters: number | null;
             /**
              * @description True from the lock of a week whose minimum the participant
-             *     missed, for the first time and not in the last week, to the lock
+             *     missed, for the first time, not in the last week and with more
+             *     than 0 meters run in that week, to the lock
              *     of the next one, their double-or-nothing week (README §2.3):
              *     `minimum_meters` is then twice the missed minimum and `status`
              *     keeps its usual values. False otherwise, and always in the
@@ -3259,7 +3260,7 @@ export interface components {
         /**
          * @description An activity in the list of a challenge: the fields of `Activity`,
          *     `contributions` and `locked` read from this challenge only, plus its
-         *     author.
+         *     week and its author.
          */
         ChallengeActivity: {
             /** Format: uuid */
@@ -3297,6 +3298,11 @@ export interface components {
              *     when the week was already locked when they left.
              */
             locked: boolean;
+            /**
+             * @description Week of the challenge the activity started in, from 1, in the
+             *     time zone of the challenge; given for an author who abandoned too.
+             */
+            week: number;
             user: components["schemas"]["LeaderboardUser"];
         };
         ChallengeActivityPage: {

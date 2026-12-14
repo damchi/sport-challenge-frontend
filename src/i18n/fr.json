@@ -261,6 +261,8 @@
     "mine": "Tes activités"
   },
   "challengeActivities": {
+    "week": "Semaine {{week}}",
+    "current": "en cours",
     "label": "Activités du défi",
     "empty": "Aucune activité dans ce défi pour l'instant.",
     "notFound": "Ces activités ne sont pas disponibles."
