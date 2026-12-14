@@ -34,11 +34,13 @@ export function WodFormatField({
       options={WOD_FORMATS}
       legend={t('wodForm.format.label')}
       hint={
-        <>
-          {/* A Max has no Rx/Scaled (Q-T). */}
-          {format !== 'max' && t('wodForm.format.rx')}
-          {locked && <span className="block">{t('wodForm.format.scored')}</span>}
-        </>
+        // A Max has no Rx/Scaled (Q-T): nothing to say, unless locked.
+        (format !== 'max' || locked) && (
+          <>
+            {format !== 'max' && t('wodForm.format.rx')}
+            {locked && <span className="block">{t('wodForm.format.scored')}</span>}
+          </>
+        )
       }
       register={register}
       error={error}
