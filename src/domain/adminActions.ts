@@ -77,17 +77,21 @@ export function journalValue(value: unknown): string {
 }
 
 // As WODScoring and WODVariant of openapi.yaml: to keep aligned with them.
-const SCORINGS = ['time', 'rounds_reps', 'reps'] as const;
+const SCORINGS = ['time', 'rounds_reps', 'reps', 'max'] as const;
 const VARIANTS = ['max_reps', 'death_by', 'cumulative_time', 'total', 'lowest_interval'] as const;
+const MAX_UNITS = ['kg', 'lbs', 'cm'] as const;
 
 /** A WOD result as the journal keeps it on an activity line (AdminAction). */
 export interface JournalWodResult {
   scoring: (typeof SCORINGS)[number];
   variant: (typeof VARIANTS)[number] | null;
-  rx: boolean;
+  /** Null for a Max, which has no Rx/Scaled. */
+  rx: boolean | null;
   time_seconds: number | null;
   rounds: number | null;
   reps: number | null;
+  max_value: number | null;
+  max_unit: (typeof MAX_UNITS)[number] | null;
 }
 
 // A value entered, or not (null, absent); anything else is unreadable.
@@ -99,12 +103,16 @@ function journalWodResult(item: unknown): JournalWodResult | undefined {
   const fields = item as Record<string, unknown>;
   const scoring = SCORINGS.find((known) => known === fields.scoring);
   const variant = VARIANTS.find((known) => known === fields.variant);
-  // An unknown variant is not « none »: it may count otherwise.
-  const values = [fields.time_seconds, fields.rounds, fields.reps];
+  const maxUnit = MAX_UNITS.find((known) => known === fields.max_unit);
+  // An unknown variant is not « none »: it may count otherwise. A Max needs its
+  // value and its unit (older lines may lack them), never a guessed « 0 kg ».
+  const values = [fields.time_seconds, fields.rounds, fields.reps, fields.max_value];
   if (
     !scoring ||
     (fields.variant != null && !variant) ||
-    typeof fields.rx !== 'boolean' ||
+    (scoring === 'max'
+      ? !maxUnit || typeof fields.max_value !== 'number'
+      : typeof fields.rx !== 'boolean') ||
     !values.every(isValue)
   ) {
     return undefined;
@@ -112,10 +120,12 @@ function journalWodResult(item: unknown): JournalWodResult | undefined {
   return {
     scoring,
     variant: variant ?? null,
-    rx: fields.rx,
+    rx: typeof fields.rx === 'boolean' ? fields.rx : null,
     time_seconds: numberOrNull(fields.time_seconds),
     rounds: numberOrNull(fields.rounds),
     reps: numberOrNull(fields.reps),
+    max_value: numberOrNull(fields.max_value),
+    max_unit: maxUnit ?? null,
   };
 }
 

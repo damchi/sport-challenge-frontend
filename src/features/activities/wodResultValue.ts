@@ -12,13 +12,24 @@ type ResultValue = { written: string; spoken?: string };
  * §2.3, §2.5): « 12:41 » or « Pas fini · 143 reps » (For Time, the reps
  * entered when not finished at the cap), « 3:12 de travail » (EMOM
  * Cumulative time), « 5 + 25 » (AMRAP), « 9 min + 4 reps » (EMOM Death by,
- * its minutes done in `rounds`), « 86 reps » (EMOM Max reps, Tabata). The
- * API gives the values of its scoring, the others null.
+ * its minutes done in `rounds`), « 86 reps » (EMOM Max reps, Tabata),
+ * « 112,5 kg » (Max, in its unit). The API gives the values of its scoring,
+ * the others null.
  */
 export function wodResultValue(
-  result: Pick<WodResult, 'scoring' | 'variant' | 'time_seconds' | 'rounds' | 'reps'>,
+  result: Pick<
+    WodResult,
+    'scoring' | 'variant' | 'time_seconds' | 'rounds' | 'reps' | 'max_value' | 'max_unit'
+  >,
   t: TFunction,
 ): ResultValue {
+  if (result.scoring === 'max') {
+    // The API always gives both; without them, nothing rather than a guessed « 0 kg ».
+    if (result.max_value === null || result.max_unit === null) return { written: '' };
+    // Not `unit`: i18next hands the values to Intl.NumberFormat, where it is an option.
+    const symbol = t(`wodForm.maxUnit.${result.max_unit}.name`);
+    return { written: t('wodResult.value.max', { value: result.max_value, symbol }) };
+  }
   const reps = t('wodResult.value.reps', { count: result.reps ?? 0 });
   if (result.scoring === 'reps') return { written: reps };
   if (result.scoring === 'time') {

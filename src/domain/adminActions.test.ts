@@ -61,7 +61,7 @@ describe('changedFields', () => {
 
 describe('journalWodResults', () => {
   const result = { wod_id: 'cindy', scoring: 'rounds_reps', variant: null, rx: true };
-  const values = { time_seconds: null, rounds: 5, reps: 25 };
+  const values = { time_seconds: null, rounds: 5, reps: 25, max_value: null, max_unit: null };
 
   it('reads each result with how its WOD counted', () => {
     expect(journalWodResults([{ ...result, ...values }])).toEqual([
@@ -77,9 +77,20 @@ describe('journalWodResults', () => {
         time_seconds: null,
         rounds: null,
         reps: 7,
+        max_value: null,
+        max_unit: null,
       },
     ]);
     expect(journalWodResults([])).toEqual([]);
+  });
+
+  it('reads a Max with its unit and without Rx, and nothing of a Max without its unit', () => {
+    const max = { ...result, ...values, scoring: 'max', rx: null, rounds: null, reps: null };
+    expect(journalWodResults([{ ...max, max_value: 112.5, max_unit: 'kg' }])).toEqual([
+      { ...max, max_value: 112.5, max_unit: 'kg', wod_id: undefined },
+    ]);
+    expect(journalWodResults([{ ...max, max_value: 112.5 }])).toBeUndefined();
+    expect(journalWodResults([{ ...max, max_unit: 'kg' }])).toBeUndefined();
   });
 
   it('reads nothing of a line written before the scoring was kept, or of another value', () => {
@@ -111,6 +122,8 @@ describe('journalWodResults', () => {
         time_seconds: null,
         rounds: null,
         reps: 7,
+        max_value: null,
+        max_unit: null,
       },
     ]);
   });

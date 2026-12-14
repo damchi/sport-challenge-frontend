@@ -2391,13 +2391,15 @@ export interface components {
          *     `sport_label`, `distance_meters`, `elevation_gain_meters` (each null
          *     when not entered), and `wod_results`, the results of typed WODs it
          *     carries, those of a deleted challenge left out. Each result is
-         *     `{wod_id, scoring, variant, rx, time_seconds, rounds, reps}`, as in
-         *     `WODResult` (`variant` null for a format without one, a value null
-         *     when not entered): `scoring` and `variant` are those of its WOD when
-         *     the line was written, kept even if the WOD changes type or is
-         *     deleted afterwards. Lines written before keep their results without
-         *     `scoring` nor `variant`. When the account of the activity is
-         *     deleted, both values are emptied (`{}`); a null one stays null.
+         *     `{wod_id, scoring, variant, rx, time_seconds, rounds, reps,
+         *     max_value, max_unit}`, as in `WODResult` (`variant` null for a
+         *     format without one, `max_unit` null but for a `max`, a value null
+         *     when not entered): `scoring`, `variant` and `max_unit` are those of
+         *     its WOD when the line was written, kept even if the WOD changes type
+         *     or is deleted afterwards. Older lines may lack `scoring`, `variant`,
+         *     `max_value` or `max_unit` in their results. When the account of the
+         *     activity is deleted, `old_value` and `new_value` are emptied
+         *     (`{}`); a null one stays null.
          */
         AdminAction: {
             /** Format: uuid */
@@ -3623,7 +3625,7 @@ export interface components {
          * @description Result of a typed WOD, with the values of `WODResultCreate`, each
          *     null when not entered. To send it back as a `WODResultCreate`, leave
          *     out the null ones, `challenge_id`, `wod_title`, `day`, `format`,
-         *     `variant`, `duration_seconds` and `scoring`.
+         *     `variant`, `duration_seconds`, `scoring` and `max_unit`.
          */
         WODResult: {
             /** Format: uuid */
@@ -3648,8 +3650,13 @@ export interface components {
             time_seconds: number | null;
             rounds: number | null;
             reps: number | null;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description In the `max_unit` of the result.
+             */
             max_value: number | null;
+            /** @description The unit of its WOD when a `max` (README §2.5, Q-O); null for the other formats. */
+            max_unit: (string & components["schemas"]["WODMaxUnit"]) | null;
         };
         ActivityContribution: {
             /** Format: uuid */

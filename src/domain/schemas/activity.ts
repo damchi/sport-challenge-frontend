@@ -63,7 +63,7 @@ function distanceMeters(value: string): number | undefined {
 export interface ChosenWod extends ResultWod {
   day: string;
   title: string | null;
-  format: 'amrap' | 'for_time' | 'emom' | 'tabata';
+  format: 'amrap' | 'for_time' | 'emom' | 'tabata' | 'max';
 }
 
 // What is typed for a typed WOD's result: the fields of its scoring only.
@@ -74,9 +74,11 @@ const typedResult = z
     not_finished: z.boolean(),
     rounds: z.string(),
     reps: z.string(),
+    value: z.string(),
+    // None for a Max (Q-T).
+    rx: z.boolean(),
   })
-  .partial()
-  .extend({ rx: z.boolean() });
+  .partial();
 
 type TypedResults = Record<string, z.infer<typeof typedResult>> | undefined;
 
@@ -337,8 +339,7 @@ export function activityDraft(input: ActivityCreateInput, timeZone: string): Act
 
 /** A recorded typed WOD result, with its WOD's scoring. */
 interface RecordedWodResult extends RecordedResult {
-  // shortcut: a Max result is not read back yet, until SC-WEB-419 enters one.
-  scoring: ResultWod['scoring'] | 'max';
+  scoring: ResultWod['scoring'];
 }
 
 /** A recorded activity, as far as its entry goes. */
@@ -362,11 +363,12 @@ const text = (value: number | null) => String(value ?? '');
 
 // A recorded result as the fields of its scoring hold it: a time without one
 // is not finished at the cap, its reps typed instead.
-function resultFieldsOf(result: Omit<RecordedWodResult, 'wod_id'> & Pick<ResultWod, 'scoring'>) {
+function resultFieldsOf(result: Omit<RecordedWodResult, 'wod_id'>, locale: string) {
   const { time_seconds: time } = result;
-  // shortcut: never null here, a Max (no Rx) is left out of the form until SC-WEB-419.
   const rx = result.rx ?? false;
   switch (result.scoring) {
+    case 'max':
+      return { value: decimal(result.max_value, 1, locale) };
     case 'time':
       return time === null
         ? { rx, not_finished: true, reps: text(result.reps) }
@@ -413,9 +415,7 @@ export function activityFormValues(
     elevation_m: elevation === null ? '' : String(elevation),
     ...(activity.wod_results && {
       wod_results: Object.fromEntries(
-        activity.wod_results.flatMap(({ scoring, ...result }) =>
-          scoring === 'max' ? [] : [[result.wod_id, resultFieldsOf({ ...result, scoring })]],
-        ),
+        activity.wod_results.map((result) => [result.wod_id, resultFieldsOf(result, locale)]),
       ),
     }),
   };
@@ -435,7 +435,7 @@ const FORM_FIELDS = {
 
 export type ActivityFormField = (typeof FORM_FIELDS)[keyof typeof FORM_FIELDS];
 
-type ResultFormField = `wod_results.${string}.${'minutes' | 'rounds' | 'reps'}`;
+type ResultFormField = `wod_results.${string}.${'minutes' | 'rounds' | 'reps' | 'value'}`;
 
 // A typed WOD's result of the request: `wod_results.<index>`, then its field, if named.
 const RESULT_FIELD = /^wod_results\.(\d+)(?:\.(\w+))?$/;
@@ -466,6 +466,8 @@ function resultFormFieldOf(serverField: string, sent?: SentActivity): ResultForm
       return `${path}.${field === 'reps' ? 'reps' : 'rounds'}`;
     case 'reps':
       return `${path}.reps`;
+    case 'max':
+      return `${path}.value`;
   }
 }
 

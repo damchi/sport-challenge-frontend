@@ -121,8 +121,6 @@ export type EditedSession = Pick<Activity, 'id' | 'wod_results'>;
 
 /** A WOD whose result a session takes. */
 type EnterableWod = WOD & Pick<ChosenWod, 'format' | 'scoring'>;
-// shortcut: a Max WOD is not offered until SC-WEB-419 enters its result.
-const enterable = (wod: WOD): wod is EnterableWod => wod.format !== 'max' && wod.scoring !== 'max';
 
 /** The WOD ids checked in each challenge. */
 export type ChosenWods = Readonly<Record<string, readonly string[]>>;
@@ -207,7 +205,7 @@ function SessionChallenge({
           key={week.number}
           challengeId={challenge.id}
           labelledBy={titleId}
-          wods={wods.data.filter(enterable).filter((wod) => days.includes(wod.day))}
+          wods={wods.data.filter((wod) => days.includes(wod.day))}
           carried={carried}
           recorded={
             chosenWods?.[challenge.id] ??

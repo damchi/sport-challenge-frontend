@@ -11,10 +11,11 @@ import { WodDetails } from '../challenges/program/WodDetails';
 
 const LEVELS = ['rx', 'scaled'] as const;
 
-type ResultField = 'minutes' | 'seconds' | 'rounds' | 'reps';
+type ResultField = 'minutes' | 'seconds' | 'rounds' | 'reps' | 'value';
 
 // The fields of a scoring: the reps done replace a time not finished at the cap.
 function resultFields(scoring: WOD['scoring'], atCap: boolean): ResultField[] {
+  if (scoring === 'max') return ['value'];
   if (scoring === 'rounds_reps') return ['rounds', 'reps'];
   if (scoring === 'reps') return ['reps'];
   return atCap ? ['reps'] : ['minutes', 'seconds'];
@@ -26,7 +27,7 @@ function resultFields(scoring: WOD['scoring'], atCap: boolean): ResultField[] {
  * of its label: its type, what sets it, its texts read only; then the text that
  * explains it (its variant's for an EMOM or a Tabata), the fields of its
  * result by its scoring, each named by its variant or type, and Rx or Scaled
- * (Scaled at first).
+ * (Scaled at first), none for a Max (Q-T).
  */
 export function WodResultFields({ wod }: { wod: WOD }) {
   const { t } = useTranslation();
@@ -67,6 +68,7 @@ function ResultEntry({ wod, typeId }: { wod: WOD; typeId: string }) {
     name: `${path}.not_finished`,
   });
   const fields = resultFields(wod.scoring, capped && atCap === true);
+  const unit = wod.max_unit && t(`wodForm.maxUnit.${wod.max_unit}.name`);
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
       {capped && (
@@ -87,28 +89,46 @@ function ResultEntry({ wod, typeId }: { wod: WOD; typeId: string }) {
             <div key={field} className="min-w-32 flex-1">
               <label htmlFor={`${id}-${field}`} className="block font-semibold">
                 {t(`sessionWods.result.${wod.variant ?? wod.format}.${field}`)}
+                {unit && (
+                  <>
+                    {' '}
+                    <span className="sr-only">({unit})</span>
+                  </>
+                )}
               </label>
-              <input
-                id={`${id}-${field}`}
-                inputMode="numeric"
-                autoComplete="off"
-                aria-invalid={message ? true : undefined}
-                aria-describedby={message ? `${id}-${field}-error` : undefined}
-                className={`${inputClass} h-13 w-full`}
-                {...register(`${path}.${field}`, {
-                  shouldUnregister: true,
-                  // The one error of the result moves between its fields.
-                  deps: fields
-                    .filter((other) => other !== field)
-                    .map((other) => `${path}.${other}` as const),
-                })}
-              />
+              {/* The unit of a Max sits in its field. */}
+              <div className="relative">
+                <input
+                  id={`${id}-${field}`}
+                  inputMode={unit ? 'decimal' : 'numeric'}
+                  autoComplete="off"
+                  aria-invalid={message ? true : undefined}
+                  aria-describedby={message ? `${id}-${field}-error` : undefined}
+                  className={`${inputClass} h-13 w-full ${unit ? 'pr-14' : ''}`}
+                  {...register(`${path}.${field}`, {
+                    shouldUnregister: true,
+                    // The one error of the result moves between its fields.
+                    deps: fields
+                      .filter((other) => other !== field)
+                      .map((other) => `${path}.${other}` as const),
+                  })}
+                />
+                {unit && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-muted"
+                  >
+                    {unit}
+                  </span>
+                )}
+              </div>
               <FieldError id={`${id}-${field}-error`} message={message} />
             </div>
           );
         })}
       </div>
-      <div className="md:w-64">
+      {/* A Max has no Rx/Scaled (Q-T). */}
+      <div className="md:w-64" hidden={wod.scoring === 'max'}>
         <Segmented
           legend={t('sessionWods.resultLevel')}
           options={LEVELS}

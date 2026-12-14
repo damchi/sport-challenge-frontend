@@ -454,6 +454,7 @@
     "weekLocked": "La semaine de cette date est terminée dans ce défi : la séance ne peut plus y être enregistrée. Vérifie la date de début.",
     "resultLevel": "Rx ou Scaled",
     "result": {
+      "max": { "value": "Valeur" },
       "amrap": { "rounds": "Tours", "reps": "Reps du tour entamé" },
       "for_time": {
         "minutes": "Temps : minutes",
@@ -474,6 +475,10 @@
     "scaled": "Scaled"
   },
   "wodResult": {
+    "max": {
+      "load": "Indique une charge de 0,5 à 1 000, au 0,5 près.",
+      "height": "Indique une hauteur entière de 1 à 500 cm."
+    },
     "reps": "Indique un nombre entier de reps, de 0 à 10 000.",
     "rounds": "Indique un nombre entier de tours, de 0 à 10 000.",
     "minutes": "Indique un nombre entier de minutes réussies, au plus la durée de l'EMOM.",
@@ -483,6 +488,7 @@
       "duration": "Indique un temps entre 1 s et la durée de l'EMOM, en minutes et secondes (59 s au plus)."
     },
     "value": {
+      "max": "{{value, number}} {{symbol}}",
       "notFinished": "Pas fini · {{reps}}",
       "spokenNotFinished": "Pas fini au cap, {{reps}}",
       "roundsReps": "{{rounds, number}} + {{reps, number}}",
