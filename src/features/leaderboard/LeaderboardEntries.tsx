@@ -5,7 +5,7 @@ import type { Leaderboard, LeaderboardEntry, OverallEntry } from '../../api/hook
 import { Avatar } from '../../components/Avatar';
 import { displayName } from '../../domain/displayName';
 import { formatSignedKm } from '../../domain/format/distance';
-import { EliminationProgress, ProgressDetail } from './EliminationProgress';
+import { EliminationProgress } from './EliminationProgress';
 import { progressAsValue } from './eliminationWeek';
 import { hasMedal, MEDAL_COLORS, MEDAL_COLUMN } from './medals';
 import { ProvisionalPoints } from './ProvisionalPoints';
@@ -156,7 +156,7 @@ export function EmptyPodium() {
 
 /**
  * A card of a category's podium, with the participant's value, and in the
- * elimination the total progress that ranks them.
+ * elimination their week (status, minimum, bar) and the detail under it.
  */
 export function PodiumCard({ entry, type, ...props }: RankedProps) {
   const value = useEntryValue(type, entry.value);
@@ -166,7 +166,9 @@ export function PodiumCard({ entry, type, ...props }: RankedProps) {
         <ProgressValue entry={entry}>{value}</ProgressValue>
         <ProvisionalPoints points={entry.provisional_points} />
       </span>
-      {entry.elimination && <ProgressDetail progress={entry.elimination} total={entry.value} />}
+      {entry.elimination && (
+        <EliminationProgress progress={entry.elimination} total={entry.value} centered />
+      )}
     </PodiumBox>
   );
 }

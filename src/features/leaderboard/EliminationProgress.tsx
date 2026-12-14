@@ -20,10 +20,23 @@ const STATUSES: Record<LiveStatus, { Icon: LucideIcon; tone: 'ok' | 'risk' | 'ne
 };
 
 /** The status of a survivor's week in the elimination: its icon and its label. */
-export function EliminationStatusPill({ status }: { status: LiveStatus }) {
+export function EliminationStatusPill({
+  status,
+  narrow = false,
+}: {
+  status: LiveStatus;
+  narrow?: boolean;
+}) {
   const { t } = useTranslation();
   const { Icon, tone } = STATUSES[status];
-  return <StatusPill label={t(`leaderboard.elimination.${status}`)} Icon={Icon} tone={tone} />;
+  return (
+    <StatusPill
+      label={t(`leaderboard.elimination.${status}`)}
+      Icon={Icon}
+      tone={tone}
+      narrow={narrow}
+    />
+  );
 }
 
 /** The mark of a double-or-nothing week, next to its usual status (design.md). */
@@ -57,7 +70,7 @@ export function TotalProgress({ meters }: { meters: number | null }) {
  * Under a survivor's week: the cumulated km ("62,5 km au total") when the
  * total progress is its value, else that progress.
  */
-export function ProgressDetail({ progress, total }: { progress: Progress; total: number | null }) {
+function ProgressDetail({ progress, total }: { progress: Progress; total: number | null }) {
   const { t } = useTranslation();
   const amount = useEliminationAmount();
   if (progressAsValue(progress) === null) {
@@ -76,14 +89,16 @@ export function ProgressDetail({ progress, total }: { progress: Progress; total:
  * reference sport against the minimum of the week, a bar, then the
  * cumulated km `total` (or the progress, see ProgressDetail). A
  * double-or-nothing week adds its mark, against the doubled minimum. Every
- * value is the server's.
+ * value is the server's. `centered` in a podium card.
  */
 export function EliminationProgress({
   progress,
   total,
+  centered = false,
 }: {
   progress: Progress;
   total: number | null;
+  centered?: boolean;
 }) {
   const { t } = useTranslation();
   const amount = useEliminationAmount();
@@ -91,17 +106,19 @@ export function EliminationProgress({
   if (line.kind !== 'live') {
     // Week 1 without a minimum: the detail alone, and no empty margin without it.
     return progress.progress_meters === null ? null : (
-      <span className="mt-1 flex">
+      <span className="mt-1 flex w-full">
         <ProgressDetail progress={progress} total={total} />
       </span>
     );
   }
   const { status, share } = line;
   return (
-    <span className="mt-1 flex flex-col gap-1">
-      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+    <span className="mt-1 flex w-full flex-col gap-1">
+      <span
+        className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${centered ? 'justify-center' : ''}`}
+      >
         {line.double && <DoubleOrNothingPill />}
-        <EliminationStatusPill status={status} />
+        <EliminationStatusPill status={status} narrow={centered} />
         <span className="text-sm text-muted tabular-nums">
           {t(
             line.double
