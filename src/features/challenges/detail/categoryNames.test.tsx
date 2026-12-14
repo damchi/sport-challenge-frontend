@@ -44,7 +44,7 @@ describe('useCategoryExplanation', () => {
 
   it('says the biggest total progress wins, after week 1', () => {
     expect(explain()('elimination', 'run', 1000, 'total_progress')).toMatch(
-      /du défi\. La plus forte progression gagne : chaque semaine, l'écart en km avec ta semaine de départ s'additionne\.$/,
+      /du défi\. La plus forte progression gagne : chaque semaine, les km au-dessus de ta semaine de départ s'additionnent ; une semaine en dessous ne retire rien\.$/,
     );
   });
 
@@ -57,7 +57,7 @@ describe('useCategoryExplanation', () => {
   it('says the biggest total progress wins in English', async () => {
     await i18n.changeLanguage('en');
     expect(explain()('elimination', 'ride', undefined, 'total_progress')).toMatch(
-      /eliminates you directly\. The biggest progress wins: each week, the difference in km from your starting week adds up\.$/,
+      /eliminates you directly\. The biggest progress wins: each week, the km above your starting week add up; a week below it takes nothing away\.$/,
     );
   });
 

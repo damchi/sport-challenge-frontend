@@ -268,6 +268,14 @@ rafraîchissement (ouverture et retour dans l'app ; ni bouton ni geste maison,
 le tirer pour rafraîchir natif du navigateur recharge la page), pas en temps
 réel.
 
+**Élimination classée par progression** (maquettes « Élimination ·
+progression · début de semaine », SC-WEB-428) : la valeur d'un survivant est
+sa progression totale (« +2,5 km », « 0 km » sans signe, police d'affichage
+en grand), « de progression » dessous en petit `--color-muted` ; ses km
+cumulés passent sous la barre (« 62,5 km au total »), sur la ligne comme sur
+le podium. Une personne en sursis et un défi classé par km cumulés gardent les
+km en valeur ; un éliminé reste sans valeur.
+
 **Classement général** (maquettes `Web · Classement · Général …`) : même
 ligne, avec à droite les médailles au lieu d'une valeur, dans l'ordre or,
 argent, bronze : pastille de 10 px (`--color-gold`, `--color-silver`,

@@ -3,7 +3,13 @@ import { useTranslation } from 'react-i18next';
 import type { ChallengeDetail } from '../../api/hooks/useChallenges';
 import { StatusPill } from '../../components/StatusPill';
 import { formatSignedKm } from '../../domain/format/distance';
-import { eliminationLine, STATUS_BARS, type LiveStatus, type Progress } from './eliminationWeek';
+import {
+  eliminationLine,
+  progressAsValue,
+  STATUS_BARS,
+  type LiveStatus,
+  type Progress,
+} from './eliminationWeek';
 import { useEliminationAmount } from './useEntryValue';
 
 // Never the colour alone: each status has its icon and its label (design.md).
@@ -48,20 +54,44 @@ export function TotalProgress({ meters }: { meters: number | null }) {
 }
 
 /**
- * The week of a survivor in the elimination: status, distance done in the
- * reference sport against the minimum of the week, a bar, then the total
- * progress. A double-or-nothing week adds its mark, against the doubled
- * minimum. Every value is the server's.
+ * Under a survivor's week: the cumulated km ("62,5 km au total") when the
+ * total progress is its value, else that progress.
  */
-export function EliminationProgress({ progress }: { progress: Progress }) {
+export function ProgressDetail({ progress, total }: { progress: Progress; total: number | null }) {
+  const { t } = useTranslation();
+  const amount = useEliminationAmount();
+  if (progressAsValue(progress) === null || total === null) {
+    return <TotalProgress meters={progress.progress_meters} />;
+  }
+  return (
+    <span className="w-full text-sm text-muted tabular-nums">
+      {t('leaderboard.elimination.total', { distance: amount(total) })}
+    </span>
+  );
+}
+
+/**
+ * The week of a survivor in the elimination: status, distance done in the
+ * reference sport against the minimum of the week, a bar, then the
+ * cumulated km `total` (or the progress, see ProgressDetail). A
+ * double-or-nothing week adds its mark, against the doubled minimum. Every
+ * value is the server's.
+ */
+export function EliminationProgress({
+  progress,
+  total,
+}: {
+  progress: Progress;
+  total: number | null;
+}) {
   const { t } = useTranslation();
   const amount = useEliminationAmount();
   const line = eliminationLine(progress);
   if (line.kind !== 'live') {
-    // Week 1 without a minimum: the score alone, and no empty margin without it.
+    // Week 1 without a minimum: the detail alone, and no empty margin without it.
     return progress.progress_meters === null ? null : (
       <span className="mt-1 flex">
-        <TotalProgress meters={progress.progress_meters} />
+        <ProgressDetail progress={progress} total={total} />
       </span>
     );
   }
@@ -90,7 +120,7 @@ export function EliminationProgress({ progress }: { progress: Progress }) {
           style={{ width: `${share * 100}%` }}
         />
       </span>
-      <TotalProgress meters={progress.progress_meters} />
+      <ProgressDetail progress={progress} total={total} />
     </span>
   );
 }
