@@ -337,6 +337,26 @@ describe('MyStandings', () => {
     expect(elimination).toHaveTextContent('5e sur 6');
   });
 
+  it('shows no double-or-nothing mark without a minimum', async () => {
+    answer();
+    leaderboard([
+      fourRankings[0] as FullRanking,
+      {
+        type: 'elimination',
+        ranked_count: 6,
+        entries: [
+          line(1, 30_000),
+          myElimination({ status: null, minimum_meters: null, double_or_nothing: true }),
+        ],
+      },
+    ]);
+    renderAt(`/challenges/${id}`);
+
+    const [, , elimination] = (await cards()) as [HTMLElement, HTMLElement, HTMLElement];
+    expect(elimination).toHaveTextContent('5e sur 6');
+    expect(within(elimination).queryByText('Quitte ou double')).not.toBeInTheDocument();
+  });
+
   it('shows no total progress when the server gives none', async () => {
     answer();
     leaderboard(fourRankings);
