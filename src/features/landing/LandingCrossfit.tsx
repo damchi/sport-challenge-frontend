@@ -10,7 +10,7 @@ const RANKINGS = [
   { name: 'landing.crossfit.wod.scratch', note: 'landing.crossfit.wod.everyone' },
 ] as const;
 
-/** The CrossFit challenge, with its two fixed categories (API README §2.1). */
+/** The CrossFit challenge, with its one fixed category, the WOD (README §2, Q-U). */
 export function LandingCrossfit() {
   const { t } = useTranslation();
   return (
@@ -29,16 +29,7 @@ export function LandingCrossfit() {
         </div>
         <p className="mt-3 text-muted">{t('landing.crossfit.text')}</p>
       </div>
-      <ul className="grid gap-4 sm:grid-cols-2">
-        <LandingCategoryCard
-          nested
-          always
-          type="attendance"
-          name={t('challengeDetail.categories.attendance.name')}
-          badge={t('challengeCreate.categories.attendance.always')}
-          text={t('landing.crossfit.attendance.text')}
-          win={t('landing.crossfit.attendance.win')}
-        />
+      <ul className="grid gap-4">
         <LandingCategoryCard
           nested
           always

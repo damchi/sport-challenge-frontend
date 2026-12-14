@@ -79,13 +79,9 @@
   "crossfit": {
     "eyebrow": "Sport de référence CrossFit",
     "title": "Le défi CrossFit",
-    "text": "Choisis le CrossFit comme sport de référence : le défi a alors ses deux catégories à lui, à la place des autres. Pas de temps cumulé ni de distance.",
-    "attendance": {
-      "text": "Chaque séance de CrossFit compte, avec ou sans WOD : deux séances le même jour comptent pour deux.",
-      "win": "Le plus de séances gagne."
-    },
+    "text": "Choisis le CrossFit comme sport de référence : le défi a alors sa catégorie à lui, le WOD, à la place des autres. Pas de temps cumulé ni de distance.",
     "wod": {
-      "text": "Les créateurs publient les WOD au fil du défi, un par jour au plus. Tu en enregistres un par jour, n'importe lequel de la semaine. Chaque WOD a son type (AMRAP, For Time, EMOM ou Tabata) ; dans chaque classement, son top 10 marque de 25 à 1 point, la semaine additionne ses WODs, et Rx passe devant Scaled.",
+      "text": "Les créateurs publient les WODs au fil du défi, autant qu'ils veulent par jour, chacun avec son type : For Time, AMRAP, EMOM, Tabata ou Max. Tu saisis chacun une fois, n'importe quel jour de sa semaine. Le top 10 de chaque WOD marque de 25 à 1 point, et Rx passe devant Scaled (sauf pour un Max).",
       "win": "Le plus de points gagne, dans trois classements :",
       "division": "ta division",
       "scratch": "Scratch",
@@ -99,9 +95,9 @@
     "listLabel": "Ce que compte chaque sport",
     "km": "km",
     "timeOnly": "temps",
-    "crossfitCounts": "temps · Présence · WOD",
+    "crossfitCounts": "temps · WOD",
     "note": "Ton sport n'est pas dans la liste ? Choisis « Autre » et donne-lui un nom.",
-    "crossfitNote": "Une séance de CrossFit compte pour le temps de tes autres défis, et pour la Présence et le WOD d'un défi CrossFit.",
+    "crossfitNote": "Une séance de CrossFit compte pour le temps de tes autres défis, et ses résultats de WOD comptent dans un défi CrossFit.",
     "manualTitle": "Tu saisis tes séances à la main, une seule fois.",
     "manualText": "Chacune compte dans tous les défis où tu participes."
   },

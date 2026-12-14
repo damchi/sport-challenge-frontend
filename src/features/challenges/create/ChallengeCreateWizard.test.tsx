@@ -675,7 +675,6 @@ describe('ChallengeCreateWizard', () => {
         ).toHaveTextContent(/the total elevation gain the climbers\.$/);
 
         fireEvent.change(screen.getByRole('combobox'), { target: { value: 'crossfit' } });
-        expect(step().getByText(/The most sessions wins/)).toBeInTheDocument();
         expect(
           step().getByText(/^Top 10 of each WOD: .* The week adds up its WODs\.$/),
         ).toBeInTheDocument();
@@ -1300,7 +1299,7 @@ describe('ChallengeCreateWizard', () => {
       expect(bodies[0]).not.toHaveProperty('distance_factors');
     });
 
-    it('gives a CrossFit challenge its two categories, and sends none', async () => {
+    it('gives a CrossFit challenge the WOD alone, and sends no category', async () => {
       const bodies = answerCreation();
       renderWizard();
       await fillInfoStep();
@@ -1309,17 +1308,18 @@ describe('ChallengeCreateWizard', () => {
       await addPoints();
       fireEvent.click(criterion('Nombre de séances'));
       fireEvent.change(reference(), { target: { value: 'crossfit' } });
-      expect(await screen.findByText(/Elles sont toujours incluses/)).toBeInTheDocument();
+      expect(await screen.findByText(/le WOD\. Elle est toujours incluse\./)).toBeInTheDocument();
       expect(screen.queryByRole('switch')).not.toBeInTheDocument();
       expect(step().queryByRole('heading', { name: 'Temps cumulé' })).not.toBeInTheDocument();
       expect(step().getByRole('heading', { name: 'WOD' })).toBeInTheDocument();
-      expect(step().getByText('Toujours incluse')).toBeInTheDocument();
+      expect(step().queryByRole('heading', { name: 'Présence' })).not.toBeInTheDocument();
       expect(
         step().getByText(/^Top 10 de chaque WOD.* La semaine additionne ses WODs\.$/),
       ).toBeInTheDocument();
       // In the step on a phone, beside it on a large screen.
       expect(screen.getAllByText(/^Tu ajouteras les WOD.*et au scratch/s)).toHaveLength(2);
-      expect(screen.getByRole('complementary')).toHaveTextContent(/PrésenceWODSport de référence/);
+      expect(screen.getByRole('complementary')).toHaveTextContent(/WODSport de référence/);
+      expect(screen.getByRole('complementary')).not.toHaveTextContent(/Présence/);
 
       // The cards come back, unchecked.
       fireEvent.change(reference(), { target: { value: 'run' } });
@@ -1330,7 +1330,7 @@ describe('ChallengeCreateWizard', () => {
       fireEvent.change(reference(), { target: { value: 'crossfit' } });
       next();
       await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
-      expect(row('Présence')).toHaveTextContent(/^IncluseChaque séance de CrossFit compte/);
+      expect(step().queryByText('Présence', { selector: 'dt' })).not.toBeInTheDocument();
       expect(row('WOD')).toHaveTextContent(/^InclusChaque WOD a trois classements/);
       for (const label of ['Temps cumulé', 'Grand prix', 'Coefficients']) {
         expect(step().queryByText(label, { selector: 'dt' })).not.toBeInTheDocument();

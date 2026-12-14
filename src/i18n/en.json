@@ -773,7 +773,7 @@
         "label": "Reference sport",
         "hint": "The elimination is played in this sport.",
         "required": "Choose the reference sport.",
-        "crossfit": "A CrossFit challenge has its own categories. They are always included.",
+        "crossfit": "A CrossFit challenge has its own category, the WOD. It is always included.",
         "withoutDistance": "Sport without distance: no total distance, total elevation gain or elimination, and no distance, elevation or run criterion in the Grand Prix."
       },
       "eliminationStep": {
@@ -815,10 +815,6 @@
       "time": {
         "name": "Total time",
         "explanation": "The total time of all activities, every sport included.",
-        "always": "Always included"
-      },
-      "attendance": {
-        "explanation": "Every CrossFit session counts, wherever and whenever. The most sessions wins.",
         "always": "Always included"
       },
       "distance": {

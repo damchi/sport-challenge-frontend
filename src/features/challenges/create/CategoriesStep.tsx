@@ -38,7 +38,7 @@ const EXAMPLE_ABOVE_MINIMUM_KM = 3;
  * the points' criteria and scale (the cumulative distance and the total
  * elevation gain have none).
  * `sportsWaiting`: Next was pressed before the sports could be shown, which
- * the step explains. `kept`: see `referenceSports`. CrossFit has its own cards.
+ * the step explains. `kept`: see `referenceSports`. CrossFit has its own card, the WOD.
  * `firstWeekMinimumMeters`: the minimum of week 1 the elimination explains,
  * when it is known (a challenge being created), and `eliminationRanking`,
  * how it ranks its survivors, likewise.
@@ -492,16 +492,6 @@ function Categories({
             toggle="cumulative_elevation"
             on={elevation}
             offered={withDistance}
-          />
-
-          <CategoryCard
-            id="attendance"
-            Icon={CATEGORY_ICONS.attendance}
-            name={t('challengeDetail.categories.attendance.name')}
-            explanation={t('challengeCreate.categories.attendance.explanation')}
-            fixed={always(t('challengeCreate.categories.attendance.always'))}
-            on
-            offered={crossfit}
           />
 
           <CategoryCard
