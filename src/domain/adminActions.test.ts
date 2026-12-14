@@ -90,6 +90,7 @@ describe('journalWodResults', () => {
       { ...max, max_value: 112.5, max_unit: 'kg', wod_id: undefined },
     ]);
     expect(journalWodResults([{ ...max, max_value: 112.5 }])).toBeUndefined();
+    expect(journalWodResults([{ ...max, max_unit: 'kg' }])).toBeUndefined();
   });
 
   it('reads nothing of a line written before the scoring was kept, or of another value', () => {

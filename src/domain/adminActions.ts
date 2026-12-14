@@ -104,12 +104,15 @@ function journalWodResult(item: unknown): JournalWodResult | undefined {
   const scoring = SCORINGS.find((known) => known === fields.scoring);
   const variant = VARIANTS.find((known) => known === fields.variant);
   const maxUnit = MAX_UNITS.find((known) => known === fields.max_unit);
-  // An unknown variant is not « none »: it may count otherwise. A Max needs its unit.
+  // An unknown variant is not « none »: it may count otherwise. A Max needs its
+  // value and its unit (older lines may lack them), never a guessed « 0 kg ».
   const values = [fields.time_seconds, fields.rounds, fields.reps, fields.max_value];
   if (
     !scoring ||
     (fields.variant != null && !variant) ||
-    (scoring === 'max' ? !maxUnit : typeof fields.rx !== 'boolean') ||
+    (scoring === 'max'
+      ? !maxUnit || typeof fields.max_value !== 'number'
+      : typeof fields.rx !== 'boolean') ||
     !values.every(isValue)
   ) {
     return undefined;

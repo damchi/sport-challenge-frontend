@@ -23,6 +23,7 @@ export function wodResultValue(
   >,
   t: TFunction,
 ): ResultValue {
+  // The API gives a Max its value and its unit (the journal reads none without them).
   if (result.scoring === 'max') {
     // Not `unit`: i18next hands the values to Intl.NumberFormat, where it is an option.
     const symbol = result.max_unit ? t(`wodForm.maxUnit.${result.max_unit}.name`) : '';
