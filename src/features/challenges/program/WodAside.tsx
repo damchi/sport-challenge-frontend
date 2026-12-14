@@ -62,10 +62,12 @@ export function WodAside({
           {t('wodForm.preview')}
         </h2>
         <div className="mt-3 rounded-card border border-border bg-surface p-5">
-          {/* A calendar day, read as it is written. */}
-          <h3 className="text-xs font-bold tracking-[0.6px] text-muted uppercase">
-            {challengeStartDay(day, 'UTC', locale)}
-          </h3>
+          {/* A calendar day, read as it is written; a copy's, once chosen. */}
+          {day !== '' && (
+            <h3 className="text-xs font-bold tracking-[0.6px] text-muted uppercase">
+              {challengeStartDay(day, 'UTC', locale)}
+            </h3>
+          )}
           <WodDetails
             wod={{
               ...typed,

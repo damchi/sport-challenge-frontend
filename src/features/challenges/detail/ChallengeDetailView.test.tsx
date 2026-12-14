@@ -849,6 +849,8 @@ describe('ChallengeDetailView', () => {
         /^mardi 27 oct\.FranNature, Metcon21-15-9CoachRythme régulierClassement$/,
       );
       expect(screen.getByRole('link', { name: 'Programme' })).toHaveAttribute('aria-current');
+      // Not a creator: no copy.
+      expect(screen.queryByRole('link', { name: /^Dupliquer/ })).not.toBeInTheDocument();
     });
 
     const threeWeeks = {

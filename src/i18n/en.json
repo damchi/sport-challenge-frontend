@@ -265,6 +265,8 @@
   "challengeProgram": {
     "edit": "Edit",
     "editLabel": "Edit the WOD {{name}}",
+    "duplicate": "Duplicate",
+    "duplicateLabel": "Duplicate the WOD {{name}}",
     "ranking": "Ranking",
     "rankingLabel": "Ranking of the WOD {{name}}",
     "title": "Program · Week {{week}}",
@@ -356,6 +358,7 @@
     },
     "day": {
       "label": "Day",
+      "choose": "Choose a day",
       "hint": "Each WOD is done on any day of its week. A day can have several WODs.",
       "required": "Choose a day, today or later.",
       "locked": "The week of this day is over. Choose another day.",

@@ -146,6 +146,17 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
                       {t('challengeProgram.edit')}
                     </Link>
                   )}
+                  {/* Any WOD, a locked week's too: its content, not its day (Q-W). */}
+                  {canAdd && (
+                    <Link
+                      to={`/challenges/${challenge.id}/program/new?from=${wod.id}`}
+                      state={{ week: week.number }}
+                      aria-label={t('challengeProgram.duplicateLabel', { name: wodName(wod) })}
+                      className="float-right ml-2 inline-flex h-11 items-center font-semibold text-accent underline underline-offset-4 hover-link"
+                    >
+                      {t('challengeProgram.duplicate')}
+                    </Link>
+                  )}
                   <WodDetails wod={wod} level={4} />
                   {ranked && (
                     <Link

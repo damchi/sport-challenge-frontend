@@ -60,6 +60,7 @@ const DAY_REFUSALS = new Map<string, string | null>([
 export function WodForm({
   timeZone,
   wod,
+  copied,
   offeredDays,
   save,
   onSaved,
@@ -75,6 +76,8 @@ export function WodForm({
   /** The challenge's, named under the day when it is not the device's. */
   timeZone: string;
   wod?: WOD;
+  /** A new WOD's model: all of it but its day, left to choose (Q-W). */
+  copied?: WOD;
   offeredDays: () => string[];
   save: (entry: WodValues) => Promise<unknown>;
   onSaved: (entry: WodValues) => void;
@@ -112,14 +115,22 @@ export function WodForm({
   } = useForm<WodInput, unknown, WodValues>({
     resolver: zodResolver(wodCreateSchema(daysToOffer)),
     mode: 'onTouched',
-    defaultValues: initial ?? (wod ? wodInput(wod) : newWodInput(days[0] ?? '')),
+    defaultValues:
+      initial ??
+      (wod
+        ? wodInput(wod)
+        : copied
+          ? { ...wodInput(copied), day: '' }
+          : newWodInput(days[0] ?? '')),
   });
   const zone = otherTimeZoneName(timeZone, deviceTimeZone(), locale);
   // The chosen day stays listed once it is no longer offered (midnight passed),
   // at its place: the list shows the value checked.
   const chosenDay = useWatch({ control, name: 'day' });
   const format = useWatch({ control, name: 'format' });
-  const listedDays = days.includes(chosenDay) ? days : [chosenDay, ...days].sort();
+  // A copy's day, none yet, is chosen from the list.
+  const listedDays =
+    days.includes(chosenDay) || chosenDay === '' ? days : [chosenDay, ...days].sort();
 
   const submit = handleSubmit(async (entry) => {
     setRefusal(undefined);
@@ -196,6 +207,11 @@ export function WodForm({
           className={`${inputClass} h-13 w-full md:max-w-96`}
           {...register('day')}
         >
+          {chosenDay === '' && (
+            <option value="" disabled>
+              {t('wodForm.day.choose')}
+            </option>
+          )}
           {listedDays.map((day) => (
             // A calendar day, read as it is written.
             <option key={day} value={day}>

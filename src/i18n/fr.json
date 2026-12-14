@@ -273,6 +273,8 @@
   "challengeProgram": {
     "edit": "Modifier",
     "editLabel": "Modifier le WOD {{name}}",
+    "duplicate": "Dupliquer",
+    "duplicateLabel": "Dupliquer le WOD {{name}}",
     "ranking": "Classement",
     "rankingLabel": "Classement du WOD {{name}}",
     "title": "Programme · Semaine {{week}}",
@@ -364,6 +366,7 @@
     },
     "day": {
       "label": "Jour",
+      "choose": "Choisis un jour",
       "hint": "Chaque WOD se fait n'importe quel jour de sa semaine. Un jour peut avoir plusieurs WODs.",
       "required": "Choisis un jour, aujourd'hui ou plus tard.",
       "locked": "La semaine de ce jour est terminée. Choisis un autre jour.",
