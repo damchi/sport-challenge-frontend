@@ -4,7 +4,9 @@ import { Link } from 'react-router';
 import type { Leaderboard, LeaderboardEntry, OverallEntry } from '../../api/hooks/useChallenges';
 import { Avatar } from '../../components/Avatar';
 import { displayName } from '../../domain/displayName';
-import { EliminationProgress, TotalProgress } from './EliminationProgress';
+import { formatSignedKm } from '../../domain/format/distance';
+import { EliminationProgress, ProgressDetail } from './EliminationProgress';
+import { progressAsValue } from './eliminationWeek';
 import { hasMedal, MEDAL_COLORS, MEDAL_COLUMN } from './medals';
 import { ProvisionalPoints } from './ProvisionalPoints';
 import { useEntryValue } from './useEntryValue';
@@ -161,11 +163,31 @@ export function PodiumCard({ entry, type, ...props }: RankedProps) {
   return (
     <PodiumBox entry={entry} {...props}>
       <span className="text-sm font-bold tabular-nums">
-        {value}
+        <ProgressValue entry={entry}>{value}</ProgressValue>
         <ProvisionalPoints points={entry.provisional_points} />
       </span>
-      {entry.elimination && <TotalProgress meters={entry.elimination.progress_meters} />}
+      {entry.elimination && <ProgressDetail progress={entry.elimination} total={entry.value} />}
     </PodiumBox>
+  );
+}
+
+/**
+ * An entry's value: a survivor's total progress ("+2,5 km", "de
+ * progression" under it), which ranks them, else `children`, its value.
+ */
+function ProgressValue({ entry, children }: { entry: LeaderboardEntry; children: ReactNode }) {
+  const { t, i18n } = useTranslation();
+  const meters = progressAsValue(entry.elimination);
+  if (meters === null) return children;
+  return (
+    <>
+      <span className="font-display text-lg">
+        {formatSignedKm(meters / 1000, i18n.resolvedLanguage ?? 'fr')}
+      </span>{' '}
+      <span className="block text-sm font-normal text-muted">
+        {t('leaderboard.elimination.progressLabel')}
+      </span>
+    </>
   );
 }
 
@@ -193,10 +215,12 @@ export function LeaderboardRow({ entry, type, me, href, onOpen, tied }: RankedPr
         <span className="truncate font-semibold" title={name}>
           {name}
         </span>
-        {entry.elimination && <EliminationProgress progress={entry.elimination} />}
+        {entry.elimination && (
+          <EliminationProgress progress={entry.elimination} total={entry.value} />
+        )}
       </span>
       <span className="shrink-0 text-right font-bold tabular-nums">
-        {value}
+        <ProgressValue entry={entry}>{value}</ProgressValue>
         <ProvisionalPoints points={entry.provisional_points} />
       </span>
     </EntryBox>

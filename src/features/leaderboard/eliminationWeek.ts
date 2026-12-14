@@ -18,6 +18,15 @@ export function minimumShare(progress: Progress): number {
   return minimum === 0 ? 1 : Math.min(done / minimum, 1);
 }
 
+/**
+ * The total progress a survivor shows as its value in the leaderboard: the
+ * server's, outside a double-or-nothing week; null otherwise (eliminated,
+ * ranked by cumulated km, double or nothing), which keeps the km as value.
+ */
+export function progressAsValue(progress: Progress | null): number | null {
+  return progress && !progress.double_or_nothing ? progress.progress_meters : null;
+}
+
 /** What a line of the elimination says of the user's week, read from the server's values. */
 export type EliminationLine =
   /** Out of the ranking since that week. */
