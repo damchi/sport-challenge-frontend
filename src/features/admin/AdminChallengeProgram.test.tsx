@@ -133,7 +133,7 @@ describe('AdminChallengeProgram', () => {
     expect(link).toHaveTextContent('Modifier');
   });
 
-  it('links the addition of a WOD while a day, past ones included, is free', async () => {
+  it('links the addition of a WOD, past days included', async () => {
     serveProgram('crossfit', [fran]);
     renderSheet();
 
@@ -142,7 +142,7 @@ describe('AdminChallengeProgram', () => {
     expect(link).toHaveAttribute('href', `/admin/challenges/${challenge.id}/wods/new`);
   });
 
-  it('links no addition once every day of the challenge has a WOD', async () => {
+  it('still links an addition once every day of the challenge has a WOD', async () => {
     serveProgram('crossfit', []);
     const detail = mockAdminChallengeDetail(challenge);
     const [week] = detail.weeks;
@@ -163,7 +163,8 @@ describe('AdminChallengeProgram', () => {
 
     const part = await program();
     expect(await part.findAllByRole('heading', { level: 4 })).toHaveLength(7);
-    expect(part.queryByRole('link', { name: 'Ajouter un WOD' })).not.toBeInTheDocument();
+    // A day takes several WODs.
+    expect(part.getByRole('link', { name: 'Ajouter un WOD' })).toBeInTheDocument();
   });
 
   it.each([

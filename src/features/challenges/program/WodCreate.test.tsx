@@ -64,7 +64,7 @@ describe('WodCreate', () => {
     const back = await screen.findByRole('link', { name: 'Hiver à la box' });
     expect(back).toHaveAttribute('href', programPath);
     await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
-    expect(screen.queryByText(/Aucun jour libre/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Plus aucun jour/)).not.toBeInTheDocument();
   });
 
   it.each([
@@ -110,14 +110,14 @@ describe('WodCreate', () => {
     expect(await screen.findByText("Ce programme n'est pas disponible.")).toBeInTheDocument();
   });
 
-  it('says when no day is free, in English too', async () => {
+  it('says when no day is left, in English too', async () => {
     server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
     vi.setSystemTime(new Date('2026-12-07T05:00:00Z'));
     open({});
-    expect(await screen.findByText('No free day for a new WOD.')).toBeInTheDocument();
+    expect(await screen.findByText('No day left for a new WOD.')).toBeInTheDocument();
   });
 
-  it('offers the free days from today on, in the time zone of the challenge', async () => {
+  it('offers every day from today on, in the time zone of the challenge, WODs or not', async () => {
     // December 3 in UTC, still the 2nd in Montréal.
     vi.setSystemTime(new Date('2026-12-03T03:00:00Z'));
     open({}, HttpResponse.json({ wods: [{ day: '2026-12-04' }] }));
@@ -127,10 +127,11 @@ describe('WodCreate', () => {
     expect(offered.map(({ value }) => value)).toEqual([
       '2026-12-02',
       '2026-12-03',
+      '2026-12-04',
       '2026-12-05',
       '2026-12-06',
     ]);
-    expect(day).toHaveAccessibleDescription(/Un seul WOD par jour/);
+    expect(day).toHaveAccessibleDescription(/Un jour peut avoir plusieurs WODs/);
   });
 
   it('names the time zone of the challenge when the device is elsewhere', async () => {
@@ -160,10 +161,10 @@ describe('WodCreate', () => {
         .getAllByRole<HTMLOptionElement>('option')
         .map(({ value }) => value);
     expect(day).toHaveValue('2026-12-02');
-    // December 3 in Montréal: the 2nd is no longer free.
+    // December 3 in Montréal: the 2nd is past.
     vi.setSystemTime(new Date('2026-12-03T05:00:00Z'));
     fireEvent.blur(day);
-    const refused = "Choisis un jour libre, aujourd'hui ou plus tard.";
+    const refused = "Choisis un jour, aujourd'hui ou plus tard.";
     expect(await screen.findByText(refused)).toBeInTheDocument();
     expect(day).toHaveValue('2026-12-02');
     expect(offered()[0]).toBe('2026-12-02');
@@ -380,7 +381,7 @@ describe('WodCreate', () => {
   it('names its fields in English too', async () => {
     server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
     open({});
-    expect(await screen.findByLabelText('Day')).toHaveAccessibleDescription(/one WOD per day/);
+    expect(await screen.findByLabelText('Day')).toHaveAccessibleDescription(/several WODs/);
     expect(screen.getByRole('region', { name: 'Part A' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'WOD name (optional)' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Parts' })).toBeInTheDocument();
@@ -438,7 +439,7 @@ describe('WodCreate', () => {
 
     it('sends the WOD once, then opens the reloaded program', async () => {
       const saved = { ...published, id: 'w1', parts: [{ ...published.parts[0], id: 'p1' }] };
-      // The last free day: once taken, the page never says so before leaving.
+      // The last day left: once published, the page never says so before leaving.
       vi.setSystemTime(new Date('2026-12-06T15:00:00Z'));
       const shown: (string | null)[] = [];
       const observer = new MutationObserver(() => shown.push(document.body.textContent));
@@ -463,7 +464,7 @@ describe('WodCreate', () => {
       expect(await within(program).findByText('Fran')).toBeInTheDocument();
       expect(sent.mock.calls).toEqual([[published]]);
       observer.disconnect();
-      expect(shown.join()).not.toContain('Aucun jour libre');
+      expect(shown.join()).not.toContain('Plus aucun jour');
     });
 
     it('opens the program at the week of the WOD, not the current one', async () => {
@@ -672,7 +673,7 @@ describe('WodCreate', () => {
       fireEvent.click(screen.getByRole('radio', { name: 'Tabata' }));
       vi.setSystemTime(new Date('2026-12-03T05:00:00Z'));
       publish();
-      expect(await screen.findByText(/^Choisis un jour libre/)).toBeInTheDocument();
+      expect(await screen.findByText(/^Choisis un jour,/)).toBeInTheDocument();
       expect(sent).not.toHaveBeenCalled();
     });
 
@@ -821,23 +822,6 @@ describe('WodCreate', () => {
       expect(alert).toHaveTextContent(/^Certaines informations sont invalides/);
     });
 
-    it('shows a day taken meanwhile under it, then no longer offers it', async () => {
-      const list = open(
-        {},
-        HttpResponse.json({ wods: [] }),
-        HttpResponse.json({ wods: [{ day: '2026-12-04' }] }),
-      );
-      await refuse('2026-12-04', 409, 'wod_day_taken');
-      const day = screen.getByLabelText('Jour');
-      await waitFor(() => expect(day).toHaveAccessibleDescription(/Ce jour a déjà un WOD\./));
-      expect(day).toHaveFocus();
-      await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
-      fireEvent.change(day, { target: { value: '2026-12-05' } });
-      await waitFor(() => expect(within(day).queryByText(/4 déc/)).not.toBeInTheDocument());
-      expect(day).not.toHaveAttribute('aria-invalid');
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    });
-
     it('says in English too that the week of the day is over', async () => {
       server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
       open({});
@@ -910,7 +894,7 @@ describe('WodCreate', () => {
       // Midnight passes in Montréal: the next render finds no day left.
       vi.setSystemTime(new Date('2026-12-07T05:00:00Z'));
       fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie' }));
-      expect(await screen.findByText(/^Aucun jour libre/)).toBeInTheDocument();
+      expect(await screen.findByText(/^Plus aucun jour/)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('link', { name: 'Hiver à la box' }));
       await waitFor(() => expect(path()).toBe(programPath));
     });

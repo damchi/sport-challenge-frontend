@@ -578,7 +578,7 @@
     },
     "create": {
       "title": "Add a WOD",
-      "note": "<b>Admin mode.</b> The WOD can be added to any free day of the challenge, past days and locked weeks included. The rankings of the weeks it touches are recalculated.",
+      "note": "<b>Admin mode.</b> The WOD can be added to any day of the challenge, including past days, locked weeks and days that already have a WOD. The rankings of the weeks it touches are recalculated.",
       "change": "Add the WOD {{name}}",
       "reasonTitle": "Add the WOD?",
       "confirm": "Add the WOD",
@@ -589,7 +589,7 @@
       "label": "Edit the WOD {{name}}",
       "made": "The WOD {{name}} is changed and the rankings are recalculated.",
       "title": "Change the WOD {{name}}",
-      "note": "<b>Admin mode.</b> The WOD can be changed even once scored or in a locked week, and moved to any free day of the challenge, past ones included; out of its week, the move is refused if it keeps scores that count. Changing the type, variant, duration or time cap deletes the scores that do not count and are no longer valid. Once a score counts, the type and variant can't change, nor can a duration or time cap that would make it invalid.",
+      "note": "<b>Admin mode.</b> The WOD can be changed even once scored or in a locked week, and moved to any day of the challenge, past ones included; out of its week, the move is refused if it keeps scores that count. Changing the type, variant, duration or time cap deletes the scores that do not count and are no longer valid. Once a score counts, the type and variant can't change, nor can a duration or time cap that would make it invalid.",
       "dayScored": "A result of this WOD already counts: out of its week, the move is refused.",
       "deleted": "This challenge is deleted: restore it before changing its WODs.",
       "preview": "See the preview",
@@ -598,7 +598,6 @@
       "confirm": "Save the change"
     },
     "errors": {
-      "wod_day_taken": "This day now has a WOD: go back to the entry and choose another day.",
       "not_crossfit_challenge": "This challenge is not a CrossFit challenge: it has no WOD.",
       "wod_session_separated": "This WOD keeps scores that count: it only moves to another day of the week of these scores. Choose a day of that week.",
       "wod_scored": "A result of this WOD already counts: its type and variant can't change, nor can a duration or time cap that would make it invalid. Correct or remove that result first, then see the preview again.",

@@ -8,7 +8,7 @@ import {
   readWodName,
   weekOfDay,
   wodDays,
-  freeWodDays,
+  everyWodDay,
   challengeActions,
 } from './challenge';
 
@@ -135,12 +135,7 @@ describe('wodDays', () => {
       { starts_at: '2026-11-02T05:00:00Z', ends_at: '2026-11-09T05:00:00Z' },
     ],
   };
-  const daysAt = (now: string, ...taken: string[]) =>
-    wodDays(
-      challenge,
-      taken.map((day) => ({ day })),
-      new Date(now),
-    );
+  const daysAt = (now: string) => wodDays(challenge, new Date(now));
 
   it('gives every day before the start, each once', () => {
     const days = daysAt('2026-10-01T12:00:00Z');
@@ -148,9 +143,9 @@ describe('wodDays', () => {
     expect(new Set(days).size).toBe(14);
   });
 
-  it('keeps today, in the zone of the challenge, and drops the past and taken days', () => {
+  it('keeps today, in the zone of the challenge, and drops the past days', () => {
     // Still Friday November 6 in Montréal.
-    expect(daysAt('2026-11-07T04:59:00Z', '2026-11-07')).toEqual(['2026-11-06', '2026-11-08']);
+    expect(daysAt('2026-11-07T04:59:00Z')).toEqual(['2026-11-06', '2026-11-07', '2026-11-08']);
     expect(daysAt('2026-11-07T05:00:00Z')).toEqual(['2026-11-07', '2026-11-08']);
     expect(daysAt('2026-11-09T04:59:00Z')).toEqual(['2026-11-08']); // last minute
   });
@@ -160,7 +155,7 @@ describe('wodDays', () => {
   });
 });
 
-describe('freeWodDays', () => {
+describe('everyWodDay', () => {
   // Montréal, Monday October 26 to Sunday November 8: the clocks change on November 1.
   const challenge = {
     timezone: 'America/Montreal',
@@ -170,26 +165,15 @@ describe('freeWodDays', () => {
     ],
   };
 
-  it('gives an admin every day without a WOD, past ones included', () => {
-    const days = freeWodDays(challenge, [{ day: '2026-10-26' }, { day: '2026-11-08' }]);
-    expect(days).toHaveLength(12);
-    expect([days[0], days.at(-1)]).toEqual(['2026-10-27', '2026-11-07']);
-  });
-
   it('gives the 14 days once each, the day of the clock change included', () => {
-    const days = freeWodDays(challenge, []);
+    const days = everyWodDay(challenge);
     expect(new Set(days).size).toBe(14);
+    expect([days[0], days.at(-1)]).toEqual(['2026-10-26', '2026-11-08']);
     expect(days).toContain('2026-11-01');
   });
 
-  it('ignores a WOD on a day outside the weeks', () => {
-    expect(freeWodDays(challenge, [{ day: '2026-10-25' }, { day: '2026-11-09' }])).toHaveLength(14);
-  });
-
-  it('gives none when every day has a WOD, or without weeks', () => {
-    const everyDay = freeWodDays(challenge, []).map((day) => ({ day }));
-    expect(freeWodDays(challenge, everyDay)).toEqual([]);
-    expect(freeWodDays({ ...challenge, weeks: [] }, [])).toEqual([]);
+  it('gives none without weeks', () => {
+    expect(everyWodDay({ ...challenge, weeks: [] })).toEqual([]);
   });
 });
 

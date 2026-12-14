@@ -13,7 +13,7 @@ import { ApiError } from '../../api/errors';
 import { useWods, type WOD } from '../../api/hooks/useChallenges';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { freeWodDays, isChallengeId } from '../../domain/challenge';
+import { everyWodDay, isChallengeId } from '../../domain/challenge';
 import { wodInput, type WodInput, type WodValues } from '../../domain/schemas/wod';
 import { WodForm } from '../challenges/program/WodForm';
 import { useWodName } from '../challenges/program/useWodName';
@@ -24,7 +24,7 @@ const sheetPath = (challengeId: string) => `/admin/challenges/${encodeURICompone
 
 /**
  * An admin changes a WOD of a CrossFit challenge, at any time (README backend
- * §2.12): the form of the WOD, filled, with no field locked, on any free day
+ * §2.12): the form of the WOD, filled, with no field locked, on any day
  * of the challenge, past ones included. The server judges a move out of its
  * week by the scores left after the change (`wod_session_separated`, shown
  * under the day; decision of 2026-12-09). Then the preview of who loses
@@ -77,19 +77,10 @@ function Entry({ challenge, wodId }: { challenge: AdminChallengeDetail; wodId?: 
   const wod = wods.data.find(({ id }) => id === wodId);
   // A challenge no longer CrossFit lists none.
   if (!wod) return <p className={`${CARD} text-muted`}>{t('wodForm.notFound')}</p>;
-  const others = wods.data.filter(({ id }) => id !== wod.id);
-  return <Flow challenge={challenge} wod={wod} others={others} />;
+  return <Flow challenge={challenge} wod={wod} />;
 }
 
-function Flow({
-  challenge,
-  wod,
-  others,
-}: {
-  challenge: AdminChallengeDetail;
-  wod: WOD;
-  others: WOD[];
-}) {
+function Flow({ challenge, wod }: { challenge: AdminChallengeDetail; wod: WOD }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const reloadIfStale = useReloadStaleProgram(challenge.id);
@@ -134,8 +125,7 @@ function Flow({
           </p>
           <WodForm
             timeZone={challenge.timezone}
-            wods={others}
-            freeDays={(taken) => freeWodDays(challenge, taken)}
+            offeredDays={() => everyWodDay(challenge)}
             dayHint={wod.has_counting_result ? t('admin.wods.edit.dayScored') : undefined}
             initial={entry ?? wodInput(wod)}
             started={entry !== null}
