@@ -567,14 +567,14 @@ describe('ActivityEdit', () => {
           expect(sent[1]?.body).not.toHaveProperty('wod_results');
         });
 
-        it('names a WOD without a title by its day', async () => {
+        it('names a WOD without a title by its type and day', async () => {
           await refusedOnce('wod_other_week', undefined, saved, {
             activity: { ...both, wod_results: [{ ...graceResult, wod_title: null }] },
           });
 
           const dialog = await removal();
           expect(dialog).toHaveAccessibleDescription(
-            /WOD du mercredi 18 nov\., Défi de décembre\./,
+            /AMRAP du mercredi 18 nov\., Défi de décembre\./,
           );
         });
 

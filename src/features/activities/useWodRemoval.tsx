@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../api/errors';
 import type { ActivityContribution } from '../../api/hooks/useActivities';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { challengeStartDay } from '../../domain/format/challengeDates';
+import { useWodName } from '../challenges/program/useWodName';
 import type { WodResult } from './wodResultValue';
 
 // Refusals of a recorded WOD the change no longer allows: removing it lifts
@@ -41,8 +41,8 @@ interface OfferedWod {
  * dialog's words, singular or plural by the number of WODs.
  */
 export function useWodRemoval(scope: string) {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.resolvedLanguage ?? 'fr';
+  const { t } = useTranslation();
+  const wodName = useWodName();
   // The refusal of recorded WODs, those offered, and the answer to their removal.
   const [removal, setRemoval] = useState<{
     code: string;
@@ -89,9 +89,7 @@ export function useWodRemoval(scope: string) {
           <ul className="mt-2 flex flex-col gap-1 font-semibold text-ink">
             {removal?.wods.map(({ result, challengeTitle }) => (
               <li key={result.wod_id} className="[overflow-wrap:anywhere]">
-                {/* The title, else the day: a calendar day, read as written. */}
-                {result.wod_title ??
-                  t('wodScores.untitled', { day: challengeStartDay(result.day, 'UTC', locale) })}
+                {wodName({ ...result, title: result.wod_title })}
                 {challengeTitle && (
                   <span className="font-normal">
                     {/* Read « Grace, Défi de décembre. », shown « Grace · Défi de décembre ». */}

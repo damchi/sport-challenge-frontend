@@ -3,6 +3,7 @@ import { Repeat, Timer } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { WOD } from '../../../api/hooks/useChallenges';
 import { formatTimeCap } from '../../../domain/format/duration';
+import { formatName } from './useWodName';
 import { WodParts, WRITTEN, type PartLevel, type ShownPart, type TypeLevel } from './WodParts';
 
 /** The format of a WOD and its settings, any of them missing while it is written. */
@@ -56,21 +57,6 @@ function FormatName({
 }) {
   const { t, i18n } = useTranslation();
   return formatName(format, duration, t, i18n.resolvedLanguage ?? 'fr');
-}
-
-/** The format's name with the time of an AMRAP or the duration of an EMOM. */
-function formatName(
-  format: WOD['format'],
-  duration: number | null | undefined,
-  t: TFunction,
-  locale: string,
-): string {
-  const name = t(`wodForm.format.${format}.name`);
-  if (!duration) return name;
-  return t('challengeProgram.format.duration', {
-    format: name,
-    duration: formatTimeCap(duration, locale),
-  });
 }
 
 /**

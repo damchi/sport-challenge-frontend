@@ -13,10 +13,10 @@ import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { isChallengeId, weekOfDay } from '../../domain/challenge';
-import { challengeStartDay } from '../../domain/format/challengeDates';
 import { ChallengeNotFound } from '../challenges/detail/ChallengeNotFound';
 import { BackLink } from '../challenges/program/WodCreate';
 import { WodDetails } from '../challenges/program/WodDetails';
+import { useWodName } from '../challenges/program/useWodName';
 import { WodLeaderboard } from './WodLeaderboard';
 
 /**
@@ -61,7 +61,8 @@ function Titled({ children }: { children: ReactNode }) {
 }
 
 function WodRankingContent({ challenge }: { challenge: ChallengeDetail }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const wodName = useWodName();
   const { wodId } = useParams();
   const wods = useWods(challenge.id);
   const [division, setDivision] = useState<WodDivision | null>(null);
@@ -86,8 +87,6 @@ function WodRankingContent({ challenge }: { challenge: ChallengeDetail }) {
       </>
     );
   }
-  // A calendar day, read as it is written.
-  const day = challengeStartDay(wod.day, 'UTC', i18n.resolvedLanguage ?? 'fr');
   const week = weekOfDay(challenge, wod.day);
   const locksAt = challenge.weeks.find(({ number }) => number === week)?.locks_at;
   const kind = wod.variant ? `variant.${wod.variant}` : `format.${wod.format}`;
@@ -99,7 +98,7 @@ function WodRankingContent({ challenge }: { challenge: ChallengeDetail }) {
         title={challenge.title}
         className="mb-2 inline-flex"
       />
-      <PageTitle>{wod.title ?? t('wodScores.untitled', { day })}</PageTitle>
+      <PageTitle>{wodName(wod)}</PageTitle>
       <div className="mt-6 rounded-card border border-border bg-surface p-4 *:first:mt-0">
         {/* Its title is the page's. */}
         <WodDetails wod={{ ...wod, title: null }} level={2} />

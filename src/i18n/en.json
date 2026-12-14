@@ -265,9 +265,9 @@
   },
   "challengeProgram": {
     "edit": "Edit",
-    "editLabel": "Edit the WOD for {{day}}",
+    "editLabel": "Edit the WOD {{name}}",
     "ranking": "Ranking",
-    "rankingLabel": "Ranking of the WOD for {{day}}",
+    "rankingLabel": "Ranking of the WOD {{name}}",
     "title": "Program · Week {{week}}",
     "dates": "{{start}} to {{end}} · Each WOD is done on any day of the week, only one per day.",
     "noWod": "No WOD",
@@ -493,7 +493,7 @@
     }
   },
   "wodScores": {
-    "untitled": "WOD of {{day}}",
+    "untitled": "{{format}} on {{day}}",
     "rx": "Rx",
     "scaled": "Scaled"
   },

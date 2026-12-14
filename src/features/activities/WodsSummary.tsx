@@ -1,16 +1,13 @@
 import { useWatch, type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useMyActivityLock } from '../../api/hooks/useActivities';
-import {
-  challengeInstant,
-  challengeStartDay,
-  otherTimeZoneName,
-} from '../../domain/format/challengeDates';
+import { challengeInstant, otherTimeZoneName } from '../../domain/format/challengeDates';
 import type { ActivityCreateInput, ActivityCreateValues } from '../../domain/schemas/activity';
+import { useWodName } from '../challenges/program/useWodName';
 
 /**
- * The WODs chosen in the summary: the title, else the day ("WOD du mardi
- * 1 déc."), and under them until when the scores can change, once, unless
+ * The WODs chosen in the summary, by name (« AMRAP 15 min du mardi 1 déc. »
+ * without a title), and under them until when the scores can change, once, unless
  * past at `now`. Nothing without a WOD chosen. `timeZone` is the one the `start` is
  * entered in. `forAdmin`, no deadline is shown: an admin can change the
  * scores after it (decision of 2026-12-04).
@@ -28,17 +25,12 @@ export function WodsSummary({
   timeZone: string;
   forAdmin: boolean;
 }) {
-  const { t, i18n } = useTranslation();
-  const locale = i18n.resolvedLanguage ?? 'fr';
+  const wodName = useWodName();
   const choices = useWatch({ control, name: 'wod_choices' });
   const chosen = Object.values(choices ?? {}).flatMap((wod) => (wod ? [wod] : []));
   const wods = chosen.map((wod) => (
     <div key={wod.id} className="border-b border-border py-3">
-      <h3 className="text-muted [overflow-wrap:anywhere]">
-        {wod.title ??
-          // A calendar day, read as it is written.
-          t('wodScores.untitled', { day: challengeStartDay(wod.day, 'UTC', locale) })}
-      </h3>
+      <h3 className="text-muted [overflow-wrap:anywhere]">{wodName(wod)}</h3>
     </div>
   ));
   return (
