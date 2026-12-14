@@ -60,10 +60,11 @@ export function TotalProgress({ meters }: { meters: number | null }) {
 export function ProgressDetail({ progress, total }: { progress: Progress; total: number | null }) {
   const { t } = useTranslation();
   const amount = useEliminationAmount();
-  if (progressAsValue(progress) === null || total === null) {
+  if (progressAsValue(progress) === null) {
     return <TotalProgress meters={progress.progress_meters} />;
   }
-  return (
+  // The progress is already the value: nothing more without km.
+  return total === null ? null : (
     <span className="w-full text-sm text-muted tabular-nums">
       {t('leaderboard.elimination.total', { distance: amount(total) })}
     </span>
