@@ -13,9 +13,7 @@ import { challengePeriod, otherTimeZoneName } from '../../domain/format/challeng
 import { deviceTimeZone } from '../../domain/timeZones';
 import type { PointsParticipant } from './PointsBreakdown';
 import { useEntryValue } from './useEntryValue';
-
-/** The categories whose weeks a participant's sheet details. */
-export type WeeksCategory = 'cumulative_time';
+import type { WeeksCategory } from './weeksCategory';
 
 /**
  * The value of a participant in each week of a category, in a sheet over the

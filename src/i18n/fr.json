@@ -981,6 +981,10 @@
       "title": "Temps de {{name}}",
       "titleMine": "Ton temps"
     },
+    "cumulative_distance": {
+      "title": "Distance de {{name}}",
+      "titleMine": "Ta distance"
+    },
     "total": "Total",
     "current": "en cours",
     "empty": "Aucune semaine"
