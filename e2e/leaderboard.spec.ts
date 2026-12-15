@@ -17,18 +17,18 @@ test('a participant reads the leaderboard and the statuses', async ({ page }) =>
   await expect(page.getByText(/^Semaine 3 · se termine /)).toBeVisible();
   const podium = page.getByRole('region', { name: 'Podium' });
   // Tied participants share the rank: 1, 1, 3.
-  await expect(podium.getByRole('link', { name: /^1er ex æquo / })).toHaveCount(2);
-  await expect(podium.getByRole('link', { name: /^1er ex æquo Toi / })).toBeVisible();
-  await expect(podium.getByRole('link', { name: /^3e / })).toBeVisible();
+  await expect(podium.getByRole('button', { name: /^1er ex æquo / })).toHaveCount(2);
+  await expect(podium.getByRole('button', { name: /^1er ex æquo Toi / })).toBeVisible();
+  await expect(podium.getByRole('button', { name: /^3e / })).toBeVisible();
   // Those who abandoned stay off the podium, listed in the full ranking only.
-  await expect(podium.getByRole('link')).toHaveCount(3);
+  await expect(podium.getByRole('button')).toHaveCount(3);
   await expect(podium.getByText('A abandonné')).toHaveCount(0);
   // Ten lines after the podium, then the next page, those who abandoned last.
   const leaderboard = page.getByRole('region', { name: 'Classement · Temps cumulé' });
   await expect(leaderboard.getByText('A abandonné')).toHaveCount(0);
   await leaderboard.getByRole('button', { name: 'Charger plus' }).click();
   await expect(leaderboard.getByText('A abandonné').first()).toBeVisible();
-  await expect(podium.getByRole('link')).toHaveCount(3);
+  await expect(podium.getByRole('button')).toHaveCount(3);
 
   // The cards of « Où tu en es » choose the category.
   const standings = page.getByRole('region', { name: 'Où tu en es' });

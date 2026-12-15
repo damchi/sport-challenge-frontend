@@ -976,6 +976,15 @@
     "empty": "Aucune semaine à détailler pour l'instant.",
     "activities": "Voir les activités"
   },
+  "weeksBreakdown": {
+    "cumulative_time": {
+      "title": "Temps de {{name}}",
+      "titleMine": "Ton temps"
+    },
+    "total": "Total",
+    "current": "en cours",
+    "empty": "Aucune semaine"
+  },
   "standings": {
     "hint": "Choisis une vignette pour voir son classement.",
     "title": "Où tu en es",

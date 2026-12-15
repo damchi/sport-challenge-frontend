@@ -29,6 +29,7 @@ import { LeaderboardRow, MY_ROW, OFFSCREEN_ROW, OutRow, PodiumCard } from './Lea
 import { PointsBreakdownSheet, type PointsParticipant } from './PointsBreakdown';
 import { OverallLeaderboard } from './OverallLeaderboard';
 import { hasStandings, myLines, shownRanking } from './shownCategory';
+import { WeeksBreakdownSheet } from './WeeksBreakdown';
 
 const SEGMENT =
   'min-h-11 min-w-fit flex-1 rounded-tab px-2 py-1 text-sm leading-tight font-semibold';
@@ -213,8 +214,9 @@ function CategoryLeaderboard({
   // noted once its page is (the rank itself is always the server's).
   const ties = sharedRanks([...podium, ...rest, ...doubles].map((entry) => entry.rank));
   const linked = canSeeParticipantActivities(challenge.my_role);
-  // Grand prix: an entry opens where its points come from (the activities
-  // are reached from there); the other categories link to the activities.
+  // Grand prix and cumulative time: an entry opens its points or its weeks
+  // (the activities are reached from there); the other categories link to
+  // the activities.
   const [detailed, setDetailed] = useState<PointsParticipant | null>(null);
   const activitiesOf = (userId: string) =>
     linked ? `/challenges/${challenge.id}/participants/${userId}` : undefined;
@@ -222,7 +224,7 @@ function CategoryLeaderboard({
     const userId = entry.user.id;
     const me = userId === myId;
     const href = activitiesOf(userId);
-    if (type !== 'points') return { type, me, href };
+    if (type !== 'points' && type !== 'cumulative_time') return { type, me, href };
     return {
       type,
       me,
@@ -350,6 +352,14 @@ function CategoryLeaderboard({
           {type === 'points' && (
             <PointsBreakdownSheet
               challenge={challenge}
+              participant={detailed}
+              onClose={() => setDetailed(null)}
+            />
+          )}
+          {type === 'cumulative_time' && (
+            <WeeksBreakdownSheet
+              challenge={challenge}
+              category={type}
               participant={detailed}
               onClose={() => setDetailed(null)}
             />

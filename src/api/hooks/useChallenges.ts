@@ -21,6 +21,8 @@ export type OverallEntry = components['schemas']['OverallEntry'];
 export type PointsBreakdown = components['schemas']['PointsBreakdown'];
 export type PointsWeek = components['schemas']['PointsWeek'];
 export type PointsCriterion = components['schemas']['PointsCriterion'];
+export type ParticipantWeeks = components['schemas']['ParticipantWeeks'];
+export type ParticipantWeek = components['schemas']['ParticipantWeek'];
 
 /**
  * Challenges of a list, page by page (cursor) of `size` (each size cached on
@@ -133,6 +135,31 @@ export function useParticipantPoints(challengeId: string, userId: string | null)
         { params: { path: { challengeId, userId: userId ?? '' } }, signal },
       );
       if (!data) throw new Error('Empty points breakdown');
+      return data;
+    },
+  });
+}
+
+/**
+ * The value of a participant in each week of a category (time, distance, D+
+ * or elimination), as the server computes them with the leaderboard (the
+ * frozen ones once the results are final).
+ */
+export function useParticipantWeeks(
+  challengeId: string,
+  userId: string,
+  category: ParticipantWeeks['category'],
+) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.challenges.participantWeeks(challengeId, userId, category),
+    staleTime: staleTimes.leaderboard,
+    queryFn: async ({ signal }) => {
+      const { data } = await client.GET(
+        '/api/v1/challenges/{challengeId}/participants/{userId}/weeks',
+        { params: { path: { challengeId, userId }, query: { category } }, signal },
+      );
+      if (!data) throw new Error('Empty participant weeks');
       return data;
     },
   });

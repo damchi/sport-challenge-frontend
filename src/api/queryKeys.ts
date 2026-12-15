@@ -48,6 +48,9 @@ export const queryKeys = {
     // category either: never read it by the leaderboard's prefix.
     participantPoints: (challengeId: string, userId: string) =>
       ['challenges', challengeId, 'leaderboard', 'breakdown', userId] as const,
+    // The weeks of a participant in a category, under the leaderboard too.
+    participantWeeks: (challengeId: string, userId: string, category: string) =>
+      ['challenges', challengeId, 'leaderboard', 'weeks', userId, category] as const,
     // Under the challenge: it reloads with the challenges once an activity changes.
     participantActivities: (challengeId: string, userId: string, size: string) =>
       ['challenges', challengeId, 'participants', userId, 'activities', size] as const,
