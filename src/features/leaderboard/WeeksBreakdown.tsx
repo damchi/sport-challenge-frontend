@@ -10,7 +10,9 @@ import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { challengePeriod, otherTimeZoneName } from '../../domain/format/challengeDates';
+import { formatSignedKm } from '../../domain/format/distance';
 import { deviceTimeZone } from '../../domain/timeZones';
+import { EliminationWeekDetail } from './EliminationWeekDetail';
 import type { PointsParticipant } from './PointsBreakdown';
 import { useEntryValue } from './useEntryValue';
 import type { WeeksCategory } from './weeksCategory';
@@ -19,7 +21,8 @@ import type { WeeksCategory } from './weeksCategory';
  * The value of a participant in each week of a category, in a sheet over the
  * leaderboard: the total, then every week given by the server with its dates
  * in the challenge's time zone, the one not locked yet marked « en cours ».
- * Everything is the server's: nothing is added up here.
+ * In the elimination ranked by progress, the total is the total progress
+ * (none once eliminated). Everything is the server's: nothing is added up here.
  */
 export function WeeksBreakdownSheet({
   challenge,
@@ -58,31 +61,41 @@ function Breakdown({
 }) {
   const { t, i18n } = useTranslation();
   const weeks = useParticipantWeeks(challenge.id, participant.userId, category);
-  const total = useEntryValue(category, weeks.data?.total ?? null);
   const locale = i18n.resolvedLanguage ?? 'fr';
+  const progressTotal =
+    category === 'elimination' && challenge.elimination_ranking === 'total_progress';
+  const given = weeks.data?.total ?? null;
+  const entryTotal = useEntryValue(category, given);
+  const total = progressTotal && given !== null ? formatSignedKm(given / 1000, locale) : entryTotal;
 
   if (weeks.isPending) return <LoadingState />;
   if (!weeks.data) {
     return <ErrorState error={weeks.error} onRetry={() => void weeks.refetch()} />;
   }
-  const given = weeks.data.weeks;
+  const shown = weeks.data.weeks;
   const zone = otherTimeZoneName(challenge.timezone, deviceTimeZone(), locale);
 
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <p className="text-sm font-bold text-muted uppercase">{t('weeksBreakdown.total')}</p>
-        <p className="font-display text-2xl font-bold tabular-nums">{total}</p>
-        {zone && given.length > 0 && (
+        {total && (
+          <>
+            <p className="text-sm font-bold text-muted uppercase">
+              {t(progressTotal ? 'weeksBreakdown.elimination.total' : 'weeksBreakdown.total')}
+            </p>
+            <p className="font-display text-2xl font-bold tabular-nums">{total}</p>
+          </>
+        )}
+        {zone && shown.length > 0 && (
           <p className="mt-1 text-sm text-muted">{t('pointsBreakdown.zone', { zone })}</p>
         )}
       </div>
 
-      {given.length === 0 ? (
+      {shown.length === 0 ? (
         <EmptyState message={t('weeksBreakdown.empty')} />
       ) : (
         <ol className="grid grid-cols-1 gap-2">
-          {given.map((week) => (
+          {shown.map((week) => (
             <Week key={week.number} week={week} challenge={challenge} category={category} />
           ))}
         </ol>
@@ -100,7 +113,10 @@ function Breakdown({
   );
 }
 
-/** « Semaine 2 », its dates and « en cours » until it locks, then its value. */
+/**
+ * « Semaine 2 », its dates and « en cours » until it locks, then its value;
+ * in the elimination, its outcome, minimum and progress under them.
+ */
 function Week({
   week,
   challenge,
@@ -121,6 +137,9 @@ function Week({
         <span className="text-sm text-muted">{t('pointsBreakdown.weekDates', { start, end })}</span>
         {!week.locked && (
           <span className="text-sm font-semibold text-accent">{t('weeksBreakdown.current')}</span>
+        )}
+        {week.elimination && (
+          <EliminationWeekDetail elimination={week.elimination} challenge={challenge} />
         )}
       </span>
       <span className="shrink-0 font-bold tabular-nums">{value}</span>

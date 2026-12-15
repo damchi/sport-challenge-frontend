@@ -989,6 +989,16 @@
       "title": "D+ de {{name}}",
       "titleMine": "Ton D+"
     },
+    "elimination": {
+      "title": "Progression de {{name}}",
+      "titleMine": "Ta progression",
+      "total": "Progression totale",
+      "minimum": "Minimum : {{minimum}}",
+      "missed": "Manqué · quitte ou double",
+      "eliminated": "Éliminé",
+      "notJudged": "Non jugée",
+      "notCounted": "Ne compte pas dans la progression"
+    },
     "total": "Total",
     "current": "en cours",
     "empty": "Aucune semaine"

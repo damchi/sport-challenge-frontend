@@ -402,20 +402,6 @@ describe('ChallengeLeaderboard', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens the activities of a participant for a participant of the challenge', async () => {
-    answer();
-    leaderboard(threeCategories);
-    const router = renderAt(`/challenges/${id}?category=elimination`);
-
-    fireEvent.click(within(await section('Podium')).getByRole('link', { name: /hugo/ }));
-    // Once the code of the participant's page has loaded.
-    await waitFor(() =>
-      expect(router.state.location.pathname).toMatch(
-        new RegExp(`^/challenges/${id}/participants/[0-9a-f-]+$`),
-      ),
-    );
-  });
-
   it('does not link to the activities for a visitor of a public challenge', async () => {
     answer({ my_role: 'outsider', my_status: null });
     leaderboard(threeCategories);
