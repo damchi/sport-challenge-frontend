@@ -360,6 +360,19 @@ describe('WeeksBreakdownSheet in cumulative distance', () => {
     expect(second).toHaveTextContent('Semaine 29 nov. – 15 nov.en cours0 km');
   });
 
+  it('opens a participant who abandoned with only the weeks the server gives', async () => {
+    answer(inDistance);
+    leaderboard('cumulative_distance');
+    weeks({ category: 'cumulative_distance', abandoned: true, total: 5_400, weeks: [week1] });
+    renderAt(DISTANCE);
+
+    const out = await screen.findByRole('region', { name: 'Éliminés' });
+    fireEvent.click(within(out).getByRole('button', { name: /leo/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Distance de leo' });
+    expect(await within(sheet).findAllByRole('listitem')).toHaveLength(1);
+    expect(within(sheet).getByText('5,4 km', { selector: 'p' })).toBeInTheDocument();
+  });
+
   it('writes the km in English', async () => {
     server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
     answer(inDistance);
