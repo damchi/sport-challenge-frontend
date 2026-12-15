@@ -323,17 +323,20 @@ est mise en avant : fond `--color-accent-soft` sans bordure, trophée et
 « Finale » en `--color-accent`, puces sur `--color-surface`. Sans médaille,
 l'état vide « Aucune médaille ». En bas, pour qui peut les voir, le bouton secondaire
 « Voir les activités » du participant.
-En Temps cumulé et en Distance cumulée, chaque ligne et chaque carte (podium,
-ma ligne et abandons compris) ouvre de même le panneau des semaines « Temps de
-<pseudo> » ou « Distance de <pseudo> » (« Ton temps », « Ta distance » pour
-soi ; décisions du 2026-12-14, SC-WEB-438 et 439, repris par D+ et
-Élimination) : en haut, « Total » en majuscules `--color-muted` et le
-total du serveur en `font-display` 24 px, puis le fuseau du défi s'il diffère ;
-ensuite une ligne par semaine donnée, dans l'ordre du serveur : bordure
-`--color-border`, rayon de ligne, 44 px de haut au moins, « Semaine 2 » en
-gras, ses dates en `--color-muted`, « en cours » en `--color-accent` tant
-qu'elle n'est pas verrouillée, et sa valeur à droite (h:mm, 0:00 sans
-activité ; en km selon la langue, 12,5 km / 12.5 km, 0 km sans activité).
+En Temps cumulé, en Distance cumulée et en D+ cumulé, chaque ligne et chaque
+carte (podium, ma ligne et abandons compris) ouvre de même le panneau des
+semaines « Temps de <pseudo> », « Distance de <pseudo> » ou « D+ de <pseudo> »
+(« Ton temps », « Ta distance », « Ton D+ » pour soi ; décisions du 2026-12-14,
+SC-WEB-438 à 440, repris par Élimination avec SC-WEB-441) : en haut,
+« Total » en majuscules `--color-muted` et le total du serveur en
+`font-display` 24 px, puis le fuseau
+du défi s'il diffère ; ensuite une ligne par semaine donnée, dans l'ordre du
+serveur : bordure `--color-border`, rayon de ligne, 44 px de haut au moins,
+« Semaine 2 » en gras, ses dates en `--color-muted`, « en cours » en
+`--color-accent` tant qu'elle n'est pas verrouillée, et sa valeur à droite
+(h:mm, 0:00 sans activité ; en km selon la langue, 12,5 km / 12.5 km, 0 km
+sans activité ; en mètres selon la langue, 1 250 m D+ / 1,250 m climbed,
+0 m D+ sans activité).
 Rien n'est recompté. Sans semaine, l'état vide « Aucune semaine ».
 En bas, pour qui peut les voir, « Voir les activités » du participant.
 Sans médaillé (podium du serveur vide) mais avec des participants classés,

@@ -960,6 +960,10 @@
       "title": "{{name}}'s distance",
       "titleMine": "Your distance"
     },
+    "cumulative_elevation": {
+      "title": "{{name}}'s elevation gain",
+      "titleMine": "Your elevation gain"
+    },
     "total": "Total",
     "current": "current",
     "empty": "No weeks"

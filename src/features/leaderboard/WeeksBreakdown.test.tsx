@@ -385,3 +385,86 @@ describe('WeeksBreakdownSheet in cumulative distance', () => {
     expect(await within(sheet).findByText('12.5 km', { selector: 'p' })).toBeInTheDocument();
   });
 });
+
+describe('WeeksBreakdownSheet in cumulative elevation', () => {
+  const ELEVATION = `/challenges/${id}?category=cumulative_elevation`;
+  const inElevation = {
+    categories: [{ type: 'cumulative_elevation' as const, position: 1, params: {} }],
+  };
+
+  beforeEach(() => {
+    deviceIn(summary.timezone);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("opens a participant's meters climbed week by week, the total first", async () => {
+    answer(inElevation);
+    leaderboard('cumulative_elevation');
+    const asked = weeks({
+      category: 'cumulative_elevation',
+      total: 1_250,
+      weeks: [
+        { ...week1, value: 1_000 },
+        { ...week2, value: 250 },
+      ],
+    });
+    renderAt(ELEVATION);
+
+    const sheet = await openFromPodium(/julie/);
+    expect(sheet).toHaveAccessibleName('D+ de julie');
+    expect(await within(sheet).findByText('1 250 m D+')).toBeInTheDocument();
+    expect(asked).toEqual([`${JULIE} cumulative_elevation`]);
+    const [first, second] = within(sheet).getAllByRole('listitem');
+    expect(first).toHaveTextContent('Semaine 12 nov. – 8 nov.1 000 m D+');
+    expect(second).toHaveTextContent('Semaine 29 nov. – 15 nov.en cours250 m D+');
+  });
+
+  it('opens my row as « Ton D+ », a week without activity at 0 m', async () => {
+    answer(inElevation);
+    leaderboard('cumulative_elevation');
+    weeks({
+      category: 'cumulative_elevation',
+      total: 300,
+      weeks: [
+        { ...week1, value: 300 },
+        { ...week2, value: 0 },
+      ],
+    });
+    renderAt(ELEVATION);
+
+    const rest = await screen.findByRole('region', { name: 'Suite du classement' });
+    fireEvent.click(within(rest).getByRole('button', { name: /Toi/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Ton D+' });
+    const [, second] = await within(sheet).findAllByRole('listitem');
+    expect(second).toHaveTextContent('Semaine 29 nov. – 15 nov.en cours0 m D+');
+  });
+
+  it('opens a participant who abandoned with only the weeks the server gives', async () => {
+    answer(inElevation);
+    leaderboard('cumulative_elevation');
+    weeks({ category: 'cumulative_elevation', abandoned: true, total: 400, weeks: [week1] });
+    renderAt(ELEVATION);
+
+    const out = await screen.findByRole('region', { name: 'Éliminés' });
+    fireEvent.click(within(out).getByRole('button', { name: /leo/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'D+ de leo' });
+    expect(await within(sheet).findAllByRole('listitem')).toHaveLength(1);
+    expect(within(sheet).getByText('400 m D+', { selector: 'p' })).toBeInTheDocument();
+  });
+
+  it('writes the meters in English', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+    answer(inElevation);
+    leaderboard('cumulative_elevation');
+    weeks({ category: 'cumulative_elevation', total: 1_250, weeks: [{ ...week1, value: 1_250 }] });
+    renderAt(ELEVATION);
+
+    const sheet = await openFromPodium(/julie/);
+    expect(sheet).toHaveAccessibleName("julie's elevation gain");
+    expect(
+      await within(sheet).findByText('1,250 m climbed', { selector: 'p' }),
+    ).toBeInTheDocument();
+  });
+});

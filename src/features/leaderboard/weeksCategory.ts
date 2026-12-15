@@ -1,5 +1,9 @@
 /** The categories whose weeks a participant's sheet details. */
-const WEEKS_CATEGORIES = ['cumulative_time', 'cumulative_distance'] as const;
+const WEEKS_CATEGORIES = [
+  'cumulative_time',
+  'cumulative_distance',
+  'cumulative_elevation',
+] as const;
 export type WeeksCategory = (typeof WEEKS_CATEGORIES)[number];
 
 /** Whether a participant of this category opens their weeks. */
