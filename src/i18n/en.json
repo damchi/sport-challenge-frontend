@@ -956,6 +956,10 @@
       "title": "{{name}}'s time",
       "titleMine": "Your time"
     },
+    "cumulative_distance": {
+      "title": "{{name}}'s distance",
+      "titleMine": "Your distance"
+    },
     "total": "Total",
     "current": "current",
     "empty": "No weeks"

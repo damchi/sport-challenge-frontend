@@ -16,6 +16,7 @@ import { server } from '../../mocks/server';
 import { routes } from '../../routes/routes';
 import { AppProviders } from '../../test/AppProviders';
 import { createFakeAuth } from '../../test/fakeAuth';
+import type { WeeksCategory } from './weeksCategory';
 
 type ApiErrorBody = components['schemas']['Error'];
 
@@ -53,7 +54,7 @@ function entry(pseudo: string, userId: string, rank: number | null, seconds: num
   return line;
 }
 
-function leaderboard() {
+function leaderboard(type: WeeksCategory = 'cumulative_time') {
   const entries = [
     entry('julie', JULIE, 1, 9_000),
     entry('marc', '10000000-0000-4000-8000-000000000004', 2, 7_200),
@@ -66,7 +67,7 @@ function leaderboard() {
       HttpResponse.json<Leaderboard>(
         answerLeaderboard(
           '2026-11-18T15:00:00Z',
-          [{ type: 'cumulative_time', ranked_count: 0, entries }],
+          [{ type, ranked_count: 0, entries }],
           new URL(request.url).searchParams,
           mockMe.id,
         ),
@@ -301,5 +302,86 @@ describe('WeeksBreakdownSheet', () => {
     const sheet = await openFromPodium(/julie/);
     expect(sheet).toHaveAccessibleName("julie's time");
     expect(await within(sheet).findByText('current')).toBeInTheDocument();
+  });
+});
+
+describe('WeeksBreakdownSheet in cumulative distance', () => {
+  const DISTANCE = `/challenges/${id}?category=cumulative_distance`;
+  const inDistance = {
+    categories: [{ type: 'cumulative_distance' as const, position: 1, params: {} }],
+  };
+
+  beforeEach(() => {
+    deviceIn(summary.timezone);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("opens a participant's km week by week, the total first", async () => {
+    answer(inDistance);
+    leaderboard('cumulative_distance');
+    const asked = weeks({
+      category: 'cumulative_distance',
+      total: 12_500,
+      weeks: [
+        { ...week1, value: 7_500 },
+        { ...week2, value: 5_000 },
+      ],
+    });
+    renderAt(DISTANCE);
+
+    const sheet = await openFromPodium(/julie/);
+    expect(sheet).toHaveAccessibleName('Distance de julie');
+    expect(await within(sheet).findByText('12,5 km')).toBeInTheDocument();
+    expect(asked).toEqual([`${JULIE} cumulative_distance`]);
+    const [first, second] = within(sheet).getAllByRole('listitem');
+    expect(first).toHaveTextContent('Semaine 12 nov. – 8 nov.7,5 km');
+    expect(second).toHaveTextContent('Semaine 29 nov. – 15 nov.en cours5 km');
+  });
+
+  it('opens my row as « Ta distance », a week without activity at 0 km', async () => {
+    answer(inDistance);
+    leaderboard('cumulative_distance');
+    weeks({
+      category: 'cumulative_distance',
+      total: 3_600,
+      weeks: [
+        { ...week1, value: 3_600 },
+        { ...week2, value: 0 },
+      ],
+    });
+    renderAt(DISTANCE);
+
+    const rest = await screen.findByRole('region', { name: 'Suite du classement' });
+    fireEvent.click(within(rest).getByRole('button', { name: /Toi/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Ta distance' });
+    const [, second] = await within(sheet).findAllByRole('listitem');
+    expect(second).toHaveTextContent('Semaine 29 nov. – 15 nov.en cours0 km');
+  });
+
+  it('opens a participant who abandoned with only the weeks the server gives', async () => {
+    answer(inDistance);
+    leaderboard('cumulative_distance');
+    weeks({ category: 'cumulative_distance', abandoned: true, total: 5_400, weeks: [week1] });
+    renderAt(DISTANCE);
+
+    const out = await screen.findByRole('region', { name: 'Éliminés' });
+    fireEvent.click(within(out).getByRole('button', { name: /leo/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Distance de leo' });
+    expect(await within(sheet).findAllByRole('listitem')).toHaveLength(1);
+    expect(within(sheet).getByText('5,4 km', { selector: 'p' })).toBeInTheDocument();
+  });
+
+  it('writes the km in English', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+    answer(inDistance);
+    leaderboard('cumulative_distance');
+    weeks({ category: 'cumulative_distance', total: 12_500, weeks: [{ ...week1, value: 12_500 }] });
+    renderAt(DISTANCE);
+
+    const sheet = await openFromPodium(/julie/);
+    expect(sheet).toHaveAccessibleName("julie's distance");
+    expect(await within(sheet).findByText('12.5 km', { selector: 'p' })).toBeInTheDocument();
   });
 });
