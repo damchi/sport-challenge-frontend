@@ -524,6 +524,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/challenges/{challengeId}/participants/{userId}/weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the weeks of a participant in a category
+         * @description The value of participant `userId` in each week of `category`
+         *     (README §2.3), computed from the activities at `computed_at`: the
+         *     time, distance or elevation gain of each week, whose sum is the
+         *     `value` of the leaderboard at that instant; in the `elimination`
+         *     category, the distance of each week in the reference sport with its
+         *     minimum, its outcome and its progress, the total being the
+         *     `progress_meters` of the leaderboard (its `value` in a challenge
+         *     whose `elimination_ranking` is `cumulative_distance`). Every week
+         *     started, in order; for a participant who abandoned (or was
+         *     excluded), only the weeks locked by the time they left, as in the
+         *     weekly podiums; for one eliminated, up to the week of the
+         *     elimination. Once the results are frozen, `frozen` is true,
+         *     `computed_at` is when they were, and every week is locked.
+         *
+         *     Visible to whoever sees the leaderboard of the challenge, for any of
+         *     its participants, values included. A challenge the user may not see
+         *     answers 404 `challenge_not_found`; a challenge without `category`, a
+         *     `userId` who never joined it or whose account was deleted, 404
+         *     `not_found`; another category, 400 `validation_failed` on
+         *     `category`.
+         */
+        get: operations["getParticipantWeeks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/challenges/{challengeId}/participants/{userId}/points": {
         parameters: {
             query?: never;
@@ -2686,6 +2725,92 @@ export interface components {
             /** @description The weeks started, in order (see the operation). */
             weeks: components["schemas"]["PointsWeek"][];
         };
+        ParticipantWeeks: {
+            /**
+             * @description The category of the weeks, the `category` of the request.
+             * @enum {string}
+             */
+            category: "cumulative_time" | "cumulative_distance" | "cumulative_elevation" | "elimination";
+            /**
+             * Format: date-time
+             * @description The instant the weeks were computed at (that of the frozen results once frozen).
+             */
+            computed_at: string;
+            /** @description The results of the challenge are frozen. */
+            frozen: boolean;
+            /**
+             * @description The participant abandoned or was excluded: the leaderboard shows
+             *     them without rank nor value, `total` sums the weeks given.
+             */
+            abandoned: boolean;
+            /**
+             * @description The sum of the `value` of the weeks: the `value` of the
+             *     leaderboard unless abandoned. In the `elimination` category, the
+             *     sum of their `progress_meters`, the total progress of the
+             *     leaderboard, null once eliminated; the sum of the `value` in a
+             *     challenge whose `elimination_ranking` is `cumulative_distance`.
+             */
+            total: number | null;
+            /** @description The weeks given, in order (see the operation). */
+            weeks: components["schemas"]["ParticipantWeek"][];
+        };
+        ParticipantWeek: {
+            /** @description The number of the week in the challenge, 1 for the first. */
+            number: number;
+            /**
+             * Format: date-time
+             * @description First instant of the week, in the time zone of the challenge (sent in UTC).
+             */
+            starts_at: string;
+            /**
+             * Format: date-time
+             * @description First instant after the week.
+             */
+            ends_at: string;
+            /** @description The week is locked (7 am, local time, on the first day of the next week). */
+            locked: boolean;
+            /**
+             * @description Seconds (`cumulative_time`), meters (`cumulative_distance`),
+             *     meters of elevation gain (`cumulative_elevation`), or meters in
+             *     the reference sport (`elimination`) of the week; 0 without
+             *     activity.
+             */
+            value: number;
+            /** @description Only in the `elimination` category. */
+            elimination: components["schemas"]["EliminationWeek"] | null;
+        };
+        EliminationWeek: {
+            /**
+             * @description The minimum of the week (README §2.3); in a double-or-nothing
+             *     week, twice the missed minimum. Until the week before locks, it
+             *     may still rise. Null in a week 1 not judged.
+             */
+            minimum_meters: number | null;
+            /**
+             * @description `reached`: the minimum was reached; `missed`: missed for the
+             *     first time, which gave the double-or-nothing week after it;
+             *     `eliminated`: the week of the elimination (after a missed double,
+             *     the double-or-nothing week); `in_progress`: not locked yet;
+             *     `not_judged`: a week 1 without minimum (joined after the start,
+             *     or week 1 of the challenge not judged).
+             * @enum {string}
+             */
+            outcome: "reached" | "missed" | "eliminated" | "in_progress" | "not_judged";
+            /**
+             * @description What the distance of the week is above the distance of the base
+             *     week, 0 under it (README §2.3), when the week counts; null when
+             *     it does not, and in a challenge whose `elimination_ranking` is
+             *     `cumulative_distance`.
+             */
+            progress_meters: number | null;
+            /**
+             * @description The week counts in the total progress: false for the base week
+             *     (week 1, or the week the participant joined in) and the weeks
+             *     before it, the missed week, the double-or-nothing week and the
+             *     week of the elimination.
+             */
+            counts: boolean;
+        };
         PointsWeek: {
             number: number;
             /**
@@ -4295,6 +4420,48 @@ export interface operations {
              * @description A missing, deleted or hidden challenge (`challenge_not_found`), or
              *     an actor or a `userId` who never joined it, or a deleted account
              *     (`not_found`).
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getParticipantWeeks: {
+        parameters: {
+            query: {
+                category: "cumulative_time" | "cumulative_distance" | "cumulative_elevation" | "elimination";
+            };
+            header?: never;
+            path: {
+                challengeId: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The weeks of the participant. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParticipantWeeks"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            /**
+             * @description No such challenge, or one the user may not see
+             *     (`challenge_not_found`); no such category in the challenge, or no
+             *     such participant (`not_found`).
              */
             404: {
                 headers: {

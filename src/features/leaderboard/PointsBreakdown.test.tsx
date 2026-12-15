@@ -413,7 +413,7 @@ describe('PointsBreakdownSheet', () => {
   it('keeps the other categories linking to the activities', async () => {
     answer({
       categories: [
-        { type: 'cumulative_time', position: 1, params: {} },
+        { type: 'cumulative_distance', position: 1, params: {} },
         ...pointsDetail.categories,
       ],
     });
@@ -424,9 +424,9 @@ describe('PointsBreakdownSheet', () => {
             '2026-11-18T15:00:00Z',
             [
               {
-                type: 'cumulative_time',
+                type: 'cumulative_distance',
                 ranked_count: 0,
-                entries: [entry('julie', JULIE, 1, 3_600)],
+                entries: [entry('julie', JULIE, 1, 12_500)],
               },
             ],
             new URL(request.url).searchParams,
@@ -435,7 +435,7 @@ describe('PointsBreakdownSheet', () => {
         ),
       ),
     );
-    renderAt(`/challenges/${id}?category=cumulative_time`);
+    renderAt(`/challenges/${id}?category=cumulative_distance`);
 
     const podium = await screen.findByRole('region', { name: 'Podium' });
     expect(within(podium).getByRole('link', { name: /julie/ })).toBeInTheDocument();

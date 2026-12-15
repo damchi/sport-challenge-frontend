@@ -951,6 +951,15 @@
     "empty": "No week to show yet.",
     "activities": "See the activities"
   },
+  "weeksBreakdown": {
+    "cumulative_time": {
+      "title": "{{name}}'s time",
+      "titleMine": "Your time"
+    },
+    "total": "Total",
+    "current": "current",
+    "empty": "No weeks"
+  },
   "standings": {
     "hint": "Pick a card to see its ranking.",
     "title": "Where you stand",
