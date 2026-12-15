@@ -985,6 +985,10 @@
       "title": "Distance de {{name}}",
       "titleMine": "Ta distance"
     },
+    "cumulative_elevation": {
+      "title": "D+ de {{name}}",
+      "titleMine": "Ton D+"
+    },
     "total": "Total",
     "current": "en cours",
     "empty": "Aucune semaine"

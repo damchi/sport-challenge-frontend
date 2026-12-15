@@ -215,9 +215,9 @@ function CategoryLeaderboard({
   // noted once its page is (the rank itself is always the server's).
   const ties = sharedRanks([...podium, ...rest, ...doubles].map((entry) => entry.rank));
   const linked = canSeeParticipantActivities(challenge.my_role);
-  // Grand prix, cumulative time and distance: an entry opens its points or
-  // its weeks (the activities are reached from there); the other categories
-  // link to the activities.
+  // Grand prix, cumulative time, distance and elevation: an entry opens its
+  // points or its weeks (the activities are reached from there); the other
+  // categories link to the activities.
   const [detailed, setDetailed] = useState<PointsParticipant | null>(null);
   const activitiesOf = (userId: string) =>
     linked ? `/challenges/${challenge.id}/participants/${userId}` : undefined;
