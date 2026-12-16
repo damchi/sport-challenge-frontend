@@ -919,7 +919,12 @@
     "wods": {
       "intro": "Add the WODs you already know. It's optional: you can add more throughout the challenge, from the Program.",
       "week": "Week {{week}} from {{start}} to {{end}}",
-      "empty": "No WOD in week {{week}} yet."
+      "empty": "No WOD in week {{week}} yet.",
+      "count_one": "{{count}} WOD",
+      "count_other": "{{count}} WODs",
+      "add": "+ Add a WOD",
+      "back": "WODs",
+      "submit": "Add to the challenge"
     },
     "tips": {
       "title": "Good to know",

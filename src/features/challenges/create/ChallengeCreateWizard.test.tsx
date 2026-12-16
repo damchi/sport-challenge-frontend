@@ -1301,6 +1301,72 @@ describe('ChallengeCreateWizard', () => {
       expect(bodies[0]).not.toHaveProperty('distance_factors');
     });
 
+    describe('WODs step', () => {
+      async function reachWods() {
+        renderWizard();
+        await fillInfoStep();
+        await fillDurationStep();
+        fireEvent.change(reference(), { target: { value: 'crossfit' } });
+        next();
+        await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+      }
+      const wodName = () => screen.getByRole('textbox', { name: 'Nom du WOD' });
+      async function openWod() {
+        fireEvent.click(screen.getByRole('button', { name: '+ Ajouter un WOD' }));
+        const heading = await screen.findByRole('heading', { level: 2, name: 'Ajouter un WOD' });
+        expect(heading).toHaveFocus();
+      }
+      async function addWod(format: string, fill: () => void) {
+        await openWod();
+        fireEvent.click(screen.getByRole('radio', { name: format }));
+        fill();
+        fireEvent.click(screen.getByRole('button', { name: 'Ajouter au défi' }));
+        await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+        expect(screen.getByRole('button', { name: '+ Ajouter un WOD' })).toHaveFocus();
+      }
+
+      it('adds WODs on a day of the chosen week, in the order added', async () => {
+        await reachWods();
+        fireEvent.click(screen.getByRole('button', { name: 'S2' }));
+        await openWod();
+        // The challenge's days, from the first of the chosen week.
+        expect(screen.getByLabelText('Jour')).toHaveValue('2026-10-12');
+        expect(screen.getAllByRole('option')).toHaveLength(42);
+        fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+        await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+
+        await addWod('Max', () => {
+          fireEvent.click(screen.getByRole('radio', { name: 'cm' }));
+          type(wodName(), 'Box jump');
+        });
+        await addWod('For Time', () =>
+          type(screen.getByRole('textbox', { name: 'Description du WOD' }), '5 séries for time'),
+        );
+        expect(step().getByText('2 WODs')).toBeInTheDocument();
+        expect(step().getByRole('heading', { level: 3 })).toHaveTextContent('lundi 12 oct.');
+        expect(
+          step()
+            .getAllByRole('listitem')
+            .map((wod) => wod.textContent),
+        ).toEqual(['Box jumpMax · cm', 'For Time du lundi 12 oct.5 séries for time']);
+        fireEvent.click(screen.getByRole('button', { name: 'S1' }));
+        expect(step().getByText('Pas encore de WOD en semaine 1.')).toBeInTheDocument();
+      });
+
+      it('asks before leaving a WOD started, and adds nothing', async () => {
+        await reachWods();
+        await openWod();
+        type(wodName(), 'Box jump');
+        fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Continuer la saisie' }));
+        expect(wodName()).toHaveValue('Box jump');
+        fireEvent.click(screen.getByRole('button', { name: 'WODs' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Quitter' }));
+        await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+        expect(step().getByText('0 WOD')).toBeInTheDocument();
+      });
+    });
+
     it('gives a CrossFit challenge the WOD alone, and sends no category', async () => {
       const bodies = answerCreation();
       renderWizard();

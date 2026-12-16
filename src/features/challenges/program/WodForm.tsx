@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -41,6 +41,10 @@ const DAY_REFUSALS = new Map<string, string | null>([
   ['wod_session_separated', null],
 ]);
 
+// "Annuler", a phone leaving by the cross of the header.
+const CANCEL =
+  'hidden h-11 items-center font-semibold text-muted underline underline-offset-4 hover-link md:inline-flex';
+
 /**
  * The entry of a WOD, without parts (README backend §2.5, Q-N), each field
  * checked once left: a new one, or the change of `wod`, which keeps its day
@@ -48,7 +52,8 @@ const DAY_REFUSALS = new Map<string, string | null>([
  * The caller gives the days a WOD may take (`offeredDays`, asked again at each
  * check), the sending (`save`, whose refusals the form shows) and what follows
  * it (`onSaved`, once the leave warning is lifted, which leaves the form: it
- * stays busy). `program` is the way out. Leaving an entry started asks first.
+ * stays busy). `program` is the way out, else `onCancel`; `day`, a new one's
+ * first day. Leaving an entry started asks first.
  * An admin's change gives, instead of `wod` (whose locks it does not have),
  * the entry to open with (`initial`, without the creators' tips), its
  * button's words (`submit`), where its refusals' words are (`errorScope`) and
@@ -59,10 +64,13 @@ export function WodForm({
   timeZone,
   wod,
   copied,
+  day: firstDay,
   offeredDays,
   save,
   onSaved,
   program,
+  onCancel,
+  header,
   programState,
   deleteWod,
   initial,
@@ -76,10 +84,16 @@ export function WodForm({
   wod?: WOD;
   /** A new WOD's model: all of it but its day, left to choose (Q-W). */
   copied?: WOD;
+  /** A new WOD's day at first, if offered. */
+  day?: string;
   offeredDays: () => string[];
   save: (entry: WodValues) => Promise<unknown>;
   onSaved: (entry: WodValues) => void;
-  program: string;
+  program?: string;
+  /** Without `program`, "Annuler" calls it, asking first once a field is changed. */
+  onCancel?: () => void;
+  /** Above the form, given the way out of `onCancel`. */
+  header?: (cancel: () => void) => ReactNode;
   /** Given to the program left by "Annuler" (the week to open). */
   programState?: { week: number | undefined };
   deleteWod?: () => Promise<unknown>;
@@ -94,6 +108,7 @@ export function WodForm({
   // The entry once sent: the form is left.
   const [saved, setSaved] = useState<WodValues>();
   const [refusal, setRefusal] = useState<string>();
+  const [cancelling, setCancelling] = useState(false);
   // As opened, as the server says: once a result of the WOD counts, its day,
   // format and settings are frozen (README backend §2.5, Q-H).
   // One counting meanwhile is refused by the server (wod_scored), the fields
@@ -120,7 +135,7 @@ export function WodForm({
         ? wodInput(wod)
         : copied
           ? { ...wodInput(copied), day: '' }
-          : newWodInput(days[0] ?? '')),
+          : newWodInput(firstDay && days.includes(firstDay) ? firstDay : (days[0] ?? ''))),
   });
   const zone = otherTimeZoneName(timeZone, deviceTimeZone(), locale);
   // The chosen day stays listed once it is no longer offered (midnight passed),
@@ -177,6 +192,8 @@ export function WodForm({
   useEffect(() => {
     if (saved) leave(saved);
   }, [saved]);
+
+  const cancel = () => (Object.keys(dirtyFields).length > 0 ? setCancelling(true) : onCancel?.());
 
   if (noDay) return <EmptyState message={t('wodForm.noDay')} />;
 
@@ -273,13 +290,15 @@ export function WodForm({
             {busy ? labels.busy : labels.label}
           </button>
           {/* A phone leaves by the cross of the header. */}
-          <Link
-            to={program}
-            state={programState}
-            className="hidden h-11 items-center font-semibold text-muted underline underline-offset-4 hover-link md:inline-flex"
-          >
-            {t('wodForm.cancel')}
-          </Link>
+          {program === undefined ? (
+            <button type="button" onClick={cancel} className={CANCEL}>
+              {t('wodForm.cancel')}
+            </button>
+          ) : (
+            <Link to={program} state={programState} className={CANCEL}>
+              {t('wodForm.cancel')}
+            </Link>
+          )}
         </div>
         {/* From lg, in the "Bon à savoir" beside the form (WodAside). */}
         {!initial && (
@@ -290,21 +309,24 @@ export function WodForm({
       </div>
       {wod && deleteWod && <WodDelete wod={wod} remove={deleteWod} />}
       <ConfirmDialog
-        open={blocker.state === 'blocked'}
+        open={cancelling || blocker.state === 'blocked'}
         title={t('wodForm.leave.title')}
         message={t('wodForm.leave.message')}
         confirmLabel={t('wodForm.leave.confirm')}
         cancelLabel={t('wodForm.leave.cancel')}
-        onConfirm={() => blocker.proceed?.()}
-        onCancel={() => blocker.reset?.()}
+        onConfirm={() => (cancelling ? onCancel?.() : blocker.proceed?.())}
+        onCancel={() => (cancelling ? setCancelling(false) : blocker.reset?.())}
       />
     </form>
   );
   return (
-    <div className="flex flex-wrap items-start gap-6">
-      {entry}
-      <WodAside control={control} admin={initial !== undefined} />
-    </div>
+    <>
+      {header?.(cancel)}
+      <div className="flex flex-wrap items-start gap-6">
+        {entry}
+        <WodAside control={control} admin={initial !== undefined} />
+      </div>
+    </>
   );
 }
 
