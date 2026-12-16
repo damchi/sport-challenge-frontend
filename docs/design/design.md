@@ -882,7 +882,7 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      « Modifier », « Dupliquer », « Retirer » (SC-WEB-448), zones de 44 px,
      nommés « Modifier le WOD {nom du WOD} » et de même ; semaine vide :
      encart en tirets « Pas encore de WOD en semaine N. » ; « + Ajouter un
-     WOD » en bouton bordé accent (SC-WEB-447). Il ouvre dans l'assistant
+     WOD » en bouton bordé accent (SC-WEB-452). Il ouvre dans l'assistant
      (« ‹ WODs », sous-titre « Ajouter un WOD ») le formulaire d'« Ajouter un
      WOD », bouton « Ajouter au défi » et « Annuler ». Bon à savoir : « Les
      participants voient les WODs de la semaine en cours. Ceux des semaines

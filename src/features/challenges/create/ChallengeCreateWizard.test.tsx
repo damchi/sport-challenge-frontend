@@ -678,7 +678,9 @@ describe('ChallengeCreateWizard', () => {
         expect(
           step().getByText(/^Top 10 of each WOD: .* The week adds up its WODs\.$/),
         ).toBeInTheDocument();
-        expect(step().getByText(/^You will add the WODs.*and in scratch/s)).toBeInTheDocument();
+        expect(
+          step().getByText(/^You add the WODs at the next step.*and in scratch/s),
+        ).toBeInTheDocument();
       } finally {
         await i18n.changeLanguage('fr');
       }
@@ -1317,7 +1319,9 @@ describe('ChallengeCreateWizard', () => {
         step().getByText(/^Top 10 de chaque WOD.* La semaine additionne ses WODs\.$/),
       ).toBeInTheDocument();
       // In the step on a phone, beside it on a large screen.
-      expect(screen.getAllByText(/^Tu ajouteras les WOD.*et au scratch/s)).toHaveLength(2);
+      expect(
+        screen.getAllByText(/^Tu ajoutes les WODs à l'étape suivante.*et au scratch/s),
+      ).toHaveLength(2);
       expect(screen.getByRole('complementary')).toHaveTextContent(/WODSport de référence/);
       expect(screen.getByRole('complementary')).not.toHaveTextContent(/Présence/);
 
@@ -1326,10 +1330,23 @@ describe('ChallengeCreateWizard', () => {
       expect(screen.getByRole('switch', { name: 'Distance cumulée' })).not.toBeChecked();
       expect(screen.getByRole('switch', { name: 'Grand prix' })).not.toBeChecked();
       expect(screen.queryByRole('heading', { name: 'WOD' })).not.toBeInTheDocument();
+      // No WODs step for another sport.
+      expect(screen.getByText(/^Étape 3 sur 4/)).toBeInTheDocument();
 
       fireEvent.change(reference(), { target: { value: 'crossfit' } });
       next();
+      // Its own step, optional: Next goes on without a WOD.
+      await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+      expect(screen.getByText(/^Étape 4 sur 5/)).toBeInTheDocument();
+      expect(step().getByText('Semaine 1 du 5 oct. au 11 oct.')).toBeInTheDocument();
+      expect(step().getByText('Pas encore de WOD en semaine 1.')).toBeInTheDocument();
+      expect(screen.getByRole('complementary')).toHaveTextContent(/Rien n'est figé ici/);
+      fireEvent.click(screen.getByRole('button', { name: 'S6' }));
+      expect(step().getByText('Semaine 6 du 9 nov. au 15 nov.')).toBeInTheDocument();
+      expect(step().getByText('Pas encore de WOD en semaine 6.')).toBeInTheDocument();
+      next();
       await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
+      expect(screen.getByText(/^Étape 5 sur 5/)).toBeInTheDocument();
       expect(step().queryByText('Présence', { selector: 'dt' })).not.toBeInTheDocument();
       expect(row('WOD')).toHaveTextContent(/^InclusChaque WOD a trois classements/);
       for (const label of ['Temps cumulé', 'Grand prix', 'Coefficients']) {

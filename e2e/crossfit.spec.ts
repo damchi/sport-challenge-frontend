@@ -23,6 +23,10 @@ test('a user creates a CrossFit challenge and lands on its page', async ({ page 
   await expect(page.getByRole('heading', { name: 'WOD' }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Suivant' }).click();
 
+  // Its own step, optional: on without a WOD.
+  await expect(page.getByRole('heading', { level: 2, name: 'Les WODs' })).toBeVisible();
+  await page.getByRole('button', { name: 'Suivant' }).click();
+
   await expect(page.getByRole('heading', { level: 2, name: 'Tout vérifier' })).toBeVisible();
   const creation = page.waitForRequest(
     (request) => request.method() === 'POST' && request.url().endsWith('/api/v1/challenges'),
