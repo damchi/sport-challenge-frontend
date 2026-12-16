@@ -318,6 +318,8 @@
       "amrap": "Temps imparti",
       "required": "Indique le temps imparti.",
       "amrapRange": "Indique un temps imparti de 1 min à 4 h, secondes de 0 à 59.",
+      "maxHint": "Le temps donné pour atteindre son max. Il s'affiche avec le WOD et ne change pas le classement.",
+      "maxRange": "Indique un temps imparti de 1 min à 4 h, secondes de 0 à 59, ou laisse-le vide.",
       "emom": "Durée",
       "emomRequired": "Indique la durée.",
       "emomRange": "Indique une durée de 1 à 240 minutes entières."
@@ -412,7 +414,7 @@
       },
       "max": {
         "name": "Max",
-        "text": "Ta meilleure charge, ou ta meilleure hauteur. Saisis-la dans l'unité du WOD. La plus haute gagne."
+        "text": "Ta meilleure charge, ou ta meilleure hauteur, dans le temps imparti s'il y en a un. Saisis-la dans l'unité du WOD. La plus haute gagne."
       }
     },
     "serverInvalid": "Valeur refusée. Vérifie-la, puis réessaie.",

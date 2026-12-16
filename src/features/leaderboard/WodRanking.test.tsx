@@ -212,9 +212,9 @@ describe('WodRanking', () => {
     const podium = await screen.findByRole('region', { name: 'Podium' });
     expect(within(podium).getByText('112,5 kg')).toBeInTheDocument();
     expect(within(podium).queryByText('Rx')).not.toBeInTheDocument();
-    expect(screen.getByText(/^Ta meilleure charge, ou ta meilleure hauteur\./)).toHaveTextContent(
-      /La plus haute gagne\.$/,
-    );
+    expect(
+      screen.getByText(/^Ta meilleure charge, ou ta meilleure hauteur, dans le temps imparti/),
+    ).toHaveTextContent(/La plus haute gagne\.$/);
   });
 
   it('explains a WOD by the text of its variant', async () => {

@@ -80,6 +80,11 @@ describe('WodDetails', () => {
     expect(shown()[1]).toMatch(english[1] ?? '21-15-9');
   });
 
+  it('names a Max with its time given before its unit (Q-Y)', () => {
+    renderDetails({ format: 'max', max_unit: 'cm', duration_seconds: 600 });
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(/^Max 10.min · cm$/);
+  });
+
   it('names a Max with its unit, on the card and in its pill', async () => {
     renderDetails({ format: 'max', max_unit: 'kg' });
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Max · kg');

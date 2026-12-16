@@ -310,6 +310,8 @@
       "amrap": "Time given",
       "required": "Enter the time given.",
       "amrapRange": "Enter a time given from 1 min to 4 h, seconds from 0 to 59.",
+      "maxHint": "The time given to reach your max. It shows with the WOD and does not change the ranking.",
+      "maxRange": "Enter a time given from 1 min to 4 h, seconds from 0 to 59, or leave it empty.",
       "emom": "Duration",
       "emomRequired": "Enter the duration.",
       "emomRange": "Enter a duration of 1 to 240 whole minutes."
@@ -404,7 +406,7 @@
       },
       "max": {
         "name": "Max",
-        "text": "Your best load, or your best height. Enter it in the unit of the WOD. The highest wins."
+        "text": "Your best load, or your best height, within the time given if there is one. Enter it in the unit of the WOD. The highest wins."
       }
     },
     "serverInvalid": "Value refused. Check it, then try again.",

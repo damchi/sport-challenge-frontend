@@ -26,7 +26,7 @@ export function useWodName(): (wod: NamedWod) => string {
     });
 }
 
-/** The format's name with the time of an AMRAP or the duration of an EMOM. */
+/** The format's name with the time given of an AMRAP or a Max, or the duration of an EMOM. */
 export function formatName(
   format: WOD['format'],
   duration: number | null | undefined,

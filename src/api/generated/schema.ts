@@ -2604,7 +2604,7 @@ export interface components {
         };
         /** @description Optional, 80 characters at most once trimmed (checked by the service). */
         WODTitle: string | null;
-        /** @description The time given of an `amrap` (60 to 14400, to the second) or of an `emom` (whole minutes, 60 to 14400), required for them and refused otherwise (README §2.5, Q-I). */
+        /** @description The time given of a WOD, refused for a `for_time` and a `tabata` (README §2.5, Q-I). Required for an `amrap` (60 to 14400, to the second) and an `emom` (whole minutes, 60 to 14400); optional for a `max` (60 to 14400, to the second), displayed only (Q-Y). */
         WODDuration: number;
         /** @description Optional time cap of a `for_time`, 1 to 14400, refused otherwise (README §2.5, Q-D, Q-I). */
         WODTimeCap: number;
@@ -2643,7 +2643,7 @@ export interface components {
             format: components["schemas"]["WODFormat"];
             /** @description That of an `emom` or a `tabata`; null for the other formats. */
             variant: (string & components["schemas"]["WODVariant"]) | null;
-            /** @description The time given of an `amrap` or an `emom`; null otherwise. */
+            /** @description The time given of an `amrap` or an `emom`, or the optional one of a `max` (Q-Y); null otherwise. */
             duration_seconds: number | null;
             /** @description The time cap of a `for_time`; null without one, and for the other formats. */
             time_cap_seconds: number | null;
@@ -3790,7 +3790,7 @@ export interface components {
             format: components["schemas"]["WODFormat"];
             /** @description That of an `emom` or a `tabata`; null for the other formats. */
             variant: (string & components["schemas"]["WODVariant"]) | null;
-            /** @description The time given of its WOD, an `amrap` or an `emom`; null otherwise. */
+            /** @description The time given of its WOD, an `amrap` or an `emom`, or the optional one of a `max` (Q-Y); null otherwise. */
             duration_seconds: number | null;
             scoring: components["schemas"]["WODScoring"];
             /** @description Done as prescribed (Rx); false is Scaled. Null for a `max`, which has none (README §2.3, Q-T). */

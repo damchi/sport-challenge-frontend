@@ -18,6 +18,9 @@ describe('useWodName', () => {
     [{ format: 'emom', duration_seconds: 720 }, 'EMOM 12\u00a0min du mardi 8 déc.'],
     [{ format: 'for_time' }, 'For Time du mardi 8 déc.'],
     [{ format: 'tabata' }, 'Tabata du mardi 8 déc.'],
+    // A Max's optional time given (Q-Y).
+    [{ format: 'max', duration_seconds: 600 }, 'Max 10\u00a0min du mardi 8 déc.'],
+    [{ format: 'max' }, 'Max du mardi 8 déc.'],
     // The duration not given: the type and day alone.
     [{ format: 'amrap' }, 'AMRAP du mardi 8 déc.'],
   ] as const)('names an untitled %o by its type and day', (format, expected) => {

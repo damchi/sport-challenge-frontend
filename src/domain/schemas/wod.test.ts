@@ -249,6 +249,38 @@ describe('wodInput', () => {
     expect(schema.parse({ ...max, format: 'for_time' })).not.toHaveProperty('max_unit');
   });
 
+  it('gives a Max an optional time given, 1 min to 4 h, to the second (Q-Y)', () => {
+    const max = { max_unit: 'cm' };
+    expect(request('max', max)).toEqual({});
+    expect(request('max', { ...max, duration_minutes: '10' })).toEqual({ duration_seconds: 600 });
+    expect(request('max', { ...max, duration_minutes: '1' })).toEqual({ duration_seconds: 60 });
+    expect(request('max', { ...max, duration_minutes: '240' })).toEqual({
+      duration_seconds: 14400,
+    });
+    for (const [minutes, seconds] of [
+      ['0', '59'],
+      ['', '59'],
+      ['240', '1'],
+      ['1', '60'],
+      ['dix', ''],
+    ]) {
+      expect(
+        errors({ format: 'max', ...max, duration_minutes: minutes, duration_seconds: seconds }),
+      ).toEqual(['duration_minutes: wodForm.duration.maxRange']);
+    }
+    // Opened and sent back, as when changed or duplicated.
+    const published = wodInput({ ...max, ...valid, format: 'max', duration_seconds: 630 });
+    expect(published).toMatchObject({ duration_minutes: '10', duration_seconds: '30' });
+    expect(schema.parse(published)).toMatchObject({ max_unit: 'cm', duration_seconds: 630 });
+  });
+
+  it('keeps the time typed for an AMRAP when switched to Max, none for another format (Q-Y)', () => {
+    const typed = { duration_minutes: '20', max_unit: 'cm' };
+    expect(request('max', typed)).toEqual({ duration_seconds: 1200 });
+    expect(request('for_time', typed)).toEqual({});
+    expect(request('tabata', typed)).toEqual({ variant: 'total' });
+  });
+
   it('opens the time given of an AMRAP, and sends it back', () => {
     const amrap = wodInput({ ...published, format: 'amrap', duration_seconds: 1230 });
     expect(amrap).toMatchObject({ duration_minutes: '20', duration_seconds: '30' });

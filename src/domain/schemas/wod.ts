@@ -26,7 +26,7 @@ const TITLE_MAX_LENGTH = 80;
 const DESCRIPTION_MAX_LENGTH = 2000;
 const COACH_NOTE_MAX_LENGTH = 500;
 const MAX_TIME_MINUTES = 240;
-// An AMRAP's time given: 1 min at least (Q-I).
+// The time given of an AMRAP (Q-I) or a Max (Q-Y): 1 min at least.
 const MIN_DURATION_SECONDS = 60;
 
 // Optional: empty, the WOD has no title.
@@ -117,7 +117,8 @@ const variantOf = <Variant extends WodVariant>(variants: readonly Variant[], val
  * The settings `format` sends (README backend §2.5, Q-B, Q-I), and the fields
  * refused: an AMRAP's time given, 1 min to 4 h, to the second; an EMOM's
  * variant and duration, 1 to 240 whole minutes; a Tabata's variant; a For
- * Time's optional time cap, 1 s to 4 h; a Max's unit (Q-O).
+ * Time's optional time cap, 1 s to 4 h; a Max's unit (Q-O) and optional time
+ * given, 1 min to 4 h, to the second (Q-Y).
  */
 function formatSettings(format: WodFormat, input: Settings) {
   const refusals: Refusal[] = [];
@@ -152,6 +153,10 @@ function formatSettings(format: WodFormat, input: Settings) {
     request.max_unit = MAX_UNITS.find((unit) => unit === input.max_unit);
     if (!request.max_unit)
       refusals.push({ field: 'max_unit', message: 'wodForm.maxUnit.required' });
+    const duration = timeSeconds(input.duration_minutes, input.duration_seconds);
+    if (duration === undefined || (duration !== null && duration < MIN_DURATION_SECONDS)) {
+      refusals.push({ field: 'duration_minutes', message: 'wodForm.duration.maxRange' });
+    } else if (duration !== null) request.duration_seconds = duration;
   }
   if (format === 'for_time') {
     const cap = timeSeconds(input.cap_minutes, input.cap_seconds);

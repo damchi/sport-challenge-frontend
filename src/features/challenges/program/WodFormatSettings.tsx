@@ -20,7 +20,7 @@ const TIME_UNITS = {
 /**
  * What the chosen format asks for (README backend §2.5, Q-B, Q-I): an
  * AMRAP's time given, an EMOM's variant and duration, a Tabata's variant, a
- * For Time's optional time cap, a Max's unit (Q-O).
+ * For Time's optional time cap, a Max's unit (Q-O) and optional time given (Q-Y).
  * `locked` with the format (Q-H): greyed, still sent. `errors` hold
  * translation keys.
  */
@@ -76,14 +76,28 @@ export function WodFormatSettings({
   }
   if (format === 'max') {
     return (
-      <WodChoiceCards
-        {...field}
-        name="max_unit"
-        group="maxUnit"
-        options={MAX_UNITS}
-        legend={t('wodForm.maxUnit.label')}
-        error={errors.max_unit?.message}
-      />
+      <>
+        <WodChoiceCards
+          {...field}
+          name="max_unit"
+          group="maxUnit"
+          options={MAX_UNITS}
+          legend={t('wodForm.maxUnit.label')}
+          error={errors.max_unit?.message}
+        />
+        <TimeField
+          {...field}
+          name="duration"
+          legend={
+            <>
+              {t('wodForm.duration.amrap')}{' '}
+              <span className="font-normal text-muted">{t('wodForm.title.optional')}</span>
+            </>
+          }
+          hint={t('wodForm.duration.maxHint')}
+          error={errors.duration_minutes?.message}
+        />
+      </>
     );
   }
   if (format !== 'for_time') return null;
@@ -104,24 +118,27 @@ export function WodFormatSettings({
 
 /**
  * A time in minutes and seconds side by side, its one error on the minutes
- * (where a refusal puts the focus), said by the group.
+ * (where a refusal puts the focus), said by the group with its `hint`.
  */
 function TimeField({
   name,
   legend,
+  hint,
   error,
   register,
   locked,
 }: {
   name: 'duration' | 'cap';
   legend: ReactNode;
+  hint?: string;
   error: string | undefined;
   register: UseFormRegister<WodInput>;
   locked: boolean;
 }) {
   const { t } = useTranslation();
+  const described = [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(' ');
   return (
-    <fieldset className="min-w-0" aria-describedby={error && `${name}-error`}>
+    <fieldset className="min-w-0" aria-describedby={described || undefined}>
       <legend className="font-semibold">{legend}</legend>
       {/* One under the other when the text is enlarged. */}
       <div className="mt-2 flex flex-wrap gap-3 md:max-w-90">
@@ -149,6 +166,11 @@ function TimeField({
           </div>
         ))}
       </div>
+      {hint && (
+        <p id={`${name}-hint`} className="mt-2 text-sm text-muted">
+          {hint}
+        </p>
+      )}
       <FieldError id={`${name}-error`} message={error} />
     </fieldset>
   );

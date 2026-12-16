@@ -71,7 +71,7 @@ function CoachNote({ note }: { note: string }) {
   );
 }
 
-/** The format with the time of an AMRAP or the duration of an EMOM: « AMRAP 20 min ». */
+/** The format with the time given of an AMRAP or a Max, or the duration of an EMOM: « AMRAP 20 min ». */
 function FormatName({
   format,
   duration,
