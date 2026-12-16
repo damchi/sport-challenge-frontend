@@ -28,6 +28,7 @@ import { DurationStep } from './DurationStep';
 import { InfoStep } from './InfoStep';
 import { RecapStep } from './RecapStep';
 import { useLeaveWarning } from './useLeaveWarning';
+import { WodsStep } from './WodsStep';
 import { HOME_PATH } from '../../../lib/paths';
 
 // Fields checked before leaving each step, in step order; the recap sends the
@@ -247,6 +248,17 @@ export function ChallengeCreateWizard({
             ),
             aside: aside(`challengeCreate.tips.${crossfit ? 'crossfit' : 'categories'}`),
           },
+          // A CrossFit challenge's own step (Q-AA), checked by none: it is optional.
+          ...(crossfit
+            ? [
+                {
+                  name: t('challengeCreate.steps.wods'),
+                  title: t('challengeCreate.headings.wods'),
+                  content: <WodsStep now={now} />,
+                  aside: aside('challengeCreate.tips.wods'),
+                },
+              ]
+            : []),
           {
             name: t('challengeCreate.steps.recap'),
             title: t('challengeCreate.headings.recap'),

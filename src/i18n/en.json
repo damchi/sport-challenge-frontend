@@ -706,6 +706,7 @@
       "info": "Details",
       "duration": "Dates",
       "categories": "Categories",
+      "wods": "WODs",
       "recap": "Review"
     },
     "fields": {
@@ -900,6 +901,7 @@
       "info": "The challenge",
       "duration": "When it happens",
       "categories": "How to win",
+      "wods": "The WODs",
       "recap": "Review everything"
     },
     "back": "Challenges",
@@ -914,12 +916,18 @@
       "weekDates": "{{start}} – {{end}}",
       "empty": "The calendar shows once the duration, first day and time zone are chosen."
     },
+    "wods": {
+      "intro": "Add the WODs you already know. It's optional: you can add more throughout the challenge, from the Program.",
+      "week": "Week {{week}} from {{start}} to {{end}}",
+      "empty": "No WOD in week {{week}} yet."
+    },
     "tips": {
       "title": "Good to know",
       "info": "A private challenge only shows to the people invited. You can invite as soon as it is created.",
       "duration": "Each week is judged the day after it ends, at 7 a.m. in the challenge's time zone. Until then, everyone can still add or fix their activities.",
       "categories": "Think of adding a category besides the time: the distance rewards volume, the elimination progress, the Grand Prix the best weeks, the total elevation gain the climbers.",
-      "crossfit": "You will add the WODs after the creation, as the challenge goes on, from its page.\nEach participant is ranked in the division their profile has when they join, men or women, and in scratch, with everyone. Without a division, in scratch only.",
+      "crossfit": "You add the WODs at the next step, or later, as the challenge goes on, from its page.\nEach participant is ranked in the division their profile has when they join, men or women, and in scratch, with everyone. Without a division, in scratch only.",
+      "wods": "Participants see the WODs of the current week. Those of the following weeks appear when their week starts.\nNothing is set in stone here: you can add, change or remove WODs after creating the challenge.",
       "recap": "Everything is fixed at creation except the title and description, which can be changed from the challenge's page."
     }
   },
