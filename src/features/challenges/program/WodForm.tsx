@@ -109,6 +109,7 @@ export function WodForm({
     control,
     handleSubmit,
     setError,
+    trigger,
     formState: { errors, dirtyFields, isSubmitting },
   } = useForm<WodInput, unknown, WodValues>({
     resolver: zodResolver(wodCreateSchema(daysToOffer)),
@@ -225,24 +226,29 @@ export function WodForm({
       </div>
       <div>
         <label htmlFor="title" className="block font-semibold">
-          {t('wodForm.title.label')}{' '}
-          <span className="font-normal text-muted">{t('wodForm.title.optional')}</span>
+          {t('wodForm.title.label')}
         </label>
         <input
           id="title"
           autoComplete="off"
           aria-invalid={errors.title ? true : undefined}
-          aria-describedby={errors.title && 'title-error'}
+          aria-describedby={describedBy('title', errors.title?.message)}
           className={`${inputClass} h-13 w-full md:max-w-96`}
           {...register('title')}
         />
+        <p id="title-hint" className="mt-2 text-sm text-muted">
+          {t('wodForm.title.hint')}
+        </p>
         <FieldError id="title-error" message={errors.title?.message} />
       </div>
       <DescriptionField
         id="description"
         label={t('wodForm.description.label')}
         error={errors.description?.message}
-        field={register('description')}
+        field={register('description', {
+          // Written, it lifts at once the refusal of a WOD without both (Q-Z).
+          onChange: () => errors.title && trigger('title'),
+        })}
       />
       <DescriptionField
         id="coach-note"
@@ -315,7 +321,7 @@ function formField(field: string, entry: WodValues): string {
 }
 
 /**
- * A text on several lines: the WOD's description, required, or its coach
+ * A text on several lines: the WOD's description or its coach
  * note, optional, with `optional` after its label.
  */
 function DescriptionField({
@@ -345,7 +351,6 @@ function DescriptionField({
       <textarea
         id={id}
         rows={3}
-        aria-required={optional ? undefined : true}
         aria-invalid={error ? true : undefined}
         aria-describedby={error && `${id}-error`}
         className={`${inputClass} w-full py-3`}

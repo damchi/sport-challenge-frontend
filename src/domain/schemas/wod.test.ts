@@ -38,9 +38,20 @@ describe('wodCreateSchema', () => {
     });
   });
 
-  it('requires the description of the WOD, whatever its blanks (Q-N)', () => {
-    for (const blank of ['', ' ', '\n', '\t', ' \t\n ']) {
-      expect(errors({ description: blank })).toEqual(['description: wodForm.description.required']);
+  it('asks for a title or a description, at least one, refused on the title (Q-Z)', () => {
+    // A title alone or both; a description alone, as in the request above.
+    expect(schema.parse({ ...valid, title: 'Fran', description: '' })).toEqual({
+      format: 'for_time',
+      day: '2026-12-03',
+      title: 'Fran',
+    });
+    expect(schema.parse({ ...valid, title: 'Fran' })).toMatchObject({
+      title: 'Fran',
+      description: '21-15-9',
+    });
+    // Neither, whatever their blanks, nor a description only invisible.
+    for (const blank of ['', ' ', '\n', '\t', ' \t\n ', '\u200d']) {
+      expect(errors({ title: ' ', description: blank })).toEqual(['title: wodForm.title.required']);
     }
   });
 
@@ -54,10 +65,10 @@ describe('wodCreateSchema', () => {
     expect(errors({ description: 'a\u0000b' })).toEqual([
       'description: challengeCreate.fields.description.characters',
     ]);
-    // Only invisible: no description written.
-    expect(errors({ description: '\u200d' })).toEqual([
-      'description: wodForm.description.required',
-    ]);
+    // Only invisible: none sent, as with a title.
+    expect(schema.parse({ ...valid, title: 'Fran', description: '\u200d' })).not.toHaveProperty(
+      'description',
+    );
   });
 
   it('checks the day against the days of the moment', () => {
@@ -210,7 +221,7 @@ describe('wodCreateSchema', () => {
 
   it('gives the error of the time given with those of the other fields', () => {
     expect(errors({ format: 'amrap', description: '' })).toEqual([
-      'description: wodForm.description.required',
+      'title: wodForm.title.required',
       'duration_minutes: wodForm.duration.required',
     ]);
   });
@@ -318,13 +329,17 @@ describe('wodInput', () => {
     expect(wodInput({ ...published, variant: 'max_reps' }).tabata_variant).toBe('total');
   });
 
-  it('opens a WOD without a description, absent or null, refused until one is written', () => {
-    const withoutDescription = { ...published, description: undefined };
-    for (const wod of [withoutDescription, { ...published, description: null }]) {
+  it('opens a WOD without a description, absent or null, sent back without one', () => {
+    const withoutDescription = { ...published, title: 'Fran', description: undefined };
+    for (const wod of [withoutDescription, { ...withoutDescription, description: null }]) {
       const input = wodInput(wod);
       expect(input.description).toBe('');
-      expect(errors(input)).toEqual(['description: wodForm.description.required']);
+      expect(schema.parse(input)).not.toHaveProperty('description');
     }
+    // Without a title either: refused on the title.
+    expect(errors(wodInput({ ...published, description: null }))).toEqual([
+      'title: wodForm.title.required',
+    ]);
   });
 
   it('gives back the entry of a request sent, to go back to it', () => {

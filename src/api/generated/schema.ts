@@ -751,7 +751,7 @@ export interface paths {
         /**
          * Publish a WOD
          * @description Adds a WOD to a CrossFit challenge (README §2.5), without parts (Q-N):
-         *     its description is required. Creators only, even after abandoning;
+         *     a title or a description, at least one (Q-Z). Creators only, even after abandoning;
          *     several WODs a day (Q-M), today or a later day. A past day of a week not locked answers
          *     `validation_failed` (`params.fields` = `day`); one of a locked week,
          *     422 `week_locked`.
@@ -789,7 +789,8 @@ export interface paths {
         /**
          * Change a WOD
          * @description Replaces every field of a WOD of a CrossFit challenge, as its creation
-         *     sets them: an omitted title or coach note is removed (README §2.5).
+         *     sets them: an omitted title, description or coach note is removed (README §2.5),
+         *     but not both the title and the description (Q-Z).
          *     It has no parts (Q-N) and no nature (Q-X). Creators only,
          *     even after abandoning. Once a result of it counts (its author ranked
          *     in the week of the WOD: an active participant, or one who left at or
@@ -1356,8 +1357,8 @@ export interface paths {
          * Change a WOD of a CrossFit challenge, for an admin
          * @description Admin only (404 `not_found` otherwise). Replaces every field of a WOD
          *     at any time, scored or in a locked week included (README §2.12): an
-         *     omitted title or coach note is removed; the description is
-         *     required (Q-N). Preview
+         *     omitted title, description or coach note is removed, but not both the
+         *     title and the description (Q-Z). Preview
          *     it with `dry_run`, whose answer shows who would lose points. A day in another week
          *     deletes the results that do not count in its former week,
          *     and a format, variant, duration or time cap the results that do not
@@ -2070,7 +2071,7 @@ export interface components {
              */
             day: string;
             title?: components["schemas"]["WODTitle"];
-            description: components["schemas"]["WODText"];
+            description?: components["schemas"]["WODText"];
             /** @description The note of the coach, displayed only; optional, absent or `null` for none; something visible, 500 characters at most, no hidden character but line breaks and tabs (checked by the service). */
             coach_note?: string | null;
             format: components["schemas"]["WODFormat"];
@@ -2593,7 +2594,7 @@ export interface components {
              */
             day: string;
             title?: components["schemas"]["WODTitle"];
-            description: components["schemas"]["WODText"];
+            description?: components["schemas"]["WODText"];
             /** @description The note of the coach, displayed only; optional, absent or `null` for none; something visible, 500 characters at most, no hidden character but line breaks and tabs (checked by the service). */
             coach_note?: string | null;
             format: components["schemas"]["WODFormat"];
@@ -2628,8 +2629,8 @@ export interface components {
          * @enum {string}
          */
         WODScoring: "time" | "rounds_reps" | "reps" | "max";
-        /** @description Something visible, 2000 characters at most, no hidden character but line breaks and tabs (checked by the service). */
-        WODText: string;
+        /** @description Optional, absent or `null` for none, but a WOD has a title or a description, at least one (README §2.5, Q-Z; without both, `validation_failed` on `title`). Something visible, 2000 characters at most, no hidden character but line breaks and tabs (checked by the service). */
+        WODText: string | null;
         WOD: {
             /** Format: uuid */
             id: string;

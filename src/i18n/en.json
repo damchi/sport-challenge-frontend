@@ -371,12 +371,13 @@
     "title": {
       "label": "WOD name",
       "optional": "(optional)",
+      "hint": "Give a name or a description, at least one of the two. Without a name, the WOD is called by its type and day.",
+      "required": "Give the WOD a name or a description.",
       "length": "Write a name of 80 characters at most, or leave it empty.",
       "characters": "The name contains a character that is not allowed (line break, tab or invisible character)."
     },
     "description": {
-      "label": "WOD description",
-      "required": "Write a description."
+      "label": "WOD description"
     },
     "coachNote": {
       "label": "Coach's note",
@@ -418,7 +419,7 @@
     "tips": {
       "visible": "Participants see the WOD as soon as it is published if it is in the current week, otherwise when its week starts.",
       "locked": "Once a result counts, the WOD type, its settings and its day no longer change; the rest can still be edited.",
-      "loads": "Write the men's and women's loads in the description, for example 315/205 lb."
+      "loads": "Write the men's and women's loads in the description, for example 315/205 lbs."
     },
     "delete": {
       "button": "Delete the WOD",

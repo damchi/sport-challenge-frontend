@@ -55,6 +55,11 @@ function openAt(path: string, detail: Partial<ChallengeDetail> | Response, ...an
   return list;
 }
 
+// Under the name (Q-Z): its help, and its error without a name nor a description.
+const hint =
+  "Donne un nom ou une description, au moins l'un des deux. Sans nom, le WOD s'appelle par son type et son jour.";
+const required = 'Donne un nom ou une description au WOD.';
+
 describe('WodCreate', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -143,13 +148,24 @@ describe('WodCreate', () => {
     expect(await screen.findByLabelText('Jour')).toHaveAccessibleDescription(/Japon|Tokyo/);
   });
 
-  it('checks the description of the WOD once left, required', async () => {
+  it('asks for a name or a description under the name, lifted by either (Q-Z)', async () => {
     open({});
-    const description = await screen.findByRole('textbox', { name: 'Description du WOD' });
-    fireEvent.blur(description);
-    await waitFor(() => expect(description).toHaveAccessibleDescription('Écris une description.'));
+    const name = await screen.findByRole('textbox', { name: 'Nom du WOD' });
+    const description = screen.getByRole('textbox', { name: 'Description du WOD' });
+    expect(name).toHaveAccessibleDescription(hint);
+    expect(description).not.toHaveAttribute('aria-required');
+    fireEvent.blur(name);
+    await waitFor(() => expect(name).toHaveAccessibleDescription(`${hint} ${required}`));
+    expect(description).not.toHaveAttribute('aria-invalid');
+    // A description lifts it.
     fireEvent.change(description, { target: { value: '21-15-9' } });
-    await waitFor(() => expect(description).not.toHaveAttribute('aria-invalid'));
+    await waitFor(() => expect(name).not.toHaveAttribute('aria-invalid'));
+    // So does a name, once the description emptied again and the name left.
+    fireEvent.change(description, { target: { value: '' } });
+    fireEvent.blur(name);
+    await waitFor(() => expect(name).toHaveAttribute('aria-invalid'));
+    fireEvent.change(name, { target: { value: 'Fran' } });
+    await waitFor(() => expect(name).not.toHaveAttribute('aria-invalid'));
   });
 
   it('keeps the chosen day listed once midnight has passed, as the value checked', async () => {
@@ -197,30 +213,33 @@ describe('WodCreate', () => {
     await waitFor(() => expect(formats.queryByRole('alert')).not.toBeInTheDocument());
   });
 
-  it('checks the description and the format once sent, the coach note optional, no nature asked', async () => {
+  it('checks the name or description and the format once sent, the coach note optional, no nature asked', async () => {
     open({});
     const note = await screen.findByRole('textbox', { name: 'Note du coach (facultatif)' });
     // A WOD has no nature any more (Q-X).
     expect(screen.queryByRole('group', { name: /Nature/ })).not.toBeInTheDocument();
     // Nothing checked before a field is left.
-    await expect(screen.findAllByText('Écris une description.')).rejects.toThrow();
+    await expect(screen.findAllByText(required)).rejects.toThrow();
     fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
     await waitFor(() =>
-      expect(
-        screen.getByRole('textbox', { name: 'Description du WOD' }),
-      ).toHaveAccessibleDescription('Écris une description.'),
+      expect(screen.getByRole('textbox', { name: 'Nom du WOD' })).toHaveAccessibleDescription(
+        `${hint} ${required}`,
+      ),
     );
     expect(screen.getByText('Choisis le type du WOD.')).toBeInTheDocument();
     expect(note).not.toHaveAttribute('aria-invalid');
   });
 
-  it('refuses a name over 80 characters, an empty one accepted', async () => {
+  it('refuses a name over 80 characters, an empty one accepted with a description', async () => {
     open({});
-    const name = await screen.findByRole('textbox', { name: 'Nom du WOD (facultatif)' });
+    const name = await screen.findByRole('textbox', { name: 'Nom du WOD' });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Description du WOD' }), {
+      target: { value: '21-15-9' },
+    });
     fireEvent.change(name, { target: { value: 'a'.repeat(81) } });
     fireEvent.blur(name);
     const length = 'Écris un nom de 80 caractères au plus, ou laisse-le vide.';
-    await waitFor(() => expect(name).toHaveAccessibleDescription(length));
+    await waitFor(() => expect(name).toHaveAccessibleDescription(`${hint} ${length}`));
     fireEvent.change(name, { target: { value: '' } });
     await waitFor(() => expect(name).not.toHaveAttribute('aria-invalid'));
   });
@@ -231,7 +250,7 @@ describe('WodCreate', () => {
     expect(preview.getByRole('heading', { name: 'mercredi 2 déc.' })).toBeInTheDocument();
     const enterText = (name: string, value: string) =>
       fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } });
-    enterText('Nom du WOD (facultatif)', ' Hero ');
+    enterText('Nom du WOD', ' Hero ');
     expect(await preview.findByText('Hero')).toBeInTheDocument();
     // After a rule, the description, the coach note in its box.
     enterText('Description du WOD', '400 m run\nMax deadlift');
@@ -269,7 +288,7 @@ describe('WodCreate', () => {
     open({});
     const tips = await screen.findByRole('region', { name: 'Bon à savoir' });
     expect(tips).toHaveTextContent(
-      `${visible} ${locked} Écris les charges hommes et femmes dans la description, par exemple 315/205 lb.`,
+      `${visible} ${locked} Écris les charges hommes et femmes dans la description, par exemple 315/205 lbs.`,
     );
     // A phone has no side column: under the button.
     expect(screen.getByText(`${visible} ${locked}`)).toBeInTheDocument();
@@ -279,7 +298,7 @@ describe('WodCreate', () => {
     server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
     open({});
     expect(await screen.findByLabelText('Day')).toHaveAccessibleDescription(/several WODs/);
-    expect(screen.getByRole('textbox', { name: 'WOD name (optional)' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'WOD name' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'WOD description' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: "Coach's note (optional)" })).toBeInTheDocument();
     const formats = screen.getByRole('group', { name: 'WOD type' });
@@ -429,24 +448,41 @@ describe('WodCreate', () => {
       expect(await screen.findByRole('region', { name })).toBeInTheDocument();
     });
 
-    it('sends nothing without a description, which it asks for', async () => {
+    it('sends nothing without a name nor a description, asked under the name', async () => {
       const sent = onPublish(() => HttpResponse.json({}, { status: 201 }));
       open(detail);
       await fill(wod.day, 'For Time', ' ');
       publish();
-      const description = screen.getByRole('textbox', { name: 'Description du WOD' });
-      await waitFor(() =>
-        expect(description).toHaveAccessibleDescription('Écris une description.'),
-      );
-      expect(description).toHaveFocus();
+      const name = screen.getByRole('textbox', { name: 'Nom du WOD' });
+      await waitFor(() => expect(name).toHaveAccessibleDescription(`${hint} ${required}`));
+      expect(name).toHaveFocus();
       expect(sent).not.toHaveBeenCalled();
+      // A description written after the error: published.
+      fireEvent.change(screen.getByRole('textbox', { name: 'Description du WOD' }), {
+        target: { value: '21-15-9' },
+      });
+      publish();
+      await waitFor(() => expect(sent.mock.calls).toEqual([[published]]));
+    });
+
+    it('publishes a WOD with a name and no description, none sent', async () => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
+      open(detail);
+      await fill(wod.day, 'For Time', '');
+      fireEvent.change(screen.getByRole('textbox', { name: 'Nom du WOD' }), {
+        target: { value: 'Fran' },
+      });
+      publish();
+      await waitFor(() =>
+        expect(sent.mock.calls).toEqual([[{ format: 'for_time', day: wod.day, title: 'Fran' }]]),
+      );
     });
 
     it('sends the name once written, trimmed', async () => {
       const sent = onPublish(() => HttpResponse.json({}, { status: 201 }));
       open(detail);
       await fill(wod.day);
-      const name = screen.getByRole('textbox', { name: 'Nom du WOD (facultatif)' });
+      const name = screen.getByRole('textbox', { name: 'Nom du WOD' });
       fireEvent.change(name, { target: { value: ' Fran ' } });
       publish();
       await waitFor(() => expect(sent.mock.calls).toEqual([[{ ...published, title: 'Fran' }]]));
@@ -746,9 +782,9 @@ describe('WodCreate', () => {
     it('shows a name refused by the server under it', async () => {
       open({});
       await refuse('2026-12-04', 400, 'validation_failed', 'title');
-      const name = screen.getByRole('textbox', { name: 'Nom du WOD (facultatif)' });
+      const name = screen.getByRole('textbox', { name: 'Nom du WOD' });
       const invalid = 'Valeur refusée. Vérifie-la, puis réessaie.';
-      await waitFor(() => expect(name).toHaveAccessibleDescription(invalid));
+      await waitFor(() => expect(name).toHaveAccessibleDescription(`${hint} ${invalid}`));
       expect(name).toHaveFocus();
     });
 

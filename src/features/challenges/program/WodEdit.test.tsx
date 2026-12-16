@@ -150,7 +150,7 @@ describe('WodEdit', () => {
       .getAllByRole('radio')
       .forEach((radio) => expect(radio).toBeDisabled());
     // Its title, description and coach note still change.
-    fireEvent.change(screen.getByRole('textbox', { name: 'Nom du WOD (facultatif)' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nom du WOD' }), {
       target: { value: ' Fran revu ' },
     });
     fireEvent.change(screen.getByRole('textbox', { name: 'Description du WOD' }), {
@@ -314,7 +314,7 @@ describe('WodEdit', () => {
         }),
       ),
     );
-    const title = await screen.findByRole('textbox', { name: 'Nom du WOD (facultatif)' });
+    const title = await screen.findByRole('textbox', { name: 'Nom du WOD' });
     fireEvent.change(title, { target: { value: 'Grace' } });
     const button = screen.getByRole('button', { name: 'Supprimer le WOD' });
     fireEvent.click(button);
@@ -469,7 +469,7 @@ describe('WodEdit', () => {
         .map(({ value }) => value),
       // The days of other WODs too: a day takes several.
     ).toEqual(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
-    expect(screen.getByRole('textbox', { name: 'Nom du WOD (facultatif)' })).toHaveValue('Fran 1');
+    expect(screen.getByRole('textbox', { name: 'Nom du WOD' })).toHaveValue('Fran 1');
     expect(screen.getByRole('textbox', { name: 'Description du WOD' })).toHaveValue('21-15-9');
     expect(screen.getByRole('radio', { name: 'For Time' })).toBeChecked();
     fireEvent.change(day, { target: { value: '2026-12-03' } });
@@ -487,15 +487,22 @@ describe('WodEdit', () => {
     });
   });
 
-  it('keeps the WOD with its description emptied, which is required', async () => {
+  it('keeps the WOD with its name and description emptied, then saves it named only (Q-Z)', async () => {
     const sent = open(`${programPath}/${later.id}/edit`);
     const description = await screen.findByRole('textbox', { name: 'Description du WOD' });
+    const name = screen.getByRole('textbox', { name: 'Nom du WOD' });
     expect(description).toHaveValue('21-15-9');
     fireEvent.change(description, { target: { value: ' ' } });
+    fireEvent.change(name, { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    await waitFor(() => expect(description).toHaveAccessibleDescription('Écris une description.'));
-    expect(description).toHaveFocus();
+    expect(await screen.findByText('Donne un nom ou une description au WOD.')).toBeVisible();
+    expect(name).toHaveFocus();
     expect(sent).not.toHaveBeenCalled();
+    fireEvent.change(name, { target: { value: 'Fran' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent.mock.calls[0]?.[0]).toMatchObject({ body: { title: 'Fran' } });
+    expect(sent.mock.calls[0]?.[0]).not.toHaveProperty('body.description');
   });
 
   it('refuses the WOD scored meanwhile, its fields left to undo the change', async () => {
@@ -525,7 +532,7 @@ describe('WodEdit', () => {
 
   it('says the WOD deleted meanwhile is gone, then leaves without a warning', async () => {
     open(`${programPath}/${later.id}/edit`);
-    const title = await screen.findByRole('textbox', { name: 'Nom du WOD (facultatif)' });
+    const title = await screen.findByRole('textbox', { name: 'Nom du WOD' });
     server.use(
       http.patch('*/api/v1/challenges/:challengeId/wods/:wodId', () =>
         HttpResponse.json({ error: { code: 'wod_not_found', message: '' } }, { status: 404 }),
@@ -546,7 +553,7 @@ describe('WodEdit', () => {
 
   it('asks first to leave a changed WOD only', async () => {
     open(`${programPath}/${later.id}/edit`);
-    const title = await screen.findByRole('textbox', { name: 'Nom du WOD (facultatif)' });
+    const title = await screen.findByRole('textbox', { name: 'Nom du WOD' });
     const [cancel] = screen.getAllByRole('link', { name: 'Annuler' });
     if (!cancel) throw new Error('No cancel link');
     fireEvent.change(title, { target: { value: 'Grace' } });
