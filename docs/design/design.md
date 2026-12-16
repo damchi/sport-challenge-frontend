@@ -210,6 +210,7 @@ icône ou un libellé.
 |---|---|
 | À risque (sous l'objectif à l'approche de la clôture) | badge `--color-risk-bg` / `--color-risk-fg` avec icône `triangle-alert` et le texte « À risque » ; carte entourée d'un bord 2 px `--color-risk-border` ; barre `--color-risk-bar` |
 | Objectif atteint | badge `--color-ok-bg` / `--color-ok-fg` avec icône `check` et « Objectif atteint » ; barre `--color-ok-bar` |
+| Quitte ou double (semaine de sursis, `double_or_nothing`) | badge sombre `--color-surface-raised` / `--color-on-raised`, bordure `--color-raised-border`, icône `dices` et « Quitte ou double », placé avant le badge de statut habituel, qui reste ; « 14,2 km sur 20 km pour rester en lice » contre l'objectif doublé que donne l'API ; dans le classement, ces lignes forment le groupe « En sursis » (icône `dices`, phrase de la règle) entre la suite du classement et « Éliminés », hors podium (maquettes « Élimination · quitte ou double », SC-WEB-426) |
 | Éliminé | carte ou ligne en bordure pointillée `--color-border-dashed`, fond transparent, texte `--color-muted`, avatar gris, mention « Éliminé en semaine N » ; regroupés en fin de liste sous le libellé « Éliminés » |
 | A abandonné (a quitté le défi, ou compte supprimé) | même rendu qu'« Éliminé », avec la mention « A abandonné » à la place de la semaine ; hors podium, dans la section « Éliminés » |
 
@@ -268,6 +269,18 @@ rafraîchissement (ouverture et retour dans l'app ; ni bouton ni geste maison,
 le tirer pour rafraîchir natif du navigateur recharge la page), pas en temps
 réel.
 
+**Élimination classée par progression** (maquettes « Élimination ·
+progression · début de semaine », SC-WEB-428) : la valeur d'un survivant est
+sa progression totale (« +2,5 km », « 0 km » sans signe, police d'affichage
+en grand), « de progression » dessous en petit `--color-muted` ; ses km
+cumulés passent sous la barre (« 62,5 km au total »), sur la ligne comme sur
+le podium. Une personne en sursis et un défi classé par km cumulés gardent les
+km en valeur ; un éliminé reste sans valeur. Une carte du podium montre aussi
+la semaine du survivant, comme sa ligne : badge de statut, « 15,1 km sur 14 km
+cette semaine » et la barre, centrés ; sur téléphone, la carte est trop étroite
+et le badge y perd son icône, son libellé et sa couleur restent (décisions du
+2026-12-14, SC-WEB-434 ; les maquettes ne l'ont pas).
+
 **Classement général** (maquettes `Web · Classement · Général …`) : même
 ligne, avec à droite les médailles au lieu d'une valeur, dans l'ordre or,
 argent, bronze : pastille de 10 px (`--color-gold`, `--color-silver`,
@@ -282,25 +295,72 @@ sans médaille suivent dans leur section « Sans médaille », titrée « Tous
 les participants » quand personne n'a de médaille (podium vide), suivi de
 « · ex æquo » quand au moins deux de ses lignes partagent le rang (comme la
 marque « ex æquo » des lignes). « Général » est la première entrée du
-sélecteur de catégorie ; les abandons suivent sous « Abandons ». En haut, le
-podium (rangs 1 à 3 du serveur, ex æquo compris, que des médaillés) : mêmes
+sélecteur de catégorie ; les abandons suivent sous « Abandons », sans rang,
+avec les compteurs de leurs médailles s'ils en ont gardé (jamais sur le
+podium). En haut, le podium (rangs 1 à 3 du serveur, ex æquo compris, que
+des médaillés) : mêmes
 cartes que le podium d'une catégorie, avec les médailles à la place de la
 valeur, empilées en mobile et en ligne à partir de `md`.
 Chaque ligne et chaque carte (abandons compris) est un bouton qui ouvre, comme
 le détail des points du Grand prix, le panneau « Médailles de <pseudo> »
-(« Tes médailles » pour soi) : une ligne par médaille, dans l'ordre du
-serveur (de l'or au bronze, puis dans l'ordre des catégories), bordure
-`--color-border`, rayon de ligne, 44 px de haut au moins, le nom de la
-catégorie à gauche et à droite la place écrite (« Or », « Argent »,
-« Bronze ») en gras derrière sa pastille de 10 px, décorative ; sans médaille,
+(« Tes médailles » pour soi) : en haut, trois tuiles « Or », « Argent »,
+« Bronze » (pastille de 10 px décorative, libellé en majuscules
+`--color-muted`, nombre du serveur en `font-display` 30 px), puis « 119
+médailles, dont 4 finales · 1er au général » en `--color-muted` (sans rang
+pour un abandon) ; ensuite une ligne par semaine, de la plus récente à la
+plus ancienne, la ligne « Finale » en dernier (décision du 2026-12-14,
+SC-WEB-436) : bordure `--color-border`, rayon de ligne, 44 px de haut au
+moins, « Semaine 3 » en gras dans une colonne de 96 px (dessous, « en cours »
+en `--color-accent` pour la semaine en cours du défi, ou « provisoire » en
+`--color-muted` pour une autre semaine pas encore verrouillée et, jusqu'au gel
+des résultats, la ligne « Finale » : `computed_at` du classement avant le
+`locks_at` de la semaine, la dernière pour la Finale, décision du 2026-12-14,
+SC-WEB-437), puis ses médailles en
+puces (pastille de la place, décorative, la place en toutes lettres et en
+gras, « · », le nom de la catégorie ; fond `--color-segment`, arrondies) qui
+passent à la ligne, dans l'ordre du serveur (de l'or au bronze, puis l'ordre
+des catégories) ; rien n'est recompté. La ligne « Finale »
+est mise en avant : fond `--color-accent-soft` sans bordure, trophée et
+« Finale » en `--color-accent`, puces sur `--color-surface`. Sans médaille,
 l'état vide « Aucune médaille ». En bas, pour qui peut les voir, le bouton secondaire
 « Voir les activités » du participant.
+En Temps cumulé, en Distance cumulée et en D+ cumulé, chaque ligne et chaque
+carte (podium, ma ligne et abandons compris) ouvre de même le panneau des
+semaines « Temps de <pseudo> », « Distance de <pseudo> » ou « D+ de <pseudo> »
+(« Ton temps », « Ta distance », « Ton D+ » pour soi ; décisions du 2026-12-14,
+SC-WEB-438 à 440, repris par Élimination avec SC-WEB-441) : en haut,
+« Total » en majuscules `--color-muted` et le total du serveur en
+`font-display` 24 px, puis le fuseau
+du défi s'il diffère ; ensuite une ligne par semaine donnée, dans l'ordre du
+serveur : bordure `--color-border`, rayon de ligne, 44 px de haut au moins,
+« Semaine 2 » en gras, ses dates en `--color-muted`, « en cours » en
+`--color-accent` tant qu'elle n'est pas verrouillée, et sa valeur à droite
+(h:mm, 0:00 sans activité ; en km selon la langue, 12,5 km / 12.5 km, 0 km
+sans activité ; en mètres selon la langue, 1 250 m D+ / 1,250 m climbed,
+0 m D+ sans activité).
+En Élimination, chaque ligne et chaque carte (podium, « En sursis », éliminés
+et ma ligne compris) ouvre ce panneau « Progression de <pseudo> » (« Ta
+progression » ; SC-WEB-441) : en haut « Progression totale » et la progression
+du serveur (+43 km), aucune une fois éliminé ; dans un défi classé en km
+cumulés, « Total » et la distance cumulée, sans progression. Chaque semaine a
+sa distance à droite et, sous ses dates, son issue en badge (icône et texte) :
+« Objectif atteint », « Manqué · quitte ou double » (`triangle-alert`, tons
+« À risque »),
+« Éliminé » (`circle-x`, tons `--color-out-*`), « Non jugée » (`minus`, tons
+neutres), aucun badge en cours (l'API ne marque pas le quitte ou double d'une
+semaine : rien n'est déduit) ; « Minimum : 15 km » sauf en semaine non jugée ;
+puis « +6 km de progression », ou « Ne compte pas dans la progression » pour
+toute semaine que le serveur ne compte pas (base, manquée, quitte ou double,
+élimination ; rien dans un défi classé en km cumulés).
+Rien n'est recompté. Sans semaine, l'état vide « Aucune semaine ».
+En bas, pour qui peut les voir, « Voir les activités » du participant.
 Sans médaillé (podium du serveur vide) mais avec des participants classés,
 le podium vide : trois places en pointillés (`--color-border-dashed`,
 « 1er », « 2e », « 3e » et un rond en pointillés, en `--color-muted`,
-masquées aux lecteurs d'écran), puis la phrase « Personne n'a encore de
-médaille. Le podium se remplit dès qu'une catégorie a ses premiers
-classés. », la même dans un défi terminé (cas rare accepté, décision du
+masquées aux lecteurs d'écran), puis la phrase « Aucun participant classé
+n'a encore de médaille. Le podium se remplit dès qu'une catégorie a ses
+premiers classés de la semaine. » (un abandon peut avoir gardé des
+médailles), la même dans un défi terminé (cas rare accepté, décision du
 2026-12-07) ; sans participant classé, pas de podium : l'état vide du
 classement, ou seulement « Abandons » s'il ne reste que des abandons.
 
@@ -365,9 +425,9 @@ venir » en pointillés).
   | Danger | `--color-danger-hover` (#991b1b) | `--color-danger-hover` (#fca5a5) | `hover-danger` |
   | Secondaire, icône seule, élément de menu | fond `--color-segment` | fond `--color-segment` | `hover-fill` |
   | Icône seule sur fond `--color-surface-raised` (bandeau d'erreur) | fond `--color-track-raised` | fond `--color-track-raised` | `hover-fill-raised` |
-  | Carte ou tuile cliquable, puce de filtre inactive | bordure `--color-muted` | bordure `--color-muted` | `hover-border` |
+  | Carte ou tuile cliquable, bouton de section d'un défi, puce de filtre inactive | bordure `--color-muted` | bordure `--color-muted` | `hover-border` |
   | Choix d'un formulaire (carte ou puce de radio, case à cocher) non coché | bordure `--color-muted` | bordure `--color-muted` | `hover-choice` |
-  | Onglet inactif d'un sélecteur ou d'un défi | texte `--color-ink` | texte `--color-ink` | `hover-ink` |
+  | Onglet inactif d'un sélecteur | texte `--color-ink` | texte `--color-ink` | `hover-ink` |
   | Onglet inactif de la barre de navigation | fond `--color-segment` | fond `--color-segment` | `hover-fill` |
   | Lien texte souligné | soulignement de 2 px | soulignement de 2 px | `hover-link` |
 
@@ -446,7 +506,7 @@ le conteneur de 1120 px, sous la barre de navigation.
 **Défis**, **Activités**, **Profil** en V1 (**Badges** s'ajoute en V1.1, entre
 Activités et Profil), icône au-dessus du libellé. Onglet actif en
 `--color-accent` avec `aria-current="page"`. ✅ Un onglet (mobile et web) reste actif sur les
-pages qui en dépendent : **Défis** sur la page d'un défi (et ses onglets) et
+pages qui en dépendent : **Défis** sur la page d'un défi (et ses sections) et
 sur la création d'un défi, **Activités** sur l'ajout et la modification d'une
 activité, **Profil** sur la section d'administration, qu'on ouvre depuis le
 profil (décision du 2026-11-26, SC-WEB-123). Dans un
@@ -497,8 +557,9 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      23:59 », dernière minute de la semaine (« Sem. » et jour abrégé en
      mobile, `week_count` ; décision du 2026-11-30) ; une ligne par
      catégorie : nom et rang « 4e sur 8 » ; élimination : badge de statut,
-     « 18 km / 25 km » et barre, ou la distance de la semaine et « Pas
-     de minimum en semaine 1 », ou « Éliminé en semaine N » ; Grand prix :
+     « 18 km / 25 km » et barre (en sursis : badge « Quitte ou double »
+     et « Quitte ou double : 20 km pour rester en lice »), ou la distance de
+     la semaine et « Pas de minimum en semaine 1 », ou « Éliminé en semaine N » ; Grand prix :
      points provisoires sous le nom. Défi CrossFit (absent des maquettes) : une
      ligne par classement du WOD, « WOD · Hommes » puis « WOD · Scratch »
      (scratch seul sans division), points provisoires sous le nom comme le Grand
@@ -537,24 +598,43 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      carte « Général » (sauf CrossFit) : icône médaille, les trois médailles
      en grand (pastille et nombre, or, argent, bronze ; un nombre nul en
      `--color-muted`), « médailles sur 4 catégories », rang « 3e sur 8 » ;
-     puis une carte par catégorie dans leur ordre (grille en web, défilement horizontal en
-     mobile) : libellé en majuscules avec icône, grand chiffre, sous-titre,
+     puis une carte par catégorie dans leur ordre : libellé en majuscules avec icône, grand chiffre, sous-titre,
      rang « 4e sur 8 » (`ranked_count`) ; élimination : « 18 km / 25 km »,
      barre, progression totale (« +43 km de progression ») quand le serveur
-     la donne, badge de statut, bordure à risque ; Grand prix : points et
-     points provisoires. Chaque carte est un lien qui choisit le classement ;
-     celui affiché (✅ le général par défaut quand le défi en a un, `has_overall`,
-     jamais en CrossFit ; décisions du 2026-12-07 et du 2026-12-08) a la bordure accent
-     et le fond accent léger.
-   - Colonne de gauche : onglets Classement / Participants / Activités ;
+     la donne, badge de statut, bordure à risque ; en sursis, badge « Quitte
+     ou double » sous le libellé et « pour rester en lice, en course, cette
+     semaine » ; Grand prix : points et
+     points provisoires. ✅ Les cartes sont le choix du classement (décisions
+     du 2026-12-14, SC-WEB-430) : phrase « Choisis une vignette pour voir son
+     classement. » sous le titre ; toutes visibles en grille (2 colonnes en
+     mobile, 3 à partir de `md`), sans défilement de côté ; chaque carte est
+     un lien avec un rond à cocher décoratif en haut à droite (`aria-current`
+     porte l'état), coché (icône `Check`)
+     sur le classement affiché (le général par défaut, sauf CrossFit), qui a
+     aussi la bordure accent et le fond accent léger ; aucune n'est cochée
+     sur les pages Activités et Participants.
+   - ✅ Sections du défi, sans barre d'onglets (décisions du 2026-12-14,
+     SC-WEB-430) : Programme (défi CrossFit), Activités et Participants (avec
+     le nombre de participants) sont des boutons en haut de la carte « Détails » à partir
+     de `md`, sous le titre du défi en mobile (44 px de haut au moins) ;
+     celui de la section ouverte a
+     `aria-current="page"` et la bordure accent (Participants aussi sur la
+     page d'un participant). Une carte « Où tu en es » ramène au classement ;
+     sans cartes (visiteur, abandon), un bouton « Classement » vient en
+     premier. Programme et Activités seulement pour qui peut les lire. Les adresses ne
+     changent pas.
+   - Colonne de gauche : la section ouverte, avec son titre. Classement :
      carte « Classement · <catégorie> » avec la phrase de la catégorie,
-     podium (3 colonnes, ex æquo compris), « Suite du classement » et
-     « Éliminés ». Sans cartes (visiteur, abandon, défi à venir), un
-     sélecteur à onglets choisit la catégorie.
-   - Sous les onglets, « Comment on gagne » : d'abord la carte « Général »
+     podium (3 colonnes, ex æquo compris), « Suite du classement », « En
+     sursis » (seulement s'il a des membres) et « Éliminés ». Sans cartes (visiteur, abandon), un
+     sélecteur à onglets choisit la catégorie. « Activités du défi » :
+     groupées par semaine du défi, sous un titre « Semaine 3 » (« · en
+     cours » pour la semaine en cours d'un défi en cours), d'après la semaine
+     que donne l'API ; une semaine coupée par une page n'a qu'un titre.
+   - Sous la section, « Comment on gagne » : d'abord la carte « Général »
      (icône médaille sur `--color-surface`, fond `--color-accent-soft` sans
-     bordure visible : une médaille par place sur le podium d'une catégorie,
-     ex æquo compris, « Le plus d'or gagne, puis… »), puis une carte par
+     bordure visible : des médailles par podium de la semaine et par podium
+     final de chaque catégorie, ex æquo compris, « Le plus d'or gagne, puis… »), puis une carte par
      catégorie (règle, réglages figés, « Le plus de … gagne ») ; colonne de
      droite, « Détails » (période, durée, fuseau, visibilité, invitations,
      sport de référence) ; en mobile, dans cet ordre sous le classement.
@@ -611,7 +691,7 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      Création, étape 3 (`Mobile · Créer un défi · étape 3@2x.png`, à refaire) :
      la carte WOD seule, toujours incluse (Q-U, SC-WEB-412) ; « Bon à savoir »
      aussi en mobile (SC-WEB-178).
-     Onglet « Programme » (`Web · Programme de la semaine@2x.png`, `Mobile ·
+     Section « Programme » (`Web · Programme de la semaine@2x.png`, `Mobile ·
      Programme@2x.png`, à refaire : elles montrent des parties) : les WODs d'un
      jour l'un sous l'autre, dans l'ordre de création, sous un seul titre de
      jour (✅ Q-M, décision du 2026-12-13, SC-WEB-415) ; chaque WOD, la carte
@@ -713,10 +793,10 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      diffère), « N semaines, jusqu'au … inclus » (`week_count`), frise
      S1…Sn (dates de chaque semaine : à venir du backend, SC-API-143), phrase
      « Seules les activités faites à partir du départ compteront ».
-   - Pas d'onglets avant le départ. Colonne principale : pour les créateurs
-     d'un défi CrossFit seulement, la carte « Programme » (celle de l'onglet,
-     ouverte à la semaine 1, toutes les semaines « à venir », avec « + Ajouter
-     un WOD » ; pas de maquette, SC-WEB-186), puis carte
+   - Pas de sections avant le départ (ni boutons ni onglets). Colonne principale :
+     pour les créateurs d'un défi CrossFit seulement, la carte « Programme » (celle
+     de la section, ouverte à la semaine 1, toutes les semaines « à venir », avec
+     « + Ajouter un WOD » ; pas de maquette, SC-WEB-186), puis carte
      « Participants » (inscrits seulement : invitations par lien), « Comment
      on gagne » (la carte « Général » d'abord, comme sur la page d'un défi
      commencé, puis une carte par catégorie : icône, règle, « Le plus de …

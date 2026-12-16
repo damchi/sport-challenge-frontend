@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type OverallEntry, useOverallLeaderboard } from '../../api/hooks/useChallenges';
+import {
+  type ChallengeDetail,
+  type OverallEntry,
+  useOverallLeaderboard,
+} from '../../api/hooks/useChallenges';
 import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
 import { LoadMore } from '../../components/LoadMore';
 import { PageSizeChoice } from '../../components/PageSizeChoice';
@@ -11,6 +15,7 @@ import { sharedRanks } from '../../domain/format/rank';
 import type { PageSize } from '../../domain/pageSize';
 import {
   EmptyPodium,
+  MedalCounts,
   MY_ROW,
   OFFSCREEN_ROW,
   OutRow,
@@ -38,6 +43,8 @@ const NO_MEDAL_TITLES = {
 export function OverallLeaderboard({
   challengeId,
   referenceSport,
+  currentWeek,
+  weeks,
   linked,
   myId,
   size,
@@ -46,6 +53,10 @@ export function OverallLeaderboard({
   challengeId: string;
   /** The challenge's reference sport, which names its elimination. */
   referenceSport: string;
+  /** The challenge's current week, said in the medals sheet; null outside the challenge. */
+  currentWeek: number | null;
+  /** The challenge's weeks, whose locks end the provisional medals of the sheet. */
+  weeks: ChallengeDetail['weeks'];
   /** Whether the user may open a participant's activities. */
   linked: boolean;
   myId: string | undefined;
@@ -59,7 +70,7 @@ export function OverallLeaderboard({
 
   const pages = ranking.data?.pages;
   const first = pages?.[0];
-  // Medallists only (openapi.yaml): never one who abandoned, who has no medal.
+  // Ranked medallists only (openapi.yaml): never one who abandoned, even with medals.
   const podium = first?.podium ?? [];
   const loaded = [...podium, ...(pages?.flatMap((page) => page.entries) ?? [])];
   const mine = first?.me ?? null;
@@ -82,7 +93,10 @@ export function OverallLeaderboard({
     const href = linked ? `/challenges/${challengeId}/participants/${entry.user.id}` : undefined;
     return {
       me,
-      onOpen: (name: string) => setDetailed({ name, me, href, medals: entry.medals }),
+      // Rows show once the first page is read. It is read first, the others
+      // at that instant or later: a medal is never said final too early.
+      onOpen: (name: string) =>
+        first && setDetailed({ name, me, href, entry, computedAt: first.computed_at }),
     };
   };
   const rows = (entries: OverallEntry[]) => (
@@ -189,7 +203,10 @@ export function OverallLeaderboard({
               <ul className="mt-2 grid grid-cols-1 gap-2">
                 {out.map((entry) => (
                   <li key={entry.user.id} className={OFFSCREEN_ROW}>
-                    <OutRow entry={entry} href={undefined} {...rowProps(entry)} />
+                    <OutRow entry={entry} href={undefined} {...rowProps(entry)}>
+                      {/* The medals of the weeks locked before they left, no rank. */}
+                      {hasMedal(entry) && <MedalCounts entry={entry} />}
+                    </OutRow>
                   </li>
                 ))}
               </ul>
@@ -208,6 +225,8 @@ export function OverallLeaderboard({
           <MedalsBreakdownSheet
             participant={detailed}
             referenceSport={referenceSport}
+            currentWeek={currentWeek}
+            weeks={weeks}
             onClose={() => setDetailed(null)}
           />
         </>

@@ -17,16 +17,19 @@ import { WodResultBox } from './WodResultBox';
  * start in `timeZone`, duration, distance, the pace and speed the API computes and its elevation
  * gain, then the result of each WOD it carries, as in « Mes activités » (the
  * server gives those of the challenge's WODs only). With `author`, their
- * initials and name head it, as text: no link.
+ * initials and name head it, as text: no link. The sport is a level-2
+ * heading, or `headingLevel` under deeper titles.
  */
 export function ActivityCard({
   activity,
   timeZone,
   author,
+  headingLevel = 2,
 }: {
   activity: Activity;
   timeZone: string;
   author?: ChallengeActivity['user'];
+  headingLevel?: 2 | 4;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -37,6 +40,7 @@ export function ActivityCard({
     activity.sport_code === 'other'
       ? (activity.sport_label ?? t('activities.otherSport'))
       : sportName(activity.sport_code);
+  const Heading = headingLevel === 4 ? 'h4' : 'h2';
 
   return (
     <article
@@ -55,12 +59,12 @@ export function ActivityCard({
       )}
       {/* The pill sits beside the sport, under it when the text is enlarged. */}
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-        <h2
+        <Heading
           id={titleId}
           className="min-w-0 flex-1 basis-24 font-display text-lg font-bold break-words"
         >
           {sport}
-        </h2>
+        </Heading>
         {activity.source === 'manual' && (
           <StatusPill label={t('activities.manual')} Icon={PenLine} tone="neutral" />
         )}

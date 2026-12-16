@@ -12,34 +12,46 @@ import { LoadingState } from '../../components/states/LoadingState';
 import { canSeeParticipantActivities } from '../../domain/challenge';
 import { otherTimeZoneName } from '../../domain/format/challengeDates';
 import { usePageSize } from '../../lib/pageSize';
-import { ActivityCard } from './ActivityCard';
+import { ActivitiesByChallengeWeek } from './ActivitiesByChallengeWeek';
 import { deviceTimeZone } from '../../domain/timeZones';
 
 /**
  * The Activities section of a challenge: every participant's activities
  * (abandoned ones included), each with its author, in the server's order
- * (most recent first), 10, 50 or all of them (kept on the device), page by
- * page, their starts in the challenge's time zone (named when it is not the
- * device's). Nothing in it is a link (decision of 2026-11-21). A role that keeps the user out (the API would
- * answer 404) sends nothing. Rendered under the challenge page, which has
+ * (most recent first), under the week of the challenge the API gives each
+ * one, 10, 50 or all of them (kept on the device), page by page, their
+ * starts in the challenge's time zone (named when it is not the device's).
+ * Nothing in it is a link (decision of 2026-11-21). A role that keeps the
+ * user out (the API would answer 404) sends nothing. Rendered under the challenge page, which has
  * already loaded the challenge.
  */
 export function ChallengeActivities() {
   const { challengeId = '' } = useParams();
+  const { t } = useTranslation();
   const challenge = useChallenge(challengeId);
   if (!challenge.data) return null;
   if (!canSeeParticipantActivities(challenge.data.my_role)) return <ChallengeActivitiesNotFound />;
   return (
-    <ChallengeActivitiesContent challengeId={challengeId} timeZone={challenge.data.timezone} />
+    <>
+      <h2 className="mb-3 font-display text-lg font-bold">{t('challengeActivities.label')}</h2>
+      <ChallengeActivitiesContent
+        challengeId={challengeId}
+        timeZone={challenge.data.timezone}
+        currentWeek={challenge.data.current_week}
+      />
+    </>
   );
 }
 
 function ChallengeActivitiesContent({
   challengeId,
   timeZone,
+  currentWeek,
 }: {
   challengeId: string;
   timeZone: string;
+  /** Null before the start and after the end: no week is then "current". */
+  currentWeek: number | null;
 }) {
   const { t, i18n } = useTranslation();
   const [size, setSize] = usePageSize('challengeActivities');
@@ -72,13 +84,11 @@ function ChallengeActivitiesContent({
       ) : (
         <>
           {zone && <p className="mb-3 text-sm text-muted">{t('activities.timeZone', { zone })}</p>}
-          <ul className="grid grid-cols-1 gap-3">
-            {items.map(({ user, ...activity }) => (
-              <li key={activity.id}>
-                <ActivityCard activity={activity} timeZone={timeZone} author={user} />
-              </li>
-            ))}
-          </ul>
+          <ActivitiesByChallengeWeek
+            activities={items}
+            timeZone={timeZone}
+            currentWeek={currentWeek}
+          />
           <LoadMore
             hasMore={activities.hasNextPage}
             loading={activities.isFetchingNextPage}

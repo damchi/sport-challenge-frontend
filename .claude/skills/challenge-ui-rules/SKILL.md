@@ -39,7 +39,7 @@ Ce skill dit **comment** les afficher.
 
 ## Défi CrossFit : programme et WOD
 
-- **Programme** (onglet des membres une fois le défi commencé ; avant le départ, carte de la page du défi à venir, créateurs seuls) : les jours d'une semaine, chacun avec son WOD ou « Pas de WOD », le jour en cours marqué dans le fuseau du défi. Semaines visibles et règles : README §2, catégorie WOD.
+- **Programme** (section des membres une fois le défi commencé, bouton « Programme » ; avant le départ, carte de la page du défi à venir, créateurs seuls) : les jours d'une semaine, chacun avec son WOD ou « Pas de WOD », le jour en cours marqué dans le fuseau du défi. Semaines visibles et règles : README §2, catégorie WOD.
 - **Ajouter ou modifier un WOD** (créateurs) : 1 à 10 parties dans l'ordre (A, B…). Un WOD se supprime tant que chacune de ses parties est `editable` ; il se modifie tant que le WOD est `editable` (jusqu'au verrouillage de sa semaine, README §2, catégorie WOD) ; dès qu'une partie est saisie, il garde son jour et son nombre de parties, les réglages de ses parties saisies grisés avec une phrase qui dit pourquoi. Quitter une saisie commencée demande confirmation.
 - **Scores de WOD** : saisis avec l'activité CrossFit, dans la section « Scores de WOD » ; un refus du serveur s'affiche sous le champ concerné, ou dans la section quand il porte sur le WOD. Détail : README §2, Activités.
 

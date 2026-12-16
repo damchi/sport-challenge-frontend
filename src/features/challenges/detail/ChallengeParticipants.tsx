@@ -30,7 +30,7 @@ const ROW_ACTIVE = 'border-border bg-surface';
 const ROW_ABANDONED = 'border-dashed border-border-dashed text-muted';
 
 /**
- * Participants of a challenge (its tab, or the card of an upcoming one), in
+ * Participants of a challenge (its section, or the card of an upcoming one), in
  * order of registration, 10, 50 or all of them (kept on the device), page by page:
  * avatar, name, creator role, status and day of registration (in the
  * challenge's time zone). Those who may see the activities of the others
@@ -50,9 +50,20 @@ export function ChallengeParticipants() {
   const actions = useCreatorActions(challengeId);
 
   if (!challenge.data) return null;
+  // The card of an upcoming challenge has its own title.
+  const title = challenge.data.status !== 'upcoming' && (
+    <h2 className="mb-3 font-display text-lg font-bold">
+      {t('challengeDetail.sections.participants')}
+    </h2>
+  );
   const items = participants.data?.pages.flatMap((page) => page.items);
   if (items?.length === 0) {
-    return <EmptyState message={t('challengeDetail.participants.empty')} />;
+    return (
+      <>
+        {title}
+        <EmptyState message={t('challengeDetail.participants.empty')} />
+      </>
+    );
   }
 
   // Before the start, no one has activities to open yet.
@@ -63,6 +74,7 @@ export function ChallengeParticipants() {
   const timeZone = challenge.data.timezone;
   return (
     <section aria-label={t('challengeDetail.participants.label')}>
+      {title}
       <CreatorActionOutcome actions={actions} />
       {/* Kept while the list reloads in its new size (the focus stays on it);
           hidden when the list failed, as on the Défis page. */}

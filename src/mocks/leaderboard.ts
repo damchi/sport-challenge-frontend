@@ -25,7 +25,8 @@ const medalCount = (entry: OverallEntry) => entry.gold + entry.silver + entry.br
  * The overall ranking as the API computes it (scoring.Overall): a medal per
  * line of a category's podium (rank 1 gold, 2 silver, 3 bronze), most golds
  * first, then silvers, then bronzes, the same three counts sharing a rank;
- * those without a medal tie after, the abandoned last without rank nor medal.
+ * those without a medal tie after, the abandoned last without rank (nor medal
+ * here: the mocks give the final medals only).
  * Every category lists the same participants here.
  */
 function overallOf(categories: readonly FullRanking[]): OverallEntry[] {
@@ -37,7 +38,8 @@ function overallOf(categories: readonly FullRanking[]): OverallEntry[] {
         ? []
         : entries
             .filter((entry) => entry.user.id === participant.user.id && onCategoryPodium(entry))
-            .map((entry) => ({ category: type, place: placeOf(entry.rank) })),
+            // shortcut: the final podiums only (week null), the mocks have no weekly rankings.
+            .map((entry) => ({ category: type, week: null, place: placeOf(entry.rank) })),
     );
     const wonAt = (place: Place) => won.filter((medal) => medal.place === place);
     return {

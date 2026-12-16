@@ -419,7 +419,10 @@ export interface paths {
          *     survivors first, by total progress over their base week
          *     (`progress_meters`) then by distance, or by distance alone in a
          *     challenge whose `elimination_ranking` is `cumulative_distance`
-         *     (finished before the rule); then the eliminated, the last
+         *     (finished before the rule); then the participants in a
+         *     double-or-nothing week (`double_or_nothing` true), the furthest
+         *     towards their double first (distance of the week over its minimum),
+         *     then by cumulative distance; then the eliminated, the last
          *     eliminated first. `status` is `reached` once the distance of the
          *     week reaches the minimum, else `at_risk` when the end of the week is
          *     at most the configured threshold (24 h by default) away, else
@@ -481,11 +484,15 @@ export interface paths {
          *
          *     `overall` is the overall ranking of the challenge, by medals: a
          *     medal is a line of the podium of a category (rank 1 gold, 2 silver,
-         *     3 bronze, value above 0, never for one eliminated). Most golds first, then silvers, then
-         *     bronzes; the same three counts share a rank. It lists every
-         *     participant, cut like a category (`podium` of medallists only,
-         *     `entries`, `me`, `next_cursor`), and comes with the categories, or
-         *     alone with `category=overall`. A CrossFit challenge has none.
+         *     3 bronze, value above 0, never for one eliminated), that of a week
+         *     started (provisional until the week locks) or, once the challenge has
+         *     ended, the final one. Week and final medals are worth the same. Most
+         *     golds first, then silvers, then bronzes; the same three counts share
+         *     a rank. It lists every participant, cut like a category (`podium` of
+         *     ranked medallists only, `entries`, `me`, `next_cursor`), and comes
+         *     with the categories, or alone with `category=overall`. A participant
+         *     who abandoned has no rank and keeps the medals of the weeks locked
+         *     before they left. A CrossFit challenge has none.
          */
         get: operations["getLeaderboard"];
         put?: never;
@@ -549,8 +556,49 @@ export interface paths {
          *     the week was already locked when they left. The
          *     author's own listing (`/me/activities`) may still show an activity
          *     locked by another challenge.
+         *     `week` is the week of the challenge the activity started in, in the
+         *     time zone of the challenge.
          */
         get: operations["listParticipantActivities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/challenges/{challengeId}/participants/{userId}/weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the weeks of a participant in a category
+         * @description The value of participant `userId` in each week of `category`
+         *     (README §2.3), computed from the activities at `computed_at`: the
+         *     time, distance or elevation gain of each week, whose sum is the
+         *     `value` of the leaderboard at that instant; in the `elimination`
+         *     category, the distance of each week in the reference sport with its
+         *     minimum, its outcome and its progress, the total being the
+         *     `progress_meters` of the leaderboard (its `value` in a challenge
+         *     whose `elimination_ranking` is `cumulative_distance`). Every week
+         *     started, in order; for a participant who abandoned (or was
+         *     excluded), only the weeks locked by the time they left, as in the
+         *     weekly podiums; for one eliminated, up to the week of the
+         *     elimination. Once the results are frozen, `frozen` is true,
+         *     `computed_at` is when they were, and every week is locked.
+         *
+         *     Visible to whoever sees the leaderboard of the challenge, for any of
+         *     its participants, values included. A challenge the user may not see
+         *     answers 404 `challenge_not_found`; a challenge without `category`, a
+         *     `userId` who never joined it or whose account was deleted, 404
+         *     `not_found`; another category, 400 `validation_failed` on
+         *     `category`.
+         */
+        get: operations["getParticipantWeeks"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2932,7 +2980,7 @@ export interface components {
             /**
              * @description Without `limit`, every participant; with `limit`, a page of the
              *     lines after the podium. Medallists first, then those without a
-             *     medal, all equal; abandoned ones last.
+             *     medal, all equal; abandoned ones last, with their medals.
              */
             entries: components["schemas"]["OverallEntry"][];
             /** @description The line of the user (abandoned included); null when they are not a participant. */
@@ -2941,29 +2989,37 @@ export interface components {
             next_cursor: string | null;
         };
         OverallEntry: {
-            /** @description Null for a participant who abandoned, who has no medal either. */
+            /**
+             * @description Null for a participant who abandoned, who keeps the medals of the
+             *     weeks locked before they left.
+             */
             rank: number | null;
             user: components["schemas"]["LeaderboardUser"];
             /**
-             * @description How many categories rank the participant 1st with a value above 0,
-             *     equal ones included (two tied 1st both have the gold).
+             * @description How many podiums, of a week or final, rank the participant 1st
+             *     with a value above 0, equal ones included (two tied 1st both have
+             *     the gold).
              */
             gold: number;
-            /** @description How many categories rank the participant 2nd with a value above 0, equal ones included. */
+            /** @description How many podiums, of a week or final, rank the participant 2nd with a value above 0, equal ones included. */
             silver: number;
             /**
-             * @description How many categories rank the participant 3rd with a value above 0,
-             *     equal ones included (after two tied 1st, the next one is 3rd).
+             * @description How many podiums, of a week or final, rank the participant 3rd
+             *     with a value above 0, equal ones included (after two tied 1st, the
+             *     next one is 3rd).
              */
             bronze: number;
             /**
              * @description The medals counted by `gold`, `silver` and `bronze`, one per
-             *     category that gives one: from gold to bronze, then in category
-             *     order. Empty without a medal, and for a participant who abandoned.
+             *     podium that gives one: from gold to bronze, then from week 1 to
+             *     the last, the final medal after them, then in category order.
+             *     Empty without a medal; a participant who abandoned keeps those of
+             *     the weeks locked before they left.
              */
             medals: components["schemas"]["OverallMedal"][];
             abandoned: boolean;
         };
+        /** @description A medal of a week or a final one, both worth the same. */
         OverallMedal: {
             /**
              * @description The category of the podium the medal comes from (a `type` of
@@ -2972,6 +3028,8 @@ export interface components {
              * @enum {string}
              */
             category: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation";
+            /** @description The week of the podium the medal comes from; null for the final podium of the category. */
+            week: number | null;
             /**
              * @description The place on that podium, gold for the 1st (ties included), silver for the 2nd, bronze for the 3rd.
              * @enum {string}
@@ -3057,6 +3115,92 @@ export interface components {
             provisional_points: number | null;
             /** @description The weeks started, in order (see the operation). */
             weeks: components["schemas"]["PointsWeek"][];
+        };
+        ParticipantWeeks: {
+            /**
+             * @description The category of the weeks, the `category` of the request.
+             * @enum {string}
+             */
+            category: "cumulative_time" | "cumulative_distance" | "cumulative_elevation" | "elimination";
+            /**
+             * Format: date-time
+             * @description The instant the weeks were computed at (that of the frozen results once frozen).
+             */
+            computed_at: string;
+            /** @description The results of the challenge are frozen. */
+            frozen: boolean;
+            /**
+             * @description The participant abandoned or was excluded: the leaderboard shows
+             *     them without rank nor value, `total` sums the weeks given.
+             */
+            abandoned: boolean;
+            /**
+             * @description The sum of the `value` of the weeks: the `value` of the
+             *     leaderboard unless abandoned. In the `elimination` category, the
+             *     sum of their `progress_meters`, the total progress of the
+             *     leaderboard, null once eliminated; the sum of the `value` in a
+             *     challenge whose `elimination_ranking` is `cumulative_distance`.
+             */
+            total: number | null;
+            /** @description The weeks given, in order (see the operation). */
+            weeks: components["schemas"]["ParticipantWeek"][];
+        };
+        ParticipantWeek: {
+            /** @description The number of the week in the challenge, 1 for the first. */
+            number: number;
+            /**
+             * Format: date-time
+             * @description First instant of the week, in the time zone of the challenge (sent in UTC).
+             */
+            starts_at: string;
+            /**
+             * Format: date-time
+             * @description First instant after the week.
+             */
+            ends_at: string;
+            /** @description The week is locked (7 am, local time, on the first day of the next week). */
+            locked: boolean;
+            /**
+             * @description Seconds (`cumulative_time`), meters (`cumulative_distance`),
+             *     meters of elevation gain (`cumulative_elevation`), or meters in
+             *     the reference sport (`elimination`) of the week; 0 without
+             *     activity.
+             */
+            value: number;
+            /** @description Only in the `elimination` category. */
+            elimination: components["schemas"]["EliminationWeek"] | null;
+        };
+        EliminationWeek: {
+            /**
+             * @description The minimum of the week (README §2.3); in a double-or-nothing
+             *     week, twice the missed minimum. Until the week before locks, it
+             *     may still rise. Null in a week 1 not judged.
+             */
+            minimum_meters: number | null;
+            /**
+             * @description `reached`: the minimum was reached; `missed`: missed for the
+             *     first time, which gave the double-or-nothing week after it;
+             *     `eliminated`: the week of the elimination (after a missed double,
+             *     the double-or-nothing week); `in_progress`: not locked yet;
+             *     `not_judged`: a week 1 without minimum (joined after the start,
+             *     or week 1 of the challenge not judged).
+             * @enum {string}
+             */
+            outcome: "reached" | "missed" | "eliminated" | "in_progress" | "not_judged";
+            /**
+             * @description What the distance of the week is above the distance of the base
+             *     week, 0 under it (README §2.3), when the week counts; null when
+             *     it does not, and in a challenge whose `elimination_ranking` is
+             *     `cumulative_distance`.
+             */
+            progress_meters: number | null;
+            /**
+             * @description The week counts in the total progress: false for the base week
+             *     (week 1, or the week the participant joined in) and the weeks
+             *     before it, the missed week, the double-or-nothing week and the
+             *     week of the elimination.
+             */
+            counts: boolean;
         };
         PointsWeek: {
             number: number;
@@ -3168,9 +3312,9 @@ export interface components {
              * @enum {string|null}
              */
             status: "reached" | "at_risk" | "in_progress" | "eliminated" | null;
-            /** @description The week the participant was eliminated in, judged when it locked; null if not eliminated. */
+            /** @description The week the participant was eliminated in, judged when it locked (after a missed double, the double-or-nothing week); null if not eliminated. */
             eliminated_week: number | null;
-            /** @description The distance the current week needs; null when eliminated, outside the weeks, or in week 1 for a participant not judged in it. Until the week before locks, it may still rise. */
+            /** @description The distance the current week needs; in a double-or-nothing week, twice the missed minimum, and in the week after a double reached, the missed minimum plus the step. Null when eliminated, outside the weeks, or in week 1 for a participant not judged in it. Until the week before locks, it may still rise. */
             minimum_meters: number | null;
             /** @description The distance already covered in the reference sport in the current week; 0 when eliminated or outside the weeks. */
             distance_meters: number;
@@ -3182,14 +3326,31 @@ export interface components {
             /**
              * @description The total progress that ranks a survivor (README §2.3): the sum,
              *     over each week after their base week (week 1, or the week they
-             *     joined in) up to the current one, of its distance minus the
-             *     distance of the base week. 0 during the base week; negative when
-             *     the weeks after it are below it (at the start of a week, it counts
-             *     0 − base until the first run). After the end of the challenge, the
-             *     final score. Null when eliminated, before the start, and in a
-             *     challenge whose `elimination_ranking` is `cumulative_distance`.
+             *     joined in) up to the current one, of what its distance is above
+             *     the distance of the base week, 0 for a week under it: never below
+             *     0. 0 during the base week; at the start of a week, that week
+             *     counts 0 until its distance passes the base. After the end of the
+             *     challenge, the final score. The missed week and the
+             *     double-or-nothing week of a participant who had one never count,
+             *     and when the missed week is
+             *     the base week, the base is the missed minimum, not the distance
+             *     covered. Given in a double-or-nothing week too, where it does not
+             *     rank (`double_or_nothing`). Null when eliminated, before the
+             *     start, and in a challenge whose `elimination_ranking` is
+             *     `cumulative_distance`.
              */
             progress_meters: number | null;
+            /**
+             * @description True from the lock of a week whose minimum the participant
+             *     missed, for the first time, not in the last week and having
+             *     run more than 0 meters of the reference sport since the start
+             *     of the challenge (even 0 in that week), to the lock of the next
+             *     one, their double-or-nothing week (README §2.3):
+             *     `minimum_meters` is then twice the missed minimum and `status`
+             *     keeps its usual values. False otherwise, and always in the
+             *     frozen results.
+             */
+            double_or_nothing: boolean;
         };
         ChallengeSummary: {
             /** Format: uuid */
@@ -3763,7 +3924,7 @@ export interface components {
         /**
          * @description An activity in the list of a challenge: the fields of `Activity`,
          *     `contributions`, `locked` and `wod_results` read from this challenge
-         *     only, plus its author.
+         *     only, plus its week and its author.
          */
         ChallengeActivity: {
             /** Format: uuid */
@@ -3806,10 +3967,73 @@ export interface components {
              *     only, possibly none.
              */
             wod_results: components["schemas"]["WODResult"][];
+            /**
+             * @description Week of the challenge the activity started in, from 1, in the
+             *     time zone of the challenge; given for an author who abandoned too.
+             */
+            week: number;
             user: components["schemas"]["LeaderboardUser"];
         };
         ChallengeActivityPage: {
             items: components["schemas"]["ChallengeActivity"][];
+            /** @description Pass it as `cursor` for the next page; null on the last page. */
+            next_cursor: string | null;
+        };
+        /**
+         * @description An activity in the list of a participant of a challenge: the fields
+         *     of `Activity`, `contributions`, `locked` and `wod_results` read from
+         *     this challenge only, plus its week.
+         */
+        ParticipantActivity: {
+            /** Format: uuid */
+            id: string;
+            sport_code: string;
+            /** @description Label of the sport `other`, cleaned; null for the others. */
+            sport_label: string | null;
+            /** Format: date-time */
+            started_at: string;
+            duration_seconds: number;
+            distance_meters: number | null;
+            /** @description Positive elevation gain in meters; null when not entered. */
+            elevation_gain_meters: number | null;
+            /** @enum {string} */
+            source: "manual";
+            /**
+             * Format: double
+             * @description Speed in meters per second, computed; null without distance.
+             */
+            speed_mps: number | null;
+            /**
+             * Format: double
+             * @description Pace in seconds per kilometer, computed; null without distance.
+             */
+            pace_seconds_per_km: number | null;
+            /**
+             * @description What the activity brings, now, to this challenge when it counts
+             *     in it: at most one item, none for a participant who abandoned.
+             */
+            contributions: components["schemas"]["ActivityContribution"][];
+            /**
+             * @description True once the week of the activity is locked in this challenge,
+             *     where it counts, at 7 am, local time of the challenge, on the
+             *     first day of the next week; for a participant who abandoned, only
+             *     when the week was already locked when they left.
+             */
+            locked: boolean;
+            /**
+             * @description The results the activity carries for the WODs of this challenge
+             *     only, possibly none.
+             */
+            wod_results: components["schemas"]["WODResult"][];
+            /**
+             * @description Week of the challenge the activity started in, from 1, in the
+             *     time zone of the challenge; given for a participant who abandoned
+             *     too.
+             */
+            week: number;
+        };
+        ParticipantActivityPage: {
+            items: components["schemas"]["ParticipantActivity"][];
             /** @description Pass it as `cursor` for the next page; null on the last page. */
             next_cursor: string | null;
         };
@@ -4835,7 +5059,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ActivityPage"];
+                    "application/json": components["schemas"]["ParticipantActivityPage"];
                 };
             };
             400: components["responses"]["ValidationFailed"];
@@ -4845,6 +5069,48 @@ export interface operations {
              * @description A missing, deleted or hidden challenge (`challenge_not_found`), or
              *     an actor or a `userId` who never joined it, or a deleted account
              *     (`not_found`).
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getParticipantWeeks: {
+        parameters: {
+            query: {
+                category: "cumulative_time" | "cumulative_distance" | "cumulative_elevation" | "elimination";
+            };
+            header?: never;
+            path: {
+                challengeId: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The weeks of the participant. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParticipantWeeks"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            /**
+             * @description No such challenge, or one the user may not see
+             *     (`challenge_not_found`); no such category in the challenge, or no
+             *     such participant (`not_found`).
              */
             404: {
                 headers: {

@@ -9,7 +9,7 @@ import { HowToWin } from './HowToWin';
 const CARD = 'rounded-card border border-border bg-surface p-4 lg:p-5';
 
 /**
- * Body of the page of an upcoming challenge, without tabs (nothing is ranked
+ * Body of the page of an upcoming challenge, without sections (nothing is ranked
  * before the start): its participants (registered ones: invitations are
  * links), how each of its categories is won, its details, and for its
  * creators a reminder of what they can still change (`onEdit` opens it).
@@ -32,7 +32,7 @@ export function UpcomingChallenge({
         <section aria-labelledby="upcoming-participants" className={CARD}>
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
             <h2 id="upcoming-participants" className="font-display text-lg font-bold">
-              {t('challengeDetail.tabs.participants')}
+              {t('challengeDetail.sections.participants')}
             </h2>
             <p className="text-sm text-muted">
               {t('challenges.participants', { count: challenge.participant_count })}

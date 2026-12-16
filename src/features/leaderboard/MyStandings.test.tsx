@@ -71,6 +71,7 @@ const myElimination = (elimination: Partial<NonNullable<LeaderboardEntry['elimin
     distance_meters: 18_000,
     week_ends_at: '2026-11-23T05:00:00Z',
     progress_meters: null,
+    double_or_nothing: false,
     ...elimination,
   },
 });
@@ -298,6 +299,9 @@ describe('MyStandings', () => {
     ).toBeInTheDocument();
     expect(time).not.toHaveAttribute('aria-current');
     expect(distance).not.toHaveAttribute('aria-current');
+    expect(
+      within(await standings()).getByText('Choisis une vignette pour voir son classement.'),
+    ).toBeInTheDocument();
     // No other selector: the cards choose.
     expect(
       screen.queryByRole('group', { name: 'Catégorie du classement' }),
@@ -368,6 +372,53 @@ describe('MyStandings', () => {
       expect(elimination).toHaveTextContent('5e sur 6');
     },
   );
+
+  it('shows my double-or-nothing week against the doubled minimum', async () => {
+    answer();
+    leaderboard([
+      fourRankings[0] as FullRanking,
+      {
+        type: 'elimination',
+        ranked_count: 6,
+        entries: [
+          line(1, 30_000),
+          myElimination({
+            minimum_meters: 20_000,
+            distance_meters: 14_200,
+            double_or_nothing: true,
+          }),
+        ],
+      },
+    ]);
+    renderAt(`/challenges/${id}`);
+
+    const [, , elimination] = (await cards()) as [HTMLElement, HTMLElement, HTMLElement];
+    expect(within(elimination).getByText('Quitte ou double')).toBeInTheDocument();
+    expect(elimination).toHaveTextContent('14,2 km / 20 km');
+    expect(elimination).toHaveTextContent('pour rester en lice, en course, cette semaine');
+    expect(elimination).toHaveTextContent('À risque');
+    expect(elimination).toHaveTextContent('5e sur 6');
+  });
+
+  it('shows no double-or-nothing mark without a minimum', async () => {
+    answer();
+    leaderboard([
+      fourRankings[0] as FullRanking,
+      {
+        type: 'elimination',
+        ranked_count: 6,
+        entries: [
+          line(1, 30_000),
+          myElimination({ minimum_meters: null, double_or_nothing: true }),
+        ],
+      },
+    ]);
+    renderAt(`/challenges/${id}`);
+
+    const [, , elimination] = (await cards()) as [HTMLElement, HTMLElement, HTMLElement];
+    expect(elimination).toHaveTextContent('5e sur 6');
+    expect(within(elimination).queryByText('Quitte ou double')).not.toBeInTheDocument();
+  });
 
   it('shows no total progress when the server gives none', async () => {
     answer();
@@ -463,6 +514,7 @@ describe('MyStandings', () => {
 
     const standing = await screen.findByRole('region', { name: 'Where you stand' });
     const [overall, , distance] = within(standing).getAllByRole('link') as HTMLElement[];
+    expect(standing).toHaveTextContent('Pick a card to see its ranking.');
     expect(distance).toHaveTextContent('41.8 kmall sports together');
     expect(overall).toHaveTextContent('Overall');
     expect(overall).toHaveTextContent('Medals: 0 gold, 2 silver, 0 bronze');

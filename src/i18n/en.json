@@ -191,6 +191,8 @@
     "listLabel": "My recorded activities",
     "empty": "No activities yet. Add your first one: it will count in the challenges whose dates it falls within.",
     "timeZone": "Times shown: {{zone}}.",
+    "challengeWeek": "Week {{week}}",
+    "currentWeek": "current",
     "add": "Add",
     "thisWeek": "This week",
     "lastWeek": "Last week",
@@ -691,7 +693,8 @@
       "ended": "Ended {{date}}",
       "bestResult": "{{rank}} in {{category}}",
       "bestResultNote": "your best result",
-      "noMinimumWeek1": "No minimum in week 1"
+      "noMinimumWeek1": "No minimum in week 1",
+      "doubleOrNothing": "Double or nothing: {{minimum}} to stay in"
     }
   },
   "wizard": {
@@ -826,10 +829,10 @@
         "explanation": "The km of all distance activities, every sport included: every km counts as one."
       },
       "elimination": {
-        "explanation": "{{sport}} only, in real distance. Each week, you must at least match the previous week plus an increase, or you are eliminated from this category.",
+        "explanation": "{{sport}} only, in real distance. Each week, you must at least match the previous week plus an increase. A first missed minimum gives a double or nothing: the next week, you must do twice the missed target, or you are eliminated from this category. One chance per challenge; missing the last week's minimum eliminates you directly.",
         "firstWeekMinimum": "In week 1, you need at least {{minimum}}, unless you join after the challenge starts.",
         "firstWeekFree": "No elimination in week 1.",
-        "totalProgress": "The biggest progress wins: each week, the difference in km from your starting week adds up.",
+        "totalProgress": "The biggest progress wins: each week, the km above your starting week add up; a week below it takes nothing away.",
         "example": "{{done}} in week {{week}} → at least <b>{{needed}}</b> in week {{next}}",
         "exampleTitle": "Example"
       },
@@ -963,7 +966,7 @@
         "provisional": "The points stay provisional until the day after the week ends, at 7 a.m., challenge time"
       }
     },
-    "tabs": {
+    "sections": {
       "label": "Challenge sections",
       "leaderboard": "Leaderboard",
       "program": "Program",
@@ -1080,7 +1083,7 @@
         "title": "How to win",
         "intro_one": "{{count}} category, with its leaderboard and its podium. Set at creation.",
         "intro_other": "{{count}} categories, each with its leaderboard and its podium. Set at creation.",
-        "overall": "A medal is a place on the podium of a category: gold for 1st, silver for 2nd, bronze for 3rd, ties included.",
+        "overall": "Each week, each category has its podium of the week, on the result of the week: gold for 1st, silver for 2nd, bronze for 3rd, ties included. At the end of the challenge, the final podium of each category gives its medals too. All medals are worth the same.",
         "wins": {
           "overall": "The most gold wins, then the most silver, then the most bronze",
           "cumulative_time": "The most total time, all sports together, wins",
@@ -1129,6 +1132,8 @@
     "rank_ordinal_few": "{{count}}rd",
     "rank_ordinal_other": "{{count}}th",
     "out": "Eliminated",
+    "double": "On reprieve",
+    "doubleRule": "Double or nothing this week: twice the missed target, or elimination.",
     "abandoned": "Abandoned",
     "eliminated": "Eliminated in week {{week}}",
     "you": "You",
@@ -1156,18 +1161,23 @@
       "reached": "Goal reached",
       "in_progress": "In progress",
       "at_risk": "At risk",
+      "doubleOrNothingBadge": "Double or nothing",
       "progress": "{{done}} of {{minimum}} this week",
+      "progressDouble": "{{done}} of {{minimum}} to stay in",
       "totalProgress": "{{progress}} of progress",
+      "progressLabel": "of progress",
+      "total": "{{distance}} in total",
       "firstWeek": "The first minimum applies in week 2.",
       "rule": "Next week's minimum = your distance this week + {{step}}. Go beyond the minimum and your distance becomes the new base.",
-      "ranking": "Your starting week is week 1, or the week you joined. With equal progress, the most total km comes first."
+      "doubleOrNothing": "A first missed minimum gives a double or nothing: the next week, you need twice the missed target. Make it and the following minimum goes back to the missed target + {{step}}; miss it and you are eliminated. One chance per challenge: a second missed minimum, or the last week's, eliminates you directly. The missed week and the double-or-nothing week give you no elimination medal.",
+      "ranking": "Your starting week is week 1, or the week you joined. Each week, the km above your starting week add to your progress; a week below it takes nothing away. The missed week and the double-or-nothing week do not count. With equal progress, the most total km comes first."
     },
     "overall": {
       "name": "Overall",
-      "explanation": "Every participant, ranked by medals: most gold, then silver, then bronze. A medal is a place on the podium of a category.",
+      "explanation": "Every participant, ranked by medals: most gold, then silver, then bronze. Each week, the current week included, the podium of the week of each category gives medals; at the end of the challenge, the final podium of each category too. All medals are worth the same.",
       "medals": "Medals: {{gold}} gold, {{silver}} silver, {{bronze}} bronze",
       "none": "No medal",
-      "emptyPodium": "Nobody has a medal yet. The podium fills up as soon as a category has its first ranked participants.",
+      "emptyPodium": "No ranked participant has a medal yet. The podium fills up as soon as a category has its first ranked participants of the week.",
       "noMedal": "No medal",
       "noMedalTied": "No medal · tied",
       "everyone": "Every participant",
@@ -1185,6 +1195,17 @@
   "medalsBreakdown": {
     "title": "{{name}}'s medals",
     "titleMine": "Your medals",
+    "total_one": "{{count}} medal",
+    "total_other": "{{count}} medals",
+    "finals_one": "{{count}} of them final",
+    "finals_other": "{{count}} of them final",
+    "withFinals": "{{total}}, {{finals}}",
+    "rank": "{{rank}} overall",
+    "withRank": "{{summary}} · {{rank}}",
+    "week": "Week {{week}}",
+    "final": "Final",
+    "current": "current",
+    "provisional": "provisional",
     "places": {
       "gold": "Gold",
       "silver": "Silver",
@@ -1211,12 +1232,41 @@
     "empty": "No week to show yet.",
     "activities": "See the activities"
   },
+  "weeksBreakdown": {
+    "cumulative_time": {
+      "title": "{{name}}'s time",
+      "titleMine": "Your time"
+    },
+    "cumulative_distance": {
+      "title": "{{name}}'s distance",
+      "titleMine": "Your distance"
+    },
+    "cumulative_elevation": {
+      "title": "{{name}}'s elevation gain",
+      "titleMine": "Your elevation gain"
+    },
+    "elimination": {
+      "title": "{{name}}'s progress",
+      "titleMine": "Your progress",
+      "total": "Total progress",
+      "minimum": "Minimum: {{minimum}}",
+      "missed": "Missed · double or nothing",
+      "eliminated": "Eliminated",
+      "notJudged": "Not judged",
+      "notCounted": "Does not count toward progress"
+    },
+    "total": "Total",
+    "current": "current",
+    "empty": "No weeks"
+  },
   "standings": {
+    "hint": "Pick a card to see its ranking.",
     "title": "Where you stand",
     "time": "all sports together",
     "distance": "all sports together",
     "elimination": "{{sport}} only",
     "eliminationWeek": "{{sport}} only, this week",
+    "eliminationDouble": "to stay in, {{sport}} only, this week",
     "eliminationValue": "{{done}} / {{minimum}}",
     "elevation": "of elevation gain, every sport",
     "overall_one": "medals across {{count}} category",

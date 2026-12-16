@@ -193,6 +193,8 @@
     "listLabel": "Mes activités enregistrées",
     "empty": "Aucune activité pour le moment. Ajoute ta première : elle comptera dans les défis dont les dates la contiennent.",
     "timeZone": "Heures affichées : {{zone}}.",
+    "challengeWeek": "Semaine {{week}}",
+    "currentWeek": "en cours",
     "add": "Ajouter",
     "thisWeek": "Cette semaine",
     "lastWeek": "Semaine dernière",
@@ -712,7 +714,8 @@
       "ended": "Terminé le {{date}}",
       "bestResult": "{{rank}} en {{category}}",
       "bestResultNote": "ton meilleur résultat",
-      "noMinimumWeek1": "Pas de minimum en semaine 1"
+      "noMinimumWeek1": "Pas de minimum en semaine 1",
+      "doubleOrNothing": "Quitte ou double : {{minimum}} pour rester en lice"
     }
   },
   "wizard": {
@@ -849,10 +852,10 @@
         "explanation": "Les km de toutes les activités à distance, tous sports confondus : chaque km compte pour 1 km."
       },
       "elimination": {
-        "explanation": "{{sport}} seulement, en distance réelle. Chaque semaine, il faut au moins égaler la semaine précédente plus une hausse, sinon on est éliminé de cette catégorie.",
+        "explanation": "{{sport}} seulement, en distance réelle. Chaque semaine, il faut au moins égaler la semaine précédente plus une hausse. Un premier minimum manqué donne un quitte ou double : la semaine suivante, il faut faire le double de l'objectif manqué, sinon on est éliminé de cette catégorie. Une seule chance par défi ; manquer le minimum de la dernière semaine élimine directement.",
         "firstWeekMinimum": "En semaine 1, il faut au moins {{minimum}}, sauf si l'on arrive après le début du défi.",
         "firstWeekFree": "Pas d'élimination en semaine 1.",
-        "totalProgress": "La plus forte progression gagne : chaque semaine, l'écart en km avec ta semaine de départ s'additionne.",
+        "totalProgress": "La plus forte progression gagne : chaque semaine, les km au-dessus de ta semaine de départ s'additionnent ; une semaine en dessous ne retire rien.",
         "example": "{{done}} en semaine {{week}} → au moins <b>{{needed}}</b> en semaine {{next}}",
         "exampleTitle": "Exemple"
       },
@@ -987,7 +990,7 @@
         "provisional": "Les points restent provisoires jusqu'au lendemain de la fin de la semaine, à 7 h, heure du défi"
       }
     },
-    "tabs": {
+    "sections": {
       "label": "Sections du défi",
       "leaderboard": "Classement",
       "program": "Programme",
@@ -1110,7 +1113,7 @@
         "intro_one": "{{count}} catégorie, avec son classement et son podium. Fixée à la création.",
         "intro_many": "{{count}} catégories, chacune avec son classement et son podium. Fixées à la création.",
         "intro_other": "{{count}} catégories, chacune avec son classement et son podium. Fixées à la création.",
-        "overall": "Une médaille, c'est une place sur le podium d'une catégorie : or pour le 1er, argent pour le 2e, bronze pour le 3e, ex æquo compris.",
+        "overall": "Chaque semaine, chaque catégorie a son podium de la semaine, sur le résultat de la semaine : or pour le 1er, argent pour le 2e, bronze pour le 3e, ex æquo compris. À la fin du défi, le podium final de chaque catégorie donne aussi ses médailles. Toutes les médailles se valent.",
         "wins": {
           "overall": "Le plus d'or gagne, puis le plus d'argent, puis le plus de bronze",
           "cumulative_time": "Le plus de temps cumulé, tous sports confondus, gagne",
@@ -1158,6 +1161,8 @@
     "rank_ordinal_one": "{{count}}er",
     "rank_ordinal_other": "{{count}}e",
     "out": "Éliminés",
+    "double": "En sursis",
+    "doubleRule": "Quitte ou double cette semaine : le double de l'objectif manqué, sinon c'est l'élimination.",
     "abandoned": "A abandonné",
     "eliminated": "Éliminé en semaine {{week}}",
     "you": "Toi",
@@ -1187,18 +1192,23 @@
       "reached": "Objectif atteint",
       "in_progress": "En cours",
       "at_risk": "À risque",
+      "doubleOrNothingBadge": "Quitte ou double",
       "progress": "{{done}} sur {{minimum}} cette semaine",
+      "progressDouble": "{{done}} sur {{minimum}} pour rester en lice",
       "totalProgress": "{{progress}} de progression",
+      "progressLabel": "de progression",
+      "total": "{{distance}} au total",
       "firstWeek": "Le premier minimum s'applique en semaine 2.",
       "rule": "Le minimum de la semaine suivante = ta distance de cette semaine + {{step}}. Si tu fais plus que le minimum, ta distance devient la nouvelle base.",
-      "ranking": "Ta semaine de départ est la semaine 1, ou celle de ton arrivée. À progression égale, le plus de km cumulés passe devant."
+      "doubleOrNothing": "Un premier minimum manqué donne un quitte ou double : la semaine suivante, il faut le double de l'objectif manqué. Réussi, le minimum d'après revient à l'objectif manqué + {{step}} ; manqué, c'est l'élimination. Une seule chance par défi : un deuxième minimum manqué, ou celui de la dernière semaine, élimine directement. La semaine manquée et celle du quitte ou double ne te donnent aucune médaille d'élimination.",
+      "ranking": "Ta semaine de départ est la semaine 1, ou celle de ton arrivée. Chaque semaine, les km au-dessus de ta semaine de départ s'ajoutent à ta progression ; une semaine en dessous ne retire rien. La semaine manquée et celle du quitte ou double ne comptent pas. À progression égale, le plus de km cumulés passe devant."
     },
     "overall": {
       "name": "Général",
-      "explanation": "Tous les participants, classés par médailles : le plus d'or, puis d'argent, puis de bronze. Une médaille est une place sur le podium d'une catégorie.",
+      "explanation": "Tous les participants, classés par médailles : le plus d'or, puis d'argent, puis de bronze. Chaque semaine, semaine en cours comprise, le podium de la semaine de chaque catégorie donne des médailles ; à la fin du défi, le podium final de chaque catégorie aussi. Toutes les médailles se valent.",
       "medals": "Médailles : {{gold}} d'or, {{silver}} d'argent, {{bronze}} de bronze",
       "none": "Aucune médaille",
-      "emptyPodium": "Personne n'a encore de médaille. Le podium se remplit dès qu'une catégorie a ses premiers classés.",
+      "emptyPodium": "Aucun participant classé n'a encore de médaille. Le podium se remplit dès qu'une catégorie a ses premiers classés de la semaine.",
       "noMedal": "Sans médaille",
       "noMedalTied": "Sans médaille · ex æquo",
       "everyone": "Tous les participants",
@@ -1216,6 +1226,19 @@
   "medalsBreakdown": {
     "title": "Médailles de {{name}}",
     "titleMine": "Tes médailles",
+    "total_one": "{{count}} médaille",
+    "total_many": "{{count}} médailles",
+    "total_other": "{{count}} médailles",
+    "finals_one": "dont {{count}} finale",
+    "finals_many": "dont {{count}} finales",
+    "finals_other": "dont {{count}} finales",
+    "withFinals": "{{total}}, {{finals}}",
+    "rank": "{{rank}} au général",
+    "withRank": "{{summary}} · {{rank}}",
+    "week": "Semaine {{week}}",
+    "final": "Finale",
+    "current": "en cours",
+    "provisional": "provisoire",
     "places": {
       "gold": "Or",
       "silver": "Argent",
@@ -1244,12 +1267,41 @@
     "empty": "Aucune semaine à détailler pour l'instant.",
     "activities": "Voir les activités"
   },
+  "weeksBreakdown": {
+    "cumulative_time": {
+      "title": "Temps de {{name}}",
+      "titleMine": "Ton temps"
+    },
+    "cumulative_distance": {
+      "title": "Distance de {{name}}",
+      "titleMine": "Ta distance"
+    },
+    "cumulative_elevation": {
+      "title": "D+ de {{name}}",
+      "titleMine": "Ton D+"
+    },
+    "elimination": {
+      "title": "Progression de {{name}}",
+      "titleMine": "Ta progression",
+      "total": "Progression totale",
+      "minimum": "Minimum : {{minimum}}",
+      "missed": "Manqué · quitte ou double",
+      "eliminated": "Éliminé",
+      "notJudged": "Non jugée",
+      "notCounted": "Ne compte pas dans la progression"
+    },
+    "total": "Total",
+    "current": "en cours",
+    "empty": "Aucune semaine"
+  },
   "standings": {
+    "hint": "Choisis une vignette pour voir son classement.",
     "title": "Où tu en es",
     "time": "tous sports confondus",
     "distance": "tous sports confondus",
     "elimination": "en {{sport}}",
     "eliminationWeek": "en {{sport}}, cette semaine",
+    "eliminationDouble": "pour rester en lice, en {{sport}}, cette semaine",
     "eliminationValue": "{{done}} / {{minimum}}",
     "elevation": "de dénivelé positif, tous sports",
     "overall_one": "médailles sur {{count}} catégorie",

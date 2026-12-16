@@ -4,7 +4,9 @@ import { Link } from 'react-router';
 import type { Leaderboard, LeaderboardEntry, OverallEntry } from '../../api/hooks/useChallenges';
 import { Avatar } from '../../components/Avatar';
 import { displayName } from '../../domain/displayName';
-import { EliminationProgress, TotalProgress } from './EliminationProgress';
+import { formatSignedKm } from '../../domain/format/distance';
+import { EliminationProgress } from './EliminationProgress';
+import { progressAsValue } from './eliminationWeek';
 import { hasMedal, MEDAL_COLORS, MEDAL_COLUMN } from './medals';
 import { ProvisionalPoints } from './ProvisionalPoints';
 import { useEntryValue } from './useEntryValue';
@@ -159,7 +161,7 @@ export function EmptyPodium() {
 
 /**
  * A card of a category's podium, with the participant's value, and in the
- * elimination the total progress that ranks them.
+ * elimination their week (status, minimum, bar) and the detail under it.
  */
 export function PodiumCard({ entry, type, score, ...props }: RankedProps) {
   const value = useEntryValue(type, entry.value);
@@ -167,11 +169,33 @@ export function PodiumCard({ entry, type, score, ...props }: RankedProps) {
     <PodiumBox entry={entry} {...props}>
       {score}
       <span className="text-sm font-bold tabular-nums">
-        {value}
+        <ProgressValue entry={entry}>{value}</ProgressValue>
         <ProvisionalPoints points={entry.provisional_points} />
       </span>
-      {entry.elimination && <TotalProgress meters={entry.elimination.progress_meters} />}
+      {entry.elimination && (
+        <EliminationProgress progress={entry.elimination} total={entry.value} centered />
+      )}
     </PodiumBox>
+  );
+}
+
+/**
+ * An entry's value: a survivor's total progress ("+2,5 km", "de
+ * progression" under it), which ranks them, else `children`, its value.
+ */
+function ProgressValue({ entry, children }: { entry: LeaderboardEntry; children: ReactNode }) {
+  const { t, i18n } = useTranslation();
+  const meters = progressAsValue(entry.elimination);
+  if (meters === null) return children;
+  return (
+    <>
+      <span className="font-display text-lg">
+        {formatSignedKm(meters / 1000, i18n.resolvedLanguage ?? 'fr')}
+      </span>{' '}
+      <span className="block text-sm font-normal text-muted">
+        {t('leaderboard.elimination.progressLabel')}
+      </span>
+    </>
   );
 }
 
@@ -199,11 +223,13 @@ export function LeaderboardRow({ entry, type, me, href, onOpen, tied, score }: R
         <span className="truncate font-semibold" title={name}>
           {name}
         </span>
-        {entry.elimination && <EliminationProgress progress={entry.elimination} />}
+        {entry.elimination && (
+          <EliminationProgress progress={entry.elimination} total={entry.value} />
+        )}
       </span>
       {score}
       <span className="shrink-0 text-right font-bold tabular-nums">
-        {value}
+        <ProgressValue entry={entry}>{value}</ProgressValue>
         <ProvisionalPoints points={entry.provisional_points} />
       </span>
     </EntryBox>
@@ -226,7 +252,12 @@ export function OutRow({
   me,
   href,
   onOpen,
-}: Omit<EntryProps, 'entry' | 'type'> & { entry: OutLine }) {
+  children,
+}: Omit<EntryProps, 'entry' | 'type'> & {
+  entry: OutLine;
+  /** After the status: the medals kept in the overall ranking. */
+  children?: ReactNode;
+}) {
   const { t } = useTranslation();
   const name = useEntryName(entry.user, me);
   const week = entry.elimination?.eliminated_week;
@@ -245,6 +276,7 @@ export function OutRow({
           ? t('leaderboard.abandoned')
           : t('leaderboard.eliminated', { week })}
       </span>
+      {children}
     </EntryBox>
   );
 }
@@ -317,7 +349,7 @@ export function MedalCounts({
           className={`flex items-center gap-1 ${variant === 'row' ? MEDAL_COLUMN : ''} ${entry[medal] === 0 ? 'font-normal text-muted' : ''}`}
         >
           <span
-            className={`${variant === 'card' ? 'size-4' : 'size-2.5'} rounded-full ${MEDAL_COLORS[medal]}`}
+            className={`${variant === 'card' ? 'size-4' : 'size-2.5'} shrink-0 rounded-full ${MEDAL_COLORS[medal]}`}
           />
           {entry[medal]}
         </span>

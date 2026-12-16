@@ -35,6 +35,8 @@ export type WOD = components['schemas']['WOD'];
 export type WODCreate = components['schemas']['WODCreate'];
 export type PointsWeek = components['schemas']['PointsWeek'];
 export type PointsCriterion = components['schemas']['PointsCriterion'];
+export type ParticipantWeeks = components['schemas']['ParticipantWeeks'];
+export type ParticipantWeek = components['schemas']['ParticipantWeek'];
 
 /**
  * Challenges of a list, page by page (cursor) of `size` (each size cached on
@@ -296,6 +298,31 @@ export function useWodLeaderboard(
 }
 
 /**
+ * The value of a participant in each week of a category (time, distance, D+
+ * or elimination), as the server computes them with the leaderboard (the
+ * frozen ones once the results are final).
+ */
+export function useParticipantWeeks(
+  challengeId: string,
+  userId: string,
+  category: ParticipantWeeks['category'],
+) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.challenges.participantWeeks(challengeId, userId, category),
+    staleTime: staleTimes.leaderboard,
+    queryFn: async ({ signal }) => {
+      const { data } = await client.GET(
+        '/api/v1/challenges/{challengeId}/participants/{userId}/weeks',
+        { params: { path: { challengeId, userId }, query: { category } }, signal },
+      );
+      if (!data) throw new Error('Empty participant weeks');
+      return data;
+    },
+  });
+}
+
+/**
  * The ranking of one category, page by page (cursor) of `size` after its
  * podium, which every page gives whole (ties included), with the user's line
  * (`me`) wherever it is; the WOD has a ranking per `division`, always given
@@ -316,10 +343,16 @@ export function useCategoryLeaderboard(
 
 /**
  * The overall ranking, by medals, page by page like a category's (see
- * useCategoryLeaderboard). A challenge without one (CrossFit) never asks it.
+ * useCategoryLeaderboard), each with the instant it was computed at. A
+ * challenge without one (CrossFit) never asks it.
  */
 export function useOverallLeaderboard(challengeId: string, size: PageSize) {
-  return usePagedRanking(challengeId, 'overall', size, (data) => data.overall);
+  return usePagedRanking(
+    challengeId,
+    'overall',
+    size,
+    (data) => data.overall && { ...data.overall, computed_at: data.computed_at },
+  );
 }
 
 function usePagedRanking<Page extends { next_cursor: string | null }>(

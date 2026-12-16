@@ -5,7 +5,7 @@ import { ApiError } from '../../../api/errors';
 import { useChallenge } from '../../../api/hooks/useChallenges';
 import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
-import { canSeeParticipantActivities, hasProgram, isChallengeId } from '../../../domain/challenge';
+import { isChallengeId } from '../../../domain/challenge';
 import { isWithin, usePendingPath } from '../../../lib/pendingNavigation';
 import { ChallengeInvite } from '../../invitations/ChallengeInvite';
 import { ChallengeWeekBanner } from '../../leaderboard/ChallengeWeekBanner';
@@ -17,15 +17,16 @@ import { ChallengeMenu, type MenuAction } from './ChallengeMenu';
 import { ChallengeNotFound } from './ChallengeNotFound';
 import { ChallengeParticipation } from './ChallengeParticipation';
 import { ChallengeDetails } from './ChallengeDetails';
-import { ChallengeTabs } from './ChallengeTabs';
+import { ChallengeSections } from './ChallengeSections';
 import { HowToWin } from './HowToWin';
 import { UpcomingChallenge } from './UpcomingChallenge';
 
 /**
  * Page of a challenge: its header (invite, menu of the role's actions), where
- * it stands in time, « Où tu en es », its sections (nested routes), how it
- * is won and its details. Before the start, no sections: a single page
- * (UpcomingChallenge), whatever the address.
+ * it stands in time, « Où tu en es », its sections (nested routes, chosen
+ * under the title on a phone, in its details from `md`), how it is won and
+ * its details. Before the start, no sections: its participants,
+ * how it is won and its details (UpcomingChallenge), whatever the address.
  * An id that cannot be one is not sent to the API.
  */
 export function ChallengeDetailView() {
@@ -97,6 +98,7 @@ function ChallengeDetailContent({ challengeId }: { challengeId: string }) {
         abandoning={action === 'abandon'}
         onAbandonClose={closeAction}
       />
+      {!upcoming && <ChallengeSections challenge={challenge.data} className="mt-4 md:hidden" />}
       <ChallengeWeekBanner challenge={challenge.data} />
       {/* Before the start, nothing is ranked: one page, no sections. */}
       {upcoming ? (
@@ -106,20 +108,13 @@ function ChallengeDetailContent({ challengeId }: { challengeId: string }) {
           <MyStandings challenge={challenge.data} />
           <div className="mt-6 flex flex-wrap items-start gap-6">
             <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-8">
-              <div>
-                <ChallengeTabs
-                  challengeId={challengeId}
-                  activities={canSeeParticipantActivities(challenge.data.my_role)}
-                  program={hasProgram(challenge.data)}
-                />
-                <div className="mt-4">
-                  {sectionLoading ? <LoadingState /> : <Outlet key={pathname} />}
-                </div>
-              </div>
+              <div>{sectionLoading ? <LoadingState /> : <Outlet key={pathname} />}</div>
               <HowToWin challenge={challenge.data} />
             </div>
             <div className="min-w-0 flex-[1_1_300px]">
-              <ChallengeDetails challenge={challenge.data} />
+              <ChallengeDetails challenge={challenge.data}>
+                <ChallengeSections challenge={challenge.data} className="mt-3 hidden md:block" />
+              </ChallengeDetails>
             </div>
           </div>
         </>

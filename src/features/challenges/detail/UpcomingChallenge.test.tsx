@@ -327,7 +327,9 @@ describe('UpcomingChallenge', () => {
       expect(within(howToWin).getByText(wins)).toBeInTheDocument();
     }
     expect(
-      within(howToWin).getByText(/La plus forte progression gagne : chaque semaine, l'écart en km/),
+      within(howToWin).getByText(
+        /La plus forte progression gagne : chaque semaine, les km au-dessus/,
+      ),
     ).toBeInTheDocument();
   });
 
