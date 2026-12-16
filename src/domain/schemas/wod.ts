@@ -29,7 +29,7 @@ const MAX_TIME_MINUTES = 240;
 // The time given of an AMRAP (Q-I) or a Max (Q-Y): 1 min at least.
 const MIN_DURATION_SECONDS = 60;
 
-// Optional: empty, the WOD has no title.
+// Empty, the WOD has no title: then it needs a description (Q-Z).
 const title = z
   .string()
   .trim()
@@ -51,12 +51,6 @@ const description = z
     (text) => hasOnlyAllowedCharacters(text, LINE_BREAKS_AND_TAB),
     'challengeCreate.fields.description.characters',
   );
-
-// Of the WOD, required (Q-N): its movements and loads, something visible.
-const wodDescription = description.refine(
-  (text) => visibleCount(text) > 0,
-  'wodForm.description.required',
-);
 
 /**
  * Seconds of a time, a score or a cap, typed in minutes and seconds, 4 h at
@@ -183,6 +177,9 @@ export type WodInput = z.input<WodSchema>;
 /** The request it gives. */
 export type WodValues = z.output<WodSchema>;
 
+// The title and description of an entry, read before the rest is valid.
+const texts = z.object({ title: z.string(), description: z.string() });
+
 /**
  * WOD entry input. `days` gives the days a WOD may be added to (wodDays) at
  * each check: one may have passed since the form opened.
@@ -193,9 +190,16 @@ export function wodCreateSchema(days: () => readonly string[]) {
       format: z.enum(WOD_FORMATS, 'wodForm.format.required'),
       day: z.string().refine((day) => days().includes(day), 'wodForm.day.required'),
       title,
-      description: wodDescription,
+      // Its movements and loads; a title or a description, at least one (Q-Z).
+      description,
       coach_note: coachNote,
       ...settings.shape,
+    })
+    .refine((entry) => entry.title !== '' || visibleCount(entry.description) > 0, {
+      path: ['title'],
+      message: 'wodForm.title.required',
+      // Said with the other refusals (a format not chosen yet), as soon as both are read.
+      when: ({ value }) => texts.safeParse(value).success,
     })
     .superRefine((entry, context) => {
       for (const { field, message } of formatSettings(entry.format, entry).refusals) {
@@ -206,7 +210,7 @@ export function wodCreateSchema(days: () => readonly string[]) {
       format,
       day,
       ...(name === '' ? {} : { title: name }),
-      description,
+      ...(visibleCount(description) === 0 ? {} : { description }),
       ...(note === '' ? {} : { coach_note: note }),
       ...formatSettings(format, typed).request,
     }));
