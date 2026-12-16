@@ -454,21 +454,24 @@ versions `Mobile sombre` et `Web`) : un WOD lu comme l'affiche d'une box, avec
 les seuls jetons de l'app, sans photo ni illustration de personne. Même carte
 dans le programme, l'aperçu du formulaire (`WodAside`), le classement d'un
 WOD et la saisie. ✅ Un WOD n'a plus de parties (Q-N, décision du 2026-12-13,
-SC-WEB-417) : ces maquettes, qui en montrent, sont à refaire.
+SC-WEB-417) : ces maquettes, qui en montrent, sont à refaire. ✅ Un WOD n'a
+plus de nature (Q-X, décision du 2026-12-15, SC-WEB-444) : les maquettes qui en
+montrent une sont dépassées sur ce point (celles de cette carte, `Programme`,
+`Programme de la semaine`, `Classement d'un WOD` et ses variantes, `Dupliquer
+un WOD`, `Séance CrossFit et scores`).
 
 - **En-tête** : jour, nom du WOD en gras (son titre, sinon « AMRAP 15 min du
   mardi 8 déc. », SC-WEB-414), puis le **type en grand** (style
   « Type d'un WOD » du tableau de typographie) :
-  « AMRAP 20 MIN », « EMOM 12 MIN », « FOR TIME », « TABATA », « MAX · KG » ; dessous, en
+  « AMRAP 20 MIN », « EMOM 12 MIN », « FOR TIME », « TABATA », « MAX · KG »,
+  « MAX 10 MIN · CM » (temps imparti d'un Max, ✅ Q-Y, SC-WEB-445) ; dessous, en
   `--color-muted` 14 px / 600, ce qui le règle : icône `timer` et « Time cap
   30 min » (For Time avec cap), icône `repeat` et la variante (« Max reps »,
   « Pire intervalle · 8 × 20 s / 10 s »), et un filet `--color-border`.
-- **Corps** : bandeau de nature sur toute la largeur (fond `--color-segment`,
-  rayon 10 px), la nature en libellé de section (« STRENGTH / SKILL »,
-  « METCON », « AUTRE ») ; la description, retours à la ligne gardés ;
-  l'encadré « Coach » (fond `--color-bg`, bordure `--color-border`, rayon
-  14 px, icône `message-square`, libellé « COACH » en `--color-muted`).
-  Sans nature ni note, ni bandeau ni encadré vide.
+- **Corps** : la description, retours à la ligne gardés ; l'encadré « Coach »
+  (fond `--color-bg`, bordure `--color-border`, rayon 14 px, icône
+  `message-square`, libellé « COACH » en `--color-muted`). Sans description
+  ou sans note, aucun bloc vide. Plus de bandeau de nature (✅ Q-X).
 - **Saisie** : la case du WOD coché s'ouvre sur la même carte, puis le
   texte explicatif du type
   (icône `info`, fond `--color-segment`, rayon 14 px), les champs du score
@@ -721,7 +724,7 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      maquette) : même lien, à côté de « Modifier », pour les créateurs, sur
      tout WOD, même d'une semaine verrouillée ; libellé accessible
      « Dupliquer le WOD {nom du WOD} » ; il ouvre « Ajouter un WOD » prérempli (type,
-     réglages, titre, description, nature, note du coach), le jour vide : la
+     réglages, titre, description, note du coach), le jour vide : la
      liste commence par « Choisis un jour » (désactivé), « Publier » sans jour
      dit « Choisis un jour, aujourd'hui ou plus tard. » sous le jour, et
      l'aperçu n'affiche le jour qu'une fois choisi (SC-WEB-421).
@@ -731,9 +734,9 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      WOD dont un résultat compte (`has_counting_result`, SC-WEB-234,
      SC-WEB-404, pas de maquette) : le jour est grisé (`disabled`, fond
      `--color-segment`), sa phrase d'aide remplacée par « Un résultat de ce WOD
-     compte déjà : le jour ne change plus. » ; le titre, la description, la
-     nature et la note du coach restent modifiables (Q-N, SC-WEB-416). Le type
-     du WOD et ses réglages, unité d'un Max comprise (SC-WEB-418), sont
+     compte déjà : le jour ne change plus. » ; le titre, la description et la
+     note du coach restent modifiables (Q-N, SC-WEB-416). Le type du WOD et ses
+     réglages, unité et temps imparti d'un Max compris (SC-WEB-418, SC-WEB-445), sont
      grisés (`disabled`, fond `--color-segment`, texte `--color-muted`, curseur
      interdit, sans survol), le type choisi gardé en `--color-accent`, et « Un
      résultat de ce WOD compte déjà : son type ne change plus. » sous le rappel
@@ -744,7 +747,9 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      du formulaire, bouton de 44 px bordé en `--color-danger` (`trash-2`) tant
      qu'aucun résultat ne compte, confirmé par `ConfirmDialog` danger ; sinon,
      sa phrase en `--color-muted` ; un refus dessous, focalisé.
-     Page « Ajouter un WOD » (créateurs, SC-WEB-183) : en mobile, croix à
+     Page « Ajouter un WOD » (créateurs, SC-WEB-183 ; maquettes `Web · Ajouter
+     un WOD@2x.png` et `Mobile · Ajouter un WOD@2x.png`, refaites le 2026-12-15
+     pour le temps d'un Max et le nom ou la description) : en mobile, croix à
      gauche du titre et nom du défi dessous ; en web, « ‹ nom du défi » au-dessus
      du titre. Le titre reste pendant le chargement, l'erreur et le refus d'accès,
      celui-ci avec « ‹ nom du défi » vers le défi, en mobile aussi (SC-WEB-192).
@@ -763,14 +768,20 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      de 1 à 240 minutes entières (SC-WEB-382) ; sous un Tabata, « Variante »,
      deux cartes de même, « Total » choisie au départ (SC-WEB-380) ; sous un
      Max, « Unité », trois cartes « kg », « lbs », « cm », aucune choisie au
-     départ, et le texte « Ta meilleure charge, ou ta meilleure hauteur.
-     Saisis-la dans l'unité du WOD. La plus haute gagne. » (SC-WEB-418) ; tous
+     départ, et le texte « Ta meilleure charge, ou ta meilleure hauteur, dans
+     le temps imparti s'il y en a un. Saisis-la dans l'unité du WOD. La plus
+     haute gagne. » (SC-WEB-418), puis « Temps imparti (facultatif) », champs
+     « min » et « s » comme ceux d'un AMRAP, de 1 min à 4 h, avec l'aide « Le
+     temps donné pour atteindre son max. Il s'affiche avec le WOD et ne change
+     pas le classement. » (✅ Q-Y, décision du 2026-12-15, SC-WEB-445) ; tous
      grisés avec le type ; puis le jour (aujourd'hui et chaque jour à venir non
      verrouillé, même avec des WODs ; le jour choisi y reste, refusé, s'il passe
-     pendant la saisie), nom du WOD « (facultatif) » (SC-WEB-196), description
-     (obligatoire), nature (facultative : Strength / Skill, Metcon, Autre) et
-     note du coach (facultative), puis la phrase des classements en
-     `--color-muted` (trois classements, hommes, femmes et scratch, top 10 de
+     pendant la saisie), « Nom du WOD » et « Description du WOD », sans
+     « (facultatif) », au moins l'un des deux, l'aide sous le nom : « Donne un
+     nom ou une description, au moins l'un des deux. Sans nom, le WOD s'appelle
+     par son type et son jour. » (✅ Q-Z, décision du 2026-12-15, SC-WEB-446),
+     et note du coach (facultative) ; plus de nature (✅ Q-X, SC-WEB-444) ;
+     puis la phrase des classements en `--color-muted` (trois classements, hommes, femmes et scratch, top 10 de
      chacun) ; plus de parties (✅ Q-N, décision du 2026-12-13, SC-WEB-416 ;
      maquettes à refaire).
      « Publier le WOD » sur toute la largeur en mobile ; en web, sous un filet,
@@ -824,13 +835,19 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
 
 4. **Création d'un défi** (maquettes `CreerDefi1.png` à `CreerDefi4.png` et
    `WebCreerDefi1.png` à `WebCreerDefi4.png`, SC-WEB-073, décisions du
-   2026-11-22)
-   - Assistant en 4 étapes : Infos, Dates, Catégories, Vérifier. Mobile :
+   2026-11-22 ; étape « WODs » : `Web · Créer un défi · étape 4 WODs@2x.png`,
+   `· étape 4 saisie d'un WOD@2x.png`, `· étape 5 vérifier@2x.png`, leurs
+   versions `Mobile` et `Mobile · Créer un défi · étape 4 sans WOD@2x.png`,
+   décisions du 2026-12-15)
+   - Assistant en 4 étapes : Infos, Dates, Catégories, Vérifier ; ✅ 5 pour un
+     défi CrossFit, « WODs » entre Catégories et Vérifier (Q-AA, SC-WEB-447),
+     « Étape N sur 5 ». Mobile :
      croix « Quitter la création » à gauche du titre, « Étape N sur 4 · Nom »
-     au-dessus d'une barre en 4 segments, boutons « Retour » / « Suivant »
+     (« sur 5 » pour un défi CrossFit)
+     au-dessus d'une barre d'un segment par étape, boutons « Retour » / « Suivant »
      tenus en bas de l'écran, au-dessus de la barre de navigation. Web : lien
      « ‹ Défis », étapes numérotées (coche une fois faites), formulaire dans
-     une carte (« Étape N sur 4 » + titre de l'étape), « Annuler » à
+     une carte (« Étape N sur 4 », ou sur 5, + titre de l'étape), « Annuler » à
      l'étape 1 ; à partir de `lg`, colonne de droite « Aperçu dans la liste
      des défis » (pastilles « En cours » si le premier jour est aujourd'hui,
      sinon « À venir », et visibilité ; titre ; période ; catégories ; sport
@@ -855,10 +872,36 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      par catégorie (icône, nom, règle, interrupteur ; temps cumulé « Toujours
      inclus ») avec ses réglages dedans une fois activée ; critères du Grand
      prix en puces à cocher, barème en cartes radio.
-   - Vérifier (« Tout vérifier ») : sections Infos, Dates, Catégories avec
+   - WODs (« Les WODs », défi CrossFit seulement, facultative, ✅ Q-AA) : la
+     phrase « Ajoute les WODs que tu connais déjà. C'est facultatif : tu
+     pourras en ajouter tout au long du défi, depuis le Programme. », puces
+     S1…Sn comme celles du Programme, « Semaine N du … au … » (nombre de WODs à
+     droite en web), les WODs groupés par jour, chacun dans une carte : nom en
+     gras (titre, sinon type et jour), dessous en `--color-muted` le type et ses
+     réglages (« Max 10 min · cm ») ou le début de la description, liens
+     « Modifier », « Dupliquer », « Retirer » (SC-WEB-448), zones de 44 px,
+     nommés « Modifier le WOD {nom du WOD} » et de même ; semaine vide :
+     encart en tirets « Pas encore de WOD en semaine N. » ; « + Ajouter un
+     WOD » en bouton bordé accent (SC-WEB-447). Il ouvre dans l'assistant
+     (« ‹ WODs », sous-titre « Ajouter un WOD ») le formulaire d'« Ajouter un
+     WOD », bouton « Ajouter au défi » et « Annuler ». Bon à savoir : « Les
+     participants voient les WODs de la semaine en cours. Ceux des semaines
+     suivantes apparaissent au début de leur semaine. » et « Rien n'est figé ici : tu pourras ajouter, modifier ou retirer des WODs après la
+     création. » Dates changées ensuite : chaque WOD garde sa semaine et sa
+     place dans la semaine, les WODs en trop d'un défi raccourci sont signalés
+     (décision frontend du 2026-12-15, SC-WEB-450).
+   - Vérifier (« Tout vérifier ») : sections Infos, Dates, Catégories (et
+     WODs pour un défi CrossFit) avec
      « Modifier » (retour à l'étape, saisie gardée), lignes libellé / valeur /
      précision (libellé à gauche en web), avertissement sur les réglages
-     figés, « Créer le défi ».
+     figés, « Créer le défi ». Section « WODs » : une ligne par
+     semaine qui en a (« N WODs », puis chaque jour en gras et ses WODs), les
+     autres regroupées (« Semaines 2 à 6 » : « Pas encore de WOD », « À
+     ajouter quand tu veux, depuis le Programme ») ; l'avertissement ajoute que
+     les WODs s'ajoutent et se modifient ensuite depuis le Programme
+     (SC-WEB-449) ; Bon à savoir : « Tout est figé à la création, sauf le
+     titre, la description et les WODs : ils se modifient depuis la page du
+     défi. » Refus du serveur sur un WOD : SC-WEB-451.
 
 5. **Ajout et modification d'une activité** (maquettes `AjoutActivite.png`
    et `WebAjoutActivite.png`, SC-WEB-074, décisions du 2026-11-22)
