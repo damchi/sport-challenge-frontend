@@ -18,7 +18,6 @@ import { WodAside } from './WodAside';
 import { WodDelete } from './WodDelete';
 import { WodFormatField } from './WodFormatField';
 import { WodFormatSettings } from './WodFormatSettings';
-import { WodKindField } from './WodKindField';
 
 // The fields in the order of the screen: the first one refused takes the
 // focus. Named as the server names them in validation_failed, but the
@@ -33,7 +32,6 @@ const WOD_FIELDS = [
   'day',
   'title',
   'description',
-  'kind',
   'coach_note',
 ] as const;
 // The refusals of the day itself, shown under it; null: in the words of the
@@ -246,7 +244,6 @@ export function WodForm({
         error={errors.description?.message}
         field={register('description')}
       />
-      <WodKindField id="kind" control={control} />
       <DescriptionField
         id="coach-note"
         label={t('wodForm.coachNote.label')}

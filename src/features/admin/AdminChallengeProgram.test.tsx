@@ -19,7 +19,6 @@ const fran: WOD = {
   day: '2026-11-02',
   title: 'Fran',
   description: '21-15-9 thrusters et tractions',
-  kind: null,
   coach_note: null,
   format: 'for_time',
   variant: null,

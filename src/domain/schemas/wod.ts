@@ -25,8 +25,6 @@ type WodVariant = (typeof EMOM_VARIANTS)[number] | (typeof TABATA_VARIANTS)[numb
 const TITLE_MAX_LENGTH = 80;
 const DESCRIPTION_MAX_LENGTH = 2000;
 const COACH_NOTE_MAX_LENGTH = 500;
-// The nature of a WOD, optional, displayed only (README backend §2.5, Q-N).
-export const WOD_KINDS = ['strength_skill', 'metcon', 'other'] as const;
 const MAX_TIME_MINUTES = 240;
 // An AMRAP's time given: 1 min at least (Q-I).
 const MIN_DURATION_SECONDS = 60;
@@ -191,7 +189,6 @@ export function wodCreateSchema(days: () => readonly string[]) {
       day: z.string().refine((day) => days().includes(day), 'wodForm.day.required'),
       title,
       description: wodDescription,
-      kind: z.enum(WOD_KINDS).nullish(),
       coach_note: coachNote,
       ...settings.shape,
     })
@@ -200,12 +197,11 @@ export function wodCreateSchema(days: () => readonly string[]) {
         context.addIssue({ code: 'custom', path: [field], message });
       }
     })
-    .transform(({ title: name, day, description, kind, coach_note: note, format, ...typed }) => ({
+    .transform(({ title: name, day, description, coach_note: note, format, ...typed }) => ({
       format,
       day,
       ...(name === '' ? {} : { title: name }),
       description,
-      ...(kind ? { kind } : {}),
       ...(note === '' ? {} : { coach_note: note }),
       ...formatSettings(format, typed).request,
     }));
@@ -216,7 +212,6 @@ type PublishedWod = {
   day: string;
   title?: string | null;
   description?: string | null;
-  kind?: string | null;
   coach_note?: string | null;
   format: WodFormat;
   variant?: string | null;
@@ -224,10 +219,6 @@ type PublishedWod = {
   time_cap_seconds?: number | null;
   max_unit?: string | null;
 };
-
-// A kind the form offers, none otherwise.
-const wodKind = (kind: string | null | undefined) =>
-  WOD_KINDS.find((known) => known === kind) ?? null;
 
 // A time in minutes and seconds, each left empty at zero.
 function timeText(total: number | null | undefined): [string, string] {
@@ -250,7 +241,6 @@ export function wodInput(wod: PublishedWod): WodInput {
     day,
     title: title ?? '',
     description: description ?? '',
-    kind: wodKind(wod.kind),
     coach_note: wod.coach_note ?? '',
     emom_variant: format === 'emom' ? variant : undefined,
     tabata_variant: format === 'tabata' && variant ? variant : 'total',
@@ -269,7 +259,6 @@ export function newWodInput(day: string): WodInput {
     day,
     title: '',
     description: '',
-    kind: null,
     coach_note: '',
     tabata_variant: 'total',
     duration_minutes: '',

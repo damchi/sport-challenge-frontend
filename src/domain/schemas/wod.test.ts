@@ -85,18 +85,17 @@ describe('wodCreateSchema', () => {
     expect(errors({ coach_note: 'a\u0000b' })).toEqual([
       'coach_note: wodForm.coachNote.characters',
     ]);
-    expect(errors({ kind: 'chipper' })).toHaveLength(1);
   });
 
-  it('sends the kind and coach note of the WOD once given, trimmed', () => {
-    expect(
-      schema.parse({ ...valid, kind: 'metcon', coach_note: ' Rythme\nrégulier ' }),
-    ).toMatchObject({ kind: 'metcon', coach_note: 'Rythme\nrégulier' });
-    for (const given of [{ kind: null, coach_note: '' }, { coach_note: ' \n\t ' }]) {
-      const sent = schema.parse({ ...valid, ...given });
-      expect(sent).not.toHaveProperty('kind');
-      expect(sent).not.toHaveProperty('coach_note');
+  it('sends the coach note of the WOD once given, trimmed, and never a kind', () => {
+    expect(schema.parse({ ...valid, coach_note: ' Rythme\nrégulier ' })).toMatchObject({
+      coach_note: 'Rythme\nrégulier',
+    });
+    for (const given of [{ coach_note: '' }, { coach_note: ' \n\t ' }]) {
+      expect(schema.parse({ ...valid, ...given })).not.toHaveProperty('coach_note');
     }
+    // A WOD has no nature any more (Q-X): an old entry's is not sent.
+    expect(schema.parse({ ...valid, kind: 'metcon' })).not.toHaveProperty('kind');
   });
 
   it('asks for a format of the contract', () => {
@@ -231,21 +230,13 @@ describe('wodInput', () => {
     expect(wodInput({ ...published, title: 'Fran' }).title).toBe('Fran');
   });
 
-  it('opens the kind and coach note of the WOD, none when null or unknown', () => {
-    expect(wodInput({ ...published, kind: 'metcon', coach_note: 'Vite' })).toMatchObject({
-      kind: 'metcon',
-      coach_note: 'Vite',
-    });
-    for (const wod of [
-      { ...published, kind: null, coach_note: null },
-      { ...published, kind: 'chipper' },
-    ]) {
-      expect(wodInput(wod)).toMatchObject({ kind: null, coach_note: '' });
-    }
+  it('opens the coach note of the WOD, none when null', () => {
+    expect(wodInput({ ...published, coach_note: 'Vite' }).coach_note).toBe('Vite');
+    expect(wodInput({ ...published, coach_note: null }).coach_note).toBe('');
   });
 
-  it('gives back the kind and coach note of a published WOD when sent again', () => {
-    const given = { kind: 'strength_skill', coach_note: 'Vite\nbien' } as const;
+  it('gives back the coach note of a published WOD when sent again', () => {
+    const given = { coach_note: 'Vite\nbien' };
     expect(schema.parse(wodInput({ ...published, ...given }))).toMatchObject(given);
   });
 
@@ -305,7 +296,7 @@ describe('wodInput', () => {
   });
 
   it('gives back the entry of a request sent, to go back to it', () => {
-    const sent = schema.parse({ ...valid, title: 'Fran', kind: 'other', coach_note: 'Vite' });
+    const sent = schema.parse({ ...valid, title: 'Fran', coach_note: 'Vite' });
     expect(schema.parse(wodInput(sent))).toEqual(sent);
     const untitled = schema.parse(valid);
     expect(untitled).not.toHaveProperty('title');
@@ -321,7 +312,6 @@ describe('newWodInput', () => {
       day: '2026-12-02',
       title: '',
       description: '',
-      kind: null,
       coach_note: '',
     });
     expect(wodCreateSchema(() => ['2026-12-02']).safeParse(entry).success).toBe(false);

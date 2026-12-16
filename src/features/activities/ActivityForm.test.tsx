@@ -1056,7 +1056,6 @@ describe('ActivityForm', () => {
       day: '2026-11-16',
       title: 'Fran',
       description: '21-15-9',
-      kind: null,
       coach_note: null,
       format: 'tabata',
       variant: 'total',
@@ -1740,7 +1739,7 @@ describe('ActivityForm', () => {
       const maxReps = { ...emom, variant: 'max_reps', scoring: 'reps' };
       const lowest = { ...tabata, variant: 'lowest_interval' };
       const chooseTyped = async (format: object) => {
-        const card = { description: 'Thrusters', kind: 'metcon', coach_note: 'Rythme régulier' };
+        const card = { description: 'Thrusters', coach_note: 'Rythme régulier' };
         listWods.mockImplementation(() =>
           HttpResponse.json({ wods: [{ ...wod, ...format, ...card }] }),
         );
@@ -1778,8 +1777,7 @@ describe('ActivityForm', () => {
         // Its type, then what sets it, as the card of the program.
         label.split('|').forEach((line) => expect(screen.getByText(line)).toBeInTheDocument());
         expect(screen.getByText(text)).toBeInTheDocument();
-        // Its kind, description and coach note.
-        expect(screen.getByText('Metcon')).toBeInTheDocument();
+        // Its description and coach note.
         expect(screen.getByText('Thrusters')).toBeInTheDocument();
         expect(screen.getByText('Rythme régulier')).toBeInTheDocument();
         labels.split('|').forEach((name) => expect(field(name)).toBeInTheDocument());

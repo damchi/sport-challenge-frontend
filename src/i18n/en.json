@@ -376,12 +376,6 @@
       "label": "WOD description",
       "required": "Write a description."
     },
-    "kind": {
-      "label": "Kind",
-      "strength_skill": "Strength / Skill",
-      "metcon": "Metcon",
-      "other": "Other"
-    },
     "coachNote": {
       "label": "Coach's note",
       "length": "Write a note of 500 characters at most, or leave it empty.",

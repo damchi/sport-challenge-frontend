@@ -21,7 +21,6 @@ const fran: WOD = {
   day: '2026-11-03',
   title: 'Fran',
   description: 'Pour le temps',
-  kind: null,
   coach_note: null,
   format: 'for_time',
   variant: null,
@@ -65,7 +64,7 @@ function open(answer?: () => Response, sport = 'crossfit') {
   return { sent, router };
 }
 
-/** Writes a Tabata on `day`, with its description, kind and coach note, then asks for the preview. */
+/** Writes a Tabata on `day`, with its description and coach note, then asks for the preview. */
 async function fillAndPreview(day = '2026-11-02', title = 'Grace') {
   fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: day } });
   fireEvent.change(screen.getByRole('textbox', { name: /Nom du WOD/ }), {
@@ -74,7 +73,6 @@ async function fillAndPreview(day = '2026-11-02', title = 'Grace') {
   fireEvent.change(screen.getByRole('textbox', { name: /Description du WOD/ }), {
     target: { value: '30 clean and jerks' },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Metcon' }));
   fireEvent.change(screen.getByRole('textbox', { name: /Note du coach/ }), {
     target: { value: 'Charge légère' },
   });
@@ -112,7 +110,6 @@ describe('AdminWodCreate', () => {
     expect(sent[0]).toMatchObject({
       format: 'tabata',
       description: '30 clean and jerks',
-      kind: 'metcon',
       coach_note: 'Charge légère',
     });
 

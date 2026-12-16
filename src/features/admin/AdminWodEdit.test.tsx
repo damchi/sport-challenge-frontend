@@ -22,7 +22,6 @@ const fran: WOD = {
   day: '2026-11-03',
   title: 'Fran',
   description: '21-15-9 thrusters et tractions',
-  kind: 'metcon',
   coach_note: 'Rythme régulier',
   format: 'for_time',
   variant: null,
@@ -140,10 +139,6 @@ describe('AdminWodEdit', () => {
       // Its format and texts, as for its creators before a result counts.
       expect(screen.getByRole('radio', { name: 'For Time' })).toBeEnabled();
       expect(screen.getByRole('textbox', { name: 'Description du WOD' })).toBeEnabled();
-      expect(screen.getByRole('button', { name: 'Metcon' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
       expect(screen.getByRole('textbox', { name: 'Note du coach (facultatif)' })).toHaveValue(
         'Rythme régulier',
       );
@@ -166,7 +161,6 @@ describe('AdminWodEdit', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Description du WOD' }), {
       target: { value: 'Max de tours : 5 tractions, 10 pompes' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Strength / Skill' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Note du coach (facultatif)' }), {
       target: { value: '' },
     });
@@ -184,10 +178,7 @@ describe('AdminWodEdit', () => {
     });
     expect(sent[0]).not.toHaveProperty('reason');
     // The texts as changed, the coach note emptied sent as none.
-    expect(sent[0]).toMatchObject({
-      description: 'Max de tours : 5 tractions, 10 pompes',
-      kind: 'strength_skill',
-    });
+    expect(sent[0]).toMatchObject({ description: 'Max de tours : 5 tractions, 10 pompes' });
     expect(sent[0]).not.toHaveProperty('coach_note');
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
@@ -200,7 +191,7 @@ describe('AdminWodEdit', () => {
     // The sheet says which WOD is changed, by its name as sent.
     expect(router.state.location.state).toEqual({ changedWod: 'Fran' });
     expect(sent[1]).toMatchObject({ dry_run: false, reason: 'Type corrigé' });
-    expect(sent[1]).toMatchObject({ description: sent[0]?.description, kind: 'strength_skill' });
+    expect(sent[1]).toMatchObject({ description: sent[0]?.description });
   });
 
   it('previews a scored WOD made an EMOM, its variant and duration free', async () => {

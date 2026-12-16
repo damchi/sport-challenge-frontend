@@ -17,7 +17,7 @@ const session = {
 };
 
 describe('sendAdminWodUpdate', () => {
-  it('sends the WOD with its description, kind and coach note, previewed then with the reason', async () => {
+  it('sends the WOD with its description and coach note, previewed then with the reason', async () => {
     const bodies: unknown[] = [];
     const correction = { dry_run: true, challenges: [] };
     server.use(
@@ -31,7 +31,6 @@ describe('sendAdminWodUpdate', () => {
       format: 'for_time' as const,
       day: '2026-12-03',
       description: '21-15-9 thrusters et tractions',
-      kind: 'metcon' as const,
       coach_note: 'Rythme régulier',
     };
 

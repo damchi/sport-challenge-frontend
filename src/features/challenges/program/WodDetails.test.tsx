@@ -11,7 +11,6 @@ const written = {
   variant: null,
   duration_seconds: null,
   time_cap_seconds: null,
-  kind: null,
   coach_note: null,
 } satisfies Parameters<typeof WodDetails>[0]['wod'];
 
@@ -100,27 +99,32 @@ describe('WodDetails', () => {
     expect(screen.queryByText(/AMRAP|For Time|EMOM|Tabata/)).not.toBeInTheDocument();
   });
 
-  it('shows after a rule its kind in a band, its description, then the coach note in its box', async () => {
-    renderDetails({ format: 'for_time', kind: 'other', coach_note: 'Rythme\nrégulier' });
-    const band = screen.getByText('Autre');
-    expect(band.nextElementSibling).toHaveTextContent(/^21-15-9$/);
+  it('shows after a rule its description, then the coach note in its box', () => {
+    renderDetails({ format: 'for_time', coach_note: 'Rythme\nrégulier' });
+    // First after the rule, no band of nature before it (Q-X).
+    const description = screen.getByText('21-15-9');
+    expect(description.previousElementSibling).toBeNull();
     // In its box, after the description: « Coach » then the note.
     const note = screen.getByText(/^Rythme/);
     expect(note.previousElementSibling).toHaveTextContent(/^Coach$/);
-    expect(band.parentElement).toContainElement(note);
-
-    await i18n.changeLanguage('en');
-    expect(await screen.findByText('Other')).toBe(band);
+    expect(description.nextElementSibling).toContainElement(note);
   });
 
-  it('shows neither a band nor an empty coach box for a WOD without kind nor note', () => {
+  it('shows the coach box first after the rule, without a space of its own, for a WOD without description', () => {
+    renderDetails({ format: 'for_time', description: null, coach_note: 'Vite' });
+    const box = screen.getByText('Vite').closest('.rounded-row');
+    expect(box?.previousElementSibling).toBeNull();
+    expect(box?.className).not.toMatch(/\bmt-/);
+  });
+
+  it('shows no empty coach box for a WOD without note', () => {
     renderDetails({ format: 'for_time' });
     const description = screen.getByText('21-15-9');
     expect(description.parentElement?.children).toHaveLength(1);
     expect(screen.queryByText('Coach')).not.toBeInTheDocument();
   });
 
-  it('shows no rule for a WOD without description, kind nor note', () => {
+  it('shows no rule for a WOD without description nor note', () => {
     renderDetails({ format: 'for_time', description: null });
     expect(screen.getByRole('heading', { level: 3 }).nextElementSibling).toBeNull();
   });
