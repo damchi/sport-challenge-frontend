@@ -337,6 +337,20 @@ serveur : bordure `--color-border`, rayon de ligne, 44 px de haut au moins,
 (h:mm, 0:00 sans activité ; en km selon la langue, 12,5 km / 12.5 km, 0 km
 sans activité ; en mètres selon la langue, 1 250 m D+ / 1,250 m climbed,
 0 m D+ sans activité).
+En Élimination, chaque ligne et chaque carte (podium, « En sursis », éliminés
+et ma ligne compris) ouvre ce panneau « Progression de <pseudo> » (« Ta
+progression » ; SC-WEB-441) : en haut « Progression totale » et la progression
+du serveur (+43 km), aucune une fois éliminé ; dans un défi classé en km
+cumulés, « Total » et la distance cumulée, sans progression. Chaque semaine a
+sa distance à droite et, sous ses dates, son issue en badge (icône et texte) :
+« Objectif atteint », « Manqué · quitte ou double » (`triangle-alert`, tons
+« À risque »),
+« Éliminé » (`circle-x`, tons `--color-out-*`), « Non jugée » (`minus`, tons
+neutres), aucun badge en cours (l'API ne marque pas le quitte ou double d'une
+semaine : rien n'est déduit) ; « Minimum : 15 km » sauf en semaine non jugée ;
+puis « +6 km de progression », ou « Ne compte pas dans la progression » pour
+toute semaine que le serveur ne compte pas (base, manquée, quitte ou double,
+élimination ; rien dans un défi classé en km cumulés).
 Rien n'est recompté. Sans semaine, l'état vide « Aucune semaine ».
 En bas, pour qui peut les voir, « Voir les activités » du participant.
 Sans médaillé (podium du serveur vide) mais avec des participants classés,

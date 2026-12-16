@@ -468,3 +468,183 @@ describe('WeeksBreakdownSheet in cumulative elevation', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('WeeksBreakdownSheet in the elimination', () => {
+  const ELIMINATION = `/challenges/${id}?category=elimination`;
+  const inElimination = {
+    categories: [
+      { type: 'elimination' as const, position: 3, params: { sport: 'run', step_meters: 5_000 } },
+    ],
+  };
+  type Outcome = NonNullable<ParticipantWeek['elimination']>['outcome'];
+
+  /** A week of the elimination as the server gives it, in meters. */
+  function judged(
+    number: number,
+    value: number,
+    outcome: Outcome,
+    minimum: number | null,
+    progress: number | null,
+  ): ParticipantWeek {
+    return {
+      number,
+      starts_at: `2026-11-${String(2 + (number - 1) * 7).padStart(2, '0')}T05:00:00Z`,
+      ends_at: `2026-11-${String(9 + (number - 1) * 7).padStart(2, '0')}T05:00:00Z`,
+      locked: outcome !== 'in_progress',
+      value,
+      elimination: {
+        outcome,
+        minimum_meters: minimum,
+        progress_meters: progress,
+        counts: progress !== null,
+      },
+    };
+  }
+
+  function eliminationWeeks(body: Partial<ParticipantWeeks>) {
+    return weeks({ category: 'elimination', ...body });
+  }
+
+  beforeEach(() => {
+    deviceIn(summary.timezone);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("opens a survivor's progress week by week, the total progress first", async () => {
+    answer(inElimination);
+    leaderboard('elimination');
+    const asked = eliminationWeeks({
+      total: 6_000,
+      weeks: [
+        judged(1, 10_000, 'reached', 1_000, null),
+        judged(2, 16_000, 'reached', 15_000, 6_000),
+        judged(3, 5_000, 'in_progress', 21_000, 0),
+      ],
+    });
+    renderAt(ELIMINATION);
+
+    const sheet = await openFromPodium(/julie/);
+    expect(sheet).toHaveAccessibleName('Progression de julie');
+    expect(await within(sheet).findByText('Progression totale')).toBeInTheDocument();
+    expect(within(sheet).getByText('+6 km', { selector: 'p' })).toBeInTheDocument();
+    expect(asked).toEqual([`${JULIE} elimination`]);
+    const [base, second, current] = within(sheet).getAllByRole('listitem');
+    expect(base).toHaveTextContent(
+      'Objectif atteintMinimum : 1 kmNe compte pas dans la progression10 km',
+    );
+    expect(second).toHaveTextContent('Objectif atteintMinimum : 15 km+6 km de progression16 km');
+    expect(current).toHaveTextContent('en coursMinimum : 21 km0 km de progression5 km');
+  });
+
+  it('opens my row as « Ta progression », a week 1 without minimum for a late arrival', async () => {
+    answer(inElimination);
+    leaderboard('elimination');
+    eliminationWeeks({
+      total: 2_000,
+      weeks: [
+        judged(1, 4_000, 'not_judged', null, null),
+        judged(2, 6_000, 'reached', 9_000, 2_000),
+      ],
+    });
+    renderAt(ELIMINATION);
+
+    const rest = await screen.findByRole('region', { name: 'Suite du classement' });
+    fireEvent.click(within(rest).getByRole('button', { name: /Toi/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Ta progression' });
+    const [first] = await within(sheet).findAllByRole('listitem');
+    expect(first).toHaveTextContent('Non jugéeNe compte pas dans la progression4 km');
+    expect(first).not.toHaveTextContent('Minimum');
+  });
+
+  it('says a missed week gives the double or nothing, neither counting', async () => {
+    answer(inElimination);
+    leaderboard('elimination');
+    eliminationWeeks({
+      total: 0,
+      weeks: [
+        judged(1, 10_000, 'reached', 1_000, null),
+        judged(2, 12_000, 'missed', 15_000, null),
+        judged(3, 31_000, 'reached', 30_000, null),
+      ],
+    });
+    renderAt(ELIMINATION);
+
+    const sheet = await openFromPodium(/julie/);
+    const [, missed, double] = await within(sheet).findAllByRole('listitem');
+    expect(missed).toHaveTextContent(
+      'Manqué · quitte ou doubleMinimum : 15 kmNe compte pas dans la progression',
+    );
+    expect(double).toHaveTextContent(
+      'Objectif atteintMinimum : 30 kmNe compte pas dans la progression',
+    );
+  });
+
+  it('shows the weeks of an eliminated one up to the elimination, without a total', async () => {
+    answer(inElimination);
+    leaderboard('elimination');
+    eliminationWeeks({
+      total: null,
+      weeks: [
+        judged(1, 10_000, 'reached', 1_000, null),
+        judged(2, 12_000, 'missed', 15_000, null),
+        judged(3, 20_000, 'eliminated', 30_000, null),
+      ],
+    });
+    renderAt(ELIMINATION);
+
+    const out = await screen.findByRole('region', { name: 'Éliminés' });
+    fireEvent.click(within(out).getByRole('button', { name: /leo/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Progression de leo' });
+    const lines = await within(sheet).findAllByRole('listitem');
+    expect(lines).toHaveLength(3);
+    expect(lines[2]).toHaveTextContent(
+      'ÉliminéMinimum : 30 kmNe compte pas dans la progression20 km',
+    );
+    expect(within(sheet).queryByText('Progression totale')).not.toBeInTheDocument();
+  });
+
+  it('shows the cumulated km without progress in a challenge ranked by km', async () => {
+    answer({ ...inElimination, elimination_ranking: 'cumulative_distance' });
+    leaderboard('elimination');
+    eliminationWeeks({
+      total: 26_000,
+      weeks: [
+        judged(1, 10_000, 'reached', 1_000, null),
+        judged(2, 16_000, 'reached', 15_000, null),
+      ],
+    });
+    renderAt(ELIMINATION);
+
+    const sheet = await openFromPodium(/julie/);
+    expect(await within(sheet).findByText('Total')).toBeInTheDocument();
+    expect(within(sheet).getByText('26 km', { selector: 'p' })).toBeInTheDocument();
+    expect(within(sheet).queryByText(/progression/)).not.toBeInTheDocument();
+  });
+
+  it('speaks English', async () => {
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+    answer(inElimination);
+    leaderboard('elimination');
+    eliminationWeeks({
+      total: 6_500,
+      weeks: [
+        judged(1, 10_000, 'reached', 1_000, null),
+        judged(2, 16_500, 'reached', 15_000, 6_500),
+        judged(3, 17_000, 'missed', 21_500, null),
+      ],
+    });
+    renderAt(ELIMINATION);
+
+    const sheet = await openFromPodium(/julie/);
+    expect(sheet).toHaveAccessibleName("julie's progress");
+    expect(await within(sheet).findByText('Total progress')).toBeInTheDocument();
+    expect(within(sheet).getByText('+6.5 km', { selector: 'p' })).toBeInTheDocument();
+    const [, second, missed] = within(sheet).getAllByRole('listitem');
+    expect(second).toHaveTextContent('Goal reachedMinimum: 15 km+6.5 km of progress16.5 km');
+    expect(missed).toHaveTextContent(
+      'Missed · double or nothingMinimum: 21.5 kmDoes not count toward progress17 km',
+    );
+  });
+});

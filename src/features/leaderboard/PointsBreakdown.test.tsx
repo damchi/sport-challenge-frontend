@@ -410,34 +410,6 @@ describe('PointsBreakdownSheet', () => {
     expect(await within(sheet).findByText('18 pts acquis')).toBeInTheDocument();
   });
 
-  it('keeps the other categories linking to the activities', async () => {
-    answer({
-      categories: [{ type: 'elimination', position: 1, params: {} }, ...pointsDetail.categories],
-    });
-    server.use(
-      http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) =>
-        HttpResponse.json<Leaderboard>(
-          answerLeaderboard(
-            '2026-11-18T15:00:00Z',
-            [
-              {
-                type: 'elimination',
-                ranked_count: 0,
-                entries: [entry('julie', JULIE, 1, 1_250)],
-              },
-            ],
-            new URL(request.url).searchParams,
-            mockMe.id,
-          ),
-        ),
-      ),
-    );
-    renderAt(`/challenges/${id}?category=elimination`);
-
-    const podium = await screen.findByRole('region', { name: 'Podium' });
-    expect(within(podium).getByRole('link', { name: /julie/ })).toBeInTheDocument();
-  });
-
   it('speaks English', async () => {
     server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
     answer();

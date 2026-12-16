@@ -3,6 +3,7 @@ const WEEKS_CATEGORIES = [
   'cumulative_time',
   'cumulative_distance',
   'cumulative_elevation',
+  'elimination',
 ] as const;
 export type WeeksCategory = (typeof WEEKS_CATEGORIES)[number];
 

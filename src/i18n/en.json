@@ -964,6 +964,16 @@
       "title": "{{name}}'s elevation gain",
       "titleMine": "Your elevation gain"
     },
+    "elimination": {
+      "title": "{{name}}'s progress",
+      "titleMine": "Your progress",
+      "total": "Total progress",
+      "minimum": "Minimum: {{minimum}}",
+      "missed": "Missed · double or nothing",
+      "eliminated": "Eliminated",
+      "notJudged": "Not judged",
+      "notCounted": "Does not count toward progress"
+    },
     "total": "Total",
     "current": "current",
     "empty": "No weeks"
