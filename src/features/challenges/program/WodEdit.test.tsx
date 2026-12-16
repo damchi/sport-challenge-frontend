@@ -438,6 +438,24 @@ describe('WodEdit', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(sent).toHaveBeenCalled());
     expect(sent.mock.calls[0]?.[0]).toMatchObject({ body: { format: 'max', max_unit: 'kg' } });
+    expect(sent.mock.calls[0]?.[0]).not.toHaveProperty('body.duration_seconds');
+  });
+
+  it('opens a Max with its time given, greyed with the unit once a result counts, and sends it', async () => {
+    const timed: WOD = { ...max, duration_seconds: 600 };
+    const sent = open(`${programPath}/${timed.id}/edit`, challenge, [timed]);
+    const group = await screen.findByRole('group', { name: 'Temps imparti (facultatif)' });
+    const minutes = within(group).getByRole('textbox', { name: 'Minutes' });
+    expect(minutes).toHaveValue('10');
+    expect(minutes).toBeDisabled();
+    expect(within(group).getByRole('textbox', { name: 'Secondes' })).toBeDisabled();
+    const preview = screen.getByRole('region', { name: 'Aperçu dans le programme' });
+    expect(within(preview).getByText(/^Max 10.min · kg$/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent.mock.calls[0]?.[0]).toMatchObject({
+      body: { format: 'max', max_unit: 'kg', duration_seconds: 600 },
+    });
   });
 
   it('opens the WOD filled in, its past day kept, never another past day', async () => {

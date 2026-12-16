@@ -492,6 +492,38 @@ describe('WodCreate', () => {
       );
     });
 
+    it('publishes a Max with its optional time given, refused out of its bounds', async () => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
+      open(detail);
+      await fill(wod.day, 'Max');
+      fireEvent.click(screen.getByRole('radio', { name: 'cm' }));
+      const group = screen.getByRole('group', { name: 'Temps imparti (facultatif)' });
+      expect(group).toHaveAccessibleDescription(
+        "Le temps donné pour atteindre son max. Il s'affiche avec le WOD et ne change pas le classement.",
+      );
+      const given = within(group);
+      const minutes = given.getByRole('textbox', { name: 'Minutes' });
+      fireEvent.change(given.getByRole('textbox', { name: 'Secondes' }), {
+        target: { value: '59' },
+      });
+      publish();
+      await waitFor(() => expect(minutes).toHaveFocus());
+      expect(group).toHaveAccessibleDescription(
+        /Indique un temps imparti de 1.min à 4.h, .*vide\.$/,
+      );
+      expect(sent).not.toHaveBeenCalled();
+      fireEvent.change(minutes, { target: { value: '10' } });
+      fireEvent.change(given.getByRole('textbox', { name: 'Secondes' }), {
+        target: { value: '' },
+      });
+      // The card names it with its time and unit.
+      const preview = screen.getByRole('region', { name: 'Aperçu dans le programme' });
+      expect(await within(preview).findByText(/^Max 10.min · cm$/)).toBeInTheDocument();
+      publish();
+      const max = { ...wod, format: 'max', max_unit: 'cm', duration_seconds: 600 };
+      await waitFor(() => expect(sent.mock.calls).toEqual([[max]]));
+    });
+
     it('sends an AMRAP with its time given', async () => {
       const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
       open(detail);

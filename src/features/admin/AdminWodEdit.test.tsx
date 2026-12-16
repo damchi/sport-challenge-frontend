@@ -47,6 +47,16 @@ const cindy: WOD = {
   has_counting_result: false,
 };
 
+// Scored, a Max with its time given.
+const timedMax: WOD = {
+  ...fran,
+  id: '00000000-0000-4000-8000-000000000004',
+  format: 'max',
+  duration_seconds: 600,
+  max_unit: 'cm',
+  scoring: 'max',
+};
+
 /**
  * Serves the challenge, deleted at `deletedAt` or not, its WODs and the change,
  * answered by `answer`; gives the bodies sent.
@@ -62,7 +72,7 @@ function open(wodId = fran.id, answer?: () => Response, deletedAt: string | null
       }),
     ),
     http.get('*/api/v1/challenges/:challengeId/wods', () =>
-      HttpResponse.json({ wods: [fran, other, cindy] }),
+      HttpResponse.json({ wods: [fran, other, cindy, timedMax] }),
     ),
     http.patch('*/api/v1/admin/challenges/:challengeId/wods/:wodId', async ({ request }) => {
       const body = (await request.json()) as Record<string, unknown>;
@@ -208,6 +218,20 @@ describe('AdminWodEdit', () => {
     await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
     const settings = { format: 'emom', variant: 'death_by', duration_seconds: 720 };
     expect(sent[0]).toMatchObject(settings);
+  });
+
+  it('keeps the time given of a scored Max editable for an admin, and sends it (Q-Y)', async () => {
+    const { sent } = open(timedMax.id);
+    const group = await screen.findByRole('group', { name: 'Temps imparti (facultatif)' });
+    const minutes = within(group).getByRole('textbox', { name: 'Minutes' });
+    expect(minutes).toHaveValue('10');
+    expect(minutes).toBeEnabled();
+    expect(within(group).getByRole('textbox', { name: 'Secondes' })).toBeEnabled();
+    expect(screen.getByRole('radio', { name: 'AMRAP' })).toBeEnabled();
+    fireEvent.change(minutes, { target: { value: '12' } });
+    fireEvent.click(previewButton());
+    await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
+    expect(sent[0]).toMatchObject({ format: 'max', max_unit: 'cm', duration_seconds: 720 });
   });
 
   it('previews a scored WOD made a Tabata, its variant free', async () => {
