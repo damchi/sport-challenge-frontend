@@ -195,7 +195,15 @@ export function WodForm({
 
   const cancel = () => (Object.keys(dirtyFields).length > 0 ? setCancelling(true) : onCancel?.());
 
-  if (noDay) return <EmptyState message={t('wodForm.noDay')} />;
+  // Its way out kept: the caller's page may be hidden meanwhile.
+  if (noDay) {
+    return (
+      <>
+        {header?.(cancel)}
+        <EmptyState message={t('wodForm.noDay')} />
+      </>
+    );
+  }
 
   const entry = (
     <form
