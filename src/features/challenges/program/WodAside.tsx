@@ -31,6 +31,7 @@ export function WodAside({
     durationSeconds,
     capMinutes,
     capSeconds,
+    maxUnit,
   ] = useWatch({
     control,
     name: [
@@ -41,6 +42,7 @@ export function WodAside({
       'duration_seconds',
       'cap_minutes',
       'cap_seconds',
+      'max_unit',
     ],
   });
   const typed = shownFormat({
@@ -51,6 +53,7 @@ export function WodAside({
     duration_seconds: durationSeconds,
     cap_minutes: capMinutes,
     cap_seconds: capSeconds,
+    max_unit: maxUnit,
   });
   return (
     <aside className="hidden min-w-0 flex-[1_1_340px] flex-col gap-4 lg:flex">

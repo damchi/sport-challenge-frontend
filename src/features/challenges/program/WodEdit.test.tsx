@@ -441,6 +441,8 @@ describe('WodEdit', () => {
     const sent = open(`${programPath}/${max.id}/edit`, challenge, [max]);
     const unit = await screen.findByRole('group', { name: 'Unité' });
     expect(within(unit).getByRole('radio', { name: 'kg' })).toBeChecked();
+    const preview = screen.getByRole('region', { name: 'Aperçu dans le programme' });
+    expect(within(preview).getByText('Max · kg')).toBeInTheDocument();
     within(unit)
       .getAllByRole('radio')
       .forEach((radio) => expect(radio).toBeDisabled());

@@ -260,6 +260,17 @@ describe('WodCreate', () => {
     expect(preview.getByText('Max reps')).toBeInTheDocument();
   });
 
+  it('previews a Max with its unit, following a change of unit', async () => {
+    open({});
+    const preview = within(await screen.findByRole('region', { name: 'Aperçu dans le programme' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Max' }));
+    expect(await preview.findByText(/^Max$/)).toBeInTheDocument();
+    for (const unit of ['kg', 'lbs', 'cm']) {
+      fireEvent.click(screen.getByRole('radio', { name: unit }));
+      expect(await preview.findByText(`Max · ${unit}`)).toBeInTheDocument();
+    }
+  });
+
   it('says what to know before publishing', async () => {
     const visible =
       "Les participants voient le WOD dès sa publication s'il est de la semaine en cours, sinon au début de sa semaine.";
