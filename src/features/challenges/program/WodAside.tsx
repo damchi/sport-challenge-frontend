@@ -19,9 +19,9 @@ export function WodAside({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
-  const [day, title, description, kind, coachNote] = useWatch({
+  const [day, title, description, coachNote] = useWatch({
     control,
-    name: ['day', 'title', 'description', 'kind', 'coach_note'],
+    name: ['day', 'title', 'description', 'coach_note'],
   });
   const [
     format,
@@ -76,7 +76,6 @@ export function WodAside({
               ...typed,
               title: title.trim(),
               description: description.trim(),
-              kind: kind ?? null,
               coach_note: coachNote.trim(),
             }}
             level={4}

@@ -789,13 +789,13 @@ export interface paths {
         /**
          * Change a WOD
          * @description Replaces every field of a WOD of a CrossFit challenge, as its creation
-         *     sets them: an omitted title, kind or coach note is removed (README §2.5).
-         *     It has no parts (Q-N). Creators only,
+         *     sets them: an omitted title or coach note is removed (README §2.5).
+         *     It has no parts (Q-N) and no nature (Q-X). Creators only,
          *     even after abandoning. Once a result of it counts (its author ranked
          *     in the week of the WOD: an active participant, or one who left at or
          *     after that week locked), it moves within its week only, keeping its
          *     results, and keeps its format, variant, duration, time cap and unit
-         *     (422 `wod_scored`, Q-H). Its title, description, kind and coach note change
+         *     (422 `wod_scored`, Q-H). Its title, description and coach note change
          *     until its week is locked. Results that no longer
          *     count go with a day in another week, or with a format, variant,
          *     duration or time cap they are no longer valid for, and stay
@@ -1356,7 +1356,7 @@ export interface paths {
          * Change a WOD of a CrossFit challenge, for an admin
          * @description Admin only (404 `not_found` otherwise). Replaces every field of a WOD
          *     at any time, scored or in a locked week included (README §2.12): an
-         *     omitted title, kind or coach note is removed; the description is
+         *     omitted title or coach note is removed; the description is
          *     required (Q-N). Preview
          *     it with `dry_run`, whose answer shows who would lose points. A day in another week
          *     deletes the results that do not count in its former week,
@@ -1747,7 +1747,7 @@ export interface components {
         };
         AdminWorkerTask: {
             /** @enum {string} */
-            task: "close-weeks" | "finalize-challenges" | "retry-auth0-deletions";
+            task: "close-weeks" | "finalize-challenges" | "retry-auth0-deletions" | "purge-deleted-subjects";
             last_run?: components["schemas"]["AdminWorkerRun"];
             last_failure?: components["schemas"]["AdminWorkerRun"];
         };
@@ -2071,8 +2071,6 @@ export interface components {
             day: string;
             title?: components["schemas"]["WODTitle"];
             description: components["schemas"]["WODText"];
-            /** @description The nature of the WOD, displayed only; optional, absent or `null` for none (README §2.5, Q-N). */
-            kind?: (string & components["schemas"]["WODKind"]) | null;
             /** @description The note of the coach, displayed only; optional, absent or `null` for none; something visible, 500 characters at most, no hidden character but line breaks and tabs (checked by the service). */
             coach_note?: string | null;
             format: components["schemas"]["WODFormat"];
@@ -2596,8 +2594,6 @@ export interface components {
             day: string;
             title?: components["schemas"]["WODTitle"];
             description: components["schemas"]["WODText"];
-            /** @description The nature of the WOD, displayed only; optional, absent or `null` for none (README §2.5, Q-N). */
-            kind?: (string & components["schemas"]["WODKind"]) | null;
             /** @description The note of the coach, displayed only; optional, absent or `null` for none; something visible, 500 characters at most, no hidden character but line breaks and tabs (checked by the service). */
             coach_note?: string | null;
             format: components["schemas"]["WODFormat"];
@@ -2612,11 +2608,6 @@ export interface components {
         WODDuration: number;
         /** @description Optional time cap of a `for_time`, 1 to 14400, refused otherwise (README §2.5, Q-D, Q-I). */
         WODTimeCap: number;
-        /**
-         * @description The nature of a WOD (Strength / Skill, Metcon or other), displayed only; not its format (README §2.5, Q-N).
-         * @enum {string}
-         */
-        WODKind: "strength_skill" | "metcon" | "other";
         /**
          * @description The format of the WOD, for all of it (README §2.3, Q-A, Q-O). Required to create or change a WOD (400 `validation_failed` on `format` without it), so a typed WOD stays typed (README §5.4).
          * @enum {string}
@@ -2647,8 +2638,6 @@ export interface components {
             title: string | null;
             /** @description `null` for a WOD without one. */
             description: string | null;
-            /** @description Its nature, displayed only; `null` without one (README §2.5, Q-N). */
-            kind: (string & components["schemas"]["WODKind"]) | null;
             /** @description The note of the coach, displayed only; `null` without one (README §2.5, Q-N). */
             coach_note: string | null;
             format: components["schemas"]["WODFormat"];
@@ -2663,8 +2652,8 @@ export interface components {
             /** @description What a participant enters and how the WOD ranks, from its format and variant (README §2.3, Q-C). */
             scoring: components["schemas"]["WODScoring"];
             /**
-             * @description Whether its creators may still change its title, description,
-             *     kind and coach note (`updateWod`), the same for every
+             * @description Whether its creators may still change its title, description
+             *     and coach note (`updateWod`), the same for every
              *     reader. True until the week of its day is locked (7 am, local time
              *     of the challenge, on the first day of the next week), with or
              *     without a score; false from then on (README §2.5, SC-API-288, Q-H).
@@ -3776,9 +3765,7 @@ export interface components {
             /**
              * @description In the lists only, absent from the answers of the creation and of
              *     the change: the results of typed WODs the activity carries,
-             *     possibly none, those of a deleted challenge left out. In the
-             *     activities of a participant in a challenge, only those of its own
-             *     WODs.
+             *     possibly none, those of a deleted challenge left out.
              */
             wod_results?: components["schemas"]["WODResult"][];
         };
@@ -5107,6 +5094,7 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["AccountBlocked"];
             /**
              * @description No such challenge, or one the user may not see
              *     (`challenge_not_found`); no such category in the challenge, or no

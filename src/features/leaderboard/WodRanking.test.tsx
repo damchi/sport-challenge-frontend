@@ -39,7 +39,6 @@ const fran: WOD = {
   day: '2026-12-01',
   title: 'Fran',
   description: '21-15-9 thrusters et tractions',
-  kind: 'metcon',
   coach_note: 'Rythme régulier',
   format: 'for_time',
   variant: null,
@@ -169,8 +168,7 @@ describe('WodRanking', () => {
     // The type, a heading under the page's, then its time cap.
     expect(within(main).getByRole('heading', { level: 2, name: 'For Time' })).toBeInTheDocument();
     expect(within(main).getByText('Time cap 10 min')).toBeInTheDocument();
-    // Its card: the kind in a band, the description, the coach's note in its box.
-    expect(within(main).getByText('Metcon')).toBeInTheDocument();
+    // Its card: the description, the coach's note in its box.
     expect(within(main).getByText('21-15-9 thrusters et tractions')).toBeInTheDocument();
     expect(within(main).getByText('Coach')).toBeInTheDocument();
     expect(within(main).getByText('Rythme régulier')).toBeInTheDocument();

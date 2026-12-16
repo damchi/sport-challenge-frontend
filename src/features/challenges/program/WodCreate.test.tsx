@@ -197,18 +197,11 @@ describe('WodCreate', () => {
     await waitFor(() => expect(formats.queryByRole('alert')).not.toBeInTheDocument());
   });
 
-  it('checks the description and the format once sent, the kind and coach note optional', async () => {
+  it('checks the description and the format once sent, the coach note optional, no nature asked', async () => {
     open({});
-    const kinds = await screen.findByRole('group', { name: 'Nature (facultatif)' });
-    expect(
-      within(kinds)
-        .getAllByRole('button')
-        .map((chip) => chip.textContent),
-    ).toEqual(['Strength / Skill', 'Metcon', 'Autre']);
-    within(kinds)
-      .getAllByRole('button')
-      .forEach((chip) => expect(chip).toHaveAttribute('aria-pressed', 'false'));
-    const note = screen.getByRole('textbox', { name: 'Note du coach (facultatif)' });
+    const note = await screen.findByRole('textbox', { name: 'Note du coach (facultatif)' });
+    // A WOD has no nature any more (Q-X).
+    expect(screen.queryByRole('group', { name: /Nature/ })).not.toBeInTheDocument();
     // Nothing checked before a field is left.
     await expect(screen.findAllByText('Écris une description.')).rejects.toThrow();
     fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
@@ -219,7 +212,6 @@ describe('WodCreate', () => {
     );
     expect(screen.getByText('Choisis le type du WOD.')).toBeInTheDocument();
     expect(note).not.toHaveAttribute('aria-invalid');
-    expect(kinds).not.toHaveAccessibleDescription();
   });
 
   it('refuses a name over 80 characters, an empty one accepted', async () => {
@@ -241,14 +233,12 @@ describe('WodCreate', () => {
       fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } });
     enterText('Nom du WOD (facultatif)', ' Hero ');
     expect(await preview.findByText('Hero')).toBeInTheDocument();
-    // After a rule, the kind in a band, the description, the coach note in its box.
+    // After a rule, the description, the coach note in its box.
     enterText('Description du WOD', '400 m run\nMax deadlift');
     expect(await preview.findByText(/^400 m run\sMax deadlift$/)).toBeInTheDocument();
     expect(preview.queryByText('Coach')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Metcon' }));
     enterText('Note du coach (facultatif)', ' Tranquille ');
     expect(await preview.findByText('Tranquille')).toBeInTheDocument();
-    expect(preview.getByText('Metcon')).toBeInTheDocument();
     expect(preview.getByText('Coach')).toBeInTheDocument();
     // The format shows once chosen, each setting once valid.
     expect(preview.queryByText(/^EMOM/)).not.toBeInTheDocument();
@@ -291,8 +281,6 @@ describe('WodCreate', () => {
     expect(await screen.findByLabelText('Day')).toHaveAccessibleDescription(/several WODs/);
     expect(screen.getByRole('textbox', { name: 'WOD name (optional)' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'WOD description' })).toBeInTheDocument();
-    const kinds = screen.getByRole('group', { name: 'Kind (optional)' });
-    expect(within(kinds).getByRole('button', { name: 'Other' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: "Coach's note (optional)" })).toBeInTheDocument();
     const formats = screen.getByRole('group', { name: 'WOD type' });
     expect(formats).toHaveAccessibleDescription('Rx always ranks ahead of Scaled.');
@@ -310,7 +298,6 @@ describe('WodCreate', () => {
       day: '2026-12-01',
       title: 'Grace',
       description: '30 clean and jerks',
-      kind: 'metcon',
       coach_note: 'Lourd',
       format: 'amrap',
       variant: null,
@@ -353,7 +340,6 @@ describe('WodCreate', () => {
           day: '2026-12-06',
           title: 'Grace',
           description: '30 clean and jerks',
-          kind: 'metcon',
           coach_note: 'Lourd',
           duration_seconds: 1200,
         }),
@@ -466,11 +452,10 @@ describe('WodCreate', () => {
       await waitFor(() => expect(sent.mock.calls).toEqual([[{ ...published, title: 'Fran' }]]));
     });
 
-    it('publishes the WOD with its description, kind and coach note, trimmed', async () => {
+    it('publishes the WOD with its description and coach note, trimmed, without a kind', async () => {
       const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
       open(detail);
       await fill(wod.day, 'For Time', ' 21-15-9\nthrusters et tractions ');
-      fireEvent.click(screen.getByRole('button', { name: 'Strength / Skill' }));
       fireEvent.change(screen.getByRole('textbox', { name: 'Note du coach (facultatif)' }), {
         target: { value: ' Charge\nlourde ' },
       });
@@ -478,7 +463,6 @@ describe('WodCreate', () => {
       const described = {
         ...published,
         description: '21-15-9\nthrusters et tractions',
-        kind: 'strength_skill',
         coach_note: 'Charge\nlourde',
       };
       await waitFor(() => expect(sent.mock.calls).toEqual([[described]]));
@@ -652,7 +636,7 @@ describe('WodCreate', () => {
 
     it('shows the fields refused by the server, the first one focused', async () => {
       open({});
-      await refuse('2026-12-04', 400, 'validation_failed', 'coach_note,kind,format');
+      await refuse('2026-12-04', 400, 'validation_failed', 'coach_note,format');
       const formats = screen.getByRole('group', { name: 'Type du WOD' });
       const invalid = 'Valeur refusée. Vérifie-la, puis réessaie.';
       await waitFor(() =>
@@ -660,9 +644,6 @@ describe('WodCreate', () => {
       );
       // The format comes first on the screen.
       expect(within(formats).getByRole('radio', { name: 'AMRAP' })).toHaveFocus();
-      expect(
-        screen.getByRole('group', { name: 'Nature (facultatif)' }),
-      ).toHaveAccessibleDescription(invalid);
       const note = screen.getByRole('textbox', { name: 'Note du coach (facultatif)' });
       expect(note).toHaveAccessibleDescription(invalid);
       const description = screen.getByRole('textbox', { name: 'Description du WOD' });

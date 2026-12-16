@@ -845,7 +845,6 @@ describe('ChallengeDetailView', () => {
       day: '2026-10-27',
       title: 'Fran',
       description: '21-15-9',
-      kind: 'metcon',
       coach_note: 'Rythme régulier',
     };
     const open = (detail: Partial<ChallengeDetail>, ...answers: Response[]) => {
@@ -875,9 +874,9 @@ describe('ChallengeDetailView', () => {
       // The 7 days.
       expect(days).toHaveLength(7);
       expect(days[0]).toHaveTextContent(/^lundi 26 oct\. · Pas de WOD$/);
-      // Its card: title, kind, description, coach note, then its ranking.
+      // Its card: title, description, coach note, then its ranking.
       expect(days[1]).toHaveTextContent(
-        /^mardi 27 oct\.FranNature, Metcon21-15-9CoachRythme régulierClassement$/,
+        /^mardi 27 oct\.Fran21-15-9CoachRythme régulierClassement$/,
       );
       // Under the title on a phone and in « Détails » from md.
       expect(screen.getAllByRole('link', { name: 'Programme', current: 'page' })).toHaveLength(2);

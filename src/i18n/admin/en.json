@@ -38,7 +38,8 @@
       "tasks": {
         "close-weeks": "Week closing",
         "finalize-challenges": "Challenge finalization",
-        "retry-auth0-deletions": "Auth0 deletions"
+        "retry-auth0-deletions": "Auth0 deletions",
+        "purge-deleted-subjects": "Deleted accounts purge"
       }
     },
     "version": "API version: {{version}} ({{commit}})"

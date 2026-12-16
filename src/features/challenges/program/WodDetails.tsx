@@ -22,19 +22,18 @@ type ShownFormat = Partial<
  * its title if any, its type in big, a heading of `level` (« AMRAP 20 min »),
  * what sets it (the time cap of a For Time, the variant of an EMOM or a
  * Tabata, `settingsId` letting a field refer to it), then, after a rule, its
- * nature in a band, its description and its coach's note (README backend
- * §2.5, Q-N). Being written (WodAside), any of them may still be missing.
+ * description and its coach's note (README backend §2.5, Q-N, Q-X). Being
+ * written (WodAside), any of them may still be missing.
  */
 export function WodDetails({
   wod,
   level,
   settingsId,
 }: {
-  wod: Pick<WOD, 'title' | 'description' | 'kind' | 'coach_note'> & ShownFormat;
+  wod: Pick<WOD, 'title' | 'description' | 'coach_note'> & ShownFormat;
   level: TypeLevel;
   settingsId?: string;
 }) {
-  const { t } = useTranslation();
   const Heading = `h${level}` as const;
   return (
     <>
@@ -48,15 +47,8 @@ export function WodDetails({
           <FormatSettings format={wod.format} settings={wod} id={settingsId} />
         </>
       )}
-      {(wod.kind || wod.description || wod.coach_note) && (
-        <div className="mt-4 border-t border-border pt-4">
-          {wod.kind && (
-            <p className={`mb-3 rounded-tab bg-segment px-3 py-2 ${SECTION}`}>
-              {/* Read « Nature, Metcon »: the band alone does not say what it is. */}
-              <span className="sr-only">{t('wodForm.kind.label')}, </span>
-              {t(`wodForm.kind.${wod.kind}`)}
-            </p>
-          )}
+      {(wod.description || wod.coach_note) && (
+        <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
           {wod.description && <p className={WRITTEN}>{wod.description}</p>}
           {wod.coach_note && <CoachNote note={wod.coach_note} />}
         </div>
@@ -69,7 +61,7 @@ export function WodDetails({
 function CoachNote({ note }: { note: string }) {
   const { t } = useTranslation();
   return (
-    <div className="mt-3 flex gap-3 rounded-row border border-border bg-bg p-3">
+    <div className="flex gap-3 rounded-row border border-border bg-bg p-3">
       <MessageSquare aria-hidden="true" size={18} className="mt-0.5 flex-none text-muted" />
       <div className="min-w-0">
         <p className={`${SECTION} text-muted`}>{t('challengeProgram.card.coach')}</p>

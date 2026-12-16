@@ -39,7 +39,6 @@ const wod = (id: string, day: string, countingResult = false): WOD => ({
   day,
   title: `Fran ${id}`,
   description: '21-15-9',
-  kind: null,
   coach_note: null,
   format: 'for_time',
   variant: null,
@@ -51,11 +50,10 @@ const wod = (id: string, day: string, countingResult = false): WOD => ({
   has_counting_result: countingResult,
 });
 // Of this week: a past day, a later one, one with a result that counts, one
-// with a kind and a coach note with one too; and one with one of the first
+// with a coach note with one too; and one with one of the first
 // week, locked.
 const counted: WOD = {
   ...wod('4', '2026-11-30', true),
-  kind: 'other',
   coach_note: 'Échauffe-toi bien.',
 };
 const wods = [
@@ -151,14 +149,13 @@ describe('WodEdit', () => {
     within(formats)
       .getAllByRole('radio')
       .forEach((radio) => expect(radio).toBeDisabled());
-    // Its title, description, kind and coach note still change.
+    // Its title, description and coach note still change.
     fireEvent.change(screen.getByRole('textbox', { name: 'Nom du WOD (facultatif)' }), {
       target: { value: ' Fran revu ' },
     });
     fireEvent.change(screen.getByRole('textbox', { name: 'Description du WOD' }), {
       target: { value: '21-15-9 thrusters' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Metcon' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Note du coach (facultatif)' }), {
       target: { value: 'Garde un rythme\nrégulier.' },
     });
@@ -171,22 +168,17 @@ describe('WodEdit', () => {
         day: '2026-11-30',
         title: 'Fran revu',
         description: '21-15-9 thrusters',
-        kind: 'metcon',
         coach_note: 'Garde un rythme\nrégulier.',
       },
     });
   });
 
-  it('opens a WOD with its kind and coach note, and sends none once emptied', async () => {
+  it('opens a WOD with its coach note and no nature, and sends none once emptied', async () => {
     const sent = open(`${programPath}/${counted.id}/edit`);
-    const kind = await screen.findByRole('button', { name: 'Autre' });
-    expect(kind).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Metcon' })).toHaveAttribute('aria-pressed', 'false');
-    const note = screen.getByRole('textbox', { name: 'Note du coach (facultatif)' });
+    const note = await screen.findByRole('textbox', { name: 'Note du coach (facultatif)' });
     expect(note).toHaveValue('Échauffe-toi bien.');
-    // Pressed again, the kind is released: none chosen.
-    fireEvent.click(kind);
-    expect(kind).toHaveAttribute('aria-pressed', 'false');
+    // A WOD has no nature any more (Q-X).
+    expect(screen.queryByRole('group', { name: /Nature/ })).not.toBeInTheDocument();
     fireEvent.change(note, { target: { value: ' ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(sent).toHaveBeenCalled());
@@ -195,7 +187,7 @@ describe('WodEdit', () => {
     expect(sent.mock.calls[0]?.[0]).not.toHaveProperty('body.coach_note');
   });
 
-  it('says under the kind and the coach note what the server refuses, the first one focused', async () => {
+  it('says under the coach note what the server refuses, focused', async () => {
     open(`${programPath}/${later.id}/edit`);
     server.use(
       http.patch('*/api/v1/challenges/:challengeId/wods/:wodId', () =>
@@ -204,22 +196,18 @@ describe('WodEdit', () => {
             error: {
               code: 'validation_failed',
               message: '',
-              params: { fields: 'kind,coach_note' },
+              params: { fields: 'coach_note' },
             },
           },
           { status: 400 },
         ),
       ),
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Metcon' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Enregistrer' }));
 
-    const kinds = await screen.findByRole('group', { name: 'Nature (facultatif)' });
-    await waitFor(() => expect(kinds).toHaveAccessibleDescription(/./));
-    expect(within(kinds).getByRole('button', { name: 'Strength / Skill' })).toHaveFocus();
-    expect(
-      screen.getByRole('textbox', { name: 'Note du coach (facultatif)' }),
-    ).toHaveAccessibleDescription(/./);
+    const note = screen.getByRole('textbox', { name: 'Note du coach (facultatif)' });
+    await waitFor(() => expect(note).toHaveAccessibleDescription(/./));
+    expect(note).toHaveFocus();
   });
 
   it('locks the time given of a scored AMRAP, still sent', async () => {
