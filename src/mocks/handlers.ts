@@ -1296,6 +1296,8 @@ export const handlers = [
     if (!Number.isInteger(body.weeks) || body.weeks < 1 || body.weeks > 52) {
       return validationFailed('weeks');
     }
+    // WODs come with a CrossFit challenge only.
+    if (body.wods?.length && body.reference_sport !== 'crossfit') return validationFailed('wods');
     const { startsAt, endsAt } = challengeWindow(body.start_date, body.weeks, body.timezone);
     return HttpResponse.json<Challenge>(
       {

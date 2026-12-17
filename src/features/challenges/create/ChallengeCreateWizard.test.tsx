@@ -1325,7 +1325,8 @@ describe('ChallengeCreateWizard', () => {
         expect(screen.getByRole('button', { name: '+ Ajouter un WOD' })).toHaveFocus();
       }
 
-      it('adds WODs on a day of the chosen week, in the order added', async () => {
+      it('adds WODs on a day of the chosen week, and sends them in the order added', async () => {
+        const bodies = answerCreation();
         await reachWods();
         fireEvent.click(screen.getByRole('button', { name: 'S2' }));
         await openWod();
@@ -1351,6 +1352,59 @@ describe('ChallengeCreateWizard', () => {
         ).toEqual(['Box jumpMax · cm', 'For Time du lundi 12 oct.5 séries for time']);
         fireEvent.click(screen.getByRole('button', { name: 'S1' }));
         expect(step().getByText('Pas encore de WOD en semaine 1.')).toBeInTheDocument();
+
+        next();
+        await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
+        send();
+        await screen.findByText('Défi c42');
+        expect(bodies[0]?.wods).toEqual([
+          { day: '2026-10-12', format: 'max', max_unit: 'cm', title: 'Box jump' },
+          { day: '2026-10-12', format: 'for_time', description: '5 séries for time' },
+        ]);
+      });
+
+      it('names the WODs when the server refuses one', async () => {
+        answerCreation(() =>
+          HttpResponse.json(
+            { error: { code: 'validation_failed', params: { fields: 'wods.0.day' } } },
+            { status: 400 },
+          ),
+        );
+        await reachWods();
+        await addWod('For Time', () => type(wodName(), 'Fran'));
+        next();
+        await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
+        send();
+        expect(
+          await screen.findByText(
+            'Certaines informations ont été refusées : WODs. Corrige-les, puis réessaie.',
+          ),
+        ).toBeInTheDocument();
+      });
+
+      it('keeps the WODs for CrossFit alone across a change of sport', async () => {
+        const bodies = answerCreation();
+        await reachWods();
+        await addWod('For Time', () => type(wodName(), 'Fran'));
+        fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+        fireEvent.change(await screen.findByLabelText('Sport de référence'), {
+          target: { value: 'run' },
+        });
+        fireEvent.change(reference(), { target: { value: 'crossfit' } });
+        next();
+        await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+        expect(step().getByText('1 WOD')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+        fireEvent.change(await screen.findByLabelText('Sport de référence'), {
+          target: { value: 'run' },
+        });
+        next();
+        await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
+        send();
+        await screen.findByText('Défi c42');
+        expect(bodies[0]?.reference_sport).toBe('run');
+        expect(bodies[0]).not.toHaveProperty('wods');
       });
 
       it('asks before leaving a WOD started, and adds nothing', async () => {
@@ -1423,6 +1477,7 @@ describe('ChallengeCreateWizard', () => {
       await screen.findByText('Défi c42');
       expect(bodies[0]?.reference_sport).toBe('crossfit');
       expect(bodies[0]).not.toHaveProperty('categories');
+      expect(bodies[0]).not.toHaveProperty('wods');
       expect(bodies[0]).not.toHaveProperty('distance_factors');
     });
 

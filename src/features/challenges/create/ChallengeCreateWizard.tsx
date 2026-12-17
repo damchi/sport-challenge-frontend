@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { Wizard } from '../../../components/Wizard';
 import {
   challengeCreateRequest,
+  type CreationWod,
   CROSSFIT,
   DEFAULT_MIN_SESSION_MINUTES,
   DEFAULT_REFERENCE_SPORT,
@@ -28,7 +29,7 @@ import { DurationStep } from './DurationStep';
 import { InfoStep } from './InfoStep';
 import { RecapStep } from './RecapStep';
 import { useLeaveWarning } from './useLeaveWarning';
-import { AddWod, WodsStep, type CreationWod } from './WodsStep';
+import { AddWod, WodsStep } from './WodsStep';
 import { HOME_PATH } from '../../../lib/paths';
 
 // Fields checked before leaving each step, in step order; the recap sends the
@@ -159,8 +160,8 @@ export function ChallengeCreateWizard({
   // is entered, and the recap lists them.
   const showError = (error: unknown) => {
     if (error instanceof ApiError && error.code === 'validation_failed') {
-      const fields = (error.params.fields ?? '')
-        .split(',')
+      const serverFields = (error.params.fields ?? '').split(',');
+      const fields = serverFields
         .map((field) => formFieldOf(field))
         .filter((field): field is string => field !== undefined);
       for (const field of fields) {
@@ -170,10 +171,13 @@ export function ChallengeCreateWizard({
           message: 'challengeCreate.fields.serverInvalid',
         });
       }
-      if (fields.length > 0) {
-        setSubmitError(
-          t('challengeCreate.submit.invalid', { fields: fields.map(label).join(', ') }),
-        );
+      // A refused WOD (`wods.1.duration_seconds`) is named by its step.
+      const named = fields.map(label);
+      if (serverFields.some((field) => field.startsWith('wods'))) {
+        named.push(t('challengeCreate.steps.wods'));
+      }
+      if (named.length > 0) {
+        setSubmitError(t('challengeCreate.submit.invalid', { fields: named.join(', ') }));
         return;
       }
     }
@@ -190,7 +194,7 @@ export function ChallengeCreateWizard({
     setSubmitError(undefined);
     try {
       const challenge = await createChallenge.mutateAsync(
-        challengeCreateRequest(values, sports.data ?? []),
+        challengeCreateRequest(values, sports.data ?? [], wods),
       );
       // Created: the guard stays up until the page changes.
       setCreatedId(challenge.id);

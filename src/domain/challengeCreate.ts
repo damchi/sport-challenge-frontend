@@ -1,4 +1,6 @@
+import { addToDate } from './challengeWindow';
 import type { ChallengeCreateValues } from './schemas/challenge';
+import type { WodValues } from './schemas/wod';
 
 // From the creation form to the request, and back for the fields the server
 // refuses. Pure functions, free of the API types.
@@ -144,13 +146,24 @@ export function challengeCategories(values: CategoryChoices, withElimination: bo
 }
 
 /**
+ * A WOD added while creating: the rank of its day in the challenge (0, its
+ * first day), not its date, so it follows a change of dates (SC-WEB-450).
+ */
+export interface CreationWod {
+  rank: number;
+  wod: Omit<WodValues, 'day'>;
+}
+
+/**
  * The creation request. The cumulative time is always there: only the
  * categories chosen are sent (`challengeCategories`); every km counts as
- * one, whatever the sport (README §2).
+ * one, whatever the sport (README §2). The WODs go with a CrossFit challenge
+ * only, in the order added, each on the first day plus its rank (Q-AA).
  */
 export function challengeCreateRequest(
   values: ChallengeCreateValues,
   sports: readonly CatalogueSport[],
+  wods: readonly CreationWod[] = [],
 ) {
   const categories = challengeCategories(
     values,
@@ -166,6 +179,13 @@ export function challengeCreateRequest(
     weeks: values.weeks,
     reference_sport: values.reference_sport,
     ...(Object.keys(categories).length > 0 && { categories }),
+    ...(values.reference_sport === CROSSFIT &&
+      wods.length > 0 && {
+        wods: wods.map(({ rank, wod }) => ({
+          ...wod,
+          day: addToDate(values.start_date, { days: rank }),
+        })),
+      }),
   };
 }
 
