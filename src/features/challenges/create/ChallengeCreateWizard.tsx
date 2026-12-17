@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { Wizard } from '../../../components/Wizard';
 import {
   challengeCreateRequest,
+  changedCreationWods,
   type CreationWod,
   CROSSFIT,
   DEFAULT_MIN_SESSION_MINUTES,
@@ -29,7 +30,7 @@ import { DurationStep } from './DurationStep';
 import { InfoStep } from './InfoStep';
 import { RecapStep } from './RecapStep';
 import { useLeaveWarning } from './useLeaveWarning';
-import { AddWod, WodsStep } from './WodsStep';
+import { AddWod, WodsStep, type WodEntry } from './WodsStep';
 import { HOME_PATH } from '../../../lib/paths';
 
 // Fields checked before leaving each step, in step order; the recap sends the
@@ -93,13 +94,13 @@ export function ChallengeCreateWizard({
   const [createdId, setCreatedId] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
   const [wods, setWods] = useState<CreationWod[]>([]);
-  // The week a WOD is being added to, in place of the wizard.
-  const [adding, setAdding] = useState<number>();
+  // The WOD being entered, in place of the wizard.
+  const [entry, setEntry] = useState<WodEntry>();
   const addButton = useRef<HTMLButtonElement>(null);
-  // Back from a WOD's entry, to the button that opened it.
+  // Back from a WOD's entry, to the add button: a WOD changed may have moved.
   useEffect(() => {
-    if (adding === undefined) addButton.current?.focus();
-  }, [adding]);
+    if (entry === undefined) addButton.current?.focus();
+  }, [entry]);
   // Next was pressed before the sports could be shown.
   const [sportsWaiting, setSportsWaiting] = useState(false);
   // Set at once, unlike the mutation's state: a second click in the same
@@ -138,7 +139,7 @@ export function ChallengeCreateWizard({
   // Once created, nothing is left to lose. A WOD's entry has its own (one at a time).
   const blocker = useLeaveWarning(
     createdId === undefined &&
-      adding === undefined &&
+      entry === undefined &&
       Object.keys(form.formState.dirtyFields).length > 0,
   );
 
@@ -226,13 +227,20 @@ export function ChallengeCreateWizard({
 
   return (
     <FormProvider {...form}>
-      {adding !== undefined && (
+      {entry !== undefined && (
         <AddWod
           now={now}
-          week={adding}
-          onDone={(added) => {
-            if (added) setWods((list) => [...list, added]);
-            setAdding(undefined);
+          entry={entry}
+          wods={wods}
+          onDone={(saved) => {
+            if (saved) {
+              setWods((list) =>
+                'index' in entry && !entry.copy
+                  ? changedCreationWods(list, entry.index, saved)
+                  : [...list, saved],
+              );
+            }
+            setEntry(undefined);
           }}
         />
       )}
@@ -279,7 +287,15 @@ export function ChallengeCreateWizard({
                   name: t('challengeCreate.steps.wods'),
                   title: t('challengeCreate.headings.wods'),
                   content: (
-                    <WodsStep now={now} wods={wods} onAdd={setAdding} addButton={addButton} />
+                    <WodsStep
+                      now={now}
+                      wods={wods}
+                      onOpen={setEntry}
+                      onRemove={(index) =>
+                        setWods((list) => list.filter((_, position) => position !== index))
+                      }
+                      addButton={addButton}
+                    />
                   ),
                   aside: aside('challengeCreate.tips.wods'),
                 },
@@ -295,7 +311,7 @@ export function ChallengeCreateWizard({
         cancel={{ label: t('challengeCreate.cancel'), to: HOME_PATH }}
         validateStep={validateStep}
         // Kept, with its step, while a WOD is entered.
-        hidden={adding !== undefined}
+        hidden={entry !== undefined}
         finish={{
           label: t('challengeCreate.submit.label'),
           busyLabel: t('challengeCreate.submit.busy'),

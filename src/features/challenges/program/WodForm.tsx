@@ -64,6 +64,7 @@ export function WodForm({
   timeZone,
   wod,
   copied,
+  draft,
   day: firstDay,
   offeredDays,
   save,
@@ -84,6 +85,8 @@ export function WodForm({
   wod?: WOD;
   /** A new WOD's model: all of it but its day, left to choose (Q-W). */
   copied?: WOD;
+  /** An entry not published yet to open with, the creator's tips kept. */
+  draft?: WodInput;
   /** A new WOD's day at first, if offered. */
   day?: string;
   offeredDays: () => string[];
@@ -131,6 +134,7 @@ export function WodForm({
     mode: 'onTouched',
     defaultValues:
       initial ??
+      draft ??
       (wod
         ? wodInput(wod)
         : copied
