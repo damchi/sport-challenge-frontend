@@ -1322,7 +1322,10 @@ describe('ChallengeCreateWizard', () => {
         fill();
         fireEvent.click(screen.getByRole('button', { name: 'Ajouter au défi' }));
         await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
-        expect(screen.getByRole('button', { name: '+ Ajouter un WOD' })).toHaveFocus();
+        // Focused after the render that shows the step again.
+        await waitFor(() =>
+          expect(screen.getByRole('button', { name: '+ Ajouter un WOD' })).toHaveFocus(),
+        );
       }
 
       it('adds WODs on a day of the chosen week, and sends them in the order added', async () => {
@@ -1348,7 +1351,7 @@ describe('ChallengeCreateWizard', () => {
         expect(
           step()
             .getAllByRole('listitem')
-            .map((wod) => wod.textContent),
+            .map((wod) => wod.firstElementChild?.textContent),
         ).toEqual(['Box jumpMax · cm', 'For Time du lundi 12 oct.5 séries for time']);
         fireEvent.click(screen.getByRole('button', { name: 'S1' }));
         expect(step().getByText('Pas encore de WOD en semaine 1.')).toBeInTheDocument();
@@ -1361,6 +1364,78 @@ describe('ChallengeCreateWizard', () => {
           { day: '2026-10-12', format: 'max', max_unit: 'cm', title: 'Box jump' },
           { day: '2026-10-12', format: 'for_time', description: '5 séries for time' },
         ]);
+      });
+
+      // The WODs listed, by the names their actions give.
+      const listed = () =>
+        screen
+          .getAllByRole('button', { name: /^Modifier le WOD / })
+          .map((button) => button.getAttribute('aria-label')?.replace('Modifier le WOD ', ''));
+      const day = () => screen.getByLabelText('Jour');
+      async function save(button: string) {
+        fireEvent.click(screen.getByRole('button', { name: button }));
+        await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+      }
+
+      it('changes a WOD in its place, or last of the day it moves to', async () => {
+        const bodies = answerCreation();
+        await reachWods();
+        await addWod('For Time', () => type(wodName(), 'Fran'));
+        await addWod('For Time', () => type(wodName(), 'Cindy'));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier le WOD Fran' }));
+        await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD' });
+        expect(wodName()).toHaveValue('Fran');
+        type(wodName(), 'Fran 2');
+        await save('Enregistrer');
+        expect(listed()).toEqual(['Fran 2', 'Cindy']);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier le WOD Fran 2' }));
+        await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD' });
+        fireEvent.change(day(), { target: { value: '2026-10-06' } });
+        await save('Enregistrer');
+        expect(
+          step()
+            .getAllByRole('heading', { level: 3 })
+            .map((heading) => heading.textContent),
+        ).toEqual(['lundi 5 oct.', 'mardi 6 oct.']);
+        expect(listed()).toEqual(['Cindy', 'Fran 2']);
+
+        next();
+        await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
+        send();
+        await screen.findByText('Défi c42');
+        expect(bodies[0]?.wods).toEqual([
+          { day: '2026-10-05', format: 'for_time', title: 'Cindy' },
+          { day: '2026-10-06', format: 'for_time', title: 'Fran 2' },
+        ]);
+      });
+
+      it('copies a WOD last of the day chosen, the original unchanged', async () => {
+        await reachWods();
+        await addWod('For Time', () => type(wodName(), 'Fran'));
+        await addWod('For Time', () => type(wodName(), 'Cindy'));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Dupliquer le WOD Fran' }));
+        await screen.findByRole('heading', { level: 2, name: 'Ajouter un WOD' });
+        expect(wodName()).toHaveValue('Fran');
+        expect(screen.getByRole('radio', { name: 'For Time' })).toBeChecked();
+        expect(day()).toHaveValue('');
+        fireEvent.change(day(), { target: { value: '2026-10-05' } });
+        type(wodName(), 'Fran bis');
+        await save('Ajouter au défi');
+        expect(listed()).toEqual(['Fran', 'Cindy', 'Fran bis']);
+      });
+
+      it('removes a WOD at once, says so and keeps the focus on the step', async () => {
+        await reachWods();
+        await addWod('For Time', () => type(wodName(), 'Fran'));
+        await addWod('For Time', () => type(wodName(), 'Cindy'));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Retirer le WOD Fran' }));
+        expect(listed()).toEqual(['Cindy']);
+        expect(screen.getByRole('status')).toHaveTextContent('WOD « Fran » retiré.');
+        expect(screen.getByRole('button', { name: '+ Ajouter un WOD' })).toHaveFocus();
       });
 
       it('names the WODs when the server refuses one', async () => {

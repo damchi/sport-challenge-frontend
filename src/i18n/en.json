@@ -923,6 +923,9 @@
       "count_one": "{{count}} WOD",
       "count_other": "{{count}} WODs",
       "add": "+ Add a WOD",
+      "remove": "Remove",
+      "removeLabel": "Remove the WOD {{name}}",
+      "removed": "WOD “{{name}}” removed.",
       "back": "WODs",
       "submit": "Add to the challenge"
     },
