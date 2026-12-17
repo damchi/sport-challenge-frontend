@@ -23,18 +23,35 @@ test('a user creates a CrossFit challenge and lands on its page', async ({ page 
   await expect(page.getByRole('heading', { name: 'WOD' }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Suivant' }).click();
 
-  // Its own step, optional: on without a WOD.
+  // Its own step: two WODs on its first day, in the order added.
   await expect(page.getByRole('heading', { level: 2, name: 'Les WODs' })).toBeVisible();
+  for (const name of ['Fran', 'Cindy']) {
+    await page.getByRole('button', { name: '+ Ajouter un WOD' }).click();
+    await page.getByRole('textbox', { name: 'Nom du WOD' }).fill(name);
+    await page.getByRole('radio', { name: 'For Time' }).check();
+    await page.getByRole('button', { name: 'Ajouter au défi' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Les WODs' })).toBeVisible();
+  }
   await page.getByRole('button', { name: 'Suivant' }).click();
 
   await expect(page.getByRole('heading', { level: 2, name: 'Tout vérifier' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'WODs' })).toContainText(
+    'lundi 23 nov. : Fran, Cindy',
+  );
   const creation = page.waitForRequest(
     (request) => request.method() === 'POST' && request.url().endsWith('/api/v1/challenges'),
   );
   await page.getByRole('button', { name: 'Créer le défi' }).click();
 
   const body: unknown = (await creation).postDataJSON();
-  expect(body).toMatchObject({ title: 'Hiver à la box', reference_sport: 'crossfit' });
+  expect(body).toMatchObject({
+    title: 'Hiver à la box',
+    reference_sport: 'crossfit',
+    wods: [
+      { day: '2026-11-23', format: 'for_time', title: 'Fran' },
+      { day: '2026-11-23', format: 'for_time', title: 'Cindy' },
+    ],
+  });
   // Its two categories come with the sport.
   expect(body).not.toHaveProperty('categories');
   // The mocks answer a CrossFit creation with their CrossFit challenge.

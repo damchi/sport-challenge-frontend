@@ -851,6 +851,13 @@
       "period": "Period",
       "step": "Increment X: {{step}}",
       "final": "Once the challenge is created, only the title and description can be changed: categories, reference sport, settings, dates and visibility are fixed.",
+      "finalWods": "The WODs, though, are added and changed later from the Program.",
+      "weeks_one": "Week {{weeks}}",
+      "weeks_other": "Weeks {{weeks}}",
+      "weekRange": "{{first}} to {{last}}",
+      "wodDay": "<b>{{day}}</b>: {{wods}}",
+      "noWod": "No WOD yet",
+      "noWodDetail": "Add them whenever you like, from the Program",
       "sections": {
         "info": "Details",
         "dates": "Dates",
@@ -933,7 +940,8 @@
       "categories": "Think of adding a category besides the time: the distance rewards volume, the elimination progress, the Grand Prix the best weeks, the total elevation gain the climbers.",
       "crossfit": "You add the WODs at the next step, or later, as the challenge goes on, from its page.\nEach participant is ranked in the division their profile has when they join, men or women, and in scratch, with everyone. Without a division, in scratch only.",
       "wods": "Participants see the WODs of the current week. Those of the following weeks appear when their week starts.\nNothing is set in stone here: you can add, change or remove WODs after creating the challenge.",
-      "recap": "Everything is fixed at creation except the title and description, which can be changed from the challenge's page."
+      "recap": "Everything is fixed at creation except the title and description, which can be changed from the challenge's page.",
+      "recapCrossfit": "Everything is fixed at creation except the title, the description and the WODs, which can be changed from the challenge's page."
     }
   },
   "challengeDetail": {

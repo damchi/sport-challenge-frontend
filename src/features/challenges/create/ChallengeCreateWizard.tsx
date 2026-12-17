@@ -288,8 +288,8 @@ export function ChallengeCreateWizard({
           {
             name: t('challengeCreate.steps.recap'),
             title: t('challengeCreate.headings.recap'),
-            content: (goTo) => <RecapStep now={now} error={submitError} goTo={goTo} />,
-            aside: aside('challengeCreate.tips.recap'),
+            content: (goTo) => <RecapStep now={now} wods={wods} error={submitError} goTo={goTo} />,
+            aside: aside(`challengeCreate.tips.${crossfit ? 'recapCrossfit' : 'recap'}`),
           },
         ]}
         cancel={{ label: t('challengeCreate.cancel'), to: HOME_PATH }}
