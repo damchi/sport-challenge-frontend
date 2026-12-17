@@ -3,23 +3,14 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { addToDate, localDate } from '../../../domain/challengeWindow';
+import type { CreationWod } from '../../../domain/challengeCreate';
 import { challengeStartDay } from '../../../domain/format/challengeDates';
 import type { ChallengeCreateInput } from '../../../domain/schemas/challenge';
-import type { WodValues } from '../../../domain/schemas/wod';
 import { WodFormatLabel } from '../program/WodDetails';
 import { WodForm } from '../program/WodForm';
 import { useWodName } from '../program/useWodName';
 import { WeekPicker } from '../program/WeekPicker';
 import { windowPreview } from './windowPreview';
-
-/**
- * A WOD added while creating: the rank of its day in the challenge (0, its
- * first day), not its date, so it follows a change of dates (SC-WEB-450).
- */
-export interface CreationWod {
-  rank: number;
-  wod: Omit<WodValues, 'day'>;
-}
 
 /** The days of the challenge being created, in order. */
 function useChallengeDays() {

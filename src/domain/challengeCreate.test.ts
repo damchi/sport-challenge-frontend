@@ -247,6 +247,47 @@ describe('challengeCreateRequest', () => {
         ?.elimination?.step_meters,
     ).toBe(300);
   });
+
+  describe('wods', () => {
+    const CROSSFIT_VALUES = { ...VALUES, reference_sport: 'crossfit' };
+    const amrap = { format: 'amrap' as const, duration_seconds: 720, title: 'Cindy' };
+    const forTime = { format: 'for_time' as const, description: '21-15-9' };
+
+    it('sends none without a WOD', () => {
+      expect(challengeCreateRequest(CROSSFIT_VALUES, SPORTS, [])).not.toHaveProperty('wods');
+    });
+
+    it('dates each WOD by the rank of its day, in the order added', () => {
+      expect(
+        challengeCreateRequest(CROSSFIT_VALUES, SPORTS, [
+          { rank: 7, wod: amrap },
+          { rank: 0, wod: forTime },
+          { rank: 7, wod: forTime },
+        ]).wods,
+      ).toEqual([
+        { ...amrap, day: '2026-10-12' },
+        { ...forTime, day: '2026-10-05' },
+        { ...forTime, day: '2026-10-12' },
+      ]);
+    });
+
+    it.each([
+      ['crosses the November time change', '2026-10-05', 28, '2026-11-02'],
+      ['crosses the March time change', '2026-03-02', 13, '2026-03-15'],
+      ['is the last day of a challenge over a new year', '2026-12-28', 13, '2027-01-10'],
+    ])('rank %s', (_name, start_date, rank, day) => {
+      expect(
+        challengeCreateRequest({ ...CROSSFIT_VALUES, start_date }, SPORTS, [{ rank, wod: amrap }])
+          .wods,
+      ).toEqual([{ ...amrap, day }]);
+    });
+
+    it('sends none under another reference sport', () => {
+      expect(challengeCreateRequest(VALUES, SPORTS, [{ rank: 0, wod: amrap }])).not.toHaveProperty(
+        'wods',
+      );
+    });
+  });
 });
 
 describe('formFieldOf', () => {

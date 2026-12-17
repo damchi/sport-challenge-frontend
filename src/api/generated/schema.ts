@@ -262,7 +262,9 @@ export interface paths {
          *     lasts `weeks` local weeks. The reference sport is frozen at creation,
          *     and so is the minimum of week 1 of the elimination
          *     (`elimination_first_week_minimum_meters`).
-         *     A one-week challenge may have an elimination.
+         *     A one-week challenge may have an elimination. A CrossFit challenge
+         *     may come with its WODs (`wods`, Q-AA), created in the same
+         *     transaction.
          */
         post: operations["createChallenge"];
         delete?: never;
@@ -2745,6 +2747,17 @@ export interface components {
              * @example run
              */
             reference_sport?: string;
+            /**
+             * @description The WODs of a CrossFit challenge, created with it, all or none
+             *     (README §2.1, Q-AA): optional, 50 at most. Each follows the rules
+             *     of `POST /challenges/{challengeId}/wods` (a day of the challenge,
+             *     today or later); a refused one answers 400 `validation_failed`
+             *     naming its place and its field (`wods.1.duration_seconds`,
+             *     `wods.0.day`), and nothing is created. Those of a day are listed in
+             *     the order given (Q-M). With another `reference_sport`, a list
+             *     that is not empty answers 400 `validation_failed` on `wods`.
+             */
+            wods?: components["schemas"]["WODCreate"][];
         };
         /**
          * @description The optional categories the creator chooses, each present to be
