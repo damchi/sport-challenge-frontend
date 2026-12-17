@@ -121,6 +121,9 @@ function WodsRecap({ wods }: { wods: readonly CreationWod[] }) {
               value={t('challengeCreate.wods.count', { count: weekWods(week).length })}
               detail={ranks.map((rank) => {
                 const day = addToDate(startDate, { days: rank });
+                const refused = wods.filter(
+                  (creation) => creation.rank === rank && creation.refused,
+                );
                 return (
                   <span key={rank} className="block">
                     <Trans
@@ -134,6 +137,12 @@ function WodsRecap({ wods }: { wods: readonly CreationWod[] }) {
                       }}
                       components={{ b: <strong className="text-fg" /> }}
                     />
+                    {refused.map(({ wod }, index) => (
+                      <span key={index} className="mt-1 flex gap-2 text-risk-fg">
+                        <TriangleAlert aria-hidden="true" size={18} className="mt-0.5 flex-none" />
+                        {t('challengeCreate.wods.refused', { name: name({ ...wod, day }) })}
+                      </span>
+                    ))}
                   </span>
                 );
               })}

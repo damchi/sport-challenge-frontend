@@ -2,6 +2,7 @@ import {
   changedCreationWods,
   challengeCreateRequest,
   formFieldOf,
+  refusedWodFields,
   referenceHasDistance,
   referenceSports,
   sortSportsByName,
@@ -109,6 +110,39 @@ describe('weekRanges', () => {
       [3, 5],
       [7, 7],
     ]);
+  });
+});
+
+describe('refusedWodFields', () => {
+  it('gives the fields of each WOD refused, by its place, the others left out', () => {
+    expect(
+      refusedWodFields(['title', 'wods.1.duration_seconds', 'wods.0.day', 'wods.1.title', 'wods']),
+    ).toEqual(
+      new Map([
+        [1, ['duration_seconds', 'title']],
+        [0, ['day']],
+      ]),
+    );
+    expect(refusedWodFields([''])).toEqual(new Map());
+  });
+
+  it('keeps the whole field after the place, dots included', () => {
+    expect(refusedWodFields(['wods.2.parts.0.title'])).toEqual(new Map([[2, ['parts.0.title']]]));
+  });
+
+  it('reads a place of several digits as one number (the 50th WOD is place 49)', () => {
+    expect(refusedWodFields(['wods.49.title', 'wods.10.day'])).toEqual(
+      new Map([
+        [49, ['title']],
+        [10, ['day']],
+      ]),
+    );
+  });
+
+  it('leaves out malformed names: no field, non-numeric place, prefix only', () => {
+    expect(
+      refusedWodFields(['wods.1', 'wods.1.', 'wods.x.title', 'wods..title', 'xwods.1.title']),
+    ).toEqual(new Map());
   });
 });
 
