@@ -959,7 +959,14 @@
       "removeLabel": "Retirer le WOD {{name}}",
       "removed": "WOD « {{name}} » retiré.",
       "back": "WODs",
-      "submit": "Ajouter au défi"
+      "submit": "Ajouter au défi",
+      "out": {
+        "heading_one": "{{count}} WOD hors des dates du défi",
+        "heading_many": "{{count}} WODs hors des dates du défi",
+        "heading_other": "{{count}} WODs hors des dates du défi",
+        "text": "Les dates du défi ont changé ou le jour est passé. Change leur jour ou retire-les pour continuer.",
+        "refused": "Des WODs sont hors des dates du défi. Change leur jour ou retire-les à l'étape « WODs », puis crée le défi."
+      }
     },
     "tips": {
       "title": "Bon à savoir",

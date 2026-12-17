@@ -934,7 +934,13 @@
       "removeLabel": "Remove the WOD {{name}}",
       "removed": "WOD “{{name}}” removed.",
       "back": "WODs",
-      "submit": "Add to the challenge"
+      "submit": "Add to the challenge",
+      "out": {
+        "heading_one": "{{count}} WOD outside the challenge dates",
+        "heading_other": "{{count}} WODs outside the challenge dates",
+        "text": "The challenge dates changed or the day has passed. Change their day or remove them to go on.",
+        "refused": "Some WODs are outside the challenge dates. Change their day or remove them at the “WODs” step, then create the challenge."
+      }
     },
     "tips": {
       "title": "Good to know",
