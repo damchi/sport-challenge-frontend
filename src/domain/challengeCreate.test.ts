@@ -1,4 +1,5 @@
 import {
+  changedCreationWods,
   challengeCreateRequest,
   formFieldOf,
   referenceHasDistance,
@@ -94,6 +95,39 @@ describe('sortSportsByName', () => {
     );
     // "É" sorts with "E", before "N", in French.
     expect(sorted.map(({ code }) => code)).toEqual(['hike', 'swim', 'xc_ski', 'ride', 'other']);
+  });
+});
+
+describe('changedCreationWods', () => {
+  const wod = (title: string) => ({ format: 'for_time' as const, title });
+  const wods = [
+    { rank: 0, wod: wod('Fran') },
+    { rank: 0, wod: wod('Cindy') },
+    { rank: 1, wod: wod('Grace') },
+  ];
+
+  it('keeps a WOD changed on its day in its place', () => {
+    expect(changedCreationWods(wods, 0, { rank: 0, wod: wod('Fran 2') })).toEqual([
+      { rank: 0, wod: wod('Fran 2') },
+      wods[1],
+      wods[2],
+    ]);
+  });
+
+  it('puts a WOD moved to another day last of that day', () => {
+    expect(changedCreationWods(wods, 0, { rank: 1, wod: wod('Fran') })).toEqual([
+      wods[1],
+      wods[2],
+      { rank: 1, wod: wod('Fran') },
+    ]);
+  });
+
+  it('puts a WOD moved to an earlier day last of that day, the original place left', () => {
+    expect(changedCreationWods(wods, 2, { rank: 0, wod: wod('Grace') })).toEqual([
+      wods[0],
+      wods[1],
+      { rank: 0, wod: wod('Grace') },
+    ]);
   });
 });
 

@@ -155,6 +155,20 @@ export interface CreationWod {
 }
 
 /**
+ * `wods` with the one at `index` changed: in its place among its day's, or
+ * last of its new day once moved.
+ */
+export function changedCreationWods(
+  wods: readonly CreationWod[],
+  index: number,
+  changed: CreationWod,
+): CreationWod[] {
+  return wods[index]?.rank === changed.rank
+    ? wods.map((wod, position) => (position === index ? changed : wod))
+    : [...wods.filter((_, position) => position !== index), changed];
+}
+
+/**
  * The creation request. The cumulative time is always there: only the
  * categories chosen are sent (`challengeCategories`); every km counts as
  * one, whatever the sport (README §2). The WODs go with a CrossFit challenge

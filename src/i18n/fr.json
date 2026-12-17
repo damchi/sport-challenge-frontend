@@ -947,6 +947,9 @@
       "count_many": "{{count}} WODs",
       "count_other": "{{count}} WODs",
       "add": "+ Ajouter un WOD",
+      "remove": "Retirer",
+      "removeLabel": "Retirer le WOD {{name}}",
+      "removed": "WOD « {{name}} » retiré.",
       "back": "WODs",
       "submit": "Ajouter au défi"
     },
