@@ -7,6 +7,7 @@ import {
   sortSportsByName,
   weekRanges,
   withoutDistanceChoices,
+  wodOutOfChallenge,
 } from './challengeCreate';
 
 const SPORTS = [
@@ -108,6 +109,48 @@ describe('weekRanges', () => {
       [3, 5],
       [7, 7],
     ]);
+  });
+});
+
+describe('wodOutOfChallenge', () => {
+  const wod = (rank: number) => ({ rank, wod: { format: 'for_time' as const, title: 'Fran' } });
+
+  it('keeps a WOD within the weeks, from today on', () => {
+    expect(wodOutOfChallenge(wod(0), '2026-11-23', 2, '2026-11-23')).toBe(false);
+    expect(wodOutOfChallenge(wod(13), '2026-11-23', 2, '2026-11-23')).toBe(false);
+  });
+
+  it('leaves out a WOD past the last week, back in once the weeks are back', () => {
+    expect(wodOutOfChallenge(wod(14), '2026-11-23', 2, '2026-11-23')).toBe(true);
+    expect(wodOutOfChallenge(wod(14), '2026-11-23', 3, '2026-11-23')).toBe(false);
+  });
+
+  it('leaves out a WOD whose day passed', () => {
+    expect(wodOutOfChallenge(wod(0), '2026-11-23', 2, '2026-11-24')).toBe(true);
+    expect(wodOutOfChallenge(wod(1), '2026-11-23', 2, '2026-11-24')).toBe(false);
+  });
+
+  it('moves a WOD with the first day, by calendar days across a time change', () => {
+    // 2026-11-01: end of summer time in America/Toronto, within the week moved to.
+    expect(wodOutOfChallenge(wod(6), '2026-10-26', 1, '2026-11-01')).toBe(false);
+    expect(wodOutOfChallenge(wod(6), '2026-10-19', 1, '2026-11-01')).toBe(true);
+  });
+
+  it('keeps the last day of a 1-week challenge and leaves out the day after', () => {
+    expect(wodOutOfChallenge(wod(6), '2026-11-23', 1, '2026-11-23')).toBe(false);
+    expect(wodOutOfChallenge(wod(7), '2026-11-23', 1, '2026-11-23')).toBe(true);
+  });
+
+  it('leaves out a WOD on its last day once that day passed', () => {
+    expect(wodOutOfChallenge(wod(6), '2026-11-23', 1, '2026-11-29')).toBe(false);
+    expect(wodOutOfChallenge(wod(6), '2026-11-23', 1, '2026-11-30')).toBe(true);
+  });
+
+  it('counts calendar days across the spring time change', () => {
+    // 2027-03-14: start of summer time in America/Toronto (a 23-hour day).
+    expect(wodOutOfChallenge(wod(1), '2027-03-13', 1, '2027-03-14')).toBe(false);
+    expect(wodOutOfChallenge(wod(1), '2027-03-13', 1, '2027-03-15')).toBe(true);
+    expect(wodOutOfChallenge(wod(2), '2027-03-13', 1, '2027-03-15')).toBe(false);
   });
 });
 

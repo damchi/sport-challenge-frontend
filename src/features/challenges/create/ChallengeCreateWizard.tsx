@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { FormProvider, useForm, useWatch, type FieldErrors, type FieldPath } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -17,7 +18,9 @@ import {
   DEFAULT_REFERENCE_SPORT,
   ELIMINATION_FIRST_WEEK_MINIMUM_METERS,
   formFieldOf,
+  wodOutOfChallenge,
 } from '../../../domain/challengeCreate';
+import { localDate } from '../../../domain/challengeWindow';
 import {
   challengeCreateSchema,
   type ChallengeCreateInput,
@@ -32,6 +35,9 @@ import { RecapStep } from './RecapStep';
 import { useLeaveWarning } from './useLeaveWarning';
 import { AddWod, WodsStep, type WodEntry } from './WodsStep';
 import { HOME_PATH } from '../../../lib/paths';
+
+// The WODs' step, a CrossFit challenge's: the fourth, after the categories.
+const WODS_STEP = 3;
 
 // Fields checked before leaving each step, in step order; the recap sends the
 // whole form, checked once more.
@@ -97,6 +103,9 @@ export function ChallengeCreateWizard({
   // The WOD being entered, in place of the wizard.
   const [entry, setEntry] = useState<WodEntry>();
   const addButton = useRef<HTMLButtonElement>(null);
+  const outHeading = useRef<HTMLHeadingElement>(null);
+  // Create was pressed with WODs out of the challenge.
+  const [outRefused, setOutRefused] = useState(false);
   // Back from a WOD's entry, to the add button: a WOD changed may have moved.
   useEffect(() => {
     if (entry === undefined) addButton.current?.focus();
@@ -108,6 +117,8 @@ export function ChallengeCreateWizard({
   const sending = useRef(false);
   // "Today" is the page's opening day: the server checks the date again.
   const [now] = useState(() => givenNow ?? new Date());
+  // Read again at each step and WOD entry: a WOD's day passes at midnight.
+  const [checkedAt, setCheckedAt] = useState(now);
   const [timeZone] = useState(() => defaultTimeZone(deviceZone));
   // Read once: the picker's labels cost one Intl format per zone.
   const [timeZones] = useState(() => givenTimeZones ?? supportedTimeZones([timeZone]));
@@ -134,6 +145,11 @@ export function ChallengeCreateWizard({
     },
   });
   const crossfit = useWatch({ control: form.control, name: 'reference_sport' }) === CROSSFIT;
+  const hasOutWods = (at: Date) => {
+    const { start_date: startDate, weeks, timezone } = form.getValues();
+    const today = localDate(at, timezone);
+    return wods.some((wod) => wodOutOfChallenge(wod, startDate, weeks, today));
+  };
   // Not `isDirty`: under StrictMode the double mount sets it for the radios
   // without a default (null against undefined); the changed fields are exact.
   // Once created, nothing is left to lose. A WOD's entry has its own (one at a time).
@@ -206,6 +222,15 @@ export function ChallengeCreateWizard({
   };
 
   const validateStep = async (index: number) => {
+    const at = givenNow ?? new Date();
+    // Rendered at once: a WOD out since midnight is listed before its heading takes the focus.
+    flushSync(() => setCheckedAt(at));
+    // Next and Create stay until each WOD fits the challenge, and say why.
+    if (crossfit && index >= WODS_STEP && hasOutWods(at)) {
+      if (index === WODS_STEP) outHeading.current?.focus();
+      else setOutRefused(true);
+      return false;
+    }
     const fields = STEP_FIELDS[index];
     const valid = fields ? await form.trigger(fields, { shouldFocus: true }) : true;
     // The reference is seen before going on: not while
@@ -229,7 +254,7 @@ export function ChallengeCreateWizard({
     <FormProvider {...form}>
       {entry !== undefined && (
         <AddWod
-          now={now}
+          now={checkedAt}
           entry={entry}
           wods={wods}
           onDone={(saved) => {
@@ -288,13 +313,17 @@ export function ChallengeCreateWizard({
                   title: t('challengeCreate.headings.wods'),
                   content: (
                     <WodsStep
-                      now={now}
+                      now={checkedAt}
                       wods={wods}
-                      onOpen={setEntry}
+                      onOpen={(opened) => {
+                        setCheckedAt(givenNow ?? new Date());
+                        setEntry(opened);
+                      }}
                       onRemove={(index) =>
                         setWods((list) => list.filter((_, position) => position !== index))
                       }
                       addButton={addButton}
+                      outHeading={outHeading}
                     />
                   ),
                   aside: aside('challengeCreate.tips.wods'),
@@ -304,7 +333,18 @@ export function ChallengeCreateWizard({
           {
             name: t('challengeCreate.steps.recap'),
             title: t('challengeCreate.headings.recap'),
-            content: (goTo) => <RecapStep now={now} wods={wods} error={submitError} goTo={goTo} />,
+            content: (goTo) => (
+              <RecapStep
+                now={now}
+                wods={wods}
+                error={
+                  outRefused && hasOutWods(checkedAt)
+                    ? t('challengeCreate.wods.out.refused')
+                    : submitError
+                }
+                goTo={goTo}
+              />
+            ),
             aside: aside(`challengeCreate.tips.${crossfit ? 'recapCrossfit' : 'recap'}`),
           },
         ]}

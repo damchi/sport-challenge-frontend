@@ -24,10 +24,13 @@ function renderWizard({
   timeZones = ZONES,
   deviceZone = 'America/Toronto',
   queryClient = createTestQueryClient(),
+  systemClock = false,
 }: {
   timeZones?: readonly string[];
   deviceZone?: string;
   queryClient?: ReturnType<typeof createTestQueryClient>;
+  /** The clock read, faked by the test (vi.setSystemTime), in place of NOW. */
+  systemClock?: boolean;
 } = {}) {
   const router = createMemoryRouter(
     [
@@ -36,7 +39,11 @@ function renderWizard({
         element: (
           <>
             <Link to="/">Accueil</Link>
-            <ChallengeCreateWizard now={NOW} timeZones={timeZones} deviceZone={deviceZone} />
+            <ChallengeCreateWizard
+              now={systemClock ? undefined : NOW}
+              timeZones={timeZones}
+              deviceZone={deviceZone}
+            />
           </>
         ),
       },
@@ -1404,6 +1411,130 @@ describe('ChallengeCreateWizard', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Modifier : WODs' }));
         await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+      });
+
+      const outOfDates = () => screen.queryByRole('region', { name: /hors des dates du défi$/ });
+      async function backToDates() {
+        for (const heading of ['Comment on gagne', 'Quand ça se passe']) {
+          fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+          await screen.findByRole('heading', { level: 2, name: heading });
+        }
+      }
+      async function forwardToWods() {
+        next();
+        await screen.findByRole('heading', { level: 2, name: 'Comment on gagne' });
+        next();
+        await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+      }
+
+      it('keeps the WODs with the dates, apart and blocking once out of them', async () => {
+        await reachWods();
+        await addWod('For Time', () => type(wodName(), 'Fran'));
+        fireEvent.click(screen.getByRole('button', { name: 'S6' }));
+        await addWod('For Time', () => type(wodName(), 'Grace'));
+
+        // A week later: each WOD keeps its week and its day in it.
+        await backToDates();
+        type(startDate(), '2026-10-12');
+        await forwardToWods();
+        expect(step().getByRole('heading', { level: 3 })).toHaveTextContent('lundi 12 oct.');
+
+        // Shortened: the WODs of the weeks taken off are apart, Next stays.
+        await backToDates();
+        type(weeks(), '5');
+        await forwardToWods();
+        expect(within(outOfDates() ?? document.body).getByRole('heading')).toHaveTextContent(
+          '1 WOD hors des dates du défi',
+        );
+        expect(outOfDates()).toHaveTextContent(
+          'Les dates du défi ont changé ou le jour est passé. Change leur jour ou retire-les pour continuer.',
+        );
+        // Apart, before the weeks, with its day.
+        expect(listed()).toEqual(['Grace', 'Fran']);
+        expect(outOfDates()).toHaveTextContent('Gracelundi 16 nov.');
+        expect(
+          within(outOfDates() ?? document.body).queryByRole('button', { name: /^Dupliquer/ }),
+        ).not.toBeInTheDocument();
+        next();
+        await waitFor(() =>
+          expect(within(outOfDates() ?? document.body).getByRole('heading')).toHaveFocus(),
+        );
+        expect(screen.getByRole('heading', { level: 2, name: 'Les WODs' })).toBeInTheDocument();
+
+        // Lengthened again: back in its week.
+        await backToDates();
+        type(weeks(), '6');
+        await forwardToWods();
+        expect(outOfDates()).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'S6' }));
+        expect(listed()).toEqual(['Grace']);
+
+        // Out again, then changed to a day of the challenge.
+        await backToDates();
+        type(weeks(), '5');
+        await forwardToWods();
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier le WOD Grace' }));
+        await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD' });
+        expect(day()).toHaveValue('');
+        fireEvent.change(day(), { target: { value: '2026-11-09' } });
+        await save('Enregistrer');
+        expect(outOfDates()).not.toBeInTheDocument();
+        next();
+        await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
+      });
+
+      describe('once midnight passes', () => {
+        beforeEach(() => {
+          vi.useFakeTimers({ toFake: ['Date'] });
+          vi.setSystemTime(NOW);
+        });
+        afterEach(() => vi.useRealTimers());
+
+        it('flags a WOD whose day passed, in the time zone of the challenge', async () => {
+          const bodies = answerCreation();
+          renderWizard({ systemClock: true });
+          await fillInfoStep();
+          type(weeks(), '1');
+          type(startDate(), '2026-10-01');
+          next();
+          await screen.findByRole('heading', { level: 2, name: 'Comment on gagne' });
+          fireEvent.change(reference(), { target: { value: 'crossfit' } });
+          next();
+          await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+          await addWod('For Time', () => type(wodName(), 'Fran'));
+          await addWod('For Time', () => {
+            type(wodName(), 'Cindy');
+            fireEvent.change(day(), { target: { value: '2026-10-02' } });
+          });
+
+          // 19:30 in Toronto, 01:30 the next day in Paris.
+          vi.setSystemTime(new Date('2026-10-01T23:30:00Z'));
+          await backToDates();
+          chooseTimeZone('Paris');
+          await forwardToWods();
+          expect(outOfDates()).toHaveTextContent('1 WOD hors des dates du défi');
+
+          await backToDates();
+          chooseTimeZone('Toronto');
+          await forwardToWods();
+          expect(outOfDates()).not.toBeInTheDocument();
+
+          // Midnight in Toronto while on the step: Next lists it, and goes there.
+          vi.setSystemTime(new Date('2026-10-02T05:00:00Z'));
+          next();
+          expect(within(outOfDates() ?? document.body).getByRole('heading')).toHaveFocus();
+          fireEvent.click(screen.getByRole('button', { name: 'Retirer le WOD Fran' }));
+          next();
+          await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
+
+          // Midnight again, on the recap: Create stays, and says why.
+          vi.setSystemTime(new Date('2026-10-03T05:00:00Z'));
+          send();
+          expect(await screen.findByRole('alert')).toHaveTextContent(
+            "Des WODs sont hors des dates du défi. Change leur jour ou retire-les à l'étape « WODs », puis crée le défi.",
+          );
+          expect(bodies).toEqual([]);
+        });
       });
 
       // The WODs listed, by the names their actions give.

@@ -166,6 +166,21 @@ export function weekRanges(weeks: readonly number[]): [number, number][] {
 }
 
 /**
+ * Whether a WOD of a challenge being created no longer fits it (Q-AA): past
+ * its last week once shortened, or before `today` (in its time zone) once
+ * midnight passed. Its rank keeps it in its week and its day when the first
+ * day moves.
+ */
+export function wodOutOfChallenge(
+  { rank }: CreationWod,
+  startDate: string,
+  weeks: number,
+  today: string,
+): boolean {
+  return rank >= weeks * 7 || addToDate(startDate, { days: rank }) < today;
+}
+
+/**
  * `wods` with the one at `index` changed: in its place among its day's, or
  * last of its new day once moved.
  */
