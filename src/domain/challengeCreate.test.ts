@@ -5,6 +5,7 @@ import {
   referenceHasDistance,
   referenceSports,
   sortSportsByName,
+  weekRanges,
   withoutDistanceChoices,
 } from './challengeCreate';
 
@@ -95,6 +96,18 @@ describe('sortSportsByName', () => {
     );
     // "É" sorts with "E", before "N", in French.
     expect(sorted.map(({ code }) => code)).toEqual(['hike', 'swim', 'xc_ski', 'ride', 'other']);
+  });
+});
+
+describe('weekRanges', () => {
+  it('joins the weeks in a row, apart or not', () => {
+    expect(weekRanges([])).toEqual([]);
+    expect(weekRanges([3])).toEqual([[3, 3]]);
+    expect(weekRanges([1, 3, 4, 5, 7])).toEqual([
+      [1, 1],
+      [3, 5],
+      [7, 7],
+    ]);
   });
 });
 

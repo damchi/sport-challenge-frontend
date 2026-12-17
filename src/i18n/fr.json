@@ -874,6 +874,14 @@
       "period": "Période",
       "step": "Incrément X : {{step}}",
       "final": "Après la création, seuls le titre et la description pourront être modifiés : catégories, sport de référence, réglages, dates et visibilité seront figés.",
+      "finalWods": "Les WODs, eux, s'ajoutent et se modifient ensuite depuis le Programme.",
+      "weeks_one": "Semaine {{weeks}}",
+      "weeks_many": "Semaines {{weeks}}",
+      "weeks_other": "Semaines {{weeks}}",
+      "weekRange": "{{first}} à {{last}}",
+      "wodDay": "<b>{{day}}</b> : {{wods}}",
+      "noWod": "Pas encore de WOD",
+      "noWodDetail": "À ajouter quand tu veux, depuis le Programme",
       "sections": {
         "info": "Infos",
         "dates": "Dates",
@@ -960,7 +968,8 @@
       "categories": "Pense à ajouter une catégorie en plus du temps : la distance récompense le volume, l'élimination la progression, le Grand prix les meilleures semaines, le D+ cumulé les grimpeurs.",
       "crossfit": "Tu ajoutes les WODs à l'étape suivante, ou plus tard, au fil du défi, depuis sa page.\nChaque participant est classé dans la division de son profil au moment où il rejoint le défi, hommes ou femmes, et au scratch, avec tout le monde. Sans division, au scratch seulement.",
       "wods": "Les participants voient les WODs de la semaine en cours. Ceux des semaines suivantes apparaissent au début de leur semaine.\nRien n'est figé ici : tu pourras ajouter, modifier ou retirer des WODs après la création.",
-      "recap": "Tout est figé à la création, sauf le titre et la description : ils se modifient depuis la page du défi."
+      "recap": "Tout est figé à la création, sauf le titre et la description : ils se modifient depuis la page du défi.",
+      "recapCrossfit": "Tout est figé à la création, sauf le titre, la description et les WODs : ils se modifient depuis la page du défi."
     }
   },
   "challengeDetail": {

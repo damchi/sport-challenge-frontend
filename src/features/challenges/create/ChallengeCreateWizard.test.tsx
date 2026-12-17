@@ -1011,6 +1011,10 @@ describe('ChallengeCreateWizard', () => {
           'Après la création, seuls le titre et la description pourront être modifiés : catégories, sport de référence, réglages, dates et visibilité seront figés.',
         ),
       ).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'WODs' })).not.toBeInTheDocument();
+      expect(screen.getByRole('complementary')).toHaveTextContent(
+        'sauf le titre et la description :',
+      );
 
       send();
 
@@ -1366,6 +1370,42 @@ describe('ChallengeCreateWizard', () => {
         ]);
       });
 
+      it('sums up the WODs by week and day, the weeks without together', async () => {
+        await reachWods();
+        fireEvent.click(screen.getByRole('button', { name: 'S2' }));
+        await addWod('For Time', () => type(wodName(), 'Fran'));
+        await addWod('For Time', () => type(wodName(), 'Cindy'));
+        fireEvent.click(screen.getByRole('button', { name: 'S4' }));
+        await addWod('For Time', () => type(wodName(), 'Grace'));
+        next();
+        await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
+
+        const wods = screen.getByRole('region', { name: 'WODs' });
+        expect(
+          within(wods)
+            .getAllByRole('definition')
+            .map((value) => value.textContent),
+        ).toEqual([
+          '2 WODslundi 12 oct. : Fran, Cindy',
+          '1 WODlundi 26 oct. : Grace',
+          'Pas encore de WODÀ ajouter quand tu veux, depuis le Programme',
+        ]);
+        expect(
+          within(wods)
+            .getAllByRole('term')
+            .map((label) => label.textContent),
+        ).toEqual(['Semaine 2', 'Semaine 4', 'Semaines 1, 3, 5 à 6']);
+        expect(
+          screen.getByText(/seront figés\. Les WODs, eux, s'ajoutent et se modifient ensuite/),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('complementary')).toHaveTextContent(
+          'sauf le titre, la description et les WODs',
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier : WODs' }));
+        await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+      });
+
       // The WODs listed, by the names their actions give.
       const listed = () =>
         screen
@@ -1544,6 +1584,9 @@ describe('ChallengeCreateWizard', () => {
       expect(screen.getByText(/^Étape 5 sur 5/)).toBeInTheDocument();
       expect(step().queryByText('Présence', { selector: 'dt' })).not.toBeInTheDocument();
       expect(row('WOD')).toHaveTextContent(/^InclusChaque WOD a trois classements/);
+      expect(row('Semaines 1 à 6')).toHaveTextContent(
+        'Pas encore de WODÀ ajouter quand tu veux, depuis le Programme',
+      );
       for (const label of ['Temps cumulé', 'Grand prix', 'Coefficients']) {
         expect(step().queryByText(label, { selector: 'dt' })).not.toBeInTheDocument();
       }

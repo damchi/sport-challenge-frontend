@@ -154,6 +154,17 @@ export interface CreationWod {
   wod: Omit<WodValues, 'day'>;
 }
 
+/** Week numbers in order, as ranges of weeks in a row: 2, 4, 5, 6 → [2, 2], [4, 6]. */
+export function weekRanges(weeks: readonly number[]): [number, number][] {
+  const ranges: [number, number][] = [];
+  for (const week of weeks) {
+    const last = ranges.at(-1);
+    if (last && last[1] === week - 1) last[1] = week;
+    else ranges.push([week, week]);
+  }
+  return ranges;
+}
+
 /**
  * `wods` with the one at `index` changed: in its place among its day's, or
  * last of its new day once moved.
