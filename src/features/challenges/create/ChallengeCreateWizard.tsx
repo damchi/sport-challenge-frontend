@@ -18,6 +18,7 @@ import {
   DEFAULT_REFERENCE_SPORT,
   ELIMINATION_FIRST_WEEK_MINIMUM_METERS,
   formFieldOf,
+  refusedWodFields,
   wodOutOfChallenge,
 } from '../../../domain/challengeCreate';
 import { localDate } from '../../../domain/challengeWindow';
@@ -102,7 +103,8 @@ export function ChallengeCreateWizard({
   const [wods, setWods] = useState<CreationWod[]>([]);
   // The WOD being entered, in place of the wizard.
   const [entry, setEntry] = useState<WodEntry>();
-  const addButton = useRef<HTMLButtonElement>(null);
+  // The add button, or at the bound the text in its place.
+  const addButton = useRef<HTMLElement>(null);
   const outHeading = useRef<HTMLHeadingElement>(null);
   // Create was pressed with WODs out of the challenge.
   const [outRefused, setOutRefused] = useState(false);
@@ -177,7 +179,17 @@ export function ChallengeCreateWizard({
   // is entered, and the recap lists them.
   const showError = (error: unknown) => {
     if (error instanceof ApiError && error.code === 'validation_failed') {
-      const serverFields = (error.params.fields ?? '').split(',');
+      const serverFields = (error.params.fields ?? '').split(',').filter(Boolean);
+      // Each WOD marked with its fields refused, until it changes; the others cleared.
+      const refusedWods = refusedWodFields(serverFields);
+      setWods((list) =>
+        list.map((creation, index) => ({ ...creation, refused: refusedWods.get(index) })),
+      );
+      // None named: a body over 64 KB, which the WODs make long.
+      if (serverFields.length === 0 && crossfit && wods.length > 0) {
+        setSubmitError(t('challengeCreate.wods.tooLong'));
+        return;
+      }
       const fields = serverFields
         .map((field) => formFieldOf(field))
         .filter((field): field is string => field !== undefined);

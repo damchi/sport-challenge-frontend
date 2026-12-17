@@ -935,6 +935,10 @@
       "removed": "WOD “{{name}}” removed.",
       "back": "WODs",
       "submit": "Add to the challenge",
+      "refused": "The WOD “{{name}}” was refused. Fix it, then try again.",
+      "full_one": "You've added {{count}} WOD, the most a new challenge takes. Add the next ones from the Program.",
+      "full_other": "You've added {{count}} WODs, the most a new challenge takes. Add the next ones from the Program.",
+      "tooLong": "The WODs are too long to go in one go. Remove some, then add them from the Program.",
       "out": {
         "heading_one": "{{count}} WOD outside the challenge dates",
         "heading_other": "{{count}} WODs outside the challenge dates",

@@ -1,9 +1,14 @@
 import { ChevronLeft, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { addToDate, localDate } from '../../../domain/challengeWindow';
-import { wodOutOfChallenge, type CreationWod } from '../../../domain/challengeCreate';
+import {
+  CREATION_WODS_MAX,
+  wodOutOfChallenge,
+  type CreationWod,
+} from '../../../domain/challengeCreate';
 import { challengeStartDay } from '../../../domain/format/challengeDates';
 import type { ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { wodInput } from '../../../domain/schemas/wod';
@@ -29,12 +34,13 @@ const ACTION =
 
 /**
  * A WOD listed, with its actions: a copy too when `onDuplicate` is given;
- * its day too when `dated`.
+ * its day too when `dated`; marked when the server `refused` it.
  */
 function WodItem({
   wod,
   day,
   dated = false,
+  refused = false,
   onEdit,
   onDuplicate,
   onRemove,
@@ -42,6 +48,7 @@ function WodItem({
   wod: CreationWod['wod'];
   day: string;
   dated?: boolean;
+  refused?: boolean;
   onEdit: () => void;
   onDuplicate?: () => void;
   onRemove: (name: string) => void;
@@ -61,6 +68,12 @@ function WodItem({
         <p className="truncate text-sm text-muted">
           {wod.title ? <WodFormatLabel format={wod.format} settings={wod} /> : wod.description}
         </p>
+        {refused && (
+          <p className="mt-1 flex gap-2 text-sm text-risk-fg">
+            <TriangleAlert aria-hidden="true" size={18} className="flex-none" />
+            {t('challengeCreate.wods.refused', { name: wodName })}
+          </p>
+        )}
       </div>
       <div className="flex gap-6 md:gap-4">
         <button
@@ -98,7 +111,8 @@ function WodItem({
  * The WODs of a CrossFit challenge being created, week by week (Q-AA), each
  * day's in the order added. The weeks are those chosen at the Dates step,
  * checked there. `onOpen` opens the entry of a WOD, a new one from
- * `addButton`; a WOD removed (`onRemove`) is said, the focus on `addButton`.
+ * `addButton` (at the bound, the text in its place); a WOD removed
+ * (`onRemove`) is said, the focus on `addButton`.
  * Those out of the challenge (`wodOutOfChallenge`, today from `now`) are
  * listed apart, under `outHeading`, to change or remove.
  */
@@ -107,14 +121,14 @@ export function WodsStep({
   wods,
   onOpen,
   onRemove,
-  addButton,
+  addButton: addButtonRef,
   outHeading,
 }: {
   now: Date;
   wods: readonly CreationWod[];
   onOpen: (entry: WodEntry) => void;
   onRemove: (index: number) => void;
-  addButton: RefObject<HTMLButtonElement | null>;
+  addButton: RefObject<HTMLElement | null>;
   outHeading: RefObject<HTMLHeadingElement | null>;
 }) {
   const { t, i18n } = useTranslation();
@@ -139,13 +153,16 @@ export function WodsStep({
     out: wodOutOfChallenge(creation, startDate, weeks, today),
   }));
   const outWods = listed.filter(({ out }) => out);
+  // At the bound, WODs are added from the Programme, once the challenge is created.
+  const full = wods.length >= CREATION_WODS_MAX;
   const weekWods = listed.filter(
     ({ rank, out }) => !out && rank >= firstRank && rank < firstRank + 7,
   );
   const remove = (index: number) => (wodName: string) => {
-    onRemove(index);
+    // Rendered at once: the add button comes back below the bound.
+    flushSync(() => onRemove(index));
     setRemoved({ name: wodName, count: (removed?.count ?? 0) + 1 });
-    addButton.current?.focus();
+    addButtonRef.current?.focus();
   };
   return (
     <>
@@ -166,12 +183,13 @@ export function WodsStep({
           </h3>
           <p className="mt-1 text-risk-fg">{t('challengeCreate.wods.out.text')}</p>
           <ul className="mt-3 flex flex-col gap-2">
-            {outWods.map(({ wod, rank, index }) => (
+            {outWods.map(({ wod, rank, index, refused }) => (
               <WodItem
                 key={index}
                 wod={wod}
                 day={addToDate(startDate, { days: rank })}
                 dated
+                refused={refused !== undefined}
                 onEdit={() => onOpen({ index, copy: false })}
                 onRemove={remove(index)}
               />
@@ -211,13 +229,14 @@ export function WodsStep({
                 {challengeStartDay(day, 'UTC', locale)}
               </h3>
               <ul className="mt-2 flex flex-col gap-2">
-                {dayWods.map(({ wod, index }) => (
+                {dayWods.map(({ wod, index, refused }) => (
                   <WodItem
                     key={index}
                     wod={wod}
                     day={day}
+                    refused={refused !== undefined}
                     onEdit={() => onOpen({ index, copy: false })}
-                    onDuplicate={() => onOpen({ index, copy: true })}
+                    onDuplicate={full ? undefined : () => onOpen({ index, copy: true })}
                     onRemove={remove(index)}
                   />
                 ))}
@@ -226,14 +245,28 @@ export function WodsStep({
           );
         })
       )}
-      <button
-        ref={addButton}
-        type="button"
-        onClick={() => onOpen({ week: selected })}
-        className="mt-4 h-11 rounded-full border-2 border-accent px-6 font-bold text-accent hover-fill"
-      >
-        {t('challengeCreate.wods.add')}
-      </button>
+      {full ? (
+        <p
+          ref={(element) => {
+            addButtonRef.current = element;
+          }}
+          tabIndex={-1}
+          className="mt-4 text-muted"
+        >
+          {t('challengeCreate.wods.full', { count: CREATION_WODS_MAX })}
+        </p>
+      ) : (
+        <button
+          ref={(element) => {
+            addButtonRef.current = element;
+          }}
+          type="button"
+          onClick={() => onOpen({ week: selected })}
+          className="mt-4 h-11 rounded-full border-2 border-accent px-6 font-bold text-accent hover-fill"
+        >
+          {t('challengeCreate.wods.add')}
+        </button>
+      )}
       <p role="status" className="sr-only">
         {removed &&
           t('challengeCreate.wods.removed', { name: removed.name }) +
@@ -300,6 +333,7 @@ export function AddWod({
           </>
         )}
         submit={{ label: submit, busy: submit }}
+        refused={editing ? source?.refused : undefined}
         // The challenge being created is an entry started: leaving the page asks.
         started
       />

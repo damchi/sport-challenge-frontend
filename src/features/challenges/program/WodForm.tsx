@@ -58,7 +58,9 @@ const CANCEL =
  * the entry to open with (`initial`, without the creators' tips), its
  * button's words (`submit`), where its refusals' words are (`errorScope`) and
  * the words under the day when they differ (`dayHint`); `started` once that
- * entry was sent for a preview, so leaving it asks too.
+ * entry was sent for a preview, so leaving it asks too. `refused`, the fields
+ * of the entry a server refused before (a challenge being created), opens it
+ * with an error under each.
  */
 export function WodForm({
   timeZone,
@@ -79,6 +81,7 @@ export function WodForm({
   errorScope,
   started = false,
   dayHint,
+  refused = [],
 }: {
   /** The challenge's, named under the day when it is not the device's. */
   timeZone: string;
@@ -105,6 +108,8 @@ export function WodForm({
   errorScope?: string;
   started?: boolean;
   dayHint?: string;
+  /** As the request names them. */
+  refused?: readonly string[];
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -150,6 +155,18 @@ export function WodForm({
   const listedDays =
     days.includes(chosenDay) || chosenDay === '' ? days : [chosenDay, ...days].sort();
 
+  // Under each field refused, as the request names them; the first one
+  // focused, but at the opening, whose heading takes the focus (leaving a
+  // field would check it again, its error gone).
+  const showRefused = (fields: readonly string[], format: WodValues['format'], focus: boolean) => {
+    const formFields = fields.map((field) => formField(field, format));
+    WOD_FIELDS.filter((field) => formFields.includes(field)).forEach((field, index) =>
+      setError(field, { message: 'wodForm.serverInvalid' }, { shouldFocus: focus && index === 0 }),
+    );
+  };
+  const showRefusedAtOpening = useEffectEvent(() => showRefused(refused, format, false));
+  useEffect(() => showRefusedAtOpening(), []);
+
   const submit = handleSubmit(async (entry) => {
     setRefusal(undefined);
     try {
@@ -163,12 +180,12 @@ export function WodForm({
         setError('day', { message }, { shouldFocus: true });
         return;
       }
-      const refused =
+      showRefused(
         error instanceof ApiError && error.code === 'validation_failed'
-          ? (error.params.fields ?? '').split(',').map((field) => formField(field.trim(), entry))
-          : [];
-      WOD_FIELDS.filter((field) => refused.includes(field)).forEach((field, index) =>
-        setError(field, { message: 'wodForm.serverInvalid' }, { shouldFocus: index === 0 }),
+          ? (error.params.fields ?? '').split(',').map((field) => field.trim())
+          : [],
+        entry.format,
+        true,
       );
       const { key, values } =
         error instanceof ApiError
@@ -346,10 +363,10 @@ export function WodForm({
  * The field of the form a field of the request refused by the server is: a
  * time, its minutes; the variant, that of the format sent.
  */
-function formField(field: string, entry: WodValues): string {
+function formField(field: string, format: WodValues['format']): string {
   if (field === 'duration_seconds') return 'duration_minutes';
-  if (field === 'variant' && (entry.format === 'emom' || entry.format === 'tabata')) {
-    return `${entry.format}_variant`;
+  if (field === 'variant' && (format === 'emom' || format === 'tabata')) {
+    return `${format}_variant`;
   }
   return field === 'time_cap_seconds' ? 'cap_minutes' : field;
 }

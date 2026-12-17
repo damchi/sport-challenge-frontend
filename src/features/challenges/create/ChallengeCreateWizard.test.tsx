@@ -1609,23 +1609,68 @@ describe('ChallengeCreateWizard', () => {
         expect(screen.getByRole('button', { name: '+ Ajouter un WOD' })).toHaveFocus();
       });
 
-      it('names the WODs when the server refuses one', async () => {
-        answerCreation(() =>
-          HttpResponse.json(
-            { error: { code: 'validation_failed', params: { fields: 'wods.0.day' } } },
-            { status: 400 },
-          ),
+      const refusal = (fields?: string) =>
+        HttpResponse.json(
+          { error: { code: 'validation_failed', params: fields ? { fields } : {} } },
+          { status: 400 },
+        );
+      const marked = () =>
+        screen
+          .queryAllByText(/^Le WOD « .+ » a été refusé\. Corrige-le, puis réessaie\.$/)
+          .map((mark) => mark.textContent);
+
+      it('names and marks each WOD refused, until changed or removed', async () => {
+        const answers = [refusal('title,wods.0.day,wods.1.title'), refusal()];
+        const bodies = answerCreation(
+          () => answers.shift() ?? HttpResponse.json({ id: 'c42' }, { status: 201 }),
         );
         await reachWods();
         await addWod('For Time', () => type(wodName(), 'Fran'));
+        await addWod('For Time', () => type(wodName(), 'Cindy'));
+        await addWod('For Time', () => type(wodName(), 'Grace'));
         next();
         await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
         send();
         expect(
           await screen.findByText(
-            'Certaines informations ont été refusées : WODs. Corrige-les, puis réessaie.',
+            'Certaines informations ont été refusées : Titre, WODs. Corrige-les, puis réessaie.',
           ),
         ).toBeInTheDocument();
+        expect(marked()).toEqual([
+          'Le WOD « Fran » a été refusé. Corrige-le, puis réessaie.',
+          'Le WOD « Cindy » a été refusé. Corrige-le, puis réessaie.',
+        ]);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier : WODs' }));
+        await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+        expect(marked()).toHaveLength(2);
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier le WOD Cindy' }));
+        await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD' });
+        expect(wodName()).toHaveAccessibleDescription(expect.stringContaining('Valeur refusée'));
+        type(wodName(), 'Cindy 2');
+        await save('Enregistrer');
+        expect(marked()).toEqual(['Le WOD « Fran » a été refusé. Corrige-le, puis réessaie.']);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier le WOD Fran' }));
+        await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD' });
+        expect(day()).toHaveAccessibleDescription(expect.stringContaining('Valeur refusée'));
+        fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+        await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+        fireEvent.click(screen.getByRole('button', { name: 'Retirer le WOD Fran' }));
+        expect(marked()).toEqual([]);
+
+        // Sent again: none named, the WODs are said too long.
+        next();
+        await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
+        send();
+        expect(
+          await screen.findByText(
+            'Les WODs sont trop longs pour partir en une fois. Retires-en, puis ajoute-les depuis le Programme.',
+          ),
+        ).toBeInTheDocument();
+        send();
+        await screen.findByText('Défi c42');
+        expect(bodies.at(-1)?.wods?.map((wod) => wod.title)).toEqual(['Cindy 2', 'Grace']);
       });
 
       it('keeps the WODs for CrossFit alone across a change of sport', async () => {

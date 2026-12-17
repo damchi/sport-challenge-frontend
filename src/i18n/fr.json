@@ -960,6 +960,11 @@
       "removed": "WOD « {{name}} » retiré.",
       "back": "WODs",
       "submit": "Ajouter au défi",
+      "refused": "Le WOD « {{name}} » a été refusé. Corrige-le, puis réessaie.",
+      "full_one": "Tu as ajouté {{count}} WOD, le maximum à la création. Ajoute les suivants depuis le Programme.",
+      "full_many": "Tu as ajouté {{count}} WODs, le maximum à la création. Ajoute les suivants depuis le Programme.",
+      "full_other": "Tu as ajouté {{count}} WODs, le maximum à la création. Ajoute les suivants depuis le Programme.",
+      "tooLong": "Les WODs sont trop longs pour partir en une fois. Retires-en, puis ajoute-les depuis le Programme.",
       "out": {
         "heading_one": "{{count}} WOD hors des dates du défi",
         "heading_many": "{{count}} WODs hors des dates du défi",

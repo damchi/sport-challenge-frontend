@@ -1298,6 +1298,7 @@ export const handlers = [
     }
     // WODs come with a CrossFit challenge only.
     if (body.wods?.length && body.reference_sport !== 'crossfit') return validationFailed('wods');
+    if ((body.wods?.length ?? 0) > 50) return validationFailed('wods');
     const { startsAt, endsAt } = challengeWindow(body.start_date, body.weeks, body.timezone);
     return HttpResponse.json<Challenge>(
       {

@@ -152,6 +152,25 @@ export function challengeCategories(values: CategoryChoices, withElimination: bo
 export interface CreationWod {
   rank: number;
   wod: Omit<WodValues, 'day'>;
+  /** Its fields the server refused, as the request names them, until it changes. */
+  refused?: string[];
+}
+
+/** The WODs a challenge takes at its creation, at most (contract, SC-API-749). */
+export const CREATION_WODS_MAX = 50;
+
+/**
+ * The WODs a validation_failed refused, by their place in the request, each
+ * with its fields: `wods.1.duration_seconds` gives 1 → duration_seconds.
+ */
+export function refusedWodFields(serverFields: readonly string[]): Map<number, string[]> {
+  const refused = new Map<number, string[]>();
+  for (const serverField of serverFields) {
+    const [, place, field] = /^wods\.(\d+)\.(.+)$/.exec(serverField) ?? [];
+    if (place === undefined || field === undefined) continue;
+    refused.set(Number(place), [...(refused.get(Number(place)) ?? []), field]);
+  }
+  return refused;
 }
 
 /** Week numbers in order, as ranges of weeks in a row: 2, 4, 5, 6 → [2, 2], [4, 6]. */
