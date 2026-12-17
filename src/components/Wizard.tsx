@@ -44,11 +44,14 @@ export function Wizard({
   validateStep,
   finish,
   cancel,
+  hidden,
 }: {
   steps: readonly WizardStep[];
   validateStep: (index: number) => Promise<boolean>;
   finish: WizardFinish;
   cancel?: WizardCancel;
+  /** Out of sight, its state kept. */
+  hidden?: boolean;
 }) {
   const { t } = useTranslation();
   const [index, setIndex] = useState(0);
@@ -88,6 +91,7 @@ export function Wizard({
   return (
     <form
       noValidate
+      hidden={hidden}
       onSubmit={(event) => {
         event.preventDefault();
         void onSubmit();

@@ -942,7 +942,13 @@
     "wods": {
       "intro": "Ajoute les WODs que tu connais déjà. C'est facultatif : tu pourras en ajouter tout au long du défi, depuis le Programme.",
       "week": "Semaine {{week}} du {{start}} au {{end}}",
-      "empty": "Pas encore de WOD en semaine {{week}}."
+      "empty": "Pas encore de WOD en semaine {{week}}.",
+      "count_one": "{{count}} WOD",
+      "count_many": "{{count}} WODs",
+      "count_other": "{{count}} WODs",
+      "add": "+ Ajouter un WOD",
+      "back": "WODs",
+      "submit": "Ajouter au défi"
     },
     "tips": {
       "title": "Bon à savoir",

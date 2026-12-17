@@ -146,6 +146,18 @@ export function WodFormatPill({
   );
 }
 
+/** The `format` of a WOD with its `settings`, as text. */
+export function WodFormatLabel({
+  format,
+  settings,
+}: {
+  format: WOD['format'];
+  settings: ShownFormat;
+}) {
+  const { t, i18n } = useTranslation();
+  return formatLabel(format, settings, t, i18n.resolvedLanguage ?? 'fr');
+}
+
 /**
  * The format with its duration, time cap, variant and unit (README backend
  * §2.5, Q-B, Q-I, Q-O): « AMRAP 20 min », « For Time · cap 30 min », « EMOM
