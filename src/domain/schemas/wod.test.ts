@@ -544,7 +544,11 @@ describe('quantities (Q-AD, SC-WEB-458)', () => {
 
 describe('load and height (Q-AD, SC-WEB-459)', () => {
   // An AMRAP of 10 min of one exercise whose load and height are typed so.
-  function entry(load: [string, string, string?], height: [string, string, string?] = ['', '']) {
+  function entry(
+    load: [string, string, string?],
+    height: [string, string, string?] = ['', ''],
+    quantity = '',
+  ) {
     const [loadMen, loadWomen, loadUnit = 'lbs'] = load;
     const [heightMen, heightWomen, heightUnit = 'in'] = height;
     return {
@@ -558,6 +562,7 @@ describe('load and height (Q-AD, SC-WEB-459)', () => {
               code: 'thruster',
               unit: 'reps',
               ...NO_MEASURES,
+              quantity: { men: quantity, women: '' },
               load: { men: loadMen, women: loadWomen, unit: loadUnit },
               height: { men: heightMen, women: heightWomen, unit: heightUnit },
             },
@@ -655,6 +660,18 @@ describe('load and height (Q-AD, SC-WEB-459)', () => {
     const max = { ...entry(['0', '95'], ['300', '']), format: 'max', max_unit: 'lbs' };
     expect(refusals(max)).toEqual([]);
     expect(schema.parse(max).parts).toEqual([{ exercises: [{ code: 'thruster', unit: 'reps' }] }]);
+  });
+
+  it('refuses « 1,000 » rather than read a thousand as 1, a quantity taking no decimal', () => {
+    expect(refusals(entry(['1,000', '22,50'], ['1.000', '', 'cm']))).toEqual([
+      `${at('load.men')}: wodForm.load.range`,
+      `${at('load.women')}: wodForm.load.range`,
+      `${at('height.men')}: wodForm.height.rangeCm`,
+    ]);
+    const quantity = (men: string) => refusals(entry(['', ''], ['', ''], men));
+    expect(quantity('10,000')).toEqual([`${at('quantity.men')}: wodForm.quantity.range`]);
+    expect(quantity('12,0')).toEqual([`${at('quantity.men')}: wodForm.quantity.range`]);
+    expect(quantity('12')).toEqual([]);
   });
 
   it("needs the men's value for the women's", () => {

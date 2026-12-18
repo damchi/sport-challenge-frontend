@@ -66,13 +66,14 @@ export const NO_MEASURES = {
   height: { men: '', women: '', unit: 'in' },
 } as const satisfies Omit<WodExerciseEntry, 'unit' | 'asks'>;
 
-// A value as typed, a point or a comma before its decimals: null left empty,
+// A value as typed, a point or a comma before its one decimal (none for a
+// whole value, so « 1,000 » is no thousand read as 1): null left empty,
 // undefined out of its bounds.
 function typedValue(text: string, { min, max, step }: Bounds): number | null | undefined {
   const trimmed = text.trim().replace(',', '.');
   if (trimmed === '') return null;
   const value = Number(trimmed);
-  return /^\d+(\.\d+)?$/.test(trimmed) &&
+  return (step < 1 ? /^\d+(\.\d)?$/ : /^\d+$/).test(trimmed) &&
     value >= min &&
     value <= max &&
     Number.isInteger(value / step)
