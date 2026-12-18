@@ -18,7 +18,7 @@ export interface ResultWod {
   variant: string | null;
   duration_seconds: number | null;
   time_cap_seconds: number | null;
-  max_unit: 'kg' | 'lbs' | 'cm' | null;
+  max_unit: 'kg' | 'lbs' | 'cm' | 'in' | null;
 }
 
 /**

@@ -73,8 +73,9 @@ export interface paths {
          *     e-mail, avatar and language erased) and every row tied to it is erased, in
          *     every challenge, finished ones included: its activities,
          *     participations, eliminations, creator roles, its entries in the
-         *     frozen results (the others move up) and its invitation links
-         *     (people who already joined through them stay participants). The
+         *     frozen results (the others move up), its invitation links
+         *     (people who already joined through them stay participants) and the
+         *     exercises it added to its list (the WODs keep their copy). The
          *     challenges it created stay. A failure erases nothing. The user is
          *     also deleted at the auth provider. Every later request with a token of this account, even
          *     one still valid, answers 401 `account_deleted`; logging in again
@@ -219,6 +220,56 @@ export interface paths {
         get: operations["getSports"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the base exercises
+         * @description The 16 base exercises a WOD is built from, the same for everyone,
+         *     sorted by code (README §2.5, Q-AC). The apps translate the codes.
+         */
+        get: operations["getExercises"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my exercises
+         * @description The exercises the user added to their list, the most recent first
+         *     (README §2.5, Q-AC). Never those of another account: theirs only
+         *     show in the WODs that hold them. At most 200, hence no pagination.
+         */
+        get: operations["listMyExercises"];
+        put?: never;
+        /**
+         * Add an exercise to my list
+         * @description Adds an exercise missing from the base catalogue to the user's list,
+         *     found in all their challenges (README §2.5, Q-AC). The name is kept
+         *     with its surrounding spaces removed and inner runs of spaces made
+         *     one; 2 to 60 characters, 2 of them visible, no hidden character.
+         */
+        post: operations["createMyExercise"];
         delete?: never;
         options?: never;
         head?: never;
@@ -752,11 +803,14 @@ export interface paths {
         put?: never;
         /**
          * Publish a WOD
-         * @description Adds a WOD to a CrossFit challenge (README §2.5), without parts (Q-N):
-         *     a title or a description, at least one (Q-Z). Creators only, even after abandoning;
+         * @description Adds a WOD to a CrossFit challenge (README §2.5), with its exercises
+         *     in order (`parts`, Q-AB, optional until SC-API-773) and a title or a
+         *     description, at least one (Q-Z). Creators only, even after abandoning;
          *     several WODs a day (Q-M), today or a later day. A past day of a week not locked answers
          *     `validation_failed` (`params.fields` = `day`); one of a locked week,
-         *     422 `week_locked`.
+         *     422 `week_locked`. A refused exercise answers `validation_failed` on
+         *     `parts` (several parts), `parts.<i>.exercises` (not 1 to 20) or
+         *     `parts.<i>.exercises.<j>.code`, `.name`, `.unit` or `.quantity`.
          */
         post: operations["createWod"];
         delete?: never;
@@ -793,7 +847,8 @@ export interface paths {
          * @description Replaces every field of a WOD of a CrossFit challenge, as its creation
          *     sets them: an omitted title, description or coach note is removed (README §2.5),
          *     but not both the title and the description (Q-Z).
-         *     It has no parts (Q-N) and no nature (Q-X). Creators only,
+         *     Omitted `parts` removes its exercises, refused as at its creation. It
+         *     has no nature (Q-X). Creators only,
          *     even after abandoning. Once a result of it counts (its author ranked
          *     in the week of the WOD: an active participant, or one who left at or
          *     after that week locked), it moves within its week only, keeping its
@@ -1699,7 +1754,7 @@ export interface components {
          * @description Stable error codes. Each ticket adds the codes it returns.
          * @enum {string}
          */
-        ErrorCode: "unauthenticated" | "invalid_token" | "token_expired" | "account_deleted" | "account_blocked" | "profile_incomplete" | "challenge_not_found" | "activity_not_found" | "user_not_found" | "invitation_invalid" | "forbidden" | "field_not_editable" | "registration_closed" | "already_participant" | "participation_abandoned" | "challenge_ended" | "cannot_exclude_creator" | "not_active_participant" | "last_creator" | "no_creator" | "distance_required" | "distance_not_allowed" | "elevation_not_allowed" | "week_locked" | "activity_overlap" | "not_crossfit_challenge" | "wod_scored" | "wod_not_found" | "wod_already_entered" | "scores_not_allowed" | "wod_part_unavailable" | "wod_other_week" | "wod_outside_challenge" | "wod_session_separated" | "cursor_invalid" | "rate_limited" | "not_found" | "validation_failed" | "busy" | "internal_error";
+        ErrorCode: "unauthenticated" | "invalid_token" | "token_expired" | "account_deleted" | "account_blocked" | "profile_incomplete" | "challenge_not_found" | "activity_not_found" | "user_not_found" | "invitation_invalid" | "forbidden" | "field_not_editable" | "registration_closed" | "already_participant" | "participation_abandoned" | "challenge_ended" | "cannot_exclude_creator" | "not_active_participant" | "last_creator" | "no_creator" | "distance_required" | "distance_not_allowed" | "elevation_not_allowed" | "week_locked" | "activity_overlap" | "not_crossfit_challenge" | "wod_scored" | "wod_not_found" | "wod_already_entered" | "scores_not_allowed" | "wod_part_unavailable" | "wod_other_week" | "wod_outside_challenge" | "wod_session_separated" | "exercise_already_exists" | "too_many_exercises" | "cursor_invalid" | "rate_limited" | "not_found" | "validation_failed" | "busy" | "internal_error";
         AdminStats: {
             /**
              * Format: date-time
@@ -2081,6 +2136,8 @@ export interface components {
             duration_seconds?: components["schemas"]["WODDuration"];
             time_cap_seconds?: components["schemas"]["WODTimeCap"];
             max_unit?: components["schemas"]["WODMaxUnit"];
+            parts?: components["schemas"]["WODParts"];
+            start_interval_seconds?: components["schemas"]["WODStartInterval"];
         };
         /**
          * @description Why the admin makes the change, kept in the journal: 3 to 500
@@ -2588,7 +2645,72 @@ export interface components {
              */
             elevation_allowed: boolean;
         };
-        /** @description A WOD published or changed by its creators, without parts (README §2.5, Q-N). */
+        ExerciseList: {
+            exercises: components["schemas"]["Exercise"][];
+        };
+        Exercise: {
+            /**
+             * @description Stable code, translated by the apps (`back_squat`, `row`...).
+             * @example row
+             */
+            code: string;
+            /** @description The units its quantity may be given in, the default first. */
+            units: components["schemas"]["ExerciseUnit"][];
+            /** @description Whether the exercise is done with a load (a barbell, dumbbells). */
+            takes_load: boolean;
+            /** @description Whether the exercise is done to a height (a box). */
+            takes_height: boolean;
+        };
+        /**
+         * @description Unit of the quantity of an exercise.
+         * @enum {string}
+         */
+        ExerciseUnit: "reps" | "meters" | "calories";
+        MyExerciseList: {
+            /** @description The user's exercises, the most recent first. */
+            exercises: components["schemas"]["MyExercise"][];
+        };
+        MyExercise: {
+            /**
+             * Format: uuid
+             * @description Identifier of the exercise in the user's list; a WOD keeps a copy of the exercise, never this link.
+             */
+            id: string;
+            /**
+             * @description As the user wrote it, cleaned; shown as plain text, never translated.
+             * @example Sled push
+             */
+            name: string;
+            unit: components["schemas"]["ExerciseUnit"];
+            /** @description Whether the exercise is done with a load. */
+            takes_load: boolean;
+            /** @description Whether the exercise is done to a height; never with a load. */
+            takes_height: boolean;
+            /**
+             * Format: date-time
+             * @description The instant the exercise was added (UTC).
+             */
+            created_at: string;
+        };
+        MyExerciseCreate: {
+            /**
+             * @description 2 to 60 characters once cleaned, 2 of them visible, no hidden character; at most 60 as sent too. Unique for the user, regardless of case.
+             * @example Sled push
+             */
+            name: string;
+            unit: components["schemas"]["ExerciseUnit"];
+            /**
+             * @description Whether the exercise is done with a load.
+             * @default false
+             */
+            takes_load: boolean;
+            /**
+             * @description Whether the exercise is done to a height; refused with `takes_load`.
+             * @default false
+             */
+            takes_height: boolean;
+        };
+        /** @description A WOD published or changed by its creators, as a list of exercises (README §2.5, Q-AB). */
         WODCreate: {
             /**
              * Format: date
@@ -2604,6 +2726,150 @@ export interface components {
             duration_seconds?: components["schemas"]["WODDuration"];
             time_cap_seconds?: components["schemas"]["WODTimeCap"];
             max_unit?: components["schemas"]["WODMaxUnit"];
+            parts?: components["schemas"]["WODParts"];
+            start_interval_seconds?: components["schemas"]["WODStartInterval"];
+        };
+        /**
+         * @description The parts of the WOD, its exercises in order (README §2.5, Q-AB, Q-AH):
+         *     1 to 10 for a `for_time` or an `amrap`, one for the other formats,
+         *     that of a `max` of a single exercise, 30 exercises at most in all
+         *     (`validation_failed` on `parts` otherwise). Optional until SC-API-773,
+         *     which makes at least one exercise required and drops the free
+         *     description, still read and written until then; absent or `[]` for
+         *     none.
+         */
+        WODParts: components["schemas"]["WODPart"][];
+        /** @description A part of a WOD, its exercises in order. */
+        WODPart: {
+            /**
+             * @description Its sets (README §2.5, Q-AF), absent for 1: in a `for_time`, in
+             *     an `amrap` but in its last part, which repeats, and in a `max`
+             *     (displayed only); refused otherwise (`validation_failed` on
+             *     `parts.<i>.rounds`).
+             * @example 3
+             */
+            rounds?: number;
+            /**
+             * @description The reps of each set of a `for_time` that change at each set
+             *     (21-15-9), one value per set (`rounds`); its exercises then take
+             *     no quantity. Refused otherwise (`validation_failed` on
+             *     `parts.<i>.reps_scheme`).
+             * @example [
+             *       21,
+             *       15,
+             *       9
+             *     ]
+             */
+            reps_scheme?: number[];
+            /** @description Its exercises, in the order done. */
+            exercises: components["schemas"]["WODExercise"][];
+        };
+        /**
+         * @description An exercise of a WOD (README §2.5, Q-AC): `code`, one of the base
+         *     catalogue (`getExercises`), or `name`, that of an exercise a user
+         *     created, one of the two, never both (`validation_failed` on `code`
+         *     otherwise). The WOD keeps a copy: it never changes with the list of
+         *     its author, and anyone who may change the WOD may change it.
+         */
+        WODExercise: {
+            /**
+             * @description A code of the base catalogue, translated by the client; unknown ones refused.
+             * @example strict_pull_up
+             */
+            code?: string;
+            /**
+             * @description Kept as written, cleaned, never translated; 2 to 60 characters once cleaned, 2 of them visible, no hidden character.
+             * @example Sled push
+             */
+            name?: string;
+            /** @description Unit of its quantity, one the catalogue allows for a `code`. */
+            unit: components["schemas"]["ExerciseUnit"];
+            /** @description Absent where optional, see `WODQuantity`. */
+            quantity?: components["schemas"]["WODQuantity"];
+            /** @description Its load, absent without one; refused in a `max`, whose result is the load. */
+            load?: components["schemas"]["WODLoad"];
+            /** @description Its height, absent without one; refused in a `max`, whose result is the height. */
+            height?: components["schemas"]["WODHeight"];
+            /** @description Its scaled version (README §2.5, Q-AE), absent without one; refused in a `max`. */
+            scaled?: components["schemas"]["WODScaledExercise"];
+        };
+        /** @description A load (README §2.5, Q-AD), 0.5 to 1000 by 0.5 (`validation_failed` otherwise). */
+        WODLoad: {
+            /**
+             * Format: double
+             * @description The load for the men, and for the women without `women`.
+             * @example 135
+             */
+            men: number;
+            /**
+             * Format: double
+             * @description Absent when the women do as the men.
+             * @example 95
+             */
+            women?: number;
+            /**
+             * @description The unit of the load, for the men and the women.
+             * @enum {string}
+             */
+            unit: "lbs" | "kg";
+        };
+        /**
+         * @description A height (README §2.5, Q-AD): 1 to 500 cm, a whole number, or 0.5 to
+         *     200 in by 0.5 (`validation_failed` otherwise).
+         */
+        WODHeight: {
+            /**
+             * Format: double
+             * @description The height for the men, and for the women without `women`.
+             * @example 30
+             */
+            men: number;
+            /**
+             * Format: double
+             * @description Absent when the women do as the men.
+             * @example 24
+             */
+            women?: number;
+            /**
+             * @description The unit of the height, for the men and the women.
+             * @enum {string}
+             */
+            unit: "in" | "cm";
+        };
+        /**
+         * @description The scaled version of an exercise (README §2.5, Q-AE), done in Scaled:
+         *     only what changes, an absent field staying that of the exercise;
+         *     empty, it is refused (`validation_failed` on `scaled`). Another
+         *     exercise is a `code` or a `name`, as in `WODExercise`, its quantity
+         *     in the unit of the exercise (`validation_failed` on `scaled.code` for
+         *     a code whose catalogue refuses that unit).
+         */
+        WODScaledExercise: {
+            /** @description A code of the base catalogue, as in `WODExercise`. */
+            code?: string;
+            /**
+             * @description A created exercise, as in `WODExercise`.
+             * @example Hanging knee raises
+             */
+            name?: string;
+            /** @description Absent where it stays that of the exercise. */
+            quantity?: components["schemas"]["WODQuantity"];
+            /** @description Absent where it stays that of the exercise. */
+            load?: components["schemas"]["WODLoad"];
+            /** @description Absent where it stays that of the exercise. */
+            height?: components["schemas"]["WODHeight"];
+        };
+        /**
+         * @description The quantity of an exercise, in its unit: 1 to 10000 reps or
+         *     calories, 1 to 100000 m. Required in a `for_time` and in an `amrap`
+         *     of 2 exercises or more; optional otherwise (an `amrap` of one
+         *     exercise counts its reps, an `emom`, a `tabata`, the reps of a `max`).
+         */
+        WODQuantity: {
+            /** @description The quantity for the men, and for the women without `women`. */
+            men: number;
+            /** @description Absent when the women do as the men. */
+            women?: number;
         };
         /** @description Optional, 80 characters at most once trimmed (checked by the service). */
         WODTitle: string | null;
@@ -2611,6 +2877,13 @@ export interface components {
         WODDuration: number;
         /** @description Optional time cap of a `for_time`, 1 to 14400, refused otherwise (README §2.5, Q-D, Q-I). */
         WODTimeCap: number;
+        /**
+         * @description A set starts every so many seconds (README §2.5, Q-AF): optional for
+         *     a `max` of 2 sets or more, displayed only, its sets times the
+         *     interval 4 h at most; refused otherwise (`validation_failed` on
+         *     `start_interval_seconds`; a `for_time`: SC-API-769).
+         */
+        WODStartInterval: number;
         /**
          * @description The format of the WOD, for all of it (README §2.3, Q-A, Q-O). Required to create or change a WOD (400 `validation_failed` on `format` without it), so a typed WOD stays typed (README §5.4).
          * @enum {string}
@@ -2622,10 +2895,10 @@ export interface components {
          */
         WODVariant: "max_reps" | "death_by" | "cumulative_time" | "total" | "lowest_interval";
         /**
-         * @description The unit of a `max`, a load in `kg` or `lbs` or a height in `cm`; required for a `max` and refused otherwise (README §2.5, Q-O).
+         * @description The unit of a `max`, a load in `kg` or `lbs` or a height in `cm` or in inches, `in`; required for a `max` and refused otherwise (README §2.5, Q-O, Q-AD).
          * @enum {string}
          */
-        WODMaxUnit: "kg" | "lbs" | "cm";
+        WODMaxUnit: "kg" | "lbs" | "cm" | "in";
         /**
          * @description The way a WOD counts (README §2.3, Q-C, Q-O).
          * @enum {string}
@@ -2652,6 +2925,10 @@ export interface components {
             time_cap_seconds: number | null;
             /** @description The unit of a `max`; null for the other formats. */
             max_unit: (string & components["schemas"]["WODMaxUnit"]) | null;
+            /** @description Its parts, its exercises in order; `[]` for a WOD without exercises. */
+            parts: components["schemas"]["WODPart"][];
+            /** @description A set starts every so many seconds, see `WODStartInterval`; null without one. */
+            start_interval_seconds: number | null;
             /** @description What a participant enters and how the WOD ranks, from its format and variant (README §2.3, Q-C). */
             scoring: components["schemas"]["WODScoring"];
             /**
@@ -3715,7 +3992,7 @@ export interface components {
          *     `death_by` (its minutes done) at most its minutes; `reps`, `reps`;
          *     `max`, `max_value`, in the `max_unit` of the WOD: a load in `kg` or
          *     `lbs` of 0.5 to 1000 by 0.5, or a height in `cm` of 1 to 500, a whole
-         *     number (README §2.5, Q-O). `rx` is required for every `scoring` but
+         *     number, or in `in` of 0.5 to 200 by 0.5 (README §2.5, Q-O, Q-AD). `rx` is required for every `scoring` but
          *     `max`, and refused for a `max` (`validation_failed` on
          *     `wod_results.<index>.rx`; README §2.3, Q-T).
          */
@@ -4625,6 +4902,103 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    getExercises: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The catalogue. */
+            200: {
+                headers: {
+                    /** @description The catalogue only changes with a release; private because the request is authenticated. */
+                    "Cache-Control": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["AccountBlocked"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listMyExercises: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user's exercises. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyExerciseList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["AccountBlocked"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createMyExercise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyExerciseCreate"];
+            };
+        };
+        responses: {
+            /** @description The exercise added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyExercise"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["AccountBlocked"];
+            /** @description The user already has an exercise of this name, regardless of case (`exercise_already_exists`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The user already has 200 exercises (`too_many_exercises`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     listChallenges: {
         parameters: {
             query?: {
@@ -5345,7 +5719,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The WOD, without parts. */
+            /** @description The WOD, its exercises in `parts` (`[]` for none). */
             201: {
                 headers: {
                     [name: string]: unknown;

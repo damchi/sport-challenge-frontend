@@ -188,6 +188,17 @@ export const mockWods: Wod[] = [
     scoring: 'time',
     editable: true,
     has_counting_result: false,
+    parts: [
+      {
+        rounds: 3,
+        reps_scheme: [21, 15, 9],
+        exercises: [
+          { code: 'thruster', unit: 'reps', load: { men: 95, women: 65, unit: 'lbs' } },
+          { code: 'strict_pull_up', unit: 'reps' },
+        ],
+      },
+    ],
+    start_interval_seconds: null,
   },
 ];
 
@@ -998,6 +1009,8 @@ export const handlers = [
         editable: true,
         // Always false for a WOD just created.
         has_counting_result: false,
+        parts: body.parts ?? [],
+        start_interval_seconds: body.start_interval_seconds ?? null,
       },
       { status: 201 },
     );

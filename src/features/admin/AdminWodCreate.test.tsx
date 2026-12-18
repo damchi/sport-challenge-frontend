@@ -30,6 +30,8 @@ const fran: WOD = {
   scoring: 'time',
   editable: false,
   has_counting_result: false,
+  parts: [],
+  start_interval_seconds: null,
 };
 
 /** Serves a challenge of `sport` with Fran, and the WOD added, answered by `answer`; gives the bodies sent. */

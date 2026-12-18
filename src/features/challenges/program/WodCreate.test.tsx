@@ -327,6 +327,8 @@ describe('WodCreate', () => {
       // Its week locked, its result counting: its content is copied all the same.
       editable: false,
       has_counting_result: true,
+      parts: [],
+      start_interval_seconds: null,
     };
     const detail = { current_week: 1, status: 'ongoing' } as const;
     const publish = () => fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
