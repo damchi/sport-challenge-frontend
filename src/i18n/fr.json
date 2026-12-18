@@ -312,7 +312,11 @@
       "maxReps": "Max reps",
       "menWomen": "hommes {{men}}, femmes {{women}}"
     },
-    "summary": { "max": "{{name}}, {{sets}}", "part": "{{what}} : {{list}}", "then": ", puis " },
+    "summary": {
+      "max": "{{name}}, {{sets}}",
+      "part": "{{what}} : {{list}}",
+      "then": "{{first}}, puis {{next}}"
+    },
     "unit": {
       "reps": "{{value}}",
       "meters": "{{value}} m",

@@ -22,28 +22,30 @@ export function useWodSummary(): (wod: ShownExercises) => string {
         ? t('challengeProgram.summary.max', { name, sets: setsText(t, sets, locale) })
         : name;
     }
-    return parts
-      .map((part, index) => {
-        const maxReps = isMaxReps(wod.format, part.exercises);
-        const list = part.exercises
-          .map((exercise) => {
-            const name = exerciseName(t, exercise);
-            if (maxReps) return `${t('challengeProgram.card.maxReps')} ${name}`;
-            if (!exercise.quantity) return name;
-            const value = formatMenWomen(exercise.quantity, locale);
-            return `${t(`challengeProgram.unit.${exercise.unit}`, { value })} ${name}`;
-          })
-          .join(', ');
-        const lead = summaryLead(wod.format, part, index === parts.length - 1, parts.length > 1);
-        if (!lead) return list;
-        const what =
-          lead.kind === 'scheme'
-            ? t('challengeProgram.card.scheme', { scheme: lead.scheme.join('-') })
-            : lead.kind === 'rounds'
-              ? t('challengeProgram.card.rounds', { count: lead.count })
-              : t('challengeProgram.card.untilEnd');
-        return t('challengeProgram.summary.part', { what, list });
-      })
-      .join(t('challengeProgram.summary.then'));
+    const texts = parts.map((part, index) => {
+      const maxReps = isMaxReps(wod.format, part.exercises);
+      const list = part.exercises
+        .map((exercise) => {
+          const name = exerciseName(t, exercise);
+          if (maxReps) return `${t('challengeProgram.card.maxReps')} ${name}`;
+          if (!exercise.quantity) return name;
+          const value = formatMenWomen(exercise.quantity, locale);
+          return `${t(`challengeProgram.unit.${exercise.unit}`, { value })} ${name}`;
+        })
+        .join(', ');
+      const lead = summaryLead(wod.format, part, index === parts.length - 1, parts.length > 1);
+      if (!lead) return list;
+      const what =
+        lead.kind === 'scheme'
+          ? t('challengeProgram.card.scheme', { scheme: lead.scheme.join('-') })
+          : lead.kind === 'rounds'
+            ? t('challengeProgram.card.rounds', { count: lead.count })
+            : t('challengeProgram.card.untilEnd');
+      return t('challengeProgram.summary.part', { what, list });
+    });
+    // « 1 000 m Run, puis 3 séries : … »; nothing without parts.
+    return texts.length > 0
+      ? texts.reduce((first, next) => t('challengeProgram.summary.then', { first, next }))
+      : '';
   };
 }
