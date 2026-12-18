@@ -11,6 +11,8 @@ import { answerLeaderboard, type FullRanking } from './leaderboard';
 // that test).
 
 type SportList = components['schemas']['SportList'];
+type ExerciseList = components['schemas']['ExerciseList'];
+type MyExerciseList = components['schemas']['MyExerciseList'];
 type Challenge = components['schemas']['Challenge'];
 type ChallengeCreate = components['schemas']['ChallengeCreate'];
 type Me = components['schemas']['Me'];
@@ -201,6 +203,42 @@ export const mockWods: Wod[] = [
     start_interval_seconds: null,
   },
 ];
+
+// The base catalogue of the backend (internal/exercise/catalogue.go), by code.
+export const mockExercises: ExerciseList['exercises'] = [
+  { code: 'air_bike', units: ['calories', 'meters'], takes_load: false, takes_height: false },
+  { code: 'back_squat', units: ['reps'], takes_load: true, takes_height: false },
+  { code: 'bar_muscle_up', units: ['reps'], takes_load: false, takes_height: false },
+  { code: 'box_jump', units: ['reps'], takes_load: false, takes_height: true },
+  { code: 'deadlift', units: ['reps'], takes_load: true, takes_height: false },
+  { code: 'double_under', units: ['reps'], takes_load: false, takes_height: false },
+  { code: 'dumbbell_bench_press', units: ['reps'], takes_load: true, takes_height: false },
+  { code: 'ghd_sit_up', units: ['reps'], takes_load: false, takes_height: false },
+  { code: 'hang_power_clean', units: ['reps'], takes_load: true, takes_height: false },
+  { code: 'row', units: ['meters', 'calories'], takes_load: false, takes_height: false },
+  { code: 'run', units: ['meters'], takes_load: false, takes_height: false },
+  { code: 'shoulder_press', units: ['reps'], takes_load: true, takes_height: false },
+  { code: 'shoulder_to_overhead', units: ['reps'], takes_load: true, takes_height: false },
+  { code: 'strict_pull_up', units: ['reps'], takes_load: false, takes_height: false },
+  { code: 'thruster', units: ['reps'], takes_load: true, takes_height: false },
+  { code: 'toes_to_bar', units: ['reps'], takes_load: false, takes_height: false },
+];
+
+// The user's own exercises, the most recent first.
+export const mockMyExercises: MyExerciseList['exercises'] = (
+  [
+    ['Hanging knee raises', '0001'],
+    ['Ring rows', '0002'],
+    ['Single unders', '0003'],
+  ] as const
+).map(([name, id]) => ({
+  id: `00000000-0000-4000-8000-00000000${id}`,
+  name,
+  unit: 'reps',
+  takes_load: false,
+  takes_height: false,
+  created_at: '2026-12-10T12:00:00Z',
+}));
 
 /** A challenge of the mocks run in cycling: distances brought back to the ride. */
 export const mockRideChallengeId = '00000000-0000-4000-8000-000000000005';
@@ -1146,6 +1184,12 @@ export const handlers = [
     );
   }),
   // Any API address: the tests and the development server use different ones.
+  http.get('*/api/v1/exercises', () =>
+    HttpResponse.json<ExerciseList>({ exercises: mockExercises }),
+  ),
+  http.get('*/api/v1/me/exercises', () =>
+    HttpResponse.json<MyExerciseList>({ exercises: mockMyExercises }),
+  ),
   http.get('*/api/v1/sports', () =>
     HttpResponse.json<SportList>({
       sports: [

@@ -1405,6 +1405,24 @@
       "journal": "Journal"
     }
   },
+  "exercisePicker": {
+    "title": "Ajouter des exercices",
+    "search": "Chercher un exercice",
+    "mine": "Mes exercices",
+    "all": "Tous les exercices",
+    "noneMine": "Tu n'as pas encore créé d'exercice.",
+    "noMatch": "Aucun exercice ne correspond.",
+    "asks": {
+      "reps": "reps",
+      "meters": "mètres",
+      "calories": "calories",
+      "load": "charge",
+      "height": "hauteur"
+    },
+    "add_one": "Ajouter l'exercice",
+    "add_many": "Ajouter {{count}} exercices",
+    "add_other": "Ajouter {{count}} exercices"
+  },
   "exercises": {
     "air_bike": "Air bike",
     "back_squat": "Back squats",

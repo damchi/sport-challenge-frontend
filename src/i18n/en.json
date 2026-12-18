@@ -1363,6 +1363,23 @@
       "journal": "Log"
     }
   },
+  "exercisePicker": {
+    "title": "Add exercises",
+    "search": "Search for an exercise",
+    "mine": "My exercises",
+    "all": "All exercises",
+    "noneMine": "You haven't created an exercise yet.",
+    "noMatch": "No exercise matches.",
+    "asks": {
+      "reps": "reps",
+      "meters": "meters",
+      "calories": "calories",
+      "load": "load",
+      "height": "height"
+    },
+    "add_one": "Add the exercise",
+    "add_other": "Add {{count}} exercises"
+  },
   "exercises": {
     "air_bike": "Air bike",
     "back_squat": "Back squats",
