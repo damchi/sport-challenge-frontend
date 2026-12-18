@@ -37,10 +37,10 @@ type ShownUnit =
  * The exercises of a WOD (Q-AB, Q-AC; design.md, the WOD form): a numbered
  * card each, with its quantity for the men and the women (Q-AD) in a unit it
  * allows, and its load and height when it takes them (or already has them,
- * an exercise the lists do not know), removed by « Retirer », and « + Ajouter un exercice », which opens
- * the sheet to pick them (ExercisePicker), added at the end in the order
- * checked, the same one as often as wanted. The rest of each part (its sets)
- * stays as it was.
+ * an exercise the lists do not know), removed by « Retirer »; and « + Ajouter
+ * un exercice », which opens the sheet to pick them (ExercisePicker), added
+ * at the end in the order checked, the same one as often as wanted. The rest
+ * of each part (its sets) stays as it was.
  */
 export function WodExercisesField({
   control,
@@ -293,7 +293,7 @@ export function WodExercisesField({
         </ol>
       )}
       <button
-        // The field's focus, a refusal's: on the first quantity refused, else here.
+        // The field's focus, a refusal's: on the first value refused, else here.
         ref={(element) => {
           addButton.current = element;
           field.ref(element && { focus: focusRefused });
