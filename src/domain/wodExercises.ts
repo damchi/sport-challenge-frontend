@@ -53,3 +53,24 @@ export function isMaxReps(
 ): boolean {
   return format === 'amrap' && exercises.length === 1 && !exercises[0]?.quantity;
 }
+
+/**
+ * What leads a part in the one-line summary of a WOD (SC-WEB-456): its reps
+ * when they change, then, among several parts, its heading but « once », or
+ * the sets of a single part; nothing otherwise.
+ */
+export type SummaryLead =
+  Exclude<PartHeading, { kind: 'once' }> | { kind: 'scheme'; scheme: number[] };
+
+export function summaryLead(
+  format: string | undefined,
+  part: { rounds?: number; reps_scheme?: number[] },
+  isLast: boolean,
+  several: boolean,
+): SummaryLead | undefined {
+  if (part.reps_scheme) return { kind: 'scheme', scheme: part.reps_scheme };
+  const heading = several
+    ? partHeading(format, part.rounds, isLast)
+    : partHeading(undefined, part.rounds, false);
+  return heading.kind === 'once' ? undefined : heading;
+}

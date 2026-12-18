@@ -1236,6 +1236,30 @@ describe('ActivityForm', () => {
       await waitFor(() => expect(choices(over.title)).toHaveLength(2));
     });
 
+    it('sums up the exercises of each WOD, nothing after the name of one without (SC-WEB-456)', async () => {
+      const run = { code: 'run', unit: 'meters', quantity: { men: 5000 } };
+      server.use(
+        http.get('*/api/v1/challenges/:challengeId/wods', () =>
+          HttpResponse.json({
+            wods: [
+              { ...wods[0], parts: [{ exercises: [run] }] },
+              { ...wods[0], id: 'cindy', title: 'Cindy', description: null, parts: [] },
+            ],
+          }),
+        ),
+      );
+      mine(() => page([crossfit]));
+      details([crossfit]);
+      renderForm({ now: SUNDAY });
+      await pick('CrossFit');
+      typeStart('2026-11-15', '11:00');
+      await waitFor(() => expect(choices(crossfit.title)).toHaveLength(2));
+      expect(choices(crossfit.title).map((text) => text?.replace(/[\u00a0\u202f]/g, ' '))).toEqual([
+        'Tabata du dimanche 15 nov. · 5 000 m Run',
+        'Cindy',
+      ]);
+    });
+
     it('offers the WODs of the week of each challenge, none checked at first', async () => {
       mine(() => page([crossfit, tokyo]));
       details([crossfit, tokyo]);

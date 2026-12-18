@@ -285,6 +285,7 @@
     },
     "card": {
       "coach": "Coach",
+      "scaled": "Scaled version",
       "cap": "Time cap {{cap}}",
       "tabata": "{{variant}} · 8 × 20 s / 10 s",
       "rounds_one": "{{count}} round",
@@ -301,6 +302,7 @@
       "maxReps": "Max reps",
       "menWomen": "men {{men}}, women {{women}}"
     },
+    "summary": { "max": "{{name}}, {{sets}}", "part": "{{what}}: {{list}}", "then": ", then " },
     "unit": {
       "reps": "{{value}}",
       "meters": "{{value}} m",

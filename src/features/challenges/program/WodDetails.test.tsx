@@ -329,4 +329,134 @@ describe('WodDetails', () => {
       expect(screen.getByRole('heading', { level: 3 }).nextElementSibling).toBeNull();
     });
   });
+
+  describe('scaled version (Q-AE)', () => {
+    const box = () => screen.queryByText('Version assouplie (Scaled)')?.parentElement;
+    const scaledLines = () =>
+      Array.from(box()?.querySelectorAll('li') ?? []).map((item) => {
+        const seen = item.cloneNode(true) as HTMLElement;
+        seen.querySelectorAll('.sr-only').forEach((read) => read.remove());
+        return seen.textContent?.replaceAll('\u00a0', ' ');
+      });
+    const withExercises = (exercises: WOD['parts'][number]['exercises']) =>
+      renderDetails({ format: 'for_time', description: null, parts: [{ exercises }] });
+
+    it('lists only the exercises that change, with what changes and otherwise their own values', () => {
+      withExercises([
+        {
+          code: 'double_under',
+          unit: 'reps',
+          quantity: { men: 60 },
+          scaled: { name: 'Single unders', quantity: { men: 120 } },
+        },
+        { code: 'toes_to_bar', unit: 'reps', quantity: { men: 20 } },
+        {
+          code: 'back_squat',
+          unit: 'reps',
+          quantity: { men: 100 },
+          load: { men: 135, women: 95, unit: 'lbs' },
+          scaled: { load: { men: 95, women: 65, unit: 'lbs' } },
+        },
+        {
+          code: 'box_jump',
+          unit: 'reps',
+          quantity: { men: 10 },
+          height: { men: 30, women: 24, unit: 'in' },
+          scaled: { code: 'row', quantity: { men: 15, women: 12 } },
+        },
+      ]);
+      expect(scaledLines()).toEqual([
+        '120 Single unders',
+        '100 Back squats · 95/65 lbs',
+        '15/12 Row · 30/24 in',
+      ]);
+    });
+
+    it('gives its quantity to a Max reps exercise whose scaled version has one', () => {
+      renderDetails({
+        format: 'amrap',
+        description: null,
+        parts: [
+          {
+            exercises: [
+              {
+                code: 'bar_muscle_up',
+                unit: 'reps',
+                scaled: { name: 'Ring rows', quantity: { men: 30 } },
+              },
+            ],
+          },
+        ],
+      });
+      expect(scaledLines()).toEqual(['30 Ring rows']);
+    });
+
+    it('shows a height given in Scaled in place of the load of the exercise', () => {
+      withExercises([
+        {
+          code: 'deadlift',
+          unit: 'reps',
+          quantity: { men: 10 },
+          load: { men: 225, women: 155, unit: 'lbs' },
+          scaled: { code: 'box_jump', height: { men: 20, unit: 'in' } },
+        },
+      ]);
+      expect(scaledLines()).toEqual(['10 Box jumps · 20 in']);
+    });
+
+    it('has no box when no exercise has a scaled version', () => {
+      withExercises([{ code: 'toes_to_bar', unit: 'reps', quantity: { men: 20 } }]);
+      expect(box()).toBeUndefined();
+    });
+
+    it('keeps the own quantity and load of a replaced exercise, and changes only a scaled height', () => {
+      withExercises([
+        {
+          code: 'back_squat',
+          unit: 'reps',
+          quantity: { men: 100 },
+          load: { men: 135, women: 95, unit: 'lbs' },
+          scaled: { name: 'Goblet squats' },
+        },
+        {
+          code: 'box_jump',
+          unit: 'reps',
+          quantity: { men: 10 },
+          height: { men: 30, women: 24, unit: 'in' },
+          scaled: { height: { men: 24, women: 20, unit: 'in' } },
+        },
+      ]);
+      expect(scaledLines()).toEqual(['100 Goblet squats · 135/95 lbs', '10 Box jumps · 24/20 in']);
+    });
+
+    it('lists scaled exercises of every part, in order', () => {
+      renderDetails({
+        format: 'for_time',
+        description: null,
+        parts: [
+          {
+            exercises: [
+              {
+                code: 'run',
+                unit: 'meters',
+                quantity: { men: 400 },
+                scaled: { quantity: { men: 200 } },
+              },
+            ],
+          },
+          {
+            exercises: [
+              {
+                code: 'box_jump',
+                unit: 'reps',
+                quantity: { men: 10 },
+                scaled: { name: 'Step-ups' },
+              },
+            ],
+          },
+        ],
+      });
+      expect(scaledLines()).toEqual(['200 m Run', '10 Step-ups']);
+    });
+  });
 });

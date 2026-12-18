@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMenWomen, isMaxReps, partHeading, wodSets } from './wodExercises';
+import { formatMenWomen, isMaxReps, partHeading, summaryLead, wodSets } from './wodExercises';
 
 describe('formatMenWomen', () => {
   it.each([
@@ -60,5 +60,40 @@ describe('wodSets', () => {
     expect(wodSets('for_time', [])).toBeUndefined();
     const part = { rounds: 3, exercises: [eight] };
     expect(wodSets('for_time', [part, part])).toBeUndefined();
+  });
+});
+
+describe('summaryLead', () => {
+  it('leads with the changing reps, else the sets of a single part', () => {
+    expect(summaryLead('for_time', { rounds: 3, reps_scheme: [21, 15, 9] }, true, false)).toEqual({
+      kind: 'scheme',
+      scheme: [21, 15, 9],
+    });
+    expect(summaryLead('for_time', { rounds: 5 }, true, false)).toEqual({
+      kind: 'rounds',
+      count: 5,
+    });
+    expect(summaryLead('amrap', {}, true, false)).toBeUndefined();
+    expect(summaryLead('for_time', { rounds: 1 }, true, false)).toBeUndefined();
+  });
+
+  it('leads a part among several with its heading, but « once »', () => {
+    expect(summaryLead('for_time', {}, false, true)).toBeUndefined();
+    expect(summaryLead('for_time', { rounds: 3 }, true, true)).toEqual({
+      kind: 'rounds',
+      count: 3,
+    });
+    expect(summaryLead('amrap', {}, true, true)).toEqual({ kind: 'untilEnd' });
+  });
+
+  it('leads with the reps scheme before any heading, among several parts too', () => {
+    expect(summaryLead('for_time', { reps_scheme: [21, 15, 9] }, false, true)).toEqual({
+      kind: 'scheme',
+      scheme: [21, 15, 9],
+    });
+    expect(summaryLead('amrap', { reps_scheme: [10, 5] }, true, true)).toEqual({
+      kind: 'scheme',
+      scheme: [10, 5],
+    });
   });
 });
