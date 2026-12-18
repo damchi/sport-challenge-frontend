@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { WOD } from '../../../api/hooks/useChallenges';
 import { formatTimeCap } from '../../../domain/format/duration';
 import { formatName } from './useWodName';
-import { WodExercises, WodRounds } from './WodExercises';
+import { WodExercises, WodRounds, WodScaled } from './WodExercises';
 
 // What its creators wrote, line breaks kept, as plain text.
 const WRITTEN = 'whitespace-pre-line [overflow-wrap:anywhere]';
@@ -23,8 +23,8 @@ type ShownFormat = Partial<
  * its title if any, its type in big, a heading of `level` (« AMRAP 20 min »),
  * what sets it (the time cap of a For Time, the variant of an EMOM or a
  * Tabata, `settingsId` letting a field refer to it) and its sets, then,
- * after a rule, its exercises, its description and its coach's note (README
- * backend §2.5, Q-N, Q-X, Q-AB to Q-AH). Being written (WodAside), any of
+ * after a rule, its exercises, their scaled version, its description and its
+ * coach's note (README backend §2.5, Q-N, Q-X, Q-AB to Q-AH). Being written (WodAside), any of
  * them may still be missing.
  */
 export function WodDetails({
@@ -55,6 +55,7 @@ export function WodDetails({
       {(wod.description || wod.coach_note || (wod.parts?.length ?? 0) > 0) && (
         <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
           <WodExercises wod={wod} level={level + 1} />
+          <WodScaled wod={wod} />
           {wod.description && <p className={WRITTEN}>{wod.description}</p>}
           {wod.coach_note && <CoachNote note={wod.coach_note} />}
         </div>

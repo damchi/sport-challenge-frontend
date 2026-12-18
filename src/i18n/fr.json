@@ -293,6 +293,7 @@
     },
     "card": {
       "coach": "Coach",
+      "scaled": "Version assouplie (Scaled)",
       "cap": "Time cap {{cap}}",
       "tabata": "{{variant}} · 8 × 20 s / 10 s",
       "rounds_one": "{{count}} série",
@@ -310,6 +311,11 @@
       "eachExercise": "de chaque exercice",
       "maxReps": "Max reps",
       "menWomen": "hommes {{men}}, femmes {{women}}"
+    },
+    "summary": {
+      "max": "{{name}}, {{sets}}",
+      "part": "{{what}} : {{list}}",
+      "then": "{{first}}, puis {{next}}"
     },
     "unit": {
       "reps": "{{value}}",

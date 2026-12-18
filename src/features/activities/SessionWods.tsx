@@ -13,6 +13,7 @@ import type { ActivityCreateInput, ChosenWod } from '../../domain/schemas/activi
 import { FieldError } from '../challenges/create/FieldError';
 import { choiceFrameClass } from '../challenges/create/fields';
 import { useWodName } from '../challenges/program/useWodName';
+import { useWodSummary } from '../challenges/program/useWodSummary';
 import { WodResultFields } from './WodResultFields';
 import type { WodChallenge, WodSource } from './wodSource';
 
@@ -247,6 +248,7 @@ function WodChecks({
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const wodName = useWodName();
+  const summary = useWodSummary();
   const name = useId();
   const open = (wod: EnterableWod) => !carried.has(wod.id);
   const choice = useWodChoice(
@@ -293,6 +295,8 @@ function WodChecks({
         // the rest describes it (design.md, card « affiche », Accessibilité).
         const nameId = `${name}-${wod.id}-name`;
         const textId = `${name}-${wod.id}-text`;
+        // The description of a WOD without exercises, until SC-WEB-468.
+        const text = carriedIn(wod.id) ?? (summary(wod) || wod.description);
         const first = wod.id === checked[0]?.id;
         const Row = open(wod) ? 'label' : 'div';
         return (
@@ -325,8 +329,7 @@ function WodChecks({
                   {wodName(wod)}
                 </span>
                 <span id={textId} className="text-muted">
-                  {' '}
-                  · {carriedIn(wod.id) ?? wod.description}
+                  {text && <> · {text}</>}
                 </span>
               </span>
             </Row>

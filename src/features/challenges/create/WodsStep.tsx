@@ -15,6 +15,7 @@ import { wodInput } from '../../../domain/schemas/wod';
 import { WodFormatLabel } from '../program/WodDetails';
 import { WodForm } from '../program/WodForm';
 import { useWodName } from '../program/useWodName';
+import { useWodSummary } from '../program/useWodSummary';
 import { WeekPicker } from '../program/WeekPicker';
 import { windowPreview } from './windowPreview';
 
@@ -55,6 +56,8 @@ function WodItem({
 }) {
   const { t, i18n } = useTranslation();
   const wodName = useWodName()({ ...wod, day });
+  // The description of a WOD without exercises, until SC-WEB-468.
+  const summary = useWodSummary()(wod) || wod.description;
   return (
     <li className="flex flex-col gap-x-4 rounded-card border border-border bg-surface p-4 md:flex-row md:items-center">
       <div className="min-w-0 flex-1">
@@ -64,9 +67,11 @@ function WodItem({
             {challengeStartDay(day, 'UTC', i18n.resolvedLanguage ?? 'fr')}
           </p>
         )}
-        {/* Under a title, its type; under its type, the start of its description. */}
+        {/* Under a title, its type; then its exercises in a line. */}
         <p className="truncate text-sm text-muted">
-          {wod.title ? <WodFormatLabel format={wod.format} settings={wod} /> : wod.description}
+          {wod.title && <WodFormatLabel format={wod.format} settings={wod} />}
+          {wod.title && summary && ' · '}
+          {summary}
         </p>
         {refused && (
           <p className="mt-1 flex gap-2 text-sm text-risk-fg">
