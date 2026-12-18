@@ -48,6 +48,8 @@ const wod = (id: string, day: string, countingResult = false): WOD => ({
   scoring: 'time',
   editable: true,
   has_counting_result: countingResult,
+  parts: [],
+  start_interval_seconds: null,
 });
 // Of this week: a past day, a later one, one with a result that counts, one
 // with a coach note with one too; and one with one of the first

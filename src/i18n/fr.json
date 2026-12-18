@@ -294,7 +294,31 @@
     "card": {
       "coach": "Coach",
       "cap": "Time cap {{cap}}",
-      "tabata": "{{variant}} · 8 × 20 s / 10 s"
+      "tabata": "{{variant}} · 8 × 20 s / 10 s",
+      "rounds_one": "{{count}} série",
+      "rounds_many": "{{count}} séries",
+      "rounds_other": "{{count}} séries",
+      "roundsOfReps": "{{rounds}} de {{reps}}",
+      "reps_one": "{{value}} rep",
+      "reps_many": "{{value}} reps",
+      "reps_other": "{{value}} reps",
+      "interval": "{{rounds}} · départ toutes les {{interval}}",
+      "part": "Partie {{index}} · {{what}}",
+      "once": "une fois",
+      "untilEnd": "tours jusqu'à la fin",
+      "scheme": "{{scheme}} reps",
+      "eachExercise": "de chaque exercice",
+      "maxReps": "Max reps",
+      "menWomen": "hommes {{men}}, femmes {{women}}"
+    },
+    "unit": {
+      "reps": "{{value}}",
+      "meters": "{{value}} m",
+      "calories": "{{value}} cal",
+      "lbs": "{{value}} lbs",
+      "kg": "{{value}} kg",
+      "in": "{{value}} in",
+      "cm": "{{value}} cm"
     }
   },
   "wodRanking": {
@@ -362,6 +386,9 @@
       "cm": {
         "name": "cm",
         "text": "Une hauteur, en centimètres."
+      },
+      "in": {
+        "name": "pouces"
       }
     },
     "timeCap": {
@@ -1371,5 +1398,23 @@
       "users": "Comptes",
       "journal": "Journal"
     }
+  },
+  "exercises": {
+    "air_bike": "Air bike",
+    "back_squat": "Back squats",
+    "bar_muscle_up": "Bar muscle-ups",
+    "box_jump": "Box jumps",
+    "deadlift": "Deadlifts",
+    "double_under": "Double unders",
+    "dumbbell_bench_press": "Dumbbell bench press",
+    "ghd_sit_up": "GHD sit-ups",
+    "hang_power_clean": "Hang power cleans",
+    "row": "Row",
+    "run": "Run",
+    "shoulder_press": "Shoulder press",
+    "shoulder_to_overhead": "Shoulder-to-overheads",
+    "strict_pull_up": "Strict pull-ups",
+    "thruster": "Thrusters",
+    "toes_to_bar": "Toes-to-bar"
   }
 }

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { WOD } from '../../../api/hooks/useChallenges';
 import { formatTimeCap } from '../../../domain/format/duration';
 import { formatName } from './useWodName';
+import { WodExercises, WodRounds } from './WodExercises';
 
 // What its creators wrote, line breaks kept, as plain text.
 const WRITTEN = 'whitespace-pre-line [overflow-wrap:anywhere]';
@@ -21,16 +22,19 @@ type ShownFormat = Partial<
  * What a WOD asks, under its day, as the card « affiche » (docs/design/design.md):
  * its title if any, its type in big, a heading of `level` (« AMRAP 20 min »),
  * what sets it (the time cap of a For Time, the variant of an EMOM or a
- * Tabata, `settingsId` letting a field refer to it), then, after a rule, its
- * description and its coach's note (README backend §2.5, Q-N, Q-X). Being
- * written (WodAside), any of them may still be missing.
+ * Tabata, `settingsId` letting a field refer to it) and its sets, then,
+ * after a rule, its exercises, its description and its coach's note (README
+ * backend §2.5, Q-N, Q-X, Q-AB to Q-AH). Being written (WodAside), any of
+ * them may still be missing.
  */
 export function WodDetails({
   wod,
   level,
   settingsId,
 }: {
-  wod: Pick<WOD, 'title' | 'description' | 'coach_note'> & ShownFormat;
+  wod: Pick<WOD, 'title' | 'description' | 'coach_note'> &
+    ShownFormat &
+    Partial<Pick<WOD, 'parts' | 'start_interval_seconds'>>;
   level: TypeLevel;
   settingsId?: string;
 }) {
@@ -45,10 +49,12 @@ export function WodDetails({
             <FormatName format={wod.format} duration={wod.duration_seconds} unit={wod.max_unit} />
           </Heading>
           <FormatSettings format={wod.format} settings={wod} id={settingsId} />
+          <WodRounds wod={wod} />
         </>
       )}
-      {(wod.description || wod.coach_note) && (
+      {(wod.description || wod.coach_note || (wod.parts?.length ?? 0) > 0) && (
         <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
+          <WodExercises wod={wod} level={level + 1} />
           {wod.description && <p className={WRITTEN}>{wod.description}</p>}
           {wod.coach_note && <CoachNote note={wod.coach_note} />}
         </div>

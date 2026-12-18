@@ -48,6 +48,8 @@ const fran: WOD = {
   scoring: 'time',
   editable: true,
   has_counting_result: true,
+  parts: [],
+  start_interval_seconds: null,
 };
 const untitled: WOD = {
   ...fran,
