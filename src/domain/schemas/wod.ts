@@ -18,6 +18,77 @@ import {
  * them back, a change replacing the WOD.
  */
 export type WodParts = components['schemas']['WODPart'][];
+type WodExercise = WodParts[number]['exercises'][number];
+/** An exercise as the form holds it: its quantity as typed (Q-AD), the rest as the API gives it. */
+export type WodExerciseEntry = Omit<WodExercise, 'quantity'> & {
+  quantity: { men: string; women: string };
+};
+/** A part as the form holds it. */
+export type WodPartEntry = Omit<WodParts[number], 'exercises'> & {
+  exercises: WodExerciseEntry[];
+};
+
+// The most of each unit (WODQuantity), from 1.
+const QUANTITY_MAX = { reps: 10000, calories: 10000, meters: 100000 } as const;
+
+// A quantity as typed: null left empty, undefined out of its unit's bounds.
+function typedQuantity(text: string, unit: WodExercise['unit']): number | null | undefined {
+  if (text.trim() === '') return null;
+  return durationPart(text, QUANTITY_MAX[unit]) || undefined;
+}
+
+/**
+ * The parts sent, each quantity once valid: the women's only when given,
+ * empty meaning as the men (Q-AD); none in a part whose reps change at each
+ * set (its `reps_scheme`), which takes none.
+ */
+export function partsRequest(parts: WodPartEntry[]): WodParts {
+  return parts.map(({ exercises, ...part }) => ({
+    ...part,
+    exercises: exercises.map(({ quantity, ...exercise }) => {
+      if (part.reps_scheme) return exercise;
+      const men = typedQuantity(quantity.men, exercise.unit);
+      const women = typedQuantity(quantity.women, exercise.unit);
+      return men ? { ...exercise, quantity: women ? { men, women } : { men } } : exercise;
+    }),
+  }));
+}
+
+/**
+ * The quantities refused (Q-AD), as the server bounds them: required in a
+ * For Time and in a part of an AMRAP of 2 exercises or more (the server
+ * counts by part), the men's for the women's;
+ * none in a part whose reps change at each set (its `reps_scheme`), its
+ * fields hidden.
+ */
+function quantityRefusals(format: unknown, parts: WodPartEntry[]) {
+  return parts.flatMap((part, partIndex) =>
+    (part.reps_scheme ? [] : part.exercises).flatMap(({ quantity, unit }, index) => {
+      const required = format === 'for_time' || (format === 'amrap' && part.exercises.length >= 2);
+      const message = unit === 'meters' ? 'wodForm.quantity.rangeMeters' : 'wodForm.quantity.range';
+      const path = ['parts', partIndex, 'exercises', index, 'quantity'];
+      const men = typedQuantity(quantity.men, unit);
+      const women = typedQuantity(quantity.women, unit);
+      return [
+        ...(men === undefined || (men === null && (required || women !== null))
+          ? [{ path: [...path, 'men'], message }]
+          : []),
+        ...(women === undefined ? [{ path: [...path, 'women'], message }] : []),
+      ];
+    }),
+  );
+}
+
+/** The parts of a WOD as the form holds them, each quantity as text. */
+function partEntries(parts: WodParts): WodPartEntry[] {
+  return parts.map(({ exercises, ...part }) => ({
+    ...part,
+    exercises: exercises.map(({ quantity, ...exercise }) => ({
+      ...exercise,
+      quantity: { men: String(quantity?.men ?? ''), women: String(quantity?.women ?? '') },
+    })),
+  }));
+}
 
 // The format of the WOD, for all of it (README backend §2.3, Q-A).
 export const WOD_FORMATS = ['amrap', 'for_time', 'emom', 'tabata', 'max'] as const;
@@ -201,7 +272,7 @@ export function wodCreateSchema(days: () => readonly string[]) {
       // Its movements and loads; a title or a description, at least one (Q-Z).
       description,
       coach_note: coachNote,
-      parts: z.custom<WodParts>((value) => Array.isArray(value)),
+      parts: z.custom<WodPartEntry[]>((value) => Array.isArray(value)),
       // Kept as given, until the form sets it (SC-WEB-465).
       start_interval_seconds: z.number().nullish(),
       ...settings.shape,
@@ -215,6 +286,9 @@ export function wodCreateSchema(days: () => readonly string[]) {
     .superRefine((entry, context) => {
       for (const { field, message } of formatSettings(entry.format, entry).refusals) {
         context.addIssue({ code: 'custom', path: [field], message });
+      }
+      for (const { path, message } of quantityRefusals(entry.format, entry.parts)) {
+        context.addIssue({ code: 'custom', path, message });
       }
     })
     .transform(
@@ -234,7 +308,7 @@ export function wodCreateSchema(days: () => readonly string[]) {
         ...(visibleCount(description) === 0 ? {} : { description }),
         ...(note === '' ? {} : { coach_note: note }),
         ...formatSettings(format, typed).request,
-        ...(parts.length === 0 ? {} : { parts }),
+        ...(parts.length === 0 ? {} : { parts: partsRequest(parts) }),
         // A Max's only (WODStartInterval): another format no longer sends it.
         ...(format === 'max' && interval ? { start_interval_seconds: interval } : {}),
       }),
@@ -285,7 +359,7 @@ export function wodInput(wod: PublishedWod): WodInput {
     cap_minutes: capMinutes,
     cap_seconds: capSeconds,
     max_unit: format === 'max' ? wod.max_unit : undefined,
-    parts: wod.parts ?? [],
+    parts: partEntries(wod.parts ?? []),
     start_interval_seconds: wod.start_interval_seconds,
   };
 }

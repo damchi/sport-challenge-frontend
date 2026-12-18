@@ -381,11 +381,11 @@ describe('WodCreate', () => {
     const detail = { current_week: 1, status: 'ongoing' } as const;
     const addButton = () => screen.getByRole('button', { name: '+ Ajouter un exercice' });
     const field = () => within(screen.getByRole('group', { name: 'Exercices' }));
-    // The exercises listed, by their names.
+    // The exercises listed, "number, name", as their « Retirer » name them.
     const listed = () =>
       field()
-        .queryAllByRole('listitem')
-        .map((line) => line.textContent);
+        .queryAllByRole('button', { name: /^Retirer l'exercice / })
+        .map((button) => button.getAttribute('aria-label')?.replace("Retirer l'exercice ", ''));
     async function pick(...names: string[]) {
       fireEvent.click(addButton());
       for (const name of names) fireEvent.click(await screen.findByRole('checkbox', { name }));
@@ -402,7 +402,8 @@ describe('WodCreate', () => {
       );
       open(detail);
       fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: '2026-12-06' } });
-      fireEvent.click(screen.getByRole('radio', { name: 'For Time' }));
+      // Its quantities optional.
+      fireEvent.click(screen.getByRole('radio', { name: 'Tabata' }));
       fireEvent.change(screen.getByRole('textbox', { name: /Nom du WOD/ }), {
         target: { value: 'Mercredi' },
       });
@@ -413,11 +414,11 @@ describe('WodCreate', () => {
       await pick('Row');
       await pick('Hanging knee raises', 'Row');
       expect(listed()).toEqual([
-        '1RowRetirer',
-        '2ThrustersRetirer',
-        '3RowRetirer',
-        '4Hanging knee raisesRetirer',
-        '5RowRetirer',
+        '1, Row',
+        '2, Thrusters',
+        '3, Row',
+        '4, Hanging knee raises',
+        '5, Row',
       ]);
       const preview = within(screen.getByRole('region', { name: 'Aperçu dans le programme' }));
       expect(preview.getAllByRole('listitem').map((line) => line.textContent)).toEqual([
@@ -430,12 +431,7 @@ describe('WodCreate', () => {
 
       fireEvent.click(screen.getByRole('button', { name: "Retirer l'exercice 2, Thrusters" }));
       expect(addButton()).toHaveFocus();
-      expect(listed()).toEqual([
-        '1RowRetirer',
-        '2RowRetirer',
-        '3Hanging knee raisesRetirer',
-        '4RowRetirer',
-      ]);
+      expect(listed()).toEqual(['1, Row', '2, Row', '3, Hanging knee raises', '4, Row']);
       fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
       await waitFor(() => expect(sent).toHaveBeenCalled());
       const row = { code: 'row', unit: 'meters' };
@@ -495,10 +491,94 @@ describe('WodCreate', () => {
       };
       openAt(`${programPath}/new?from=${fran.id}`, detail, HttpResponse.json({ wods: [fran] }));
       await screen.findByRole('group', { name: 'Exercices' });
-      expect(listed()).toEqual(['1ThrustersRetirer', '2Strict pull-upsRetirer']);
+      expect(listed()).toEqual(['1, Thrusters', '2, Strict pull-ups']);
       fireEvent.change(screen.getByLabelText('Jour'), { target: { value: '2026-12-06' } });
       fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
       await waitFor(() => expect(sent).toHaveBeenCalledWith(expect.objectContaining({ parts })));
+    });
+  });
+
+  describe('quantities (SC-WEB-458)', () => {
+    const detail = { current_week: 1, status: 'ongoing' } as const;
+    // A For Time of `names`, on Sunday, its request answered by an error.
+    async function forTime(...names: string[]) {
+      const sent = vi.fn();
+      server.use(
+        http.post('*/api/v1/challenges/:challengeId/wods', async ({ request }) => {
+          sent(await request.json());
+          return HttpResponse.json({}, { status: 500 });
+        }),
+      );
+      open(detail);
+      fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: '2026-12-06' } });
+      fireEvent.click(screen.getByRole('radio', { name: 'For Time' }));
+      fireEvent.change(screen.getByRole('textbox', { name: /Nom du WOD/ }), {
+        target: { value: 'Mardi' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: '+ Ajouter un exercice' }));
+      for (const name of names) fireEvent.click(await screen.findByRole('checkbox', { name }));
+      fireEvent.click(screen.getByRole('button', { name: /^Ajouter (l'exercice|\d+ exercices)$/ }));
+      return sent;
+    }
+    const type = (name: string, value: string) =>
+      fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } });
+    const publish = () => fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
+
+    it('publishes 12/10 cal Air bike and 100 Back squats, as the preview shows them', async () => {
+      const sent = await forTime('Air bike', 'Back squats');
+      type('Calories, hommes, Air bike', '12');
+      type('Calories, femmes, Air bike', '10');
+      type('Reps, hommes, Back squats', '100');
+      expect(screen.getByRole('textbox', { name: 'Reps, femmes, Back squats' })).toHaveAttribute(
+        'placeholder',
+        'idem',
+      );
+      const preview = within(screen.getByRole('region', { name: 'Aperçu dans le programme' }));
+      // Read "12/10 cal" then, to a screen reader, "hommes 12, femmes 10 cal".
+      const [bike, squats] = preview.getAllByRole('listitem');
+      expect(bike).toHaveTextContent(/^12\/10.cal.*Air bike$/);
+      expect(squats).toHaveTextContent(/^100.Back squats$/);
+      publish();
+      await waitFor(() => expect(sent).toHaveBeenCalled());
+      expect(sent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          parts: [
+            {
+              exercises: [
+                { code: 'air_bike', unit: 'calories', quantity: { men: 12, women: 10 } },
+                { code: 'back_squat', unit: 'reps', quantity: { men: 100 } },
+              ],
+            },
+          ],
+        }),
+      );
+    });
+
+    it('asks a For Time for each quantity, the first refused focused', async () => {
+      const sent = await forTime('Back squats', 'Row');
+      type('Reps, hommes, Back squats', '100');
+      type('Distance, femmes, Row', '0');
+      publish();
+      const men = screen.getByRole('textbox', { name: 'Distance, hommes, Row' });
+      await waitFor(() => expect(men).toHaveFocus());
+      expect(men).toHaveAccessibleDescription('Indique une distance de 1 à 100\u00a0000\u00a0m.');
+      expect(screen.getByRole('textbox', { name: 'Distance, femmes, Row' })).toBeInvalid();
+      expect(sent).not.toHaveBeenCalled();
+    });
+
+    it('offers the units of the exercise only when it has several', async () => {
+      const sent = await forTime('Row', 'Back squats');
+      expect(screen.queryByRole('combobox', { name: 'Unité, Back squats' })).toBeNull();
+      fireEvent.change(screen.getByRole('combobox', { name: 'Unité, Row' }), {
+        target: { value: 'calories' },
+      });
+      type('Calories, hommes, Row', '20');
+      type('Reps, hommes, Back squats', '5');
+      publish();
+      await waitFor(() => expect(sent).toHaveBeenCalled());
+      expect(sent.mock.lastCall?.[0]).toMatchObject({
+        parts: [{ exercises: [{ code: 'row', unit: 'calories', quantity: { men: 20 } }, {}] }],
+      });
     });
   });
 

@@ -362,12 +362,35 @@ describe('parts (Q-AB, SC-WEB-479)', () => {
       ],
     },
   ];
+  // As the form holds them: each quantity as text.
+  const entries = [
+    {
+      rounds: 5,
+      exercises: [
+        { code: 'row', unit: 'meters' as const, quantity: { men: '500', women: '400' } },
+        {
+          name: 'Sled push',
+          unit: 'meters' as const,
+          quantity: { men: '', women: '' },
+          scaled: { quantity: { men: 10 } },
+        },
+      ],
+    },
+  ];
 
-  it('sends the parts as held, a Max its start interval, none without an exercise', () => {
-    expect(schema.parse({ ...valid, parts, start_interval_seconds: 210 })).toEqual(
+  it('sends the parts held, a Max its start interval, none without an exercise', () => {
+    // Its quantities optional.
+    const tabata = { ...valid, format: 'tabata' };
+    expect(schema.parse({ ...tabata, parts: entries, start_interval_seconds: 210 })).toEqual(
       expect.not.objectContaining({ start_interval_seconds: 210 }),
     );
-    const max = { ...valid, format: 'max', max_unit: 'kg', parts, start_interval_seconds: 210 };
+    const max = {
+      ...valid,
+      format: 'max',
+      max_unit: 'kg',
+      parts: entries,
+      start_interval_seconds: 210,
+    };
     expect(schema.parse(max)).toMatchObject({ parts, start_interval_seconds: 210 });
     const none = schema.parse({ ...valid, start_interval_seconds: null });
     expect(none).not.toHaveProperty('parts');
@@ -383,10 +406,133 @@ describe('parts (Q-AB, SC-WEB-479)', () => {
       parts,
       start_interval_seconds: 210,
     };
-    expect(wodInput(published)).toMatchObject({ parts, start_interval_seconds: 210 });
+    expect(wodInput(published)).toMatchObject({ parts: entries, start_interval_seconds: 210 });
     expect(schema.parse(wodInput(published))).toMatchObject({ parts, start_interval_seconds: 210 });
     expect(wodInput({ day: '2026-12-03', format: 'amrap' }).parts).toEqual([]);
     expect(newWodInput('2026-12-02').parts).toEqual([]);
+  });
+});
+
+describe('quantities (Q-AD, SC-WEB-458)', () => {
+  // A WOD of `format` (an AMRAP of 10 min) whose exercises are typed so.
+  function entry(format: string, ...typed: [string, string, string?][]) {
+    return {
+      ...valid,
+      format,
+      duration_minutes: '10',
+      parts: [
+        {
+          exercises: typed.map(([men, women, unit = 'reps']) => ({
+            code: 'air_bike',
+            unit,
+            quantity: { men, women },
+          })),
+        },
+      ],
+    };
+  }
+  const refusals = (input: Record<string, unknown>) =>
+    (schema.safeParse(input).error?.issues ?? []).map(
+      ({ path, message }) => `${path.join('.')}: ${message}`,
+    );
+
+  it("sends the men's quantity, and the women's only when given", () => {
+    expect(schema.parse(entry('for_time', ['12', '10', 'calories'], [' 100 ', '']))).toMatchObject({
+      parts: [
+        {
+          exercises: [
+            { unit: 'calories', quantity: { men: 12, women: 10 } },
+            { unit: 'reps', quantity: { men: 100 } },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('asks for one in a For Time and in an AMRAP of two exercises or more, as the server', () => {
+    const range = 'wodForm.quantity.range';
+    expect(refusals(entry('for_time', ['', '']))).toEqual([
+      `parts.0.exercises.0.quantity.men: ${range}`,
+    ]);
+    expect(refusals(entry('amrap', ['', '']))).toEqual([]);
+    expect(refusals(entry('amrap', ['', ''], ['5', '']))).toEqual([
+      `parts.0.exercises.0.quantity.men: ${range}`,
+    ]);
+    for (const format of ['emom', 'tabata']) {
+      expect(refusals({ ...entry(format, ['', ''], ['', '']), emom_variant: 'max_reps' })).toEqual(
+        [],
+      );
+    }
+  });
+
+  it("bounds each quantity by its unit, a women's one needing the men's", () => {
+    const at = (who: string) => `parts.0.exercises.0.quantity.${who}`;
+    const range = 'wodForm.quantity.range';
+    expect(refusals(entry('amrap', ['10000', '10000']))).toEqual([]);
+    expect(refusals(entry('amrap', ['10001', '0']))).toEqual([
+      `${at('men')}: ${range}`,
+      `${at('women')}: ${range}`,
+    ]);
+    expect(refusals(entry('amrap', ['1.5', '']))).toEqual([`${at('men')}: ${range}`]);
+    expect(refusals(entry('amrap', ['', '8']))).toEqual([`${at('men')}: ${range}`]);
+    expect(refusals(entry('amrap', ['100000', '', 'meters']))).toEqual([]);
+    expect(refusals(entry('amrap', ['100001', '', 'meters']))).toEqual([
+      `${at('men')}: wodForm.quantity.rangeMeters`,
+    ]);
+  });
+
+  it('bounds calories like reps, and trims spaces around a quantity', () => {
+    const range = 'wodForm.quantity.range';
+    expect(refusals(entry('for_time', ['1', '1', 'calories']))).toEqual([]);
+    expect(refusals(entry('for_time', ['10000', '10000', 'calories']))).toEqual([]);
+    expect(refusals(entry('for_time', ['10001', '', 'calories']))).toEqual([
+      `parts.0.exercises.0.quantity.men: ${range}`,
+    ]);
+    expect(refusals(entry('for_time', ['0', '', 'calories']))).toEqual([
+      `parts.0.exercises.0.quantity.men: ${range}`,
+    ]);
+    expect(refusals(entry('for_time', ['  ', '', 'calories']))).toEqual([
+      `parts.0.exercises.0.quantity.men: ${range}`,
+    ]);
+    expect(refusals(entry('for_time', [' 15 ', ' 12 ', 'calories']))).toEqual([]);
+    expect(schema.parse(entry('for_time', [' 15 ', ' 12 ', 'calories']))).toMatchObject({
+      parts: [{ exercises: [{ quantity: { men: 15, women: 12 } }] }],
+    });
+  });
+
+  it('counts the exercises of an AMRAP by part, as the server', () => {
+    const twoParts = (format: string, first: [string, string], second: [string, string]) => ({
+      ...entry(format, first),
+      parts: [...entry(format, first).parts, ...entry(format, second).parts],
+    });
+    // One exercise in each of two parts: optional in each.
+    expect(refusals(twoParts('amrap', ['', ''], ['', '']))).toEqual([]);
+    expect(refusals(twoParts('amrap', ['3', ''], ['5', '']))).toEqual([]);
+    // A For Time asks for it in every part as well.
+    expect(refusals(twoParts('for_time', ['3', ''], ['', '']))).toEqual([
+      'parts.1.exercises.0.quantity.men: wodForm.quantity.range',
+    ]);
+  });
+
+  it('neither asks for nor sends one in a part with a reps_scheme', () => {
+    const withScheme = (men: string, women = '') => ({
+      ...entry('for_time', [men, women]),
+      parts: [{ reps_scheme: [21, 15, 9], ...entry('for_time', [men, women]).parts[0] }],
+    });
+    expect(refusals(withScheme(''))).toEqual([]);
+    expect(refusals(withScheme('10001', '8'))).toEqual([]);
+    expect(schema.parse(withScheme('12')).parts?.[0]?.exercises[0]).not.toHaveProperty('quantity');
+  });
+
+  it('keeps a quantity optional in a Max and in an AMRAP of one exercise', () => {
+    expect(refusals({ ...entry('max', ['', '']), max_unit: 'lbs' })).toEqual([]);
+    expect(refusals(entry('amrap', ['', '']))).toEqual([]);
+    expect(schema.parse(entry('amrap', ['', '']))).toMatchObject({
+      parts: [{ exercises: [{ unit: 'reps' }] }],
+    });
+    expect(schema.parse(entry('amrap', ['', ''])).parts?.[0]?.exercises[0]).not.toHaveProperty(
+      'quantity',
+    );
   });
 });
 
