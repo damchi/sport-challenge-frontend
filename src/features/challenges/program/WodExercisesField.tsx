@@ -208,6 +208,8 @@ export function WodExercisesField({
                           const unit = units.find((value) => value === event.target.value);
                           if (unit) change(partIndex, index, { unit });
                         }}
+                        // Checked again then: a quantity typed may leave the new unit's bounds.
+                        onBlur={field.onBlur}
                         aria-label={t('wodForm.quantity.unitLabel', { name })}
                         className={`${inputClass} mt-0! h-11 w-15 px-2!`}
                       >
