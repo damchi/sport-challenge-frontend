@@ -262,7 +262,7 @@ describe('WodDetails', () => {
         format: 'max',
         max_unit: 'kg',
       });
-      expect(rounds()).toBe('1 série de 1 reps');
+      expect(rounds()).toBe('1 série de 1 rep');
     });
 
     it('heads each part of several, the last of an AMRAP repeating', () => {

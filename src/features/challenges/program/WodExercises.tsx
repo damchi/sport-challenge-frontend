@@ -33,7 +33,14 @@ export function WodRounds({ wod }: { wod: ShownExercises }) {
   if (!sets) return null;
   const { count, reps } = sets;
   let text = reps
-    ? t('challengeProgram.card.roundsOfReps', { count, reps: formatMenWomen(reps, locale) })
+    ? t('challengeProgram.card.roundsOfReps', {
+        rounds: t('challengeProgram.card.rounds', { count }),
+        // « rep » agrees with the men's reps, those shown first.
+        reps: t('challengeProgram.card.reps', {
+          count: reps.men,
+          value: formatMenWomen(reps, locale),
+        }),
+      })
     : t('challengeProgram.card.rounds', { count });
   if (wod.start_interval_seconds) {
     text = t('challengeProgram.card.interval', {
