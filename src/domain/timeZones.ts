@@ -1,4 +1,5 @@
 import { isTimeZone } from './challengeWindow';
+import { fold } from './text';
 
 // IANA time zones grouped for a picker: by region (the first part of the
 // name), each with its city. The caller gives the zones the runtime knows.
@@ -63,16 +64,6 @@ export function groupTimeZones(timeZones: readonly string[]): TimeZoneGroup[] {
     region,
     zones: zones.sort((a, b) => a.city.localeCompare(b.city)),
   }));
-}
-
-/** Case, accents and punctuation set aside: "Heure de l’Est" → "heure de l est". */
-export function fold(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
 }
 
 /**

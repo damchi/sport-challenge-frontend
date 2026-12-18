@@ -10,7 +10,7 @@ import {
 import { Sheet } from '../../../components/Sheet';
 import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
-import { fold } from '../../../domain/timeZones';
+import { fold } from '../../../domain/text';
 
 /** A base exercise, by its code, or one of the user's, by its name. */
 export type PickedExercise = Exercise | MyExercise;
