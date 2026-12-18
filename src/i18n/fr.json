@@ -338,7 +338,19 @@
     "until": "jusqu'au {{date}}"
   },
   "wodForm": {
+    "quantity": {
+      "men": "hommes",
+      "women": "femmes",
+      "same": "idem",
+      "fieldLabel": "{{what}}, {{who}}, {{name}}",
+      "unitLabel": "Unité, {{name}}",
+      "label": { "reps": "Reps", "meters": "Distance", "calories": "Calories" },
+      "unit": { "reps": "reps", "meters": "m", "calories": "cal" },
+      "range": "Indique une quantité de 1 à 10 000.",
+      "rangeMeters": "Indique une distance de 1 à 100 000 m."
+    },
     "exercises": {
+      "hint": "Dans l'ordre du WOD. « idem » : la même valeur que les hommes, ou que la version Rx.",
       "label": "Exercices",
       "add": "+ Ajouter un exercice",
       "remove": "Retirer",

@@ -1,7 +1,12 @@
 import { useWatch, type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { challengeStartDay } from '../../../domain/format/challengeDates';
-import { shownFormat, type WodInput, type WodValues } from '../../../domain/schemas/wod';
+import {
+  partsRequest,
+  shownFormat,
+  type WodInput,
+  type WodValues,
+} from '../../../domain/schemas/wod';
 import { CreationTip } from '../create/CreationAside';
 import { WodDetails } from './WodDetails';
 
@@ -77,7 +82,7 @@ export function WodAside({
               title: title.trim(),
               description: description.trim(),
               coach_note: coachNote.trim(),
-              parts,
+              parts: partsRequest(parts),
               start_interval_seconds: interval,
             }}
             level={4}

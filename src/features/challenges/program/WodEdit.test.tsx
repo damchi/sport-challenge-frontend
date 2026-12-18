@@ -239,17 +239,17 @@ describe('WodEdit', () => {
         reps_scheme: [21, 15, 9],
         exercises: [
           { code: 'thruster', unit: 'reps' as const },
-          { name: 'Sled push', unit: 'meters' as const, quantity: { men: 20 } },
+          { name: 'Sled push', unit: 'meters' as const },
         ],
       },
     ];
     const fran: WOD = { ...wod('6', '2026-12-06'), parts };
     const sent = open(`${programPath}/${fran.id}/edit`, challenge, [...wods, fran]);
     const field = within(await screen.findByRole('group', { name: 'Exercices' }));
-    expect(field.getAllByRole('listitem').map((line) => line.textContent)).toEqual([
-      '1ThrustersRetirer',
-      '2Sled pushRetirer',
-    ]);
+    expect(field.getByRole('button', { name: "Retirer l'exercice 1, Thrusters" })).toBeVisible();
+    // Its reps change at each set: no quantity asked.
+    expect(field.queryByRole('textbox', { name: 'Reps, hommes, Thrusters' })).toBeNull();
+    expect(field.getByRole('button', { name: "Retirer l'exercice 2, Sled push" })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(sent).toHaveBeenCalled());
     expect(sent).toHaveBeenCalledWith({ wodId: fran.id, body: expect.objectContaining({ parts }) });

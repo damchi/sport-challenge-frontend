@@ -328,7 +328,19 @@
     "until": "until {{date}}"
   },
   "wodForm": {
+    "quantity": {
+      "men": "men",
+      "women": "women",
+      "same": "same",
+      "fieldLabel": "{{what}}, {{who}}, {{name}}",
+      "unitLabel": "Unit, {{name}}",
+      "label": { "reps": "Reps", "meters": "Distance", "calories": "Calories" },
+      "unit": { "reps": "reps", "meters": "m", "calories": "cal" },
+      "range": "Enter a quantity from 1 to 10,000.",
+      "rangeMeters": "Enter a distance from 1 to 100,000 m."
+    },
     "exercises": {
+      "hint": "In the order of the WOD. “same”: the same value as the men, or as the Rx version.",
       "label": "Exercises",
       "add": "+ Add an exercise",
       "remove": "Remove",
