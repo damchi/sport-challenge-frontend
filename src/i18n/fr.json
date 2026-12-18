@@ -338,6 +338,26 @@
     "until": "jusqu'au {{date}}"
   },
   "wodForm": {
+    "load": {
+      "label": "Charge",
+      "unitLabel": "Unité de la charge, {{name}}",
+      "range": "Indique une charge de 0,5 à 1 000, au 0,5 près."
+    },
+    "height": {
+      "label": "Hauteur",
+      "unitLabel": "Unité de la hauteur, {{name}}",
+      "rangeIn": "Indique une hauteur de 0,5 à 200 in, au 0,5 près.",
+      "rangeCm": "Indique une hauteur de 1 à 500 cm, en nombre entier."
+    },
+    "units": {
+      "reps": "reps",
+      "meters": "m",
+      "calories": "cal",
+      "lbs": "lbs",
+      "kg": "kg",
+      "in": "in",
+      "cm": "cm"
+    },
     "quantity": {
       "men": "hommes",
       "women": "femmes",
@@ -345,7 +365,6 @@
       "fieldLabel": "{{what}}, {{who}}, {{name}}",
       "unitLabel": "Unité, {{name}}",
       "label": { "reps": "Reps", "meters": "Distance", "calories": "Calories" },
-      "unit": { "reps": "reps", "meters": "m", "calories": "cal" },
       "range": "Indique une quantité de 1 à 10 000.",
       "rangeMeters": "Indique une distance de 1 à 100 000 m."
     },

@@ -19,73 +19,170 @@ import {
  */
 export type WodParts = components['schemas']['WODPart'][];
 type WodExercise = WodParts[number]['exercises'][number];
-/** An exercise as the form holds it: its quantity as typed (Q-AD), the rest as the API gives it. */
-export type WodExerciseEntry = Omit<WodExercise, 'quantity'> & {
-  quantity: { men: string; women: string };
+type LoadUnit = NonNullable<WodExercise['load']>['unit'];
+type HeightUnit = NonNullable<WodExercise['height']>['unit'];
+// A value as typed, for the men and the women (empty: as the men).
+type Typed = { men: string; women: string };
+/**
+ * An exercise as the form holds it: its quantity, load and height as typed
+ * (Q-AD), a load in lbs and a height in inches at first; whether its card
+ * asks for a load and a height, set once (its list's, or a value it came
+ * with), never sent; the rest as the API gives it.
+ */
+export type WodExerciseEntry = Omit<WodExercise, 'quantity' | 'load' | 'height'> & {
+  quantity: Typed;
+  load: Typed & { unit: LoadUnit };
+  height: Typed & { unit: HeightUnit };
+  asks: { load: boolean; height: boolean };
 };
 /** A part as the form holds it. */
 export type WodPartEntry = Omit<WodParts[number], 'exercises'> & {
   exercises: WodExerciseEntry[];
 };
 
-// The most of each unit (WODQuantity), from 1.
-const QUANTITY_MAX = { reps: 10000, calories: 10000, meters: 100000 } as const;
+// The bounds of a value in its unit (WODQuantity, WODLoad, WODHeight), and the
+// key of its refusal: a whole number, or one to the 0.5.
+type Bounds = { min: number; max: number; step: number; message: string };
+const whole = (max: number, message: string): Bounds => ({ min: 1, max, step: 1, message });
+const halves = (max: number, message: string): Bounds => ({ min: 0.5, max, step: 0.5, message });
+const QUANTITY: Record<WodExercise['unit'], Bounds> = {
+  reps: whole(10000, 'wodForm.quantity.range'),
+  calories: whole(10000, 'wodForm.quantity.range'),
+  meters: whole(100000, 'wodForm.quantity.rangeMeters'),
+};
+const LOAD: Record<LoadUnit, Bounds> = {
+  lbs: halves(1000, 'wodForm.load.range'),
+  kg: halves(1000, 'wodForm.load.range'),
+};
+const HEIGHT: Record<HeightUnit, Bounds> = {
+  in: halves(200, 'wodForm.height.rangeIn'),
+  cm: whole(500, 'wodForm.height.rangeCm'),
+};
 
-// A quantity as typed: null left empty, undefined out of its unit's bounds.
-function typedQuantity(text: string, unit: WodExercise['unit']): number | null | undefined {
-  if (text.trim() === '') return null;
-  return durationPart(text, QUANTITY_MAX[unit]) || undefined;
+/** A new exercise's values: none typed, a load in lbs and a height in inches. */
+export const NO_MEASURES = {
+  quantity: { men: '', women: '' },
+  load: { men: '', women: '', unit: 'lbs' },
+  height: { men: '', women: '', unit: 'in' },
+} as const satisfies Omit<WodExerciseEntry, 'unit' | 'asks'>;
+
+// A value as typed, a point or a comma before its decimals: null left empty,
+// undefined out of its bounds.
+function typedValue(text: string, { min, max, step }: Bounds): number | null | undefined {
+  const trimmed = text.trim().replace(',', '.');
+  if (trimmed === '') return null;
+  const value = Number(trimmed);
+  return /^\d+(\.\d+)?$/.test(trimmed) &&
+    value >= min &&
+    value <= max &&
+    Number.isInteger(value / step)
+    ? value
+    : undefined;
+}
+
+// The men's and women's values typed, the women's only when given (Q-AD).
+function typedPair(typed: Typed, bounds: Bounds) {
+  const men = typedValue(typed.men, bounds);
+  const women = typedValue(typed.women, bounds);
+  return men ? (women ? { men, women } : { men }) : undefined;
 }
 
 /**
- * The parts sent, each quantity once valid: the women's only when given,
- * empty meaning as the men (Q-AD); none in a part whose reps change at each
- * set (its `reps_scheme`), which takes none.
+ * The parts sent, each value once valid: the women's only when given, empty
+ * meaning as the men (Q-AD); no quantity in a part whose reps change at each
+ * set (its `reps_scheme`), which takes none, and no load nor height in a
+ * Max, whose result is one.
  */
-export function partsRequest(parts: WodPartEntry[]): WodParts {
+export function partsRequest(parts: WodPartEntry[], format: unknown): WodParts {
   return parts.map(({ exercises, ...part }) => ({
     ...part,
-    exercises: exercises.map(({ quantity, ...exercise }) => {
-      if (part.reps_scheme) return exercise;
-      const men = typedQuantity(quantity.men, exercise.unit);
-      const women = typedQuantity(quantity.women, exercise.unit);
-      return men ? { ...exercise, quantity: women ? { men, women } : { men } } : exercise;
+    // `asks` is the form's own, never sent.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    exercises: exercises.map(({ quantity, load, height, asks, ...exercise }) => {
+      const typedQuantity = part.reps_scheme
+        ? undefined
+        : typedPair(quantity, QUANTITY[exercise.unit]);
+      const measured = format !== 'max';
+      const typedLoad = measured ? typedPair(load, LOAD[load.unit]) : undefined;
+      const typedHeight = measured ? typedPair(height, HEIGHT[height.unit]) : undefined;
+      return {
+        ...exercise,
+        ...(typedQuantity && { quantity: typedQuantity }),
+        ...(typedLoad && { load: { ...typedLoad, unit: load.unit } }),
+        ...(typedHeight && { height: { ...typedHeight, unit: height.unit } }),
+      };
     }),
   }));
 }
 
 /**
- * The quantities refused (Q-AD), as the server bounds them: required in a
- * For Time and in a part of an AMRAP of 2 exercises or more (the server
- * counts by part), the men's for the women's;
- * none in a part whose reps change at each set (its `reps_scheme`), its
- * fields hidden.
+ * The values refused (Q-AD), as the server bounds them. A quantity is
+ * required in a For Time and in a part of an AMRAP of 2 exercises or more
+ * (the server counts by part), never in a part whose reps change at each set
+ * (its `reps_scheme`, its fields hidden); a load and a height, never, and
+ * none in a Max (its fields hidden). The women's value needs the men's.
  */
-function quantityRefusals(format: unknown, parts: WodPartEntry[]) {
+function measureRefusals(format: unknown, parts: WodPartEntry[]) {
   return parts.flatMap((part, partIndex) =>
-    (part.reps_scheme ? [] : part.exercises).flatMap(({ quantity, unit }, index) => {
+    part.exercises.flatMap((exercise, index) => {
       const required = format === 'for_time' || (format === 'amrap' && part.exercises.length >= 2);
-      const message = unit === 'meters' ? 'wodForm.quantity.rangeMeters' : 'wodForm.quantity.range';
-      const path = ['parts', partIndex, 'exercises', index, 'quantity'];
-      const men = typedQuantity(quantity.men, unit);
-      const women = typedQuantity(quantity.women, unit);
-      return [
-        ...(men === undefined || (men === null && (required || women !== null))
-          ? [{ path: [...path, 'men'], message }]
-          : []),
-        ...(women === undefined ? [{ path: [...path, 'women'], message }] : []),
+      const measures = [
+        ...(part.reps_scheme
+          ? []
+          : [
+              {
+                name: 'quantity',
+                typed: exercise.quantity,
+                bounds: QUANTITY[exercise.unit],
+                required,
+              },
+            ]),
+        ...(format === 'max'
+          ? []
+          : [
+              {
+                name: 'load',
+                typed: exercise.load,
+                bounds: LOAD[exercise.load.unit],
+                required: false,
+              },
+              {
+                name: 'height',
+                typed: exercise.height,
+                bounds: HEIGHT[exercise.height.unit],
+                required: false,
+              },
+            ]),
       ];
+      return measures.flatMap(({ name, typed, bounds, required: asked }) => {
+        const path = ['parts', partIndex, 'exercises', index, name];
+        const men = typedValue(typed.men, bounds);
+        const women = typedValue(typed.women, bounds);
+        const { message } = bounds;
+        return [
+          ...(men === undefined || (men === null && (asked || women !== null))
+            ? [{ path: [...path, 'men'], message }]
+            : []),
+          ...(women === undefined ? [{ path: [...path, 'women'], message }] : []),
+        ];
+      });
     }),
   );
 }
 
-/** The parts of a WOD as the form holds them, each quantity as text. */
+// A value read back as the form shows it, none as empty.
+const text = (value: number | undefined) => (value === undefined ? '' : String(value));
+
+/** The parts of a WOD as the form holds them, each value as text. */
 function partEntries(parts: WodParts): WodPartEntry[] {
   return parts.map(({ exercises, ...part }) => ({
     ...part,
-    exercises: exercises.map(({ quantity, ...exercise }) => ({
+    exercises: exercises.map(({ quantity, load, height, ...exercise }) => ({
       ...exercise,
-      quantity: { men: String(quantity?.men ?? ''), women: String(quantity?.women ?? '') },
+      quantity: { men: text(quantity?.men), women: text(quantity?.women) },
+      load: { men: text(load?.men), women: text(load?.women), unit: load?.unit ?? 'lbs' },
+      height: { men: text(height?.men), women: text(height?.women), unit: height?.unit ?? 'in' },
+      asks: { load: load !== undefined, height: height !== undefined },
     })),
   }));
 }
@@ -287,7 +384,7 @@ export function wodCreateSchema(days: () => readonly string[]) {
       for (const { field, message } of formatSettings(entry.format, entry).refusals) {
         context.addIssue({ code: 'custom', path: [field], message });
       }
-      for (const { path, message } of quantityRefusals(entry.format, entry.parts)) {
+      for (const { path, message } of measureRefusals(entry.format, entry.parts)) {
         context.addIssue({ code: 'custom', path, message });
       }
     })
@@ -308,7 +405,7 @@ export function wodCreateSchema(days: () => readonly string[]) {
         ...(visibleCount(description) === 0 ? {} : { description }),
         ...(note === '' ? {} : { coach_note: note }),
         ...formatSettings(format, typed).request,
-        ...(parts.length === 0 ? {} : { parts: partsRequest(parts) }),
+        ...(parts.length === 0 ? {} : { parts: partsRequest(parts, format) }),
         // A Max's only (WODStartInterval): another format no longer sends it.
         ...(format === 'max' && interval ? { start_interval_seconds: interval } : {}),
       }),

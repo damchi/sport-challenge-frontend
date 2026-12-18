@@ -1,12 +1,13 @@
-import { useId, useRef, useState } from 'react';
-import { useController, useFormState, type Control } from 'react-hook-form';
+import { Fragment, useId, useRef, useState, type ReactNode } from 'react';
+import { useController, useFormState, useWatch, type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { useExercises } from '../../../api/hooks/useExercises';
-import type {
-  WodExerciseEntry,
-  WodInput,
-  WodPartEntry,
-  WodValues,
+import { useExercises, useMyExercises } from '../../../api/hooks/useExercises';
+import {
+  NO_MEASURES,
+  type WodExerciseEntry,
+  type WodInput,
+  type WodPartEntry,
+  type WodValues,
 } from '../../../domain/schemas/wod';
 import { FieldError } from '../create/FieldError';
 import { inputClass } from '../create/fields';
@@ -15,19 +16,28 @@ import { exerciseName } from './exerciseText';
 
 /**
  * A picked exercise as the form holds it: its code or its name, in its
- * default unit, no quantity typed.
+ * default unit, nothing typed, asking for what its list says it takes.
  */
 function wodExercise(picked: PickedExercise): WodExerciseEntry {
-  const quantity = { men: '', women: '' };
+  const asks = { load: picked.takes_load, height: picked.takes_height };
   return 'code' in picked
-    ? { code: picked.code, unit: picked.units[0] ?? 'reps', quantity }
-    : { name: picked.name, unit: picked.unit, quantity };
+    ? { code: picked.code, unit: picked.units[0] ?? 'reps', ...NO_MEASURES, asks }
+    : { name: picked.name, unit: picked.unit, ...NO_MEASURES, asks };
 }
+
+// The values of an exercise, in the order of its card.
+const MEASURES = ['quantity', 'load', 'height'] as const;
+type Measure = (typeof MEASURES)[number];
+const LOAD_UNITS = ['lbs', 'kg'] as const;
+const HEIGHT_UNITS = ['in', 'cm'] as const;
+type ShownUnit =
+  WodExerciseEntry['unit'] | (typeof LOAD_UNITS)[number] | (typeof HEIGHT_UNITS)[number];
 
 /**
  * The exercises of a WOD (Q-AB, Q-AC; design.md, the WOD form): a numbered
  * card each, with its quantity for the men and the women (Q-AD) in a unit it
- * allows, removed by « Retirer », and « + Ajouter un exercice », which opens
+ * allows, and its load and height when it takes them (or already has them,
+ * an exercise the lists do not know), removed by « Retirer », and « + Ajouter un exercice », which opens
  * the sheet to pick them (ExercisePicker), added at the end in the order
  * checked, the same one as often as wanted. The rest of each part (its sets)
  * stays as it was.
@@ -42,9 +52,13 @@ export function WodExercisesField({
   const { t } = useTranslation();
   const { field } = useController({ control, name: 'parts' });
   const { errors } = useFormState({ control, name: 'parts' });
+  // A Max's result is its load or its height: its exercise takes neither (Q-AD).
+  const measured = useWatch({ control, name: 'format' }) !== 'max';
+  const unitText = (unit: ShownUnit) => t(`wodForm.units.${unit}`);
   const catalogue = useExercises();
+  const mine = useMyExercises();
   const parts = field.value;
-  // The quantity fields, by path, to focus the first refused.
+  // The value fields, by path, to focus the first refused.
   const inputs = useRef(new Map<string, HTMLInputElement>());
   const [picking, setPicking] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -84,12 +98,14 @@ export function WodExercisesField({
           : part,
       ),
     );
-  // A refusal focuses the first quantity refused, else the add button.
+  // A refusal focuses the first value refused, else the add button.
   const focusRefused = () => {
     const first = lines
       .flatMap(({ partIndex, index }) =>
-        (['men', 'women'] as const).map(
-          (who) => `parts.${partIndex}.exercises.${index}.quantity.${who}` as const,
+        MEASURES.flatMap((measure) =>
+          (['men', 'women'] as const).map(
+            (who) => `parts.${partIndex}.exercises.${index}.${measure}.${who}` as const,
+          ),
         ),
       )
       .find((path) => control.getFieldState(path).invalid);
@@ -125,43 +141,116 @@ export function WodExercisesField({
         <ol className="mt-3 flex flex-col gap-3">
           {lines.map(({ exercise, partIndex, index }, number) => {
             const name = exerciseName(t, exercise);
-            const path = `parts.${partIndex}.exercises.${index}.quantity` as const;
-            const refused = errors.parts?.[partIndex]?.exercises?.[index]?.quantity;
-            const units = exercise.code
-              ? (catalogue.data?.find(({ code }) => code === exercise.code)?.units ?? [])
-              : [];
-            // One field of the quantity: the men's, or the women's ("idem" left empty).
-            const quantityField = (who: 'men' | 'women') => {
-              const id = `${titleId}-${partIndex}-${index}-${who}`;
-              const message = refused?.[who]?.message;
+            const refused = errors.parts?.[partIndex]?.exercises?.[index];
+            const listed = exercise.code
+              ? catalogue.data?.find(({ code }) => code === exercise.code)
+              : mine.data?.find((created) => created.name === exercise.name);
+            const units = listed && 'units' in listed ? listed.units : [];
+            const rowId = (measure: Measure) => `${titleId}-${partIndex}-${index}-${measure}`;
+            // One value for the men or the women ("idem" left empty).
+            const valueField = (measure: Measure, label: string, who: 'men' | 'women') => {
+              const path = `parts.${partIndex}.exercises.${index}.${measure}.${who}` as const;
+              const message = refused?.[measure]?.[who]?.message;
               return (
                 <input
-                  id={id}
                   ref={(element) => {
-                    if (element) inputs.current.set(`${path}.${who}`, element);
-                    else inputs.current.delete(`${path}.${who}`);
+                    if (element) inputs.current.set(path, element);
+                    else inputs.current.delete(path);
                   }}
-                  inputMode="numeric"
+                  inputMode={measure === 'quantity' ? 'numeric' : 'decimal'}
                   autoComplete="off"
-                  value={exercise.quantity[who]}
+                  value={exercise[measure][who]}
                   placeholder={who === 'women' ? t('wodForm.quantity.same') : undefined}
                   onChange={(event) =>
                     change(partIndex, index, {
-                      quantity: { ...exercise.quantity, [who]: event.target.value },
+                      [measure]: { ...exercise[measure], [who]: event.target.value },
                     })
                   }
                   onBlur={field.onBlur}
                   aria-label={t('wodForm.quantity.fieldLabel', {
-                    what: t(`wodForm.quantity.label.${exercise.unit}`),
+                    what: label,
                     who: t(`wodForm.quantity.${who}`),
                     name,
                   })}
                   aria-invalid={message ? true : undefined}
-                  aria-describedby={message ? `${titleId}-${partIndex}-${index}-error` : undefined}
+                  aria-describedby={message ? `${rowId(measure)}-error` : undefined}
                   className={`${inputClass} mt-0! h-11 w-full min-w-0 px-1.5! placeholder:text-muted placeholder:italic`}
                 />
               );
             };
+            // A line of the card: its label, the men's and women's values,
+            // its unit, and its refusal under it.
+            const row = (measure: Measure, label: string, unit: ReactNode) => (
+              <Fragment key={measure}>
+                <span className="text-sm font-semibold">{label}</span>
+                {valueField(measure, label, 'men')}
+                {valueField(measure, label, 'women')}
+                {unit}
+                <div className="col-span-4 empty:hidden">
+                  <FieldError
+                    id={`${rowId(measure)}-error`}
+                    message={refused?.[measure]?.men?.message ?? refused?.[measure]?.women?.message}
+                  />
+                </div>
+              </Fragment>
+            );
+            // The unit of a line, a list when there is a choice.
+            const unitChoice = <Unit extends ShownUnit>(
+              measure: Measure,
+              choices: readonly Unit[],
+              chosen: Unit,
+              choose: (unit: Unit) => void,
+            ) =>
+              choices.length > 1 ? (
+                <select
+                  value={chosen}
+                  onChange={(event) => {
+                    const unit = choices.find((value) => value === event.target.value);
+                    if (unit) choose(unit);
+                  }}
+                  // Checked again then: a value typed may leave the new unit's bounds.
+                  onBlur={field.onBlur}
+                  aria-label={t(`wodForm.${measure}.unitLabel`, { name })}
+                  className={`${inputClass} mt-0! h-11 w-15 px-2!`}
+                >
+                  {choices.map((unit) => (
+                    <option key={unit} value={unit}>
+                      {unitText(unit)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="text-sm text-muted">{unitText(chosen)}</span>
+              );
+            const rows = [
+              // None when the reps change at each set (the part's reps_scheme).
+              !parts[partIndex]?.reps_scheme &&
+                row(
+                  'quantity',
+                  t(`wodForm.quantity.label.${exercise.unit}`),
+                  unitChoice('quantity', units, exercise.unit, (unit) =>
+                    change(partIndex, index, { unit }),
+                  ),
+                ),
+              measured &&
+                (exercise.asks.load || (listed?.takes_load ?? false)) &&
+                row(
+                  'load',
+                  t('wodForm.load.label'),
+                  unitChoice('load', LOAD_UNITS, exercise.load.unit, (unit) =>
+                    change(partIndex, index, { load: { ...exercise.load, unit } }),
+                  ),
+                ),
+              measured &&
+                (exercise.asks.height || (listed?.takes_height ?? false)) &&
+                row(
+                  'height',
+                  t('wodForm.height.label'),
+                  unitChoice('height', HEIGHT_UNITS, exercise.height.unit, (unit) =>
+                    change(partIndex, index, { height: { ...exercise.height, unit } }),
+                  ),
+                ),
+            ].filter(Boolean);
             return (
               <li
                 key={`${partIndex}-${index}`}
@@ -181,9 +270,8 @@ export function WodExercisesField({
                     {t('wodForm.exercises.remove')}
                   </button>
                 </div>
-                {/* Label, men, women, unit: they hold in 360 px. None when the
-                    reps change at each set (the part's reps_scheme). */}
-                {!parts[partIndex]?.reps_scheme && (
+                {/* Label, men, women, unit: they hold in 360 px. */}
+                {rows.length > 0 && (
                   <div className="mt-2 grid grid-cols-[4.25rem_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-1.5 gap-y-1">
                     <span />
                     {(['men', 'women'] as const).map((who) => (
@@ -196,40 +284,9 @@ export function WodExercisesField({
                       </span>
                     ))}
                     <span />
-                    <span className="text-sm font-semibold">
-                      {t(`wodForm.quantity.label.${exercise.unit}`)}
-                    </span>
-                    {quantityField('men')}
-                    {quantityField('women')}
-                    {units.length > 1 ? (
-                      <select
-                        value={exercise.unit}
-                        onChange={(event) => {
-                          const unit = units.find((value) => value === event.target.value);
-                          if (unit) change(partIndex, index, { unit });
-                        }}
-                        // Checked again then: a quantity typed may leave the new unit's bounds.
-                        onBlur={field.onBlur}
-                        aria-label={t('wodForm.quantity.unitLabel', { name })}
-                        className={`${inputClass} mt-0! h-11 w-15 px-2!`}
-                      >
-                        {units.map((unit) => (
-                          <option key={unit} value={unit}>
-                            {t(`wodForm.quantity.unit.${unit}`)}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <span className="text-sm text-muted">
-                        {t(`wodForm.quantity.unit.${exercise.unit}`)}
-                      </span>
-                    )}
+                    {rows}
                   </div>
                 )}
-                <FieldError
-                  id={`${titleId}-${partIndex}-${index}-error`}
-                  message={refused?.men?.message ?? refused?.women?.message}
-                />
               </li>
             );
           })}

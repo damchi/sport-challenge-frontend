@@ -82,7 +82,7 @@ export function WodAside({
               title: title.trim(),
               description: description.trim(),
               coach_note: coachNote.trim(),
-              parts: partsRequest(parts),
+              parts: partsRequest(parts, format),
               start_interval_seconds: interval,
             }}
             level={4}

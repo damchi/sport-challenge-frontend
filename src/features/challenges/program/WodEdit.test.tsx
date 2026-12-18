@@ -255,6 +255,37 @@ describe('WodEdit', () => {
     expect(sent).toHaveBeenCalledWith({ wodId: fran.id, body: expect.objectContaining({ parts }) });
   });
 
+  it('shows the load of an exercise the lists do not know (SC-WEB-459)', async () => {
+    const parts = [
+      {
+        exercises: [
+          { name: 'Sled push', unit: 'meters' as const, load: { men: 90, unit: 'kg' as const } },
+        ],
+      },
+    ];
+    const amrap: WOD = { ...wod('6', '2026-12-06'), format: 'amrap', duration_seconds: 600, parts };
+    const sent = open(`${programPath}/${amrap.id}/edit`, challenge, [...wods, amrap]);
+    expect(await screen.findByRole('textbox', { name: 'Charge, hommes, Sled push' })).toHaveValue(
+      '90',
+    );
+    expect(screen.getByRole('combobox', { name: 'Unité de la charge, Sled push' })).toHaveValue(
+      'kg',
+    );
+    expect(screen.queryByRole('textbox', { name: 'Hauteur, hommes, Sled push' })).toBeNull();
+    // Emptied as it is typed, its line stays, the focus on it.
+    const load = screen.getByRole('textbox', { name: 'Charge, hommes, Sled push' });
+    load.focus();
+    fireEvent.change(load, { target: { value: '' } });
+    expect(screen.getByRole('textbox', { name: 'Charge, hommes, Sled push' })).toHaveFocus();
+    fireEvent.change(load, { target: { value: '90' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent).toHaveBeenCalledWith({
+      wodId: amrap.id,
+      body: expect.objectContaining({ parts }),
+    });
+  });
+
   it('drops a part once its last exercise is removed', async () => {
     const parts = [
       { exercises: [{ code: 'row', unit: 'meters' as const }] },
