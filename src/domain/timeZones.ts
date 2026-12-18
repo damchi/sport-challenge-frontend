@@ -66,7 +66,7 @@ export function groupTimeZones(timeZones: readonly string[]): TimeZoneGroup[] {
 }
 
 /** Case, accents and punctuation set aside: "Heure de l’Est" → "heure de l est". */
-function fold(text: string): string {
+export function fold(text: string): string {
   return text
     .normalize('NFD')
     .replace(/\p{M}/gu, '')

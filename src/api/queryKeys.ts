@@ -8,6 +8,12 @@ import type { AdminChallengeFilters } from '../domain/adminChallenges';
 export const queryKeys = {
   me: ['me'] as const,
   sports: ['sports'] as const,
+  exercises: {
+    // The base catalogue, the same for everyone.
+    base: ['exercises', 'base'] as const,
+    // The user's own exercises.
+    mine: ['exercises', 'mine'] as const,
+  },
   activities: {
     // Reloaded once an activity is recorded, changed or deleted.
     all: ['activities'] as const,
