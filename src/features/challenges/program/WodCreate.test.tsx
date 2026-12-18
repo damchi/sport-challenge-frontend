@@ -377,6 +377,131 @@ describe('WodCreate', () => {
     );
   });
 
+  describe('exercises (SC-WEB-479)', () => {
+    const detail = { current_week: 1, status: 'ongoing' } as const;
+    const addButton = () => screen.getByRole('button', { name: '+ Ajouter un exercice' });
+    const field = () => within(screen.getByRole('group', { name: 'Exercices' }));
+    // The exercises listed, by their names.
+    const listed = () =>
+      field()
+        .queryAllByRole('listitem')
+        .map((line) => line.textContent);
+    async function pick(...names: string[]) {
+      fireEvent.click(addButton());
+      for (const name of names) fireEvent.click(await screen.findByRole('checkbox', { name }));
+      fireEvent.click(screen.getByRole('button', { name: /^Ajouter (l'exercice|\d+ exercices)$/ }));
+    }
+
+    it('adds those picked at the end, the same one again, and removes one in place', async () => {
+      const sent = vi.fn();
+      server.use(
+        http.post('*/api/v1/challenges/:challengeId/wods', async ({ request }) => {
+          sent(await request.json());
+          return HttpResponse.json({}, { status: 500 });
+        }),
+      );
+      open(detail);
+      fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: '2026-12-06' } });
+      fireEvent.click(screen.getByRole('radio', { name: 'For Time' }));
+      fireEvent.change(screen.getByRole('textbox', { name: /Nom du WOD/ }), {
+        target: { value: 'Mercredi' },
+      });
+      expect(listed()).toEqual([]);
+
+      await pick('Row', 'Thrusters');
+      await waitFor(() => expect(addButton()).toHaveFocus());
+      await pick('Row');
+      await pick('Hanging knee raises', 'Row');
+      expect(listed()).toEqual([
+        '1RowRetirer',
+        '2ThrustersRetirer',
+        '3RowRetirer',
+        '4Hanging knee raisesRetirer',
+        '5RowRetirer',
+      ]);
+      const preview = within(screen.getByRole('region', { name: 'Aperçu dans le programme' }));
+      expect(preview.getAllByRole('listitem').map((line) => line.textContent)).toEqual([
+        'Row',
+        'Thrusters',
+        'Row',
+        'Hanging knee raises',
+        'Row',
+      ]);
+
+      fireEvent.click(screen.getByRole('button', { name: "Retirer l'exercice 2, Thrusters" }));
+      expect(addButton()).toHaveFocus();
+      expect(listed()).toEqual([
+        '1RowRetirer',
+        '2RowRetirer',
+        '3Hanging knee raisesRetirer',
+        '4RowRetirer',
+      ]);
+      fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
+      await waitFor(() => expect(sent).toHaveBeenCalled());
+      const row = { code: 'row', unit: 'meters' };
+      expect(sent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          parts: [{ exercises: [row, row, { name: 'Hanging knee raises', unit: 'reps' }, row] }],
+        }),
+      );
+    });
+
+    it('adds nothing once the sheet is closed, the focus back on its button', async () => {
+      open(detail);
+      fireEvent.click(await screen.findByRole('button', { name: '+ Ajouter un exercice' }));
+      fireEvent.click(await screen.findByRole('checkbox', { name: 'Row' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+      expect(addButton()).toHaveFocus();
+      expect(listed()).toEqual([]);
+    });
+
+    it('keeps the exercises of a WOD duplicated, with their sets', async () => {
+      const sent = vi.fn();
+      server.use(
+        http.post('*/api/v1/challenges/:challengeId/wods', async ({ request }) => {
+          sent(await request.json());
+          return HttpResponse.json({}, { status: 500 });
+        }),
+      );
+      const parts = [
+        {
+          reps_scheme: [21, 15, 9],
+          exercises: [
+            {
+              code: 'thruster',
+              unit: 'reps' as const,
+              load: { men: 95, women: 65, unit: 'lbs' as const },
+            },
+            { code: 'strict_pull_up', unit: 'reps' as const },
+          ],
+        },
+      ];
+      const fran: WOD = {
+        id: '00000000-0000-4000-8000-0000000000a2',
+        day: '2026-12-01',
+        title: 'Fran',
+        description: null,
+        coach_note: null,
+        format: 'for_time',
+        variant: null,
+        duration_seconds: null,
+        time_cap_seconds: null,
+        max_unit: null,
+        scoring: 'time',
+        editable: true,
+        has_counting_result: false,
+        parts,
+        start_interval_seconds: null,
+      };
+      openAt(`${programPath}/new?from=${fran.id}`, detail, HttpResponse.json({ wods: [fran] }));
+      await screen.findByRole('group', { name: 'Exercices' });
+      expect(listed()).toEqual(['1ThrustersRetirer', '2Strict pull-upsRetirer']);
+      fireEvent.change(screen.getByLabelText('Jour'), { target: { value: '2026-12-06' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
+      await waitFor(() => expect(sent).toHaveBeenCalledWith(expect.objectContaining({ parts })));
+    });
+  });
+
   describe('publishing', () => {
     const detail = { current_week: 1, status: 'ongoing' } as const;
     const wod = { day: '2026-12-06', description: '21-15-9' };

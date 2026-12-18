@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { components } from '../../api/generated/schema';
 import { durationPart } from './activity';
 import {
   characterCount,
@@ -10,6 +11,13 @@ import {
 // WOD entry rules of the API contract (WODCreate), README backend §2.5. The
 // form holds text, as typed; the schema gives the request. Error messages are
 // translation keys, so the schema stays free of any language.
+
+/**
+ * The parts of a WOD and their exercises, as the API gives them (WODPart, Q-AB,
+ * Q-AH): the form keeps them whole, adding and removing exercises, and sends
+ * them back, a change replacing the WOD.
+ */
+export type WodParts = components['schemas']['WODPart'][];
 
 // The format of the WOD, for all of it (README backend §2.3, Q-A).
 export const WOD_FORMATS = ['amrap', 'for_time', 'emom', 'tabata', 'max'] as const;
@@ -193,6 +201,9 @@ export function wodCreateSchema(days: () => readonly string[]) {
       // Its movements and loads; a title or a description, at least one (Q-Z).
       description,
       coach_note: coachNote,
+      parts: z.custom<WodParts>((value) => Array.isArray(value)),
+      // Kept as given, until the form sets it (SC-WEB-465).
+      start_interval_seconds: z.number().nullish(),
       ...settings.shape,
     })
     .refine((entry) => entry.title !== '' || visibleCount(entry.description) > 0, {
@@ -206,14 +217,28 @@ export function wodCreateSchema(days: () => readonly string[]) {
         context.addIssue({ code: 'custom', path: [field], message });
       }
     })
-    .transform(({ title: name, day, description, coach_note: note, format, ...typed }) => ({
-      format,
-      day,
-      ...(name === '' ? {} : { title: name }),
-      ...(visibleCount(description) === 0 ? {} : { description }),
-      ...(note === '' ? {} : { coach_note: note }),
-      ...formatSettings(format, typed).request,
-    }));
+    .transform(
+      ({
+        title: name,
+        day,
+        description,
+        coach_note: note,
+        format,
+        parts,
+        start_interval_seconds: interval,
+        ...typed
+      }) => ({
+        format,
+        day,
+        ...(name === '' ? {} : { title: name }),
+        ...(visibleCount(description) === 0 ? {} : { description }),
+        ...(note === '' ? {} : { coach_note: note }),
+        ...formatSettings(format, typed).request,
+        ...(parts.length === 0 ? {} : { parts }),
+        // A Max's only (WODStartInterval): another format no longer sends it.
+        ...(format === 'max' && interval ? { start_interval_seconds: interval } : {}),
+      }),
+    );
 }
 
 /** A WOD as published (WOD of the API) to change it, or as sent (WodValues) to go back to it. */
@@ -227,6 +252,8 @@ type PublishedWod = {
   duration_seconds?: number | null;
   time_cap_seconds?: number | null;
   max_unit?: string | null;
+  parts?: WodParts;
+  start_interval_seconds?: number | null;
 };
 
 // A time in minutes and seconds, each left empty at zero.
@@ -258,6 +285,8 @@ export function wodInput(wod: PublishedWod): WodInput {
     cap_minutes: capMinutes,
     cap_seconds: capSeconds,
     max_unit: format === 'max' ? wod.max_unit : undefined,
+    parts: wod.parts ?? [],
+    start_interval_seconds: wod.start_interval_seconds,
   };
 }
 
@@ -274,5 +303,6 @@ export function newWodInput(day: string): WodInput {
     duration_seconds: '',
     cap_minutes: '',
     cap_seconds: '',
+    parts: [],
   };
 }

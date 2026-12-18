@@ -328,6 +328,12 @@
     "until": "until {{date}}"
   },
   "wodForm": {
+    "exercises": {
+      "label": "Exercises",
+      "add": "+ Add an exercise",
+      "remove": "Remove",
+      "removeLabel": "Remove exercise {{number}}, {{name}}"
+    },
     "heading": "Add a WOD",
     "editHeading": "Edit the WOD",
     "noDay": "No day left for a new WOD.",
