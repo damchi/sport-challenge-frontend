@@ -158,14 +158,14 @@ export function WodExercisesField({
                   })}
                   aria-invalid={message ? true : undefined}
                   aria-describedby={message ? `${titleId}-${partIndex}-${index}-error` : undefined}
-                  className={`${inputClass} mt-0! h-11 w-full min-w-0 px-2 placeholder:text-muted placeholder:italic`}
+                  className={`${inputClass} mt-0! h-11 w-full min-w-0 px-1.5! placeholder:text-muted placeholder:italic`}
                 />
               );
             };
             return (
               <li
                 key={`${partIndex}-${index}`}
-                className="rounded-card border border-border bg-surface p-4"
+                className="rounded-card border border-border bg-surface p-3 md:p-4"
               >
                 <div className="flex min-h-11 items-center gap-2">
                   <span aria-hidden="true" className="font-bold text-muted">
@@ -184,7 +184,7 @@ export function WodExercisesField({
                 {/* Label, men, women, unit: they hold in 360 px. None when the
                     reps change at each set (the part's reps_scheme). */}
                 {!parts[partIndex]?.reps_scheme && (
-                  <div className="mt-2 grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1">
+                  <div className="mt-2 grid grid-cols-[4.25rem_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-1.5 gap-y-1">
                     <span />
                     {(['men', 'women'] as const).map((who) => (
                       <span
@@ -209,7 +209,7 @@ export function WodExercisesField({
                           if (unit) change(partIndex, index, { unit });
                         }}
                         aria-label={t('wodForm.quantity.unitLabel', { name })}
-                        className={`${inputClass} mt-0! h-11 px-2`}
+                        className={`${inputClass} mt-0! h-11 w-15 px-2!`}
                       >
                         {units.map((unit) => (
                           <option key={unit} value={unit}>
