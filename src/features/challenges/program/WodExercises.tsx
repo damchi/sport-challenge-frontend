@@ -6,6 +6,7 @@ import {
   formatMenWomen,
   isMaxReps,
   partHeading,
+  wodSets,
   type MenWomen,
 } from '../../../domain/wodExercises';
 
@@ -28,11 +29,9 @@ type ShownExercises = Partial<Pick<WOD, 'format' | 'parts' | 'start_interval_sec
 export function WodRounds({ wod }: { wod: ShownExercises }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
-  const [part, ...others] = wod.parts ?? [];
-  const count = part?.rounds ?? 1;
-  // A Max says its reps here, never on its exercise line, even in one set.
-  const reps = wod.format === 'max' ? part?.exercises[0]?.quantity : undefined;
-  if (!part || others.length > 0 || (count < 2 && !reps)) return null;
+  const sets = wodSets(wod.format, wod.parts ?? []);
+  if (!sets) return null;
+  const { count, reps } = sets;
   let text = reps
     ? t('challengeProgram.card.roundsOfReps', { count, reps: formatMenWomen(reps, locale) })
     : t('challengeProgram.card.rounds', { count });

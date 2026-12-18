@@ -14,6 +14,23 @@ export function formatMenWomen({ men, women }: MenWomen, locale: string): string
 }
 
 /**
+ * The sets said under the type of a WOD of a single part (Q-AF): their count,
+ * and a Max's reps, which its exercise line never shows, even in one set.
+ * None for a single set without such reps, nor for several parts, whose
+ * headings say theirs.
+ */
+export function wodSets(
+  format: string | undefined,
+  parts: readonly { rounds?: number; exercises: readonly { quantity?: MenWomen }[] }[],
+): { count: number; reps?: MenWomen } | undefined {
+  const [part, ...others] = parts;
+  if (!part || others.length > 0) return undefined;
+  const count = part.rounds ?? 1;
+  const reps = format === 'max' ? part.exercises[0]?.quantity : undefined;
+  return count > 1 || reps ? { count, reps } : undefined;
+}
+
+/**
  * What heads a part of a WOD of several (Q-AH): done once, its sets, or, for
  * the last part of an AMRAP, rounds until the end.
  */

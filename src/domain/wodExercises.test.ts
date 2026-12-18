@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMenWomen, isMaxReps, partHeading } from './wodExercises';
+import { formatMenWomen, isMaxReps, partHeading, wodSets } from './wodExercises';
 
 describe('formatMenWomen', () => {
   it.each([
@@ -40,5 +40,25 @@ describe('isMaxReps', () => {
     expect(isMaxReps('amrap', [alone, alone])).toBe(false);
     expect(isMaxReps('for_time', [alone])).toBe(false);
     expect(isMaxReps('amrap', [])).toBe(false);
+  });
+});
+
+describe('wodSets', () => {
+  const eight = { quantity: { men: 8 } };
+  it('says the sets of a single part, and a Max its reps even in one set', () => {
+    expect(wodSets('for_time', [{ rounds: 5, exercises: [eight] }])).toEqual({ count: 5 });
+    expect(wodSets('max', [{ rounds: 4, exercises: [eight] }])).toEqual({
+      count: 4,
+      reps: { men: 8 },
+    });
+    expect(wodSets('max', [{ exercises: [eight] }])).toEqual({ count: 1, reps: { men: 8 } });
+  });
+
+  it('says nothing for one set, no part, or several parts', () => {
+    expect(wodSets('for_time', [{ exercises: [eight] }])).toBeUndefined();
+    expect(wodSets('max', [{ exercises: [{}] }])).toBeUndefined();
+    expect(wodSets('for_time', [])).toBeUndefined();
+    const part = { rounds: 3, exercises: [eight] };
+    expect(wodSets('for_time', [part, part])).toBeUndefined();
   });
 });
