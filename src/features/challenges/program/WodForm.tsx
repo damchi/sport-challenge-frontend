@@ -16,6 +16,7 @@ import { describedBy, inputClass } from '../create/fields';
 import { useLeaveWarning } from '../create/useLeaveWarning';
 import { WodAside } from './WodAside';
 import { WodDelete } from './WodDelete';
+import { WodExercisesField } from './WodExercisesField';
 import { WodFormatField } from './WodFormatField';
 import { WodFormatSettings } from './WodFormatSettings';
 
@@ -29,6 +30,7 @@ const WOD_FIELDS = [
   'duration_minutes',
   'cap_minutes',
   'max_unit',
+  'parts',
   'day',
   'title',
   'description',
@@ -46,7 +48,7 @@ const CANCEL =
   'hidden h-11 items-center font-semibold text-muted underline underline-offset-4 hover-link md:inline-flex';
 
 /**
- * The entry of a WOD, without parts (README backend §2.5, Q-N), each field
+ * The entry of a WOD, with its exercises (README backend §2.5, Q-AB), each field
  * checked once left: a new one, or the change of `wod`, which keeps its day
  * even past, and its day and format once a result of it counts (Q-H).
  * The caller gives the days a WOD may take (`offeredDays`, asked again at each
@@ -239,6 +241,7 @@ export function WodForm({
         locked={scored}
       />
       <WodFormatSettings format={format} register={register} errors={errors} locked={scored} />
+      <WodExercisesField control={control} error={errors.parts?.message} />
       <div>
         <label htmlFor="day" className="block font-semibold">
           {t('wodForm.day.label')}
@@ -365,6 +368,8 @@ export function WodForm({
  */
 function formField(field: string, format: WodValues['format']): string {
   if (field === 'duration_seconds') return 'duration_minutes';
+  // An exercise refused (parts.<i>.exercises.<j>.<field>): under the exercises.
+  if (field === 'parts' || field.startsWith('parts.')) return 'parts';
   if (field === 'variant' && (format === 'emom' || format === 'tabata')) {
     return `${format}_variant`;
   }

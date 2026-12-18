@@ -233,6 +233,44 @@ describe('WodEdit', () => {
     });
   });
 
+  it('keeps the exercises of the WOD, listed and sent back (SC-WEB-479)', async () => {
+    const parts = [
+      {
+        reps_scheme: [21, 15, 9],
+        exercises: [
+          { code: 'thruster', unit: 'reps' as const },
+          { name: 'Sled push', unit: 'meters' as const, quantity: { men: 20 } },
+        ],
+      },
+    ];
+    const fran: WOD = { ...wod('6', '2026-12-06'), parts };
+    const sent = open(`${programPath}/${fran.id}/edit`, challenge, [...wods, fran]);
+    const field = within(await screen.findByRole('group', { name: 'Exercices' }));
+    expect(field.getAllByRole('listitem').map((line) => line.textContent)).toEqual([
+      '1ThrustersRetirer',
+      '2Sled pushRetirer',
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent).toHaveBeenCalledWith({ wodId: fran.id, body: expect.objectContaining({ parts }) });
+  });
+
+  it('drops a part once its last exercise is removed', async () => {
+    const parts = [
+      { exercises: [{ code: 'row', unit: 'meters' as const }] },
+      { exercises: [{ code: 'burpee', unit: 'reps' as const }] },
+    ];
+    const amrap: WOD = { ...wod('6', '2026-12-06'), format: 'amrap', duration_seconds: 600, parts };
+    const sent = open(`${programPath}/${amrap.id}/edit`, challenge, [...wods, amrap]);
+    fireEvent.click(await screen.findByRole('button', { name: "Retirer l'exercice 1, Row" }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent).toHaveBeenCalledWith({
+      wodId: amrap.id,
+      body: expect.objectContaining({ parts: [parts[1]] }),
+    });
+  });
+
   it('locks the time cap of a scored For Time, still sent', async () => {
     const capped: WOD = { ...wod('6', '2026-12-06', true), time_cap_seconds: 600 };
     const sent = open(`${programPath}/${capped.id}/edit`, challenge, [...wods, capped]);

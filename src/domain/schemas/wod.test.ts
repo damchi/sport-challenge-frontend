@@ -12,6 +12,7 @@ const valid = {
   duration_seconds: '',
   cap_minutes: '',
   cap_seconds: '',
+  parts: [],
 };
 // The settings sent for a WOD of `format`, from those typed.
 const request = (format: string, typed: Record<string, unknown> = {}) => {
@@ -348,6 +349,44 @@ describe('wodInput', () => {
     const untitled = schema.parse(valid);
     expect(untitled).not.toHaveProperty('title');
     expect(schema.parse(wodInput(untitled))).toEqual(untitled);
+  });
+});
+
+describe('parts (Q-AB, SC-WEB-479)', () => {
+  const parts = [
+    {
+      rounds: 5,
+      exercises: [
+        { code: 'row', unit: 'meters' as const, quantity: { men: 500, women: 400 } },
+        { name: 'Sled push', unit: 'meters' as const, scaled: { quantity: { men: 10 } } },
+      ],
+    },
+  ];
+
+  it('sends the parts as held, a Max its start interval, none without an exercise', () => {
+    expect(schema.parse({ ...valid, parts, start_interval_seconds: 210 })).toEqual(
+      expect.not.objectContaining({ start_interval_seconds: 210 }),
+    );
+    const max = { ...valid, format: 'max', max_unit: 'kg', parts, start_interval_seconds: 210 };
+    expect(schema.parse(max)).toMatchObject({ parts, start_interval_seconds: 210 });
+    const none = schema.parse({ ...valid, start_interval_seconds: null });
+    expect(none).not.toHaveProperty('parts');
+    expect(none).not.toHaveProperty('start_interval_seconds');
+  });
+
+  it('keeps them whole to change or copy a WOD, none for a new one', () => {
+    const published = {
+      day: '2026-12-03',
+      title: 'Fran',
+      format: 'max' as const,
+      max_unit: 'kg',
+      parts,
+      start_interval_seconds: 210,
+    };
+    expect(wodInput(published)).toMatchObject({ parts, start_interval_seconds: 210 });
+    expect(schema.parse(wodInput(published))).toMatchObject({ parts, start_interval_seconds: 210 });
+    expect(wodInput({ day: '2026-12-03', format: 'amrap' }).parts).toEqual([]);
+    expect(newWodInput('2026-12-02').parts).toEqual([]);
   });
 });
 

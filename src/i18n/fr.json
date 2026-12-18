@@ -338,6 +338,12 @@
     "until": "jusqu'au {{date}}"
   },
   "wodForm": {
+    "exercises": {
+      "label": "Exercices",
+      "add": "+ Ajouter un exercice",
+      "remove": "Retirer",
+      "removeLabel": "Retirer l'exercice {{number}}, {{name}}"
+    },
     "heading": "Ajouter un WOD",
     "editHeading": "Modifier le WOD",
     "noDay": "Plus aucun jour pour un nouveau WOD.",
