@@ -648,6 +648,128 @@ describe('WodCreate', () => {
       });
     });
 
+    describe('scaled version (SC-WEB-461)', () => {
+      const addScaled = (name: string) =>
+        fireEvent.click(
+          screen.getByRole('button', { name: `Ajouter une version assouplie (Scaled) de ${name}` }),
+        );
+      const scaledExercise = (name: string) =>
+        screen.getByRole('combobox', { name: `Exercice en Scaled, ${name}` });
+
+      it('publishes 100 Back squats at 135/95 lbs, scaled to 95/65 lbs, as the preview shows', async () => {
+        const sent = await forTime('Back squats');
+        type('Reps, hommes, Back squats', '100');
+        type('Charge, hommes, Back squats', '135');
+        type('Charge, femmes, Back squats', '95');
+        addScaled('Back squats');
+        expect(scaledExercise('Back squats')).toHaveDisplayValue('Le même');
+        expect(
+          screen.getByRole('textbox', { name: 'Reps en Scaled, hommes, Back squats' }),
+        ).toHaveAttribute('placeholder', 'idem');
+        type('Charge en Scaled, hommes, Back squats', '95');
+        type('Charge en Scaled, femmes, Back squats', '65');
+        const preview = within(screen.getByRole('region', { name: 'Aperçu dans le programme' }));
+        expect(preview.getByText('Version assouplie (Scaled)').parentElement).toHaveTextContent(
+          /100.Back squats · 95\/65.lbs/,
+        );
+        publish();
+        await waitFor(() => expect(sent).toHaveBeenCalled());
+        expect(sent.mock.lastCall?.[0].parts[0].exercises).toEqual([
+          {
+            code: 'back_squat',
+            unit: 'reps',
+            quantity: { men: 100 },
+            load: { men: 135, women: 95, unit: 'lbs' },
+            scaled: { load: { men: 95, women: 65, unit: 'lbs' } },
+          },
+        ]);
+      });
+
+      it('takes another exercise, its lines following it, and sends nothing for an empty box', async () => {
+        const sent = await forTime('Toes-to-bar', 'Bar muscle-ups');
+        type('Reps, hommes, Toes-to-bar', '15');
+        type('Reps, hommes, Bar muscle-ups', '10');
+        addScaled('Toes-to-bar');
+        expect(
+          screen.queryByRole('textbox', { name: 'Charge en Scaled, hommes, Toes-to-bar' }),
+        ).toBeNull();
+        // Another one asking for a load: « Charge », its unit chosen here.
+        fireEvent.change(scaledExercise('Toes-to-bar'), { target: { value: 'code:back_squat' } });
+        type('Charge en Scaled, hommes, Toes-to-bar', '20');
+        fireEvent.change(
+          screen.getByRole('combobox', { name: 'Unité de la charge, Toes-to-bar' }),
+          {
+            target: { value: 'kg' },
+          },
+        );
+        // Run takes no reps: not offered for Toes-to-bar.
+        expect(
+          within(scaledExercise('Toes-to-bar')).queryByRole('option', { name: 'Run' }),
+        ).toBeNull();
+        // Its own list, by name: Hanging knee raises.
+        fireEvent.change(scaledExercise('Toes-to-bar'), {
+          target: { value: 'name:Hanging knee raises' },
+        });
+        expect(
+          screen.queryByRole('textbox', { name: 'Charge en Scaled, hommes, Toes-to-bar' }),
+        ).toBeNull();
+        // Opened and left empty: nothing.
+        addScaled('Bar muscle-ups');
+        publish();
+        await waitFor(() => expect(sent).toHaveBeenCalled());
+        const [toesToBar, muscleUps] = sent.mock.lastCall?.[0].parts[0].exercises ?? [];
+        // Its load, hidden by Hanging knee raises, emptied: never sent unseen.
+        expect(toesToBar.scaled).toEqual({ name: 'Hanging knee raises' });
+        expect(muscleUps).not.toHaveProperty('scaled');
+      });
+
+      it('goes back to « Le même » once the unit of the exercise refuses the one chosen', async () => {
+        await forTime('Row');
+        addScaled('Row');
+        fireEvent.change(scaledExercise('Row'), { target: { value: 'code:run' } });
+        expect(scaledExercise('Row')).toHaveDisplayValue('Run');
+        // Run takes meters only.
+        fireEvent.change(screen.getByRole('combobox', { name: 'Unité, Row' }), {
+          target: { value: 'calories' },
+        });
+        expect(scaledExercise('Row')).toHaveDisplayValue('Le même');
+      });
+
+      it('makes an exercise created from the box its exercise at once', async () => {
+        await forTime('Toes-to-bar');
+        addScaled('Toes-to-bar');
+        fireEvent.change(scaledExercise('Toes-to-bar'), { target: { value: 'create' } });
+        const sheet = within(await screen.findByRole('dialog', { name: 'Créer un exercice' }));
+        expect(sheet.queryByRole('button', { name: /La liste/ })).toBeNull();
+        fireEvent.change(sheet.getByRole('textbox', { name: "Nom de l'exercice" }), {
+          target: { value: 'Knee raises' },
+        });
+        fireEvent.click(sheet.getByRole('button', { name: "Créer l'exercice" }));
+        await waitFor(() =>
+          expect(scaledExercise('Toes-to-bar')).toHaveDisplayValue('Knee raises'),
+        );
+      });
+
+      it('removes the box by its cross, and in a Max', async () => {
+        await forTime('Back squats');
+        addScaled('Back squats');
+        expect(scaledExercise('Back squats')).toHaveFocus();
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Retirer la version assouplie de Back squats' }),
+        );
+        expect(screen.queryByRole('combobox', { name: /Exercice en Scaled/ })).toBeNull();
+        expect(
+          screen.getByRole('button', {
+            name: /Ajouter une version assouplie \(Scaled\) de Back squats/,
+          }),
+        ).toHaveFocus();
+        addScaled('Back squats');
+        fireEvent.click(screen.getByRole('radio', { name: 'Max' }));
+        expect(screen.queryByRole('combobox', { name: /Exercice en Scaled/ })).toBeNull();
+        expect(screen.queryByRole('button', { name: /Ajouter une version assouplie/ })).toBeNull();
+      });
+    });
+
     it('publishes 12/10 cal Air bike and 100 Back squats, as the preview shows them', async () => {
       const sent = await forTime('Air bike', 'Back squats');
       type('Calories, hommes, Air bike', '12');

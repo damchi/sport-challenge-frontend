@@ -340,6 +340,17 @@
     "until": "jusqu'au {{date}}"
   },
   "wodForm": {
+    "scaled": {
+      "add": "Ajouter une version assouplie (Scaled)",
+      "addFor": "de {{name}}",
+      "title": "Version assouplie (Scaled)",
+      "removeLabel": "Retirer la version assouplie de {{name}}",
+      "exercise": "Exercice",
+      "exerciseLabel": "Exercice en Scaled, {{name}}",
+      "same": "Le même",
+      "create": "Créer un exercice…",
+      "fieldLabel": "{{what}} en Scaled, {{who}}, {{name}}"
+    },
     "sets": {
       "label": "Nombre de séries",
       "range": "Indique un nombre de séries de 1 à 50.",

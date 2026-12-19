@@ -20,7 +20,7 @@ import { inputClass } from '../create/fields';
  * The form « Créer un exercice » (Q-AC; design.md, maquette « Créer un
  * exercice »), in the sheet of exercises: its name, first the search typed,
  * its unit, and a load or a height it also asks. `onCreated` gets it once in
- * the user's list; « ‹ La liste » goes back without creating.
+ * the user's list; « ‹ La liste », with `onBack`, goes back without creating.
  *
  * Not a <form>: the sheet sits in the WOD's, which a nested one would submit.
  */
@@ -31,7 +31,7 @@ export function ExerciseCreate({
 }: {
   name: string;
   onCreated: (exercise: MyExercise) => void;
-  onBack: () => void;
+  onBack?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const create = useCreateMyExercise();
@@ -90,14 +90,16 @@ export function ExerciseCreate({
   const nameError = errors.name?.message;
   return (
     <div className="flex flex-col gap-5">
-      <button
-        type="button"
-        onClick={onBack}
-        className="-ml-1 flex min-h-11 items-center gap-1 self-start font-semibold text-muted hover-ink"
-      >
-        <ChevronLeft aria-hidden="true" size={20} />
-        {t('exerciseCreate.back')}
-      </button>
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="-ml-1 flex min-h-11 items-center gap-1 self-start font-semibold text-muted hover-ink"
+        >
+          <ChevronLeft aria-hidden="true" size={20} />
+          {t('exerciseCreate.back')}
+        </button>
+      )}
 
       <div>
         <label htmlFor={nameId} className="font-semibold">

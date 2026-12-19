@@ -1,20 +1,23 @@
-import { Fragment, useId, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useController, useFormState, useWatch, type Control } from 'react-hook-form';
+import { Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useExercises, useMyExercises } from '../../../api/hooks/useExercises';
 import {
   changingReps,
   NO_MEASURES,
+  NO_SCALED_VALUES,
   ONE_SET,
   typedSets,
   type WodExerciseEntry,
+  type WodScaledEntry,
   type WodInput,
   type WodPartEntry,
   type WodValues,
 } from '../../../domain/schemas/wod';
 import { FieldError } from '../create/FieldError';
 import { inputClass } from '../create/fields';
-import { ExercisePicker, type PickedExercise } from './ExercisePicker';
+import { ExerciseCreateSheet, ExercisePicker, type PickedExercise } from './ExercisePicker';
 import { exerciseName } from './exerciseText';
 import { setsFieldId } from './setsFieldId';
 
@@ -34,6 +37,8 @@ const MEASURES = ['quantity', 'load', 'height'] as const;
 type Measure = (typeof MEASURES)[number];
 const LOAD_UNITS = ['lbs', 'kg'] as const;
 const HEIGHT_UNITS = ['in', 'cm'] as const;
+// The choice of a scaled version that opens « Créer un exercice ».
+const CREATE = 'create';
 type ShownUnit =
   WodExerciseEntry['unit'] | (typeof LOAD_UNITS)[number] | (typeof HEIGHT_UNITS)[number];
 
@@ -53,7 +58,7 @@ export function WodExercisesField({
   control: Control<WodInput, unknown, WodValues>;
   error?: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { field } = useController({ control, name: 'parts' });
   const { errors } = useFormState({ control, name: 'parts' });
   const format = useWatch({ control, name: 'format' });
@@ -66,6 +71,15 @@ export function WodExercisesField({
   // The value fields, by path, to focus the first refused.
   const inputs = useRef(new Map<string, HTMLInputElement>());
   const [picking, setPicking] = useState(false);
+  // The exercise whose scaled version takes the one being created.
+  const [creatingFor, setCreatingFor] = useState<{ partIndex: number; index: number }>();
+  // Opened or removed, a scaled box gives the focus to what replaces its button.
+  const focusNext = useRef<string>(undefined);
+  useEffect(() => {
+    if (focusNext.current === undefined) return;
+    document.getElementById(focusNext.current)?.focus();
+    focusNext.current = undefined;
+  });
   const addButton = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const errorId = `${titleId}-error`;
@@ -74,6 +88,37 @@ export function WodExercisesField({
     part.exercises.map((exercise, index) => ({ exercise, partIndex, index })),
   );
 
+  /**
+   * The exercises a scaled version can be (Q-AE): « Le même », the user's
+   * then the base ones allowing the exercise's unit, by name, the exercise
+   * itself left out, and « Créer un exercice… » last; one read back the
+   * lists no longer hold stays offered.
+   */
+  const scaledChoices = (exercise: WodExerciseEntry, scaled: WodScaledEntry) => {
+    const byName = (choices: { value: string; label: string }[]) =>
+      choices.sort((first, second) => first.label.localeCompare(second.label, i18n.language));
+    const listed = [
+      ...byName(
+        (mine.data ?? [])
+          .filter((created) => created.name !== exercise.name)
+          .map((created) => ({ value: `name:${created.name}`, label: created.name })),
+      ),
+      ...byName(
+        (catalogue.data ?? [])
+          .filter(({ code, units }) => code !== exercise.code && units.includes(exercise.unit))
+          .map(({ code }) => ({ value: `code:${code}`, label: exerciseName(t, { code }) })),
+      ),
+    ];
+    const current = scaled.code ? `code:${scaled.code}` : scaled.name ? `name:${scaled.name}` : '';
+    return [
+      { value: '', label: t('wodForm.scaled.same') },
+      ...(current && !listed.some(({ value }) => value === current)
+        ? [{ value: current, label: exerciseName(t, scaled) }]
+        : []),
+      ...listed,
+      { value: CREATE, label: t('wodForm.scaled.create') },
+    ];
+  };
   const close = () => {
     setPicking(false);
     addButton.current?.focus();
@@ -122,9 +167,11 @@ export function WodExercisesField({
     }
     const first = lines
       .flatMap(({ partIndex, index }) =>
-        MEASURES.flatMap((measure) =>
-          (['men', 'women'] as const).map(
-            (who) => `parts.${partIndex}.exercises.${index}.${measure}.${who}` as const,
+        (['', 'scaled.'] as const).flatMap((version) =>
+          MEASURES.flatMap((measure) =>
+            (['men', 'women'] as const).map(
+              (who) => `parts.${partIndex}.exercises.${index}.${version}${measure}.${who}` as const,
+            ),
           ),
         ),
       )
@@ -167,11 +214,22 @@ export function WodExercisesField({
               ? catalogue.data?.find(({ code }) => code === exercise.code)
               : mine.data?.find((created) => created.name === exercise.name);
             const units = listed && 'units' in listed ? listed.units : [];
-            const rowId = (measure: Measure) => `${titleId}-${partIndex}-${index}-${measure}`;
-            // One value for the men or the women ("idem" left empty).
-            const valueField = (measure: Measure, label: string, who: 'men' | 'women') => {
-              const path = `parts.${partIndex}.exercises.${index}.${measure}.${who}` as const;
-              const message = refused?.[measure]?.[who]?.message;
+            const scaled = measured ? exercise.scaled : undefined;
+            const rowId = (measure: Measure, inScaled: boolean) =>
+              `${titleId}-${partIndex}-${index}-${inScaled ? 'scaled-' : ''}${measure}`;
+            // One value for the men or the women ("idem" left empty), of the
+            // exercise or, `inScaled`, of its scaled version ("idem": the exercise's).
+            const valueField = (
+              measure: Measure,
+              label: string,
+              who: 'men' | 'women',
+              inScaled: boolean,
+            ) => {
+              const version = inScaled ? 'scaled.' : '';
+              const path =
+                `parts.${partIndex}.exercises.${index}.${version}${measure}.${who}` as const;
+              const message = (inScaled ? refused?.scaled : refused)?.[measure]?.[who]?.message;
+              const values = inScaled && scaled ? scaled[measure] : exercise[measure];
               return (
                 <input
                   ref={(element) => {
@@ -180,41 +238,49 @@ export function WodExercisesField({
                   }}
                   inputMode={measure === 'quantity' ? 'numeric' : 'decimal'}
                   autoComplete="off"
-                  value={exercise[measure][who]}
-                  placeholder={who === 'women' ? t('wodForm.quantity.same') : undefined}
-                  onChange={(event) =>
-                    change(partIndex, index, {
-                      [measure]: { ...exercise[measure], [who]: event.target.value },
-                    })
-                  }
+                  value={values[who]}
+                  placeholder={inScaled || who === 'women' ? t('wodForm.quantity.same') : undefined}
+                  onChange={(event) => {
+                    const typed = { ...values, [who]: event.target.value };
+                    change(
+                      partIndex,
+                      index,
+                      inScaled && scaled
+                        ? { scaled: { ...scaled, [measure]: typed } }
+                        : { [measure]: typed },
+                    );
+                  }}
                   onBlur={field.onBlur}
-                  aria-label={t('wodForm.quantity.fieldLabel', {
+                  aria-label={t(`wodForm.${inScaled ? 'scaled' : 'quantity'}.fieldLabel`, {
                     what: label,
                     who: t(`wodForm.quantity.${who}`),
                     name,
                   })}
                   aria-invalid={message ? true : undefined}
-                  aria-describedby={message ? `${rowId(measure)}-error` : undefined}
+                  aria-describedby={message ? `${rowId(measure, inScaled)}-error` : undefined}
                   className={`${inputClass} mt-0! h-11 w-full min-w-0 px-1.5! placeholder:text-muted placeholder:italic`}
                 />
               );
             };
             // A line of the card: its label, the men's and women's values,
             // its unit, and its refusal under it.
-            const row = (measure: Measure, label: string, unit: ReactNode) => (
-              <Fragment key={measure}>
-                <span className="text-sm font-semibold">{label}</span>
-                {valueField(measure, label, 'men')}
-                {valueField(measure, label, 'women')}
-                {unit}
-                <div className="col-span-4 empty:hidden">
-                  <FieldError
-                    id={`${rowId(measure)}-error`}
-                    message={refused?.[measure]?.men?.message ?? refused?.[measure]?.women?.message}
-                  />
-                </div>
-              </Fragment>
-            );
+            const row = (measure: Measure, label: string, unit: ReactNode, inScaled = false) => {
+              const rowRefused = (inScaled ? refused?.scaled : refused)?.[measure];
+              return (
+                <Fragment key={measure}>
+                  <span className="text-sm font-semibold">{label}</span>
+                  {valueField(measure, label, 'men', inScaled)}
+                  {valueField(measure, label, 'women', inScaled)}
+                  {unit}
+                  <div className="col-span-4 empty:hidden">
+                    <FieldError
+                      id={`${rowId(measure, inScaled)}-error`}
+                      message={rowRefused?.men?.message ?? rowRefused?.women?.message}
+                    />
+                  </div>
+                </Fragment>
+              );
+            };
             // The unit of a line, a list when there is a choice.
             const unitChoice = <Unit extends ShownUnit>(
               measure: Measure,
@@ -243,18 +309,75 @@ export function WodExercisesField({
               ) : (
                 <span className="text-sm text-muted">{unitText(chosen)}</span>
               );
-            const rows = [
-              // None when the reps change at each set (the part's reps_scheme).
-              !(parts[partIndex] && changingReps(format, parts[partIndex])) &&
+            // None when the reps change at each set (the part's reps_scheme).
+            const quantityShown = !(parts[partIndex] && changingReps(format, parts[partIndex]));
+            const loadShown = measured && (exercise.asks.load || (listed?.takes_load ?? false));
+            const heightShown =
+              measured && (exercise.asks.height || (listed?.takes_height ?? false));
+            // The scaled version's lines follow its exercise: another one's,
+            // else the exercise's; its values in the exercise's units.
+            const scaledListed = scaled?.code
+              ? catalogue.data?.find(({ code }) => code === scaled.code)
+              : mine.data?.find((created) => created.name === scaled?.name);
+            const replaced = scaled?.code !== undefined || scaled?.name !== undefined;
+            const scaledAsks = (measure: 'load' | 'height', asked: boolean) =>
+              scaled?.asks[measure] ||
+              (replaced ? (scaledListed?.[`takes_${measure}`] ?? false) : asked);
+            const fixedUnit = (unit: ShownUnit) => (
+              <span className="text-sm text-muted">{unitText(unit)}</span>
+            );
+            const scaledRows = [
+              quantityShown &&
                 row(
                   'quantity',
                   t(`wodForm.quantity.label.${exercise.unit}`),
-                  unitChoice('quantity', units, exercise.unit, (unit) =>
-                    change(partIndex, index, { unit }),
-                  ),
+                  fixedUnit(exercise.unit),
+                  true,
                 ),
-              measured &&
-                (exercise.asks.load || (listed?.takes_load ?? false)) &&
+              scaledAsks('load', loadShown) &&
+                row(
+                  'load',
+                  t('wodForm.load.label'),
+                  // Its unit is the exercise's, chosen here when only it has a load.
+                  loadShown
+                    ? fixedUnit(exercise.load.unit)
+                    : unitChoice('load', LOAD_UNITS, exercise.load.unit, (unit) =>
+                        change(partIndex, index, { load: { ...exercise.load, unit } }),
+                      ),
+                  true,
+                ),
+              scaledAsks('height', heightShown) &&
+                row(
+                  'height',
+                  t('wodForm.height.label'),
+                  heightShown
+                    ? fixedUnit(exercise.height.unit)
+                    : unitChoice('height', HEIGHT_UNITS, exercise.height.unit, (unit) =>
+                        change(partIndex, index, { height: { ...exercise.height, unit } }),
+                      ),
+                  true,
+                ),
+            ].filter(Boolean);
+            const rows = [
+              quantityShown &&
+                row(
+                  'quantity',
+                  t(`wodForm.quantity.label.${exercise.unit}`),
+                  unitChoice('quantity', units, exercise.unit, (unit) => {
+                    // A base exercise of the scaled version that refuses the unit
+                    // goes back to « Le même »: the server would refuse it.
+                    const refusesUnit =
+                      scaled?.code !== undefined &&
+                      !catalogue.data
+                        ?.find(({ code }) => code === scaled.code)
+                        ?.units.includes(unit);
+                    change(partIndex, index, {
+                      unit,
+                      ...(refusesUnit && { scaled: { ...scaled, code: undefined } }),
+                    });
+                  }),
+                ),
+              loadShown &&
                 row(
                   'load',
                   t('wodForm.load.label'),
@@ -262,8 +385,7 @@ export function WodExercisesField({
                     change(partIndex, index, { load: { ...exercise.load, unit } }),
                   ),
                 ),
-              measured &&
-                (exercise.asks.height || (listed?.takes_height ?? false)) &&
+              heightShown &&
                 row(
                   'height',
                   t('wodForm.height.label'),
@@ -308,6 +430,67 @@ export function WodExercisesField({
                     {rows}
                   </div>
                 )}
+                {measured &&
+                  (scaled ? (
+                    <ScaledBox
+                      name={name}
+                      selectId={`${titleId}-${partIndex}-${index}-scaled`}
+                      chosen={
+                        scaled.code
+                          ? `code:${scaled.code}`
+                          : scaled.name
+                            ? `name:${scaled.name}`
+                            : ''
+                      }
+                      choices={scaledChoices(exercise, scaled)}
+                      onChoose={(chosen) => {
+                        if (chosen === CREATE) {
+                          setCreatingFor({ partIndex, index });
+                          return;
+                        }
+                        const [kind, value] = [chosen.slice(0, 5), chosen.slice(5)];
+                        const code = kind === 'code:' ? value : undefined;
+                        const name = kind === 'name:' ? value : undefined;
+                        const listedNow = code
+                          ? catalogue.data?.find((base) => base.code === code)
+                          : mine.data?.find((created) => created.name === name);
+                        // A line the exercise chosen hides is emptied: never sent unseen.
+                        const kept = (measure: 'load' | 'height', asked: boolean) =>
+                          scaled.asks[measure] ||
+                          ((code ?? name) ? (listedNow?.[`takes_${measure}`] ?? false) : asked)
+                            ? scaled[measure]
+                            : { men: '', women: '' };
+                        change(partIndex, index, {
+                          scaled: {
+                            ...scaled,
+                            code,
+                            name,
+                            load: kept('load', loadShown),
+                            height: kept('height', heightShown),
+                          },
+                        });
+                      }}
+                      onRemove={() => {
+                        focusNext.current = `${titleId}-${partIndex}-${index}-scaled-add`;
+                        change(partIndex, index, { scaled: undefined });
+                      }}
+                      rows={scaledRows}
+                    />
+                  ) : (
+                    <button
+                      id={`${titleId}-${partIndex}-${index}-scaled-add`}
+                      type="button"
+                      onClick={() => {
+                        focusNext.current = `${titleId}-${partIndex}-${index}-scaled`;
+                        change(partIndex, index, { scaled: NO_SCALED_VALUES });
+                      }}
+                      className="mt-2 flex min-h-11 items-center gap-1 font-semibold text-accent underline underline-offset-4 hover-link"
+                    >
+                      <Plus aria-hidden="true" size={18} />
+                      {t('wodForm.scaled.add')}{' '}
+                      <span className="sr-only">{t('wodForm.scaled.addFor', { name })}</span>
+                    </button>
+                  ))}
               </li>
             );
           })}
@@ -328,6 +511,94 @@ export function WodExercisesField({
       </button>
       <FieldError id={errorId} message={error} />
       <ExercisePicker open={picking} onClose={close} onAdd={add} />
+      <ExerciseCreateSheet
+        open={creatingFor !== undefined}
+        onClose={() => setCreatingFor(undefined)}
+        onCreated={(created) => {
+          const scaledOf =
+            creatingFor && parts[creatingFor.partIndex]?.exercises[creatingFor.index];
+          if (creatingFor && scaledOf?.scaled) {
+            change(creatingFor.partIndex, creatingFor.index, {
+              scaled: { ...scaledOf.scaled, code: undefined, name: created.name },
+            });
+          }
+          setCreatingFor(undefined);
+        }}
+      />
+    </div>
+  );
+}
+
+/**
+ * The box of a scaled version (Q-AE; maquette « Mardi 100 back squats »):
+ * its title and its cross, which removes it; « Exercice », `chosen` among
+ * `choices`; then its `rows`, the exercise's own lines.
+ */
+function ScaledBox({
+  name,
+  selectId,
+  chosen,
+  choices,
+  onChoose,
+  onRemove,
+  rows,
+}: {
+  name: string;
+  selectId: string;
+  chosen: string;
+  choices: { value: string; label: string }[];
+  onChoose: (chosen: string) => void;
+  onRemove: () => void;
+  rows: ReactNode[];
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="mt-3 rounded-row bg-bg p-3">
+      <div className="flex min-h-11 items-center justify-between gap-2">
+        <p className="min-w-0 text-sm font-semibold">{t('wodForm.scaled.title')}</p>
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={t('wodForm.scaled.removeLabel', { name })}
+          className="flex size-11 items-center justify-center rounded-full text-muted hover-fill"
+        >
+          <X aria-hidden="true" size={20} />
+        </button>
+      </div>
+      <div className="grid grid-cols-[4.25rem_minmax(0,1fr)] items-center gap-x-1.5">
+        <label htmlFor={selectId} className="text-sm font-semibold">
+          {t('wodForm.scaled.exercise')}
+        </label>
+        <select
+          id={selectId}
+          value={chosen}
+          onChange={(event) => onChoose(event.target.value)}
+          aria-label={t('wodForm.scaled.exerciseLabel', { name })}
+          className={`${inputClass} mt-0! h-11 w-full min-w-0`}
+        >
+          {choices.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+      {rows.length > 0 && (
+        <div className="mt-2 grid grid-cols-[4.25rem_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-1.5 gap-y-1">
+          <span />
+          {(['men', 'women'] as const).map((who) => (
+            <span
+              key={who}
+              aria-hidden="true"
+              className="text-xs font-bold tracking-[0.6px] text-muted uppercase"
+            >
+              {t(`wodForm.quantity.${who}`)}
+            </span>
+          ))}
+          <span />
+          {rows}
+        </div>
+      )}
     </div>
   );
 }

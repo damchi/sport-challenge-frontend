@@ -1,4 +1,14 @@
-import { NO_MEASURES, newWodInput, ONE_SET, shownFormat, wodCreateSchema, wodInput } from './wod';
+import {
+  NO_MEASURES,
+  NO_SCALED_VALUES,
+  newWodInput,
+  ONE_SET,
+  type WodExerciseEntry,
+  type WodScaledEntry,
+  shownFormat,
+  wodCreateSchema,
+  wodInput,
+} from './wod';
 
 const schema = wodCreateSchema(() => ['2026-12-02', '2026-12-03']);
 const valid = {
@@ -358,7 +368,7 @@ describe('parts (Q-AB, SC-WEB-479)', () => {
       rounds: 5,
       exercises: [
         { code: 'row', unit: 'meters' as const, quantity: { men: 500, women: 400 } },
-        { name: 'Sled push', unit: 'meters' as const, scaled: { quantity: { men: 10 } } },
+        { name: 'Sled push', unit: 'meters' as const },
       ],
     },
   ];
@@ -379,7 +389,6 @@ describe('parts (Q-AB, SC-WEB-479)', () => {
           name: 'Sled push',
           unit: 'meters' as const,
           ...NO_MEASURES,
-          scaled: { quantity: { men: 10 } },
         },
       ],
     },
@@ -417,6 +426,140 @@ describe('parts (Q-AB, SC-WEB-479)', () => {
     expect(schema.parse(wodInput(published))).toMatchObject({ parts, start_interval_seconds: 210 });
     expect(wodInput({ day: '2026-12-03', format: 'amrap' }).parts).toEqual([]);
     expect(newWodInput('2026-12-02').parts).toEqual([]);
+  });
+});
+
+describe('scaled version (Q-AE, SC-WEB-461)', () => {
+  // A For Time of 100 Back squats at 135/95 lbs, its scaled version so.
+  const entry = (scaled: Partial<WodScaledEntry> | undefined, format = 'for_time') => {
+    const exercise: WodExerciseEntry = {
+      code: 'back_squat',
+      unit: 'reps',
+      ...NO_MEASURES,
+      quantity: { men: '100', women: '' },
+      load: { men: '135', women: '95', unit: 'lbs' },
+      asks: { load: true, height: false },
+      ...(scaled && { scaled: { ...NO_SCALED_VALUES, ...scaled } }),
+    };
+    return { ...valid, format, max_unit: 'kg', parts: [{ ...ONE_SET, exercises: [exercise] }] };
+  };
+  const sentScaled = (scaled: Partial<WodScaledEntry> | undefined, format?: string) =>
+    schema.parse(entry(scaled, format)).parts?.[0]?.exercises[0]?.scaled;
+  const refusals = (input: Record<string, unknown>) =>
+    (schema.safeParse(input).error?.issues ?? []).map(
+      ({ path, message }) => `${path.join('.')}: ${message}`,
+    );
+
+  it('sends 95/65 lbs, in the unit of the exercise, and reads it back', () => {
+    const scaled = { load: { men: '95', women: '65' } };
+    expect(sentScaled(scaled)).toEqual({ load: { men: 95, women: 65, unit: 'lbs' } });
+    const sent = schema.parse(entry(scaled));
+    expect(wodInput(sent).parts[0]?.exercises[0]?.scaled).toEqual({
+      ...NO_SCALED_VALUES,
+      load: { men: '95', women: '65' },
+      asks: { load: true, height: false },
+    });
+    expect(schema.parse(wodInput(sent))).toEqual(sent);
+  });
+
+  it('sends each value alone, and another exercise by its code or its name', () => {
+    expect(sentScaled({ quantity: { men: '50', women: '' } })).toEqual({ quantity: { men: 50 } });
+    expect(sentScaled({ code: 'box_jump' })).toEqual({ code: 'box_jump' });
+    expect(sentScaled({ name: 'Box squat', load: { men: '45', women: '' } })).toEqual({
+      name: 'Box squat',
+      load: { men: 45, unit: 'lbs' },
+    });
+  });
+
+  it('sends nothing for a box left empty, nor in a Max', () => {
+    expect(sentScaled({})).toBeUndefined();
+    expect(sentScaled(undefined)).toBeUndefined();
+    expect(sentScaled({ load: { men: '95', women: '65' } }, 'max')).toBeUndefined();
+    expect(refusals(entry({ load: { men: '0', women: '' } }, 'max'))).toEqual([]);
+  });
+
+  it("bounds its values as the exercise's, none required, the women's needing the men's", () => {
+    expect(refusals(entry({ load: { men: '0', women: '' } }))).toEqual([
+      'parts.0.exercises.0.scaled.load.men: wodForm.load.range',
+    ]);
+    expect(refusals(entry({ quantity: { men: '', women: '8' } }))).toEqual([
+      'parts.0.exercises.0.scaled.quantity.men: wodForm.quantity.range',
+    ]);
+    expect(refusals(entry({}))).toEqual([]);
+  });
+
+  it('bounds a scaled quantity by the unit of the exercise: meters to 100000, calories to 10000', () => {
+    const inUnit = (unit: 'meters' | 'calories' | 'reps', men: string) => {
+      const input = entry({ quantity: { men, women: '' } });
+      const [exercise] = input.parts[0]?.exercises ?? [];
+      if (exercise) exercise.unit = unit;
+      return refusals(input);
+    };
+    const at = 'parts.0.exercises.0.scaled.quantity.men';
+    expect(inUnit('meters', '100000')).toEqual([]);
+    expect(inUnit('meters', '100001')).toEqual([`${at}: wodForm.quantity.rangeMeters`]);
+    expect(inUnit('calories', '10000')).toEqual([]);
+    expect(inUnit('calories', '10001')).toEqual([`${at}: wodForm.quantity.range`]);
+    expect(inUnit('reps', '0')).toEqual([`${at}: wodForm.quantity.range`]);
+    expect(inUnit('reps', '1')).toEqual([]);
+  });
+
+  it('sends a scaled height in cm whole, to 500, and refuses a half', () => {
+    const inCm = (men: string) => {
+      const input = entry({ height: { men, women: '' } });
+      const [exercise] = input.parts[0]?.exercises ?? [];
+      if (exercise) exercise.height = { ...exercise.height, unit: 'cm' };
+      return input;
+    };
+    expect(sentScaled(undefined)).toBeUndefined();
+    expect(schema.parse(inCm('60')).parts?.[0]?.exercises[0]?.scaled).toEqual({
+      height: { men: 60, unit: 'cm' },
+    });
+    expect(refusals(inCm('500'))).toEqual([]);
+    expect(refusals(inCm('501'))).toEqual([
+      'parts.0.exercises.0.scaled.height.men: wodForm.height.rangeCm',
+    ]);
+    expect(refusals(inCm('60.5'))).toEqual([
+      'parts.0.exercises.0.scaled.height.men: wodForm.height.rangeCm',
+    ]);
+    expect(refusals(inCm('0'))).toEqual([
+      'parts.0.exercises.0.scaled.height.men: wodForm.height.rangeCm',
+    ]);
+  });
+
+  it("sends a scaled load in the exercise's unit once it changes to kg", () => {
+    const input = entry({ load: { men: '60', women: '40.5' } });
+    const [exercise] = input.parts[0]?.exercises ?? [];
+    if (exercise) exercise.load = { ...exercise.load, unit: 'kg' };
+    expect(schema.parse(input).parts?.[0]?.exercises[0]?.scaled).toEqual({
+      load: { men: 60, women: 40.5, unit: 'kg' },
+    });
+  });
+
+  it('sends no scaled quantity in a part whose reps change at each set, and refuses none', () => {
+    const input = entry({
+      quantity: { men: 'abc', women: '' },
+      load: { men: '45', women: '' },
+    });
+    const part = input.parts[0];
+    if (part) Object.assign(part, { sets: '3', repsChange: true, reps: ['21', '15', '9'] });
+    expect(refusals(input)).toEqual([]);
+    expect(schema.parse(input).parts?.[0]?.exercises[0]?.scaled).toEqual({
+      load: { men: 45, unit: 'lbs' },
+    });
+  });
+
+  it('never sends the code and the name together', () => {
+    const sent = sentScaled({ code: 'box_jump', name: 'Box squat' });
+    expect(sent === undefined || !('code' in sent && 'name' in sent)).toBe(true);
+  });
+
+  it('reads back a scaled version with only a code', () => {
+    const sent = schema.parse(entry({ code: 'box_jump' }));
+    const back = wodInput(sent).parts[0]?.exercises[0]?.scaled;
+    expect(back).toEqual({ ...NO_SCALED_VALUES, code: 'box_jump' });
+    expect(back).not.toHaveProperty('name');
+    expect(schema.parse(wodInput(sent))).toEqual(sent);
   });
 });
 

@@ -330,6 +330,17 @@
     "until": "until {{date}}"
   },
   "wodForm": {
+    "scaled": {
+      "add": "Add a scaled version",
+      "addFor": "of {{name}}",
+      "title": "Scaled version",
+      "removeLabel": "Remove the scaled version of {{name}}",
+      "exercise": "Exercise",
+      "exerciseLabel": "Exercise in Scaled, {{name}}",
+      "same": "The same",
+      "create": "Create an exercise…",
+      "fieldLabel": "{{what}} in Scaled, {{who}}, {{name}}"
+    },
     "sets": {
       "label": "Number of sets",
       "range": "Enter a number of sets from 1 to 50.",
