@@ -53,6 +53,28 @@ export function ExercisePicker({
   );
 }
 
+/**
+ * The sheet « Créer un exercice » alone (SC-WEB-461), from the choice of a
+ * scaled version: `onCreated` gets the exercise once in the user's list;
+ * closed, it creates nothing.
+ */
+export function ExerciseCreateSheet({
+  open,
+  onClose,
+  onCreated,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onCreated: (exercise: MyExercise) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Sheet open={open} title={t('exerciseCreate.title')} onClose={onClose}>
+      {open && <ExerciseCreate name="" onCreated={onCreated} />}
+    </Sheet>
+  );
+}
+
 /** An exercise as listed: its key in the choice, its name and what it asks. */
 interface Choice {
   key: string;

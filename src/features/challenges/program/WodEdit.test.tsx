@@ -279,6 +279,37 @@ describe('WodEdit', () => {
     });
   });
 
+  it('reads back the scaled version of an exercise and sends it back (SC-WEB-461)', async () => {
+    const parts = [
+      {
+        exercises: [
+          {
+            code: 'back_squat',
+            unit: 'reps' as const,
+            quantity: { men: 100 },
+            load: { men: 135, women: 95, unit: 'lbs' as const },
+            scaled: { name: 'Ring rows', load: { men: 95, women: 65, unit: 'lbs' as const } },
+          },
+        ],
+      },
+    ];
+    const squats: WOD = { ...wod('6', '2026-12-06'), parts };
+    const sent = open(`${programPath}/${squats.id}/edit`, challenge, [...wods, squats]);
+    expect(
+      await screen.findByRole('combobox', { name: 'Exercice en Scaled, Back squats' }),
+    ).toHaveDisplayValue('Ring rows');
+    // Ring rows takes no load, but this one has one: its line stays.
+    expect(
+      screen.getByRole('textbox', { name: 'Charge en Scaled, femmes, Back squats' }),
+    ).toHaveValue('65');
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent).toHaveBeenCalledWith({
+      wodId: squats.id,
+      body: expect.objectContaining({ parts }),
+    });
+  });
+
   it('shows the load of an exercise the lists do not know (SC-WEB-459)', async () => {
     const parts = [
       {

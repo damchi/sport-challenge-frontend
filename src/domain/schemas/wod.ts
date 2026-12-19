@@ -24,16 +24,39 @@ type HeightUnit = NonNullable<WodExercise['height']>['unit'];
 // A value as typed, for the men and the women (empty: as the men).
 type Typed = { men: string; women: string };
 /**
+ * The scaled version of an exercise as the form holds it (Q-AE): another
+ * exercise, by its code or its name, none for « Le même »; its values as
+ * typed, empty for « idem », a load and a height in the exercise's units;
+ * whether it asks for a load and a height for a value it came with.
+ */
+export type WodScaledEntry = {
+  code?: string;
+  name?: string;
+  quantity: Typed;
+  load: Typed;
+  height: Typed;
+  asks: { load: boolean; height: boolean };
+};
+/** A scaled version just added: the same exercise, nothing typed. */
+export const NO_SCALED_VALUES: WodScaledEntry = {
+  quantity: { men: '', women: '' },
+  load: { men: '', women: '' },
+  height: { men: '', women: '' },
+  asks: { load: false, height: false },
+};
+/**
  * An exercise as the form holds it: its quantity, load and height as typed
  * (Q-AD), a load in lbs and a height in inches at first; whether its card
  * asks for a load and a height, set once (its list's, or a value it came
- * with), never sent; the rest as the API gives it.
+ * with), never sent; its scaled version, while its box is open; the rest as
+ * the API gives it.
  */
-export type WodExerciseEntry = Omit<WodExercise, 'quantity' | 'load' | 'height'> & {
+export type WodExerciseEntry = Omit<WodExercise, 'quantity' | 'load' | 'height' | 'scaled'> & {
   quantity: Typed;
   load: Typed & { unit: LoadUnit };
   height: Typed & { unit: HeightUnit };
   asks: { load: boolean; height: boolean };
+  scaled?: WodScaledEntry;
 };
 /**
  * A part as the form holds it: the `rounds` read back, sent again by a Max
@@ -161,18 +184,49 @@ function repsScheme(format: unknown, part: Pick<WodPartEntry, 'sets' | 'repsChan
 function wodExercises(exercises: WodExerciseEntry[], format: unknown, repsChange: boolean) {
   // `asks` is the form's own, never sent.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  return exercises.map(({ quantity, load, height, asks, ...exercise }) => {
+  return exercises.map(({ quantity, load, height, asks, scaled, ...exercise }) => {
     const typedQuantity = repsChange ? undefined : typedPair(quantity, QUANTITY[exercise.unit]);
     const measured = format !== 'max';
     const typedLoad = measured ? typedPair(load, LOAD[load.unit]) : undefined;
     const typedHeight = measured ? typedPair(height, HEIGHT[height.unit]) : undefined;
+    // None in a Max (Q-AE), its box hidden.
+    const typedScaled =
+      measured &&
+      scaled &&
+      scaledRequest(scaled, exercise.unit, load.unit, height.unit, repsChange);
     return {
       ...exercise,
       ...(typedQuantity && { quantity: typedQuantity }),
       ...(typedLoad && { load: { ...typedLoad, unit: load.unit } }),
       ...(typedHeight && { height: { ...typedHeight, unit: height.unit } }),
+      ...(typedScaled && { scaled: typedScaled }),
     };
   });
+}
+
+/**
+ * The scaled version sent (Q-AE): only what changes, its exercise when
+ * another and each value once valid, in the exercise's units; none when
+ * nothing changes, its box left empty.
+ */
+function scaledRequest(
+  { code, name, quantity, load, height }: WodScaledEntry,
+  unit: WodExerciseEntry['unit'],
+  loadUnit: LoadUnit,
+  heightUnit: HeightUnit,
+  repsChange: boolean,
+) {
+  const typedQuantity = repsChange ? undefined : typedPair(quantity, QUANTITY[unit]);
+  const typedLoad = typedPair(load, LOAD[loadUnit]);
+  const typedHeight = typedPair(height, HEIGHT[heightUnit]);
+  const sent = {
+    // Another exercise is one or the other (`identify`), the code first.
+    ...(code !== undefined ? { code } : name !== undefined && { name }),
+    ...(typedQuantity && { quantity: typedQuantity }),
+    ...(typedLoad && { load: { ...typedLoad, unit: loadUnit } }),
+    ...(typedHeight && { height: { ...typedHeight, unit: heightUnit } }),
+  };
+  return Object.keys(sent).length > 0 ? sent : undefined;
 }
 
 /**
@@ -191,7 +245,7 @@ function measureRefusals(format: unknown, parts: WodPartEntry[]) {
           ? []
           : [
               {
-                name: 'quantity',
+                name: 'quantity' as const,
                 typed: exercise.quantity,
                 bounds: QUANTITY[exercise.unit],
                 required,
@@ -201,31 +255,44 @@ function measureRefusals(format: unknown, parts: WodPartEntry[]) {
           ? []
           : [
               {
-                name: 'load',
+                name: 'load' as const,
                 typed: exercise.load,
                 bounds: LOAD[exercise.load.unit],
                 required: false,
               },
               {
-                name: 'height',
+                name: 'height' as const,
                 typed: exercise.height,
                 bounds: HEIGHT[exercise.height.unit],
                 required: false,
               },
             ]),
       ];
-      return measures.flatMap(({ name, typed, bounds, required: asked }) => {
-        const path = ['parts', partIndex, 'exercises', index, name];
-        const men = typedValue(typed.men, bounds);
-        const women = typedValue(typed.women, bounds);
-        const { message } = bounds;
-        return [
-          ...(men === undefined || (men === null && (asked || women !== null))
-            ? [{ path: [...path, 'men'], message }]
-            : []),
-          ...(women === undefined ? [{ path: [...path, 'women'], message }] : []),
-        ];
-      });
+      // Its scaled version's, all optional, in the exercise's units (Q-AE).
+      const scaled = exercise.scaled;
+      const scaledMeasures =
+        format === 'max' || !scaled
+          ? []
+          : measures.map(({ name, bounds }) => ({
+              name: `scaled.${name}`,
+              typed: scaled[name],
+              bounds,
+              required: false,
+            }));
+      return [...measures, ...scaledMeasures].flatMap(
+        ({ name, typed, bounds, required: asked }) => {
+          const path = ['parts', partIndex, 'exercises', index, ...name.split('.')];
+          const men = typedValue(typed.men, bounds);
+          const women = typedValue(typed.women, bounds);
+          const { message } = bounds;
+          return [
+            ...(men === undefined || (men === null && (asked || women !== null))
+              ? [{ path: [...path, 'men'], message }]
+              : []),
+            ...(women === undefined ? [{ path: [...path, 'women'], message }] : []),
+          ];
+        },
+      );
     }),
   );
 }
@@ -254,6 +321,10 @@ function setsRefusals(format: unknown, parts: WodPartEntry[]) {
 
 // A value read back as the form shows it, none as empty.
 const text = (value: number | undefined) => (value === undefined ? '' : String(value));
+const typedText = (value: { men: number; women?: number } | undefined): Typed => ({
+  men: text(value?.men),
+  women: text(value?.women),
+});
 
 /** The parts of a WOD as the form holds them, each value as text. */
 function partEntries(parts: WodParts): WodPartEntry[] {
@@ -262,12 +333,23 @@ function partEntries(parts: WodParts): WodPartEntry[] {
     sets: String(part.rounds ?? 1),
     repsChange: scheme !== undefined,
     reps: (scheme ?? []).map(String),
-    exercises: exercises.map(({ quantity, load, height, ...exercise }) => ({
+    exercises: exercises.map(({ quantity, load, height, scaled, ...exercise }) => ({
       ...exercise,
-      quantity: { men: text(quantity?.men), women: text(quantity?.women) },
-      load: { men: text(load?.men), women: text(load?.women), unit: load?.unit ?? 'lbs' },
-      height: { men: text(height?.men), women: text(height?.women), unit: height?.unit ?? 'in' },
+      quantity: typedText(quantity),
+      // A unit only its scaled version gives is the exercise's (one unit for both).
+      load: { ...typedText(load), unit: load?.unit ?? scaled?.load?.unit ?? 'lbs' },
+      height: { ...typedText(height), unit: height?.unit ?? scaled?.height?.unit ?? 'in' },
       asks: { load: load !== undefined, height: height !== undefined },
+      ...(scaled && {
+        scaled: {
+          ...(scaled.code !== undefined && { code: scaled.code }),
+          ...(scaled.name !== undefined && { name: scaled.name }),
+          quantity: typedText(scaled.quantity),
+          load: typedText(scaled.load),
+          height: typedText(scaled.height),
+          asks: { load: scaled.load !== undefined, height: scaled.height !== undefined },
+        },
+      }),
     })),
   }));
 }
