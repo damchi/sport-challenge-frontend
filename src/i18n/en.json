@@ -48,7 +48,7 @@
     "wod_part_unavailable": "This activity's WOD is no longer available, or the activity does not count in its challenge on this date.",
     "wod_scored": "A result of this WOD already counts: it can't leave its week, and its type and settings can't change.",
     "exercise_already_exists": "You already have an exercise with this name.",
-    "too_many_exercises": "You've already created 200 exercises, the maximum."
+    "too_many_exercises": "You've reached the maximum number of exercises you can create."
   },
   "errorPage": {
     "title": "Oops, this page couldn't be displayed",

@@ -98,7 +98,7 @@ function PickerContent({
           const key = `mine:${exercise.id}`;
           setQuery('');
           setChecked((keys) => [...keys, key]);
-          focusTarget.current = `input[value="${key}"]`;
+          focusTarget.current = `input[value="${CSS.escape(key)}"]`;
           onCreating(undefined);
         }}
       />

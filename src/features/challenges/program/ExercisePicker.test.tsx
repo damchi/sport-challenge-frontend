@@ -343,10 +343,9 @@ describe('creating a missing exercise (SC-WEB-460)', () => {
     refusal = { code: 'too_many_exercises', params: { fields: '' }, status: 422 };
     fireEvent.change(nameField(), { target: { value: 'Wall walks' } });
     fireEvent.click(screen.getByRole('button', { name: "Créer l'exercice" }));
-    expect(await screen.findByText('Tu as déjà créé 200 exercices, le maximum.')).toHaveAttribute(
-      'role',
-      'alert',
-    );
+    expect(
+      await screen.findByText("Tu as atteint le nombre maximal d'exercices créés."),
+    ).toHaveAttribute('role', 'alert');
     expect(nameField()).toHaveValue('Wall walks');
   });
 
