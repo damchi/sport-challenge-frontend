@@ -381,11 +381,11 @@ describe('WodCreate', () => {
     const detail = { current_week: 1, status: 'ongoing' } as const;
     const addButton = () => screen.getByRole('button', { name: '+ Ajouter un exercice' });
     const field = () => within(screen.getByRole('group', { name: 'Exercices' }));
-    // The exercises listed, "number, name", as their « Retirer » name them.
+    // The exercises listed and open, "number, name", as their title says them.
     const listed = () =>
       field()
-        .queryAllByRole('button', { name: /^Retirer l'exercice / })
-        .map((button) => button.getAttribute('aria-label')?.replace("Retirer l'exercice ", ''));
+        .queryAllByRole('button', { expanded: true })
+        .map((title) => title.textContent?.replace(/^(\d+)\.\s*/, '$1, '));
     async function pick(...names: string[]) {
       fireEvent.click(addButton());
       for (const name of names) fireEvent.click(await screen.findByRole('checkbox', { name }));
@@ -430,7 +430,8 @@ describe('WodCreate', () => {
       ]);
 
       fireEvent.click(screen.getByRole('button', { name: "Retirer l'exercice 2, Thrusters" }));
-      expect(addButton()).toHaveFocus();
+      // On the one taking its number.
+      expect(field().getByRole('button', { name: '2. Row', expanded: true })).toHaveFocus();
       expect(listed()).toEqual(['1, Row', '2, Row', '3, Hanging knee raises', '4, Row']);
       fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
       await waitFor(() => expect(sent).toHaveBeenCalled());
@@ -492,7 +493,13 @@ describe('WodCreate', () => {
       };
       openAt(`${programPath}/new?from=${fran.id}`, detail, HttpResponse.json({ wods: [fran] }));
       await screen.findByRole('group', { name: 'Exercices' });
-      expect(listed()).toEqual(['1, Thrusters', '2, Strict pull-ups']);
+      // Folded, as the program says them.
+      expect(
+        field().getByRole('button', { name: /^1\. Thrusters/, expanded: false }),
+      ).toBeVisible();
+      expect(
+        field().getByRole('button', { name: /^2\. Strict pull-ups/, expanded: false }),
+      ).toBeVisible();
       fireEvent.change(screen.getByLabelText('Jour'), { target: { value: '2026-12-06' } });
       fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
       await waitFor(() => expect(sent).toHaveBeenCalledWith(expect.objectContaining({ parts })));
@@ -645,6 +652,96 @@ describe('WodCreate', () => {
         publish();
         await waitFor(() => expect(sent).toHaveBeenCalled());
         expect(sent.mock.lastCall?.[0].parts[0]).toMatchObject({ rounds: 50 });
+      });
+    });
+
+    describe('order, copy and fold (SC-WEB-462)', () => {
+      const button = (name: string) => screen.getByRole('button', { name });
+      const titles = () =>
+        within(screen.getByRole('group', { name: 'Exercices' }))
+          .getAllByRole('button', { expanded: true })
+          .map((title) => title.textContent);
+
+      it('moves an exercise, the preview and the body in its order, the focus with it', async () => {
+        const sent = await forTime('Row', 'Thrusters');
+        type('Distance, hommes, Row', '500');
+        type('Reps, hommes, Thrusters', '21');
+        expect(button("Monter l'exercice 1, Row")).toBeDisabled();
+        fireEvent.click(button("Descendre l'exercice 1, Row"));
+        expect(titles()).toEqual(['1. Thrusters', '2. Row']);
+        // At the end, on the other arrow.
+        expect(button("Descendre l'exercice 2, Row")).toBeDisabled();
+        expect(button("Monter l'exercice 2, Row")).toHaveFocus();
+        const preview = within(screen.getByRole('region', { name: 'Aperçu dans le programme' }));
+        const [first, second] = preview.getAllByRole('listitem');
+        expect(first).toHaveTextContent(/^21 Thrusters$/);
+        expect(second).toHaveTextContent(/^500.m Row$/);
+        fireEvent.click(button("Monter l'exercice 2, Row"));
+        expect(button("Descendre l'exercice 1, Row")).toHaveFocus();
+        publish();
+        await waitFor(() => expect(sent).toHaveBeenCalled());
+        expect(sent.mock.lastCall?.[0].parts[0].exercises).toEqual([
+          { code: 'row', unit: 'meters', quantity: { men: 500 } },
+          { code: 'thruster', unit: 'reps', quantity: { men: 21 } },
+        ]);
+      });
+
+      it('copies an exercise just after it, with all its values', async () => {
+        const sent = await forTime('Thrusters', 'Row');
+        type('Distance, hommes, Row', '500');
+        type('Reps, hommes, Thrusters', '21');
+        type('Charge, hommes, Thrusters', '95');
+        type('Charge, femmes, Thrusters', '65');
+        // As from the keyboard: the focus on it, it stays there.
+        button("Dupliquer l'exercice 1, Thrusters").focus();
+        fireEvent.click(button("Dupliquer l'exercice 1, Thrusters"));
+        expect(titles()).toEqual(['1. Thrusters', '2. Thrusters', '3. Row']);
+        expect(button("Dupliquer l'exercice 1, Thrusters")).toHaveFocus();
+        const reps = screen.getAllByRole('textbox', { name: 'Reps, hommes, Thrusters' });
+        expect(reps.map((field) => (field as HTMLInputElement).value)).toEqual(['21', '21']);
+        // Each its own: the copy changes alone.
+        fireEvent.change(reps[1] as HTMLInputElement, { target: { value: '15' } });
+        publish();
+        await waitFor(() => expect(sent).toHaveBeenCalled());
+        const thrusters = (men: number) => ({
+          code: 'thruster',
+          unit: 'reps',
+          quantity: { men },
+          load: { men: 95, women: 65, unit: 'lbs' },
+        });
+        expect(sent.mock.lastCall?.[0].parts[0].exercises).toEqual([
+          thrusters(21),
+          thrusters(15),
+          { code: 'row', unit: 'meters', quantity: { men: 500 } },
+        ]);
+      });
+
+      it('folds an exercise to what it holds, and opens it on a refusal at publishing', async () => {
+        const sent = await forTime('Back squats', 'Row');
+        type('Reps, hommes, Back squats', '0');
+        type('Charge, hommes, Back squats', '135');
+        type('Charge, femmes, Back squats', '95');
+        fireEvent.click(button('Ajouter une version assouplie (Scaled) de Back squats'));
+        type('Charge en Scaled, hommes, Back squats', '95');
+        fireEvent.click(screen.getByRole('button', { name: '1. Back squats', expanded: true }));
+        const folded = screen.getByRole('button', { name: /^1\. /, expanded: false });
+        expect(folded).toHaveTextContent(
+          /Back squats · 135\/95.lbs.*Scaled.: Back squats · 95.lbs/,
+        );
+        expect(screen.queryByRole('textbox', { name: 'Reps, hommes, Back squats' })).toBeNull();
+        // From the keyboard too: a button.
+        expect(folded.tagName).toBe('BUTTON');
+        publish();
+        await waitFor(() =>
+          expect(screen.getByRole('textbox', { name: 'Reps, hommes, Back squats' })).toHaveFocus(),
+        );
+        expect(sent).not.toHaveBeenCalled();
+      });
+
+      it('gives the focus to the one before once the last is removed', async () => {
+        await forTime('Row', 'Thrusters');
+        fireEvent.click(button("Retirer l'exercice 2, Thrusters"));
+        expect(screen.getByRole('button', { name: '1. Row', expanded: true })).toHaveFocus();
       });
     });
 

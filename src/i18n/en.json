@@ -384,8 +384,11 @@
       "hint": "In the order of the WOD. “same”: the same value as the men, or as the Rx version.",
       "label": "Exercises",
       "add": "+ Add an exercise",
-      "remove": "Remove",
-      "removeLabel": "Remove exercise {{number}}, {{name}}"
+      "removeLabel": "Remove exercise {{number}}, {{name}}",
+      "upLabel": "Move exercise {{number}} up, {{name}}",
+      "downLabel": "Move exercise {{number}} down, {{name}}",
+      "duplicateLabel": "Duplicate exercise {{number}}, {{name}}",
+      "scaled": "Scaled:"
     },
     "heading": "Add a WOD",
     "editHeading": "Edit the WOD",

@@ -1,13 +1,15 @@
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useController, useFormState, useWatch, type Control } from 'react-hook-form';
-import { Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Copy, Plus, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useExercises, useMyExercises } from '../../../api/hooks/useExercises';
+import { isMaxReps, scaledExercise } from '../../../domain/wodExercises';
 import {
   changingReps,
   NO_MEASURES,
   NO_SCALED_VALUES,
   ONE_SET,
+  partsRequest,
   typedSets,
   type WodExerciseEntry,
   type WodScaledEntry,
@@ -18,6 +20,7 @@ import {
 import { FieldError } from '../create/FieldError';
 import { inputClass } from '../create/fields';
 import { ExerciseCreateSheet, ExercisePicker, type PickedExercise } from './ExercisePicker';
+import { ExerciseText } from './WodExercises';
 import { exerciseName } from './exerciseText';
 import { setsFieldId } from './setsFieldId';
 
@@ -49,7 +52,9 @@ type ShownUnit =
  * an exercise the lists do not know), removed by « Retirer »; and « + Ajouter
  * un exercice », which opens the sheet to pick them (ExercisePicker), added
  * at the end in the order checked, the same one as often as wanted. The rest
- * of each part (its sets) stays as it was.
+ * of each part (its sets) stays as it was. Its title folds a card to what it
+ * holds, open when added, folded when read back; open, it moves up or down,
+ * is duplicated after itself or removed.
  */
 export function WodExercisesField({
   control,
@@ -73,14 +78,30 @@ export function WodExercisesField({
   const [picking, setPicking] = useState(false);
   // The exercise whose scaled version takes the one being created.
   const [creatingFor, setCreatingFor] = useState<{ partIndex: number; index: number }>();
-  // Opened or removed, a scaled box gives the focus to what replaces its button.
-  const focusNext = useRef<string>(undefined);
+  const addButton = useRef<HTMLButtonElement>(null);
+  // The exercises open, by their number in the WOD.
+  const [opened, setOpened] = useState<ReadonlySet<number>>(new Set());
+  // The focus given once the change rendered: the first of these elements there.
+  const focusNext = useRef<() => HTMLElement | null | undefined>(undefined);
   useEffect(() => {
-    if (focusNext.current === undefined) return;
-    document.getElementById(focusNext.current)?.focus();
+    focusNext.current?.()?.focus();
     focusNext.current = undefined;
   });
-  const addButton = useRef<HTMLButtonElement>(null);
+  const focusFirst = (...ids: string[]) => {
+    focusNext.current = () =>
+      ids
+        .map((id) => document.getElementById(id))
+        .find((element) => element && !element.hasAttribute('disabled')) ?? addButton.current;
+  };
+  // The numbers of the exercises open once `number` is removed (-1) or copied (+1).
+  const shifted = (number: number, by: 1 | -1) =>
+    new Set(
+      [...opened].flatMap((open) => {
+        if (open < number) return [open];
+        if (open === number) return by === 1 ? [open] : [];
+        return [open + by];
+      }),
+    );
   const titleId = useId();
   const errorId = `${titleId}-error`;
   const hintId = `${titleId}-hint`;
@@ -125,6 +146,7 @@ export function WodExercisesField({
   };
   const add = (picked: PickedExercise[]) => {
     const added = picked.map(wodExercise);
+    setOpened(new Set([...opened, ...added.map((_, offset) => lines.length + offset)]));
     const last = parts.length - 1;
     field.onChange(
       last < 0
@@ -165,20 +187,79 @@ export function WodExercisesField({
       document.getElementById(setsFieldId(refusedSets))?.focus();
       return;
     }
-    const first = lines
-      .flatMap(({ partIndex, index }) =>
-        (['', 'scaled.'] as const).flatMap((version) =>
+    const refusedPaths = lines.map(({ partIndex, index }) =>
+      (['', 'scaled.'] as const)
+        .flatMap((version) =>
           MEASURES.flatMap((measure) =>
             (['men', 'women'] as const).map(
               (who) => `parts.${partIndex}.exercises.${index}.${version}${measure}.${who}` as const,
             ),
           ),
-        ),
-      )
-      .find((path) => control.getFieldState(path).invalid);
-    (first ? inputs.current.get(first) : addButton.current)?.focus();
+        )
+        .filter((path) => control.getFieldState(path).invalid),
+    );
+    const first = refusedPaths.flat()[0];
+    // A folded exercise holding a refusal opens to show it.
+    setOpened(
+      new Set([
+        ...opened,
+        ...lines.flatMap((_, number) => (refusedPaths[number]?.length ? [number] : [])),
+      ]),
+    );
+    focusNext.current = () => (first ? inputs.current.get(first) : addButton.current);
   };
-  const remove = (partIndex: number, index: number) => {
+  // Swaps the exercise `number` with its neighbour `by` away, across parts too.
+  const move = (number: number, by: 1 | -1) => {
+    const from = lines[number];
+    const to = lines[number + by];
+    if (!from || !to) return;
+    const at = (line: typeof from, partIndex: number, index: number) =>
+      line.partIndex === partIndex && line.index === index;
+    field.onChange(
+      parts.map((part, partIndex): WodPartEntry => ({
+        ...part,
+        exercises: part.exercises.map((exercise, index) =>
+          at(from, partIndex, index)
+            ? to.exercise
+            : at(to, partIndex, index)
+              ? from.exercise
+              : exercise,
+        ),
+      })),
+    );
+    const moved = number + by;
+    if (opened.has(number) !== opened.has(moved)) {
+      setOpened(
+        new Set(
+          [...opened].map((open) => (open === number ? moved : open === moved ? number : open)),
+        ),
+      );
+    }
+    // The focus follows it, on the other arrow once it reached an end.
+    const [same, other] = by === -1 ? ['up', 'down'] : ['down', 'up'];
+    focusFirst(`${titleId}-${moved}-${same}`, `${titleId}-${moved}-${other}`);
+  };
+  const duplicate = (number: number, partIndex: number, index: number) => {
+    field.onChange(
+      parts.map((part, position) =>
+        position === partIndex
+          ? {
+              ...part,
+              exercises: [
+                ...part.exercises.slice(0, index + 1),
+                ...part.exercises.slice(index, index + 1),
+                ...part.exercises.slice(index + 1),
+              ],
+            }
+          : part,
+      ),
+    );
+    setOpened(shifted(number, 1).add(number + 1));
+  };
+  const remove = (number: number, partIndex: number, index: number) => {
+    setOpened(shifted(number, -1));
+    // On the next one, which takes its number, else the one before.
+    focusFirst(`${titleId}-${number}-title`, `${titleId}-${number - 1}-title`);
     field.onChange(
       parts
         .map((part, position) =>
@@ -190,7 +271,19 @@ export function WodExercisesField({
         // its sets (not sent without exercises).
         .filter((part, _, keptParts) => part.exercises.length > 0 || keptParts.length === 1),
     );
-    addButton.current?.focus();
+  };
+  // The four buttons of a card, one handler: closures held in an array
+  // during render fail the React compiler's ref rule.
+  const act = (
+    action: 'up' | 'down' | 'duplicate' | 'remove',
+    number: number,
+    partIndex: number,
+    index: number,
+  ) => {
+    if (action === 'up') move(number, -1);
+    else if (action === 'down') move(number, 1);
+    else if (action === 'duplicate') duplicate(number, partIndex, index);
+    else remove(number, partIndex, index);
   };
 
   return (
@@ -209,6 +302,8 @@ export function WodExercisesField({
         <ol className="mt-3 flex flex-col gap-3">
           {lines.map(({ exercise, partIndex, index }, number) => {
             const name = exerciseName(t, exercise);
+            const open = opened.has(number);
+            const bodyId = `${titleId}-${number}-body`;
             const refused = errors.parts?.[partIndex]?.exercises?.[index];
             const listed = exercise.code
               ? catalogue.data?.find(({ code }) => code === exercise.code)
@@ -399,98 +494,141 @@ export function WodExercisesField({
                 key={`${partIndex}-${index}`}
                 className="rounded-card border border-border bg-surface p-3 md:p-4"
               >
-                <div className="flex min-h-11 items-center gap-2">
-                  <span aria-hidden="true" className="font-bold text-muted">
-                    {number + 1}.
+                <button
+                  id={`${titleId}-${number}-title`}
+                  type="button"
+                  onClick={() =>
+                    setOpened(
+                      new Set(
+                        open ? [...opened].filter((kept) => kept !== number) : [...opened, number],
+                      ),
+                    )
+                  }
+                  aria-expanded={open}
+                  aria-controls={open ? bodyId : undefined}
+                  className="flex min-h-11 w-full items-start gap-2 py-2.5 text-left"
+                >
+                  <span className="font-bold text-muted">{number + 1}.</span>{' '}
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    {open ? (
+                      <span className="font-bold">{name}</span>
+                    ) : (
+                      <FoldedExercise format={format} part={parts[partIndex]} index={index} />
+                    )}
                   </span>
-                  <span className="min-w-0 flex-1 font-bold [overflow-wrap:anywhere]">{name}</span>
-                  <button
-                    type="button"
-                    onClick={() => remove(partIndex, index)}
-                    aria-label={t('wodForm.exercises.removeLabel', { number: number + 1, name })}
-                    className="h-11 px-2 font-semibold text-muted underline underline-offset-4 hover-link"
-                  >
-                    {t('wodForm.exercises.remove')}
-                  </button>
-                </div>
-                {/* Label, men, women, unit: they hold in 360 px. */}
-                {rows.length > 0 && (
-                  <div className="mt-2 grid grid-cols-[4.25rem_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-1.5 gap-y-1">
-                    <span />
-                    {(['men', 'women'] as const).map((who) => (
-                      <span
-                        key={who}
-                        aria-hidden="true"
-                        className="text-xs font-bold tracking-[0.6px] text-muted uppercase"
-                      >
-                        {t(`wodForm.quantity.${who}`)}
-                      </span>
-                    ))}
-                    <span />
-                    {rows}
+                  <ChevronDown
+                    aria-hidden="true"
+                    size={20}
+                    className={`shrink-0 self-center text-muted ${open ? 'rotate-180' : ''}`}
+                  />
+                </button>
+                {open && (
+                  <div id={bodyId}>
+                    {/* Label, men, women, unit: they hold in 360 px. */}
+                    {rows.length > 0 && (
+                      <div className="mt-2 grid grid-cols-[4.25rem_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-1.5 gap-y-1">
+                        <span />
+                        {(['men', 'women'] as const).map((who) => (
+                          <span
+                            key={who}
+                            aria-hidden="true"
+                            className="text-xs font-bold tracking-[0.6px] text-muted uppercase"
+                          >
+                            {t(`wodForm.quantity.${who}`)}
+                          </span>
+                        ))}
+                        <span />
+                        {rows}
+                      </div>
+                    )}
+                    {measured &&
+                      (scaled ? (
+                        <ScaledBox
+                          name={name}
+                          selectId={`${titleId}-${partIndex}-${index}-scaled`}
+                          chosen={
+                            scaled.code
+                              ? `code:${scaled.code}`
+                              : scaled.name
+                                ? `name:${scaled.name}`
+                                : ''
+                          }
+                          choices={scaledChoices(exercise, scaled)}
+                          onChoose={(chosen) => {
+                            if (chosen === CREATE) {
+                              setCreatingFor({ partIndex, index });
+                              return;
+                            }
+                            const [kind, value] = [chosen.slice(0, 5), chosen.slice(5)];
+                            const code = kind === 'code:' ? value : undefined;
+                            const name = kind === 'name:' ? value : undefined;
+                            const listedNow = code
+                              ? catalogue.data?.find((base) => base.code === code)
+                              : mine.data?.find((created) => created.name === name);
+                            // A line the exercise chosen hides is emptied: never sent unseen.
+                            const kept = (measure: 'load' | 'height', asked: boolean) =>
+                              scaled.asks[measure] ||
+                              ((code ?? name) ? (listedNow?.[`takes_${measure}`] ?? false) : asked)
+                                ? scaled[measure]
+                                : { men: '', women: '' };
+                            change(partIndex, index, {
+                              scaled: {
+                                ...scaled,
+                                code,
+                                name,
+                                load: kept('load', loadShown),
+                                height: kept('height', heightShown),
+                              },
+                            });
+                          }}
+                          onRemove={() => {
+                            focusFirst(`${titleId}-${partIndex}-${index}-scaled-add`);
+                            change(partIndex, index, { scaled: undefined });
+                          }}
+                          rows={scaledRows}
+                        />
+                      ) : (
+                        <button
+                          id={`${titleId}-${partIndex}-${index}-scaled-add`}
+                          type="button"
+                          onClick={() => {
+                            focusFirst(`${titleId}-${partIndex}-${index}-scaled`);
+                            change(partIndex, index, { scaled: NO_SCALED_VALUES });
+                          }}
+                          className="mt-2 flex min-h-11 items-center gap-1 text-left font-semibold text-accent underline underline-offset-4 hover-link"
+                        >
+                          <Plus aria-hidden="true" size={18} />
+                          {t('wodForm.scaled.add')}{' '}
+                          <span className="sr-only">{t('wodForm.scaled.addFor', { name })}</span>
+                        </button>
+                      ))}
+                    <div className="mt-2 flex justify-end gap-1">
+                      {(
+                        [
+                          ['up', ArrowUp, number === 0],
+                          ['down', ArrowDown, number === lines.length - 1],
+                          ['duplicate', Copy, false],
+                          ['remove', Trash2, false],
+                        ] as const
+                      ).map(([action, Icon, disabled]) => (
+                        <button
+                          key={action}
+                          id={`${titleId}-${number}-${action}`}
+                          type="button"
+                          onClick={() => act(action, number, partIndex, index)}
+                          disabled={disabled}
+                          aria-label={t(`wodForm.exercises.${action}Label`, {
+                            number: number + 1,
+                            name,
+                          })}
+                          className="flex size-11 items-center justify-center rounded-full text-muted hover-fill disabled:opacity-40"
+                        >
+                          <Icon aria-hidden="true" size={20} />
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
-                {measured &&
-                  (scaled ? (
-                    <ScaledBox
-                      name={name}
-                      selectId={`${titleId}-${partIndex}-${index}-scaled`}
-                      chosen={
-                        scaled.code
-                          ? `code:${scaled.code}`
-                          : scaled.name
-                            ? `name:${scaled.name}`
-                            : ''
-                      }
-                      choices={scaledChoices(exercise, scaled)}
-                      onChoose={(chosen) => {
-                        if (chosen === CREATE) {
-                          setCreatingFor({ partIndex, index });
-                          return;
-                        }
-                        const [kind, value] = [chosen.slice(0, 5), chosen.slice(5)];
-                        const code = kind === 'code:' ? value : undefined;
-                        const name = kind === 'name:' ? value : undefined;
-                        const listedNow = code
-                          ? catalogue.data?.find((base) => base.code === code)
-                          : mine.data?.find((created) => created.name === name);
-                        // A line the exercise chosen hides is emptied: never sent unseen.
-                        const kept = (measure: 'load' | 'height', asked: boolean) =>
-                          scaled.asks[measure] ||
-                          ((code ?? name) ? (listedNow?.[`takes_${measure}`] ?? false) : asked)
-                            ? scaled[measure]
-                            : { men: '', women: '' };
-                        change(partIndex, index, {
-                          scaled: {
-                            ...scaled,
-                            code,
-                            name,
-                            load: kept('load', loadShown),
-                            height: kept('height', heightShown),
-                          },
-                        });
-                      }}
-                      onRemove={() => {
-                        focusNext.current = `${titleId}-${partIndex}-${index}-scaled-add`;
-                        change(partIndex, index, { scaled: undefined });
-                      }}
-                      rows={scaledRows}
-                    />
-                  ) : (
-                    <button
-                      id={`${titleId}-${partIndex}-${index}-scaled-add`}
-                      type="button"
-                      onClick={() => {
-                        focusNext.current = `${titleId}-${partIndex}-${index}-scaled`;
-                        change(partIndex, index, { scaled: NO_SCALED_VALUES });
-                      }}
-                      className="mt-2 flex min-h-11 items-center gap-1 font-semibold text-accent underline underline-offset-4 hover-link"
-                    >
-                      <Plus aria-hidden="true" size={18} />
-                      {t('wodForm.scaled.add')}{' '}
-                      <span className="sr-only">{t('wodForm.scaled.addFor', { name })}</span>
-                    </button>
-                  ))}
               </li>
             );
           })}
@@ -600,5 +738,47 @@ function ScaledBox({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * A folded exercise, as the program will say it (« 60 Double unders ») and,
+ * when it has one, its scaled version under it.
+ */
+function FoldedExercise({
+  format,
+  part,
+  index,
+}: {
+  format: WodInput['format'];
+  part: WodPartEntry | undefined;
+  index: number;
+}) {
+  const { t } = useTranslation();
+  const sent = part && partsRequest([part], format)[0];
+  const exercise = sent?.exercises[index];
+  if (!sent || !exercise) return null;
+  const scaled = scaledExercise(exercise);
+  return (
+    <>
+      <span className="block font-bold">
+        <ExerciseText
+          format={format}
+          exercise={exercise}
+          maxReps={isMaxReps(format, sent.exercises)}
+        />
+      </span>
+      {scaled && (
+        <span className="block text-sm text-muted">
+          {t('wodForm.exercises.scaled')}{' '}
+          <ExerciseText
+            format={format}
+            exercise={scaled}
+            // A quantity given in Scaled is no longer Max reps (WodScaled).
+            maxReps={isMaxReps(format, sent.exercises) && !exercise.scaled?.quantity}
+          />
+        </span>
+      )}
+    </>
   );
 }

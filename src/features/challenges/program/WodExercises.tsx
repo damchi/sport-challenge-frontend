@@ -124,20 +124,30 @@ export function WodScaled({ wod }: { wod: ShownExercises }) {
   );
 }
 
-/** An exercise's line: its quantity in bold (« Max reps » when counted), its name, its load or height. */
-function ExerciseLine({
-  format,
-  exercise,
-  maxReps,
-}: {
+type ExerciseTextProps = {
   format: WOD['format'] | undefined;
   exercise: Exercise;
   maxReps: boolean;
-}) {
+};
+
+/** An exercise's line of the program. */
+function ExerciseLine(props: ExerciseTextProps) {
+  return (
+    <li>
+      <ExerciseText {...props} />
+    </li>
+  );
+}
+
+/**
+ * An exercise as the program says it: its quantity in bold (« Max reps » when
+ * counted), its name, its load or height; also the summary of a folded one.
+ */
+export function ExerciseText({ format, exercise, maxReps }: ExerciseTextProps) {
   const { t } = useTranslation();
   const measure = exercise.load ?? exercise.height;
   return (
-    <li>
+    <>
       {maxReps ? (
         <b>{t('challengeProgram.card.maxReps')} </b>
       ) : (
@@ -156,7 +166,7 @@ function ExerciseLine({
           <Amount value={measure} unit={measure.unit} />
         </span>
       )}
-    </li>
+    </>
   );
 }
 
