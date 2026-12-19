@@ -46,7 +46,9 @@
     "wod_not_found": "This WOD no longer exists.",
     "wod_other_week": "This activity's WOD is in a different week from its start date. Check the date.",
     "wod_part_unavailable": "This activity's WOD is no longer available, or the activity does not count in its challenge on this date.",
-    "wod_scored": "A result of this WOD already counts: it can't leave its week, and its type and settings can't change."
+    "wod_scored": "A result of this WOD already counts: it can't leave its week, and its type and settings can't change.",
+    "exercise_already_exists": "You already have an exercise with this name.",
+    "too_many_exercises": "You've reached the maximum number of exercises you can create."
   },
   "errorPage": {
     "title": "Oops, this page couldn't be displayed",
@@ -1415,7 +1417,39 @@
       "height": "height"
     },
     "add_one": "Add the exercise",
-    "add_other": "Add {{count}} exercises"
+    "add_other": "Add {{count}} exercises",
+    "noneFound": "No exercise by this name in the list.",
+    "create": {
+      "hint": "Missing from the list? Add it.",
+      "named": "Create “{{name}}”",
+      "namedHint": "You'll find it in all your challenges."
+    }
+  },
+  "exerciseCreate": {
+    "title": "Create an exercise",
+    "back": "The list",
+    "name": {
+      "label": "Exercise name",
+      "length": "Enter a name of 2 to 60 characters.",
+      "invalid": "This name isn't accepted: 2 to 60 characters, without line break, tab or invisible character.",
+      "characters": "The name contains a character that isn't allowed (line break, tab or invisible character)."
+    },
+    "unit": "It's counted in",
+    "units": {
+      "reps": "Reps",
+      "meters": "Meters",
+      "calories": "Calories"
+    },
+    "measure": {
+      "label": "It also asks for",
+      "optional": "(optional)",
+      "none": "Nothing else",
+      "load": "A load, in lbs or kg",
+      "height": "A height, in inches or cm"
+    },
+    "hint": "You'll find it in the list of every challenge you create.",
+    "submit": "Create the exercise",
+    "submitting": "Creating…"
   },
   "exercises": {
     "air_bike": "Air bike",

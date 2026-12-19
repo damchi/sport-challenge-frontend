@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../ApiClientContext';
 import type { components } from '../generated/schema';
 import { queryKeys } from '../queryKeys';
@@ -30,6 +30,35 @@ export function useMyExercises() {
       const { data } = await client.GET('/api/v1/me/exercises', { signal });
       if (!data) throw new Error('Empty my exercises response');
       return data.exercises;
+    },
+  });
+}
+
+/**
+ * Adds an exercise to the user's list (Q-AC), found then in all their
+ * challenges: at the top of it, the most recent first.
+ */
+export function useCreateMyExercise() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    meta: { handlesError: true },
+    mutationFn: async (exercise: components['schemas']['MyExerciseCreate']) => {
+      const { data } = await client.POST('/api/v1/me/exercises', { body: exercise });
+      if (!data) throw new Error('Empty created exercise response');
+      return data;
+    },
+    // At once in the list shown, where the sheet checks it: the server puts it
+    // first and changes nothing else. A list not loaded yet is read again.
+    onSuccess: async (created) => {
+      if (queryClient.getQueryData(queryKeys.exercises.mine)) {
+        queryClient.setQueryData<MyExercise[]>(queryKeys.exercises.mine, (exercises = []) => [
+          created,
+          ...exercises,
+        ]);
+        return;
+      }
+      await queryClient.invalidateQueries({ queryKey: queryKeys.exercises.mine });
     },
   });
 }
