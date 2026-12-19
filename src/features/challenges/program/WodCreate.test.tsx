@@ -566,6 +566,65 @@ describe('WodCreate', () => {
       expect(sent).not.toHaveBeenCalled();
     });
 
+    it('asks the load and the height of the exercises that take them (SC-WEB-459)', async () => {
+      const sent = await forTime('Thrusters', 'Box jumps');
+      type('Reps, hommes, Thrusters', '21');
+      type('Reps, hommes, Box jumps', '15');
+      expect(screen.queryByRole('textbox', { name: 'Hauteur, hommes, Thrusters' })).toBeNull();
+      expect(screen.queryByRole('textbox', { name: 'Charge, hommes, Box jumps' })).toBeNull();
+      type('Charge, hommes, Thrusters', '135');
+      type('Charge, femmes, Thrusters', '95');
+      type('Hauteur, hommes, Box jumps', '30');
+      type('Hauteur, femmes, Box jumps', '24');
+      expect(screen.getByRole('combobox', { name: 'Unité de la hauteur, Box jumps' })).toHaveValue(
+        'in',
+      );
+      const preview = within(screen.getByRole('region', { name: 'Aperçu dans le programme' }));
+      expect(preview.getByText(/135\/95.lbs/)).toBeInTheDocument();
+      expect(preview.getByText(/30\/24.in/)).toBeInTheDocument();
+      // Another unit keeps the numbers typed, unconverted.
+      const loadUnit = screen.getByRole('combobox', { name: 'Unité de la charge, Thrusters' });
+      expect(loadUnit).toHaveValue('lbs');
+      fireEvent.change(loadUnit, { target: { value: 'kg' } });
+      expect(screen.getByRole('textbox', { name: 'Charge, hommes, Thrusters' })).toHaveValue('135');
+      publish();
+      await waitFor(() => expect(sent).toHaveBeenCalled());
+      expect(sent.mock.lastCall?.[0]).toMatchObject({
+        parts: [
+          {
+            exercises: [
+              { code: 'thruster', load: { men: 135, women: 95, unit: 'kg' } },
+              { code: 'box_jump', height: { men: 30, women: 24, unit: 'in' } },
+            ],
+          },
+        ],
+      });
+    });
+
+    it('asks a Max for no load, its result being one (SC-WEB-459)', async () => {
+      await forTime('Thrusters');
+      expect(screen.getByRole('textbox', { name: 'Charge, hommes, Thrusters' })).toBeVisible();
+      fireEvent.click(screen.getByRole('radio', { name: 'Max' }));
+      expect(screen.queryByRole('textbox', { name: 'Charge, hommes, Thrusters' })).toBeNull();
+    });
+
+    it('takes 22,5 and 22.5 but refuses 22,3 under its line (SC-WEB-459)', async () => {
+      const sent = await forTime('Back squats');
+      type('Reps, hommes, Back squats', '10');
+      type('Charge, hommes, Back squats', '22,3');
+      type('Charge, femmes, Back squats', '22.5');
+      publish();
+      const men = screen.getByRole('textbox', { name: 'Charge, hommes, Back squats' });
+      await waitFor(() => expect(men).toHaveFocus());
+      expect(men).toHaveAccessibleDescription(/^Indique une charge de 0,5 à 1.000, au 0,5 près\.$/);
+      type('Charge, hommes, Back squats', '22,5');
+      publish();
+      await waitFor(() => expect(sent).toHaveBeenCalled());
+      expect(sent.mock.lastCall?.[0]).toMatchObject({
+        parts: [{ exercises: [{ load: { men: 22.5, women: 22.5, unit: 'lbs' } }] }],
+      });
+    });
+
     it('offers the units of the exercise only when it has several', async () => {
       const sent = await forTime('Row', 'Back squats');
       expect(screen.queryByRole('combobox', { name: 'Unité, Back squats' })).toBeNull();

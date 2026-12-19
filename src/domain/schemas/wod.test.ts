@@ -1,4 +1,4 @@
-import { newWodInput, shownFormat, wodCreateSchema, wodInput } from './wod';
+import { NO_MEASURES, newWodInput, shownFormat, wodCreateSchema, wodInput } from './wod';
 
 const schema = wodCreateSchema(() => ['2026-12-02', '2026-12-03']);
 const valid = {
@@ -367,11 +367,16 @@ describe('parts (Q-AB, SC-WEB-479)', () => {
     {
       rounds: 5,
       exercises: [
-        { code: 'row', unit: 'meters' as const, quantity: { men: '500', women: '400' } },
+        {
+          code: 'row',
+          unit: 'meters' as const,
+          ...NO_MEASURES,
+          quantity: { men: '500', women: '400' },
+        },
         {
           name: 'Sled push',
           unit: 'meters' as const,
-          quantity: { men: '', women: '' },
+          ...NO_MEASURES,
           scaled: { quantity: { men: 10 } },
         },
       ],
@@ -425,6 +430,7 @@ describe('quantities (Q-AD, SC-WEB-458)', () => {
           exercises: typed.map(([men, women, unit = 'reps']) => ({
             code: 'air_bike',
             unit,
+            ...NO_MEASURES,
             quantity: { men, women },
           })),
         },
@@ -533,6 +539,146 @@ describe('quantities (Q-AD, SC-WEB-458)', () => {
     expect(schema.parse(entry('amrap', ['', ''])).parts?.[0]?.exercises[0]).not.toHaveProperty(
       'quantity',
     );
+  });
+});
+
+describe('load and height (Q-AD, SC-WEB-459)', () => {
+  // An AMRAP of 10 min of one exercise whose load and height are typed so.
+  function entry(
+    load: [string, string, string?],
+    height: [string, string, string?] = ['', ''],
+    quantity = '',
+  ) {
+    const [loadMen, loadWomen, loadUnit = 'lbs'] = load;
+    const [heightMen, heightWomen, heightUnit = 'in'] = height;
+    return {
+      ...valid,
+      format: 'amrap',
+      duration_minutes: '10',
+      parts: [
+        {
+          exercises: [
+            {
+              code: 'thruster',
+              unit: 'reps',
+              ...NO_MEASURES,
+              quantity: { men: quantity, women: '' },
+              load: { men: loadMen, women: loadWomen, unit: loadUnit },
+              height: { men: heightMen, women: heightWomen, unit: heightUnit },
+            },
+          ],
+        },
+      ],
+    };
+  }
+  const refusals = (input: Record<string, unknown>) =>
+    (schema.safeParse(input).error?.issues ?? []).map(
+      ({ path, message }) => `${path.join('.')}: ${message}`,
+    );
+  const at = (path: string) => `parts.0.exercises.0.${path}`;
+
+  it('sends 135/95 lbs and 30/24 in, and reads them back to change the WOD', () => {
+    const sent = schema.parse(entry(['135', '95'], ['30', '24']));
+    const exercise = {
+      code: 'thruster',
+      unit: 'reps',
+      load: { men: 135, women: 95, unit: 'lbs' },
+      height: { men: 30, women: 24, unit: 'in' },
+    };
+    expect(sent.parts).toEqual([{ exercises: [exercise] }]);
+    expect(schema.parse(wodInput(sent)).parts).toEqual([{ exercises: [exercise] }]);
+    // Optional: nothing typed, nothing sent.
+    expect(schema.parse(entry(['', ''])).parts).toEqual([
+      { exercises: [{ code: 'thruster', unit: 'reps' }] },
+    ]);
+  });
+
+  it('takes a point or a comma, to the 0.5, a height in cm whole', () => {
+    expect(
+      schema.parse(entry(['22,5', '22.5'], ['60', '', 'cm'])).parts?.[0]?.exercises[0],
+    ).toMatchObject({
+      load: { men: 22.5, women: 22.5, unit: 'lbs' },
+      height: { men: 60, unit: 'cm' },
+    });
+    expect(refusals(entry(['22,3', '1000.5'], ['60,5', '', 'cm']))).toEqual([
+      `${at('load.men')}: wodForm.load.range`,
+      `${at('load.women')}: wodForm.load.range`,
+      `${at('height.men')}: wodForm.height.rangeCm`,
+    ]);
+    expect(refusals(entry(['1000', '0.5', 'kg'], ['200', '0,5']))).toEqual([]);
+    expect(refusals(entry(['0', ''], ['200.5', '']))).toEqual([
+      `${at('load.men')}: wodForm.load.range`,
+      `${at('height.men')}: wodForm.height.rangeIn`,
+    ]);
+  });
+
+  it('bounds a load in kg and a height in cm or in at and around their limits', () => {
+    const load = `${at('load.men')}: wodForm.load.range`;
+    expect(refusals(entry(['0.5', '1000', 'kg']))).toEqual([]);
+    expect(refusals(entry(['0.4', ''], ['', '']))).toEqual([load]);
+    expect(refusals(entry(['1000.5', '', 'kg']))).toEqual([load]);
+    expect(refusals(entry(['', ''], ['1', '500', 'cm']))).toEqual([]);
+    expect(refusals(entry(['', ''], ['0.5', '', 'cm']))).toEqual([
+      `${at('height.men')}: wodForm.height.rangeCm`,
+    ]);
+    expect(refusals(entry(['', ''], ['501', '', 'cm']))).toEqual([
+      `${at('height.men')}: wodForm.height.rangeCm`,
+    ]);
+    expect(refusals(entry(['', ''], ['0.5', '200']))).toEqual([]);
+    expect(refusals(entry(['', ''], ['200.5', '']))).toEqual([
+      `${at('height.men')}: wodForm.height.rangeIn`,
+    ]);
+  });
+
+  it('refuses a value that is not a plain number', () => {
+    const load = (men: string) => refusals(entry([men, '']));
+    const refused = [`${at('load.men')}: wodForm.load.range`];
+    for (const typed of ['-5', '22,', '22.', '1,2,3', '1.2.3', '1e3', '2 2', 'abc', '+5', '0x10']) {
+      expect(load(typed), typed).toEqual(refused);
+    }
+    // Spaces around the number are ignored.
+    expect(load(' 22,5 ')).toEqual([]);
+    expect(schema.parse(entry([' 22,5 ', ''])).parts?.[0]?.exercises[0]?.load).toEqual({
+      men: 22.5,
+      unit: 'lbs',
+    });
+  });
+
+  it('keeps the numbers when the unit changes, and sends women only for a given value', () => {
+    const exercise = schema.parse(entry(['100', '', 'kg'], ['60', '40', 'cm'])).parts?.[0]
+      ?.exercises[0];
+    expect(exercise?.load).toEqual({ men: 100, unit: 'kg' });
+    expect(exercise?.height).toEqual({ men: 60, women: 40, unit: 'cm' });
+    // 0.5 in is fine, but the same text in cm is refused: no conversion.
+    expect(refusals(entry(['', ''], ['0.5', '', 'in']))).toEqual([]);
+    expect(refusals(entry(['', ''], ['0.5', '', 'cm']))).not.toEqual([]);
+    // The women's value alone, in kg, is refused for want of the men's.
+    expect(refusals(entry(['', '50', 'kg']))).toEqual([`${at('load.men')}: wodForm.load.range`]);
+  });
+
+  it('neither asks for nor sends one in a Max, whose result is one', () => {
+    const max = { ...entry(['0', '95'], ['300', '']), format: 'max', max_unit: 'lbs' };
+    expect(refusals(max)).toEqual([]);
+    expect(schema.parse(max).parts).toEqual([{ exercises: [{ code: 'thruster', unit: 'reps' }] }]);
+  });
+
+  it('refuses « 1,000 » rather than read a thousand as 1, a quantity taking no decimal', () => {
+    expect(refusals(entry(['1,000', '22,50'], ['1.000', '', 'cm']))).toEqual([
+      `${at('load.men')}: wodForm.load.range`,
+      `${at('load.women')}: wodForm.load.range`,
+      `${at('height.men')}: wodForm.height.rangeCm`,
+    ]);
+    const quantity = (men: string) => refusals(entry(['', ''], ['', ''], men));
+    expect(quantity('10,000')).toEqual([`${at('quantity.men')}: wodForm.quantity.range`]);
+    expect(quantity('12,0')).toEqual([`${at('quantity.men')}: wodForm.quantity.range`]);
+    expect(quantity('12')).toEqual([]);
+  });
+
+  it("needs the men's value for the women's", () => {
+    expect(refusals(entry(['', '95'], ['', '24']))).toEqual([
+      `${at('load.men')}: wodForm.load.range`,
+      `${at('height.men')}: wodForm.height.rangeIn`,
+    ]);
   });
 });
 
