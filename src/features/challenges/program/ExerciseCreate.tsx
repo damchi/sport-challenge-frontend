@@ -69,7 +69,7 @@ export function ExerciseCreate({
       }
       const fields = error instanceof ApiError ? (error.params.fields ?? '').split(',') : [];
       if (fields.map((field) => field.trim()).includes('name')) {
-        setError('name', { message: 'exerciseCreate.name.length' }, { shouldFocus: true });
+        setError('name', { message: 'exerciseCreate.name.invalid' }, { shouldFocus: true });
         return;
       }
       const { key, values } =
@@ -164,7 +164,7 @@ export function ExerciseCreate({
         aria-busy={create.isPending}
         className="h-13 w-full rounded-full bg-accent px-8 text-button font-bold text-on-accent hover-accent disabled:opacity-60"
       >
-        {t('exerciseCreate.submit')}
+        {t(create.isPending ? 'exerciseCreate.submitting' : 'exerciseCreate.submit')}
       </button>
     </div>
   );

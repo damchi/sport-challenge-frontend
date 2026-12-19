@@ -1474,6 +1474,7 @@
     "name": {
       "label": "Nom de l'exercice",
       "length": "Écris un nom de 2 à 60 caractères.",
+      "invalid": "Ce nom n'est pas accepté : 2 à 60 caractères, sans retour à la ligne, tabulation ni caractère invisible.",
       "characters": "Le nom contient un caractère non autorisé (retour à la ligne, tabulation ou caractère invisible)."
     },
     "unit": "Il se compte en",
@@ -1490,7 +1491,8 @@
       "height": "Une hauteur, en pouces ou en cm"
     },
     "hint": "Tu le retrouveras dans la liste de tous les défis que tu crées.",
-    "submit": "Créer l'exercice"
+    "submit": "Créer l'exercice",
+    "submitting": "Création…"
   },
   "exercises": {
     "air_bike": "Air bike",

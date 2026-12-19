@@ -311,6 +311,7 @@ describe('creating a missing exercise (SC-WEB-460)', () => {
     fireEvent.change(nameField(), { target: { value: 'Wall balls' } });
     fireEvent.keyDown(nameField(), { key: 'Enter' });
     fireEvent.keyDown(nameField(), { key: 'Enter' });
+    expect(await screen.findByRole('button', { name: 'Création…' })).toBeDisabled();
     expect(await screen.findByRole('checkbox', { name: 'Wall balls' })).toBeChecked();
     expect(calls).toBe(1);
     expect(submitted).not.toHaveBeenCalled();
@@ -333,7 +334,9 @@ describe('creating a missing exercise (SC-WEB-460)', () => {
     fireEvent.change(nameField(), { target: { value: 'Wall balls' } });
     fireEvent.click(screen.getByRole('button', { name: "Créer l'exercice" }));
     await waitFor(() =>
-      expect(nameField()).toHaveAccessibleDescription('Écris un nom de 2 à 60 caractères.'),
+      expect(nameField()).toHaveAccessibleDescription(
+        /^Ce nom n'est pas accepté.: 2 à 60 caractères/,
+      ),
     );
     expect(nameField()).toHaveFocus();
 
