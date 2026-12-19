@@ -89,6 +89,13 @@ function open(path: string, shown = challenge, listed = wods) {
   return sent;
 }
 
+// Opens the exercise `number`, read back folded (SC-WEB-462).
+async function unfold(number: number) {
+  fireEvent.click(
+    await screen.findByRole('button', { name: new RegExp(`^${number}\\. `), expanded: false }),
+  );
+}
+
 describe('WodEdit', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -247,10 +254,11 @@ describe('WodEdit', () => {
     const fran: WOD = { ...wod('6', '2026-12-06'), parts };
     const sent = open(`${programPath}/${fran.id}/edit`, challenge, [...wods, fran]);
     const field = within(await screen.findByRole('group', { name: 'Exercices' }));
+    expect(field.getByRole('button', { name: /^2\. Sled push/, expanded: false })).toBeVisible();
+    await unfold(1);
     expect(field.getByRole('button', { name: "Retirer l'exercice 1, Thrusters" })).toBeVisible();
     // Its reps change at each set: no quantity asked.
     expect(field.queryByRole('textbox', { name: 'Reps, hommes, Thrusters' })).toBeNull();
-    expect(field.getByRole('button', { name: "Retirer l'exercice 2, Sled push" })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(sent).toHaveBeenCalled());
     expect(sent).toHaveBeenCalledWith({ wodId: fran.id, body: expect.objectContaining({ parts }) });
@@ -295,6 +303,7 @@ describe('WodEdit', () => {
     ];
     const squats: WOD = { ...wod('6', '2026-12-06'), parts };
     const sent = open(`${programPath}/${squats.id}/edit`, challenge, [...wods, squats]);
+    await unfold(1);
     expect(
       await screen.findByRole('combobox', { name: 'Exercice en Scaled, Back squats' }),
     ).toHaveDisplayValue('Ring rows');
@@ -320,6 +329,7 @@ describe('WodEdit', () => {
     ];
     const amrap: WOD = { ...wod('6', '2026-12-06'), format: 'amrap', duration_seconds: 600, parts };
     const sent = open(`${programPath}/${amrap.id}/edit`, challenge, [...wods, amrap]);
+    await unfold(1);
     expect(await screen.findByRole('textbox', { name: 'Charge, hommes, Sled push' })).toHaveValue(
       '90',
     );
@@ -348,7 +358,8 @@ describe('WodEdit', () => {
     ];
     const amrap: WOD = { ...wod('6', '2026-12-06'), format: 'amrap', duration_seconds: 600, parts };
     const sent = open(`${programPath}/${amrap.id}/edit`, challenge, [...wods, amrap]);
-    fireEvent.click(await screen.findByRole('button', { name: "Retirer l'exercice 1, Row" }));
+    await unfold(1);
+    fireEvent.click(screen.getByRole('button', { name: "Retirer l'exercice 1, Row" }));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(sent).toHaveBeenCalled());
     expect(sent).toHaveBeenCalledWith({

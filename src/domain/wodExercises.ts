@@ -55,6 +55,15 @@ export function isMaxReps(
   return format === 'amrap' && exercises.length === 1 && !exercises[0]?.quantity;
 }
 
+/** The scaled version of `exercise` counts Max reps unless it gives a quantity (Q-AE). */
+export function isScaledMaxReps(
+  format: string | undefined,
+  exercises: readonly { quantity?: MenWomen }[],
+  exercise: { scaled?: { quantity?: MenWomen } },
+): boolean {
+  return isMaxReps(format, exercises) && !exercise.scaled?.quantity;
+}
+
 /**
  * What leads a part in the one-line summary of a WOD (SC-WEB-456): its reps
  * when they change, then, among several parts, its heading but « once », or

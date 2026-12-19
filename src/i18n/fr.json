@@ -394,8 +394,11 @@
       "hint": "Dans l'ordre du WOD. « idem » : la même valeur que les hommes, ou que la version Rx.",
       "label": "Exercices",
       "add": "+ Ajouter un exercice",
-      "remove": "Retirer",
-      "removeLabel": "Retirer l'exercice {{number}}, {{name}}"
+      "removeLabel": "Retirer l'exercice {{number}}, {{name}}",
+      "upLabel": "Monter l'exercice {{number}}, {{name}}",
+      "downLabel": "Descendre l'exercice {{number}}, {{name}}",
+      "duplicateLabel": "Dupliquer l'exercice {{number}}, {{name}}",
+      "scaled": "Scaled :"
     },
     "heading": "Ajouter un WOD",
     "editHeading": "Modifier le WOD",

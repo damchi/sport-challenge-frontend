@@ -4,6 +4,7 @@ import {
   exerciseAt,
   formatMenWomen,
   isMaxReps,
+  isScaledMaxReps,
   partHeading,
   summaryLead,
   wodSets,
@@ -37,6 +38,18 @@ describe('partHeading', () => {
   it.each([undefined, 1])('says once for rounds %s of a part that is not repeating', (rounds) => {
     expect(partHeading('for_time', rounds, true)).toEqual({ kind: 'once' });
     expect(partHeading('amrap', rounds, false)).toEqual({ kind: 'once' });
+  });
+});
+
+describe('isScaledMaxReps', () => {
+  it('counts Max reps in Scaled unless the scaled version gives a quantity', () => {
+    const alone: { quantity?: { men: number }; scaled: object } = { scaled: {} };
+    expect(isScaledMaxReps('amrap', [alone], alone)).toBe(true);
+    const counted: { quantity?: { men: number }; scaled: { quantity: { men: number } } } = {
+      scaled: { quantity: { men: 20 } },
+    };
+    expect(isScaledMaxReps('amrap', [counted], counted)).toBe(false);
+    expect(isScaledMaxReps('for_time', [alone], alone)).toBe(false);
   });
 });
 
