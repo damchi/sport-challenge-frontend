@@ -461,6 +461,7 @@ describe('WodCreate', () => {
       );
       const parts = [
         {
+          rounds: 3,
           reps_scheme: [21, 15, 9],
           exercises: [
             {
@@ -523,6 +524,129 @@ describe('WodCreate', () => {
     const type = (name: string, value: string) =>
       fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } });
     const publish = () => fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
+
+    describe('sets (SC-WEB-463)', () => {
+      const sets = () => screen.getByRole('textbox', { name: 'Nombre de séries' });
+      const changing = () =>
+        screen.queryByRole('checkbox', { name: /^Les reps changent à chaque série/ });
+      const preview = () =>
+        within(screen.getByRole('region', { name: 'Aperçu dans le programme' }));
+
+      it('publishes 3 sets of the same reps, 1 at first, the box only from 2 sets', async () => {
+        const sent = await forTime('Thrusters');
+        expect(sets()).toHaveValue('1');
+        expect(changing()).toBeNull();
+        type('Nombre de séries', '3');
+        expect(changing()).not.toBeChecked();
+        type('Reps, hommes, Thrusters', '21');
+        expect(preview().getByText(/3 séries/)).toBeInTheDocument();
+        publish();
+        await waitFor(() => expect(sent).toHaveBeenCalled());
+        expect(sent.mock.lastCall?.[0]).toMatchObject({
+          parts: [{ rounds: 3, exercises: [{ quantity: { men: 21 } }] }],
+        });
+        expect(sent.mock.lastCall?.[0].parts[0]).not.toHaveProperty('reps_scheme');
+      });
+
+      it('publishes 2-4-6-8-10-12, hiding the quantities, back once unchecked', async () => {
+        const sent = await forTime('Thrusters', 'Bar muscle-ups');
+        type('Reps, hommes, Thrusters', '15');
+        type('Nombre de séries', '6');
+        fireEvent.click(changing() as HTMLElement);
+        expect(screen.queryByRole('textbox', { name: 'Reps, hommes, Thrusters' })).toBeNull();
+        ['2', '4', '6', '8', '10', '12'].forEach((reps, index) => type(`Série ${index + 1}`, reps));
+        expect(preview().getByText(/^2-4-6-8-10-12.reps$/)).toBeInTheDocument();
+        // Unchecked: the quantity typed before comes back.
+        fireEvent.click(changing() as HTMLElement);
+        expect(screen.getByRole('textbox', { name: 'Reps, hommes, Thrusters' })).toHaveValue('15');
+        fireEvent.click(changing() as HTMLElement);
+        publish();
+        await waitFor(() => expect(sent).toHaveBeenCalled());
+        const [part] = sent.mock.lastCall?.[0].parts ?? [];
+        expect(part).toMatchObject({ rounds: 6, reps_scheme: [2, 4, 6, 8, 10, 12] });
+        expect(part.exercises[0]).not.toHaveProperty('quantity');
+      });
+
+      it('keeps the first values going from 6 to 4 sets, and says each one missing', async () => {
+        const sent = await forTime('Thrusters');
+        type('Nombre de séries', '6');
+        fireEvent.click(changing() as HTMLElement);
+        ['21', '18', '15', '12', '9', '6'].forEach((reps, index) =>
+          type(`Série ${index + 1}`, reps),
+        );
+        type('Nombre de séries', '4');
+        expect(screen.queryByRole('textbox', { name: 'Série 5' })).toBeNull();
+        expect(
+          ['Série 1', 'Série 2', 'Série 3', 'Série 4'].map(
+            (name) => (screen.getByRole('textbox', { name }) as HTMLInputElement).value,
+          ),
+        ).toEqual(['21', '18', '15', '12']);
+        type('Série 2', '');
+        type('Nombre de séries', '5');
+        expect(screen.getByRole('textbox', { name: 'Série 5' })).toHaveValue('9');
+        type('Série 4', '');
+        publish();
+        const missing = /^Indique les reps de chaque série, de 1 à 10.000\.$/;
+        await waitFor(() => expect(screen.getByRole('textbox', { name: 'Série 2' })).toHaveFocus());
+        expect(screen.getByRole('textbox', { name: 'Série 2' })).toHaveAccessibleDescription(
+          missing,
+        );
+        expect(screen.getByRole('textbox', { name: 'Série 4' })).toHaveAccessibleDescription(
+          missing,
+        );
+        expect(screen.getByRole('textbox', { name: 'Série 1' })).not.toHaveAttribute(
+          'aria-invalid',
+        );
+        expect(sent).not.toHaveBeenCalled();
+      });
+
+      it('focuses the first set refused, none typed yet', async () => {
+        await forTime('Thrusters');
+        type('Nombre de séries', '3');
+        fireEvent.click(changing() as HTMLElement);
+        type('Série 1', '21');
+        type('Nombre de séries', '4');
+        publish();
+        await waitFor(() => expect(screen.getByRole('textbox', { name: 'Série 2' })).toHaveFocus());
+      });
+
+      it('focuses the sets refused before the time cap below them', async () => {
+        await forTime('Thrusters');
+        type('Reps, hommes, Thrusters', '21');
+        type('Nombre de séries', '0');
+        const cap = within(screen.getByRole('group', { name: 'Time cap (facultatif)' }));
+        fireEvent.change(cap.getByRole('textbox', { name: 'Minutes' }), {
+          target: { value: '999' },
+        });
+        publish();
+        await waitFor(() => expect(sets()).toHaveFocus());
+        expect(cap.getByRole('textbox', { name: 'Minutes' })).toHaveAttribute(
+          'aria-invalid',
+          'true',
+        );
+      });
+
+      it('keeps the sets from 1 to 50', async () => {
+        const sent = await forTime('Thrusters');
+        type('Reps, hommes, Thrusters', '21');
+        type('Nombre de séries', '51');
+        expect(changing()).toBeNull();
+        publish();
+        await waitFor(() => expect(sets()).toHaveFocus());
+        expect(sets()).toHaveAccessibleDescription('Indique un nombre de séries de 1 à 50.');
+        for (const value of ['0', '', '2,5']) {
+          type('Nombre de séries', value);
+          publish();
+          await waitFor(() =>
+            expect(sets()).toHaveAccessibleDescription('Indique un nombre de séries de 1 à 50.'),
+          );
+        }
+        type('Nombre de séries', '50');
+        publish();
+        await waitFor(() => expect(sent).toHaveBeenCalled());
+        expect(sent.mock.lastCall?.[0].parts[0]).toMatchObject({ rounds: 50 });
+      });
+    });
 
     it('publishes 12/10 cal Air bike and 100 Back squats, as the preview shows them', async () => {
       const sent = await forTime('Air bike', 'Back squats');
