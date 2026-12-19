@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { mockMyExercises } from '../../../mocks/handlers';
 import { server } from '../../../mocks/server';
 import { AppProviders } from '../../../test/AppProviders';
 import { createFakeAuth } from '../../../test/fakeAuth';
@@ -174,5 +175,226 @@ describe('ExercisePicker (SC-WEB-457)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
     expect(await screen.findByText("Tu n'as pas encore créé d'exercice.")).toBeVisible();
     expect(calls).toBe(2);
+  });
+});
+
+describe('creating a missing exercise (SC-WEB-460)', () => {
+  const createButton = (name: RegExp) => screen.getByRole('button', { name });
+  const nameField = () => screen.getByRole('textbox', { name: "Nom de l'exercice" });
+  const created = {
+    id: '00000000-0000-4000-8000-000000000200',
+    name: 'Wall balls',
+    unit: 'reps' as const,
+    takes_load: true,
+    takes_height: false,
+    created_at: '2026-12-18T12:00:00Z',
+  };
+
+  it('offers it under the search, named by the search typed', async () => {
+    renderPicker();
+    await screen.findByRole('region', { name: 'Mes exercices' });
+    // Before the lists, in sight at the opening.
+    const create = createButton(/^Créer un exercice/);
+    expect(create).toHaveTextContent('Il manque dans la liste ? Ajoute-le.');
+    expect(
+      create.compareDocumentPosition(screen.getByRole('region', { name: 'Mes exercices' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.change(search(), { target: { value: '  Wall balls ' } });
+    expect(createButton(/^Créer «.Wall balls.»/)).toHaveTextContent(
+      'Tu le retrouveras dans tous tes défis.',
+    );
+    expect(screen.getByText('Aucun exercice à ce nom dans la liste.')).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Mes exercices' })).toBeNull();
+    // With a match, the lists come back.
+    fireEvent.change(search(), { target: { value: 'row' } });
+    expect(screen.queryByText('Aucun exercice à ce nom dans la liste.')).toBeNull();
+  });
+
+  it('creates it, then lists it first in « Mes exercices », checked and focused, the others kept', async () => {
+    let sent: unknown;
+    server.use(
+      http.post('*/api/v1/me/exercises', async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json(created, { status: 201 });
+      }),
+    );
+    const onAdd = vi.fn<(picked: PickedExercise[]) => void>();
+    renderPicker(onAdd);
+    await screen.findByRole('region', { name: 'Mes exercices' });
+    fireEvent.click(box('Row'));
+    fireEvent.change(search(), { target: { value: 'Wall balls' } });
+    fireEvent.click(createButton(/^Créer «.Wall balls.»/));
+
+    expect(screen.getByRole('heading', { name: 'Créer un exercice' })).toBeInTheDocument();
+    await waitFor(() => expect(nameField()).toHaveFocus());
+    expect(nameField()).toHaveValue('Wall balls');
+    expect(screen.getByRole('radio', { name: 'Reps' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Rien de plus' })).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: 'Une charge, en lbs ou en kg' }));
+    fireEvent.click(screen.getByRole('button', { name: "Créer l'exercice" }));
+
+    expect(await screen.findByRole('heading', { name: 'Ajouter des exercices' })).toBeVisible();
+    expect(sent).toEqual({
+      name: 'Wall balls',
+      unit: 'reps',
+      takes_load: true,
+      takes_height: false,
+    });
+    expect(names('Mes exercices')[0]).toBe('Wall balls');
+    await waitFor(() => expect(box('Wall balls')).toHaveFocus());
+    expect(box('Wall balls')).toBeChecked();
+    expect(box('Row')).toBeChecked();
+    expect(search()).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter 2 exercices' }));
+    expect(onAdd.mock.calls[0]?.[0].map(called)).toEqual(['row', 'Wall balls']);
+  });
+
+  it('keeps it for another challenge: the list of the user’s exercises holds it', async () => {
+    // The server's list, the exercise first once created.
+    let mine = mockMyExercises;
+    server.use(
+      http.get('*/api/v1/me/exercises', () => HttpResponse.json({ exercises: mine })),
+      http.post('*/api/v1/me/exercises', () => {
+        mine = [created, ...mockMyExercises];
+        return HttpResponse.json(created, { status: 201 });
+      }),
+    );
+    renderPicker();
+    await screen.findByRole('region', { name: 'Mes exercices' });
+    fireEvent.click(createButton(/^Créer un exercice/));
+    fireEvent.change(nameField(), { target: { value: 'Wall balls' } });
+    fireEvent.click(screen.getByRole('button', { name: "Créer l'exercice" }));
+    await screen.findByRole('region', { name: 'Mes exercices' });
+    // Closed and opened again, as from another challenge's WOD: still there.
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir', hidden: true }));
+    await screen.findByRole('region', { name: 'Mes exercices' });
+    expect(names('Mes exercices')).toEqual([
+      'Wall balls',
+      'Hanging knee raises',
+      'Ring rows',
+      'Single unders',
+    ]);
+    expect(box('Wall balls')).not.toBeChecked();
+  });
+
+  it('shows a name already taken under the name, the entry kept', async () => {
+    renderPicker();
+    await screen.findByRole('region', { name: 'Mes exercices' });
+    fireEvent.click(createButton(/^Créer un exercice/));
+    fireEvent.change(nameField(), { target: { value: 'ring ROWS' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Mètres' }));
+    fireEvent.click(screen.getByRole('button', { name: "Créer l'exercice" }));
+    await waitFor(() =>
+      expect(nameField()).toHaveAccessibleDescription('Tu as déjà un exercice à ce nom.'),
+    );
+    expect(nameField()).toHaveFocus();
+    expect(nameField()).toHaveValue('ring ROWS');
+    expect(screen.getByRole('radio', { name: 'Mètres' })).toBeChecked();
+  });
+
+  it('creates it once on Enter in the name, pressed twice, the WOD around not sent', async () => {
+    let calls = 0;
+    server.use(
+      http.post('*/api/v1/me/exercises', async () => {
+        calls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return HttpResponse.json(created, { status: 201 });
+      }),
+    );
+    const submitted = vi.fn((event: SubmitEvent) => event.preventDefault());
+    document.addEventListener('submit', submitted);
+    renderPicker();
+    await screen.findByRole('region', { name: 'Mes exercices' });
+    fireEvent.click(createButton(/^Créer un exercice/));
+    fireEvent.change(nameField(), { target: { value: 'Wall balls' } });
+    fireEvent.keyDown(nameField(), { key: 'Enter' });
+    fireEvent.keyDown(nameField(), { key: 'Enter' });
+    expect(await screen.findByRole('checkbox', { name: 'Wall balls' })).toBeChecked();
+    expect(calls).toBe(1);
+    expect(submitted).not.toHaveBeenCalled();
+    document.removeEventListener('submit', submitted);
+  });
+
+  it('shows a name the server refuses under the name, and the 200 exercises limit above the button', async () => {
+    let refusal = { code: 'validation_failed', params: { fields: 'name' }, status: 400 };
+    server.use(
+      http.post('*/api/v1/me/exercises', () =>
+        HttpResponse.json(
+          { error: { code: refusal.code, message: 'refused', params: refusal.params } },
+          { status: refusal.status },
+        ),
+      ),
+    );
+    renderPicker();
+    await screen.findByRole('region', { name: 'Mes exercices' });
+    fireEvent.click(createButton(/^Créer un exercice/));
+    fireEvent.change(nameField(), { target: { value: 'Wall balls' } });
+    fireEvent.click(screen.getByRole('button', { name: "Créer l'exercice" }));
+    await waitFor(() =>
+      expect(nameField()).toHaveAccessibleDescription('Écris un nom de 2 à 60 caractères.'),
+    );
+    expect(nameField()).toHaveFocus();
+
+    refusal = { code: 'too_many_exercises', params: { fields: '' }, status: 422 };
+    fireEvent.change(nameField(), { target: { value: 'Wall walks' } });
+    fireEvent.click(screen.getByRole('button', { name: "Créer l'exercice" }));
+    expect(await screen.findByText('Tu as déjà créé 200 exercices, le maximum.')).toHaveAttribute(
+      'role',
+      'alert',
+    );
+    expect(nameField()).toHaveValue('Wall walks');
+  });
+
+  it('refuses a name too short before sending it', async () => {
+    const sent = vi.fn();
+    server.use(
+      http.post('*/api/v1/me/exercises', () => {
+        sent();
+        return HttpResponse.json(created, { status: 201 });
+      }),
+    );
+    renderPicker();
+    await screen.findByRole('region', { name: 'Mes exercices' });
+    fireEvent.click(createButton(/^Créer un exercice/));
+    fireEvent.change(nameField(), { target: { value: ' W ' } });
+    fireEvent.click(screen.getByRole('button', { name: "Créer l'exercice" }));
+    await waitFor(() =>
+      expect(nameField()).toHaveAccessibleDescription('Écris un nom de 2 à 60 caractères.'),
+    );
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it('says a network failure above the button, and creates once tried again', async () => {
+    let calls = 0;
+    server.use(
+      http.post('*/api/v1/me/exercises', () => {
+        calls += 1;
+        return calls === 1 ? HttpResponse.error() : HttpResponse.json(created, { status: 201 });
+      }),
+    );
+    renderPicker();
+    await screen.findByRole('region', { name: 'Mes exercices' });
+    fireEvent.click(createButton(/^Créer un exercice/));
+    fireEvent.change(nameField(), { target: { value: 'Wall balls' } });
+    fireEvent.click(screen.getByRole('button', { name: "Créer l'exercice" }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^Connexion impossible/);
+    expect(nameField()).toHaveValue('Wall balls');
+    fireEvent.click(screen.getByRole('button', { name: "Créer l'exercice" }));
+    expect(await screen.findByRole('checkbox', { name: 'Wall balls' })).toBeChecked();
+  });
+
+  it('goes back to the list without creating, the search and the boxes kept', async () => {
+    renderPicker();
+    await screen.findByRole('region', { name: 'Mes exercices' });
+    fireEvent.click(box('Ring rows'));
+    fireEvent.change(search(), { target: { value: 'ring' } });
+    fireEvent.click(createButton(/^Créer «.ring.»/));
+    fireEvent.click(screen.getByRole('button', { name: 'La liste' }));
+    expect(screen.getByRole('heading', { name: 'Ajouter des exercices' })).toBeVisible();
+    expect(search()).toHaveValue('ring');
+    expect(box('Ring rows')).toBeChecked();
+    await waitFor(() => expect(createButton(/^Créer «.ring.»/)).toHaveFocus());
   });
 });

@@ -1,5 +1,5 @@
-import { Search } from 'lucide-react';
-import { useId, useState } from 'react';
+import { Plus, Search } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   useExercises,
@@ -11,6 +11,7 @@ import { Sheet } from '../../../components/Sheet';
 import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
 import { fold } from '../../../domain/text';
+import { ExerciseCreate } from './ExerciseCreate';
 
 /** A base exercise, by its code, or one of the user's, by its name. */
 export type PickedExercise = Exercise | MyExercise;
@@ -22,7 +23,9 @@ const SECTION = 'text-xs font-bold tracking-[0.6px] text-muted uppercase';
  * « Choisir les exercices »): the user's exercises, then the base ones, to
  * check, found by a search that sets case and accents aside. `onAdd` gets
  * those checked in the order they were; the parent then closes it. Closed,
- * it adds nothing, and opens again empty.
+ * it adds nothing, and opens again empty. « Créer un exercice », under the
+ * search, shows the form to add one to the user's list in the same sheet
+ * (SC-WEB-460); created, it comes back to the list, checked.
  */
 export function ExercisePicker({
   open,
@@ -34,9 +37,18 @@ export function ExercisePicker({
   onAdd: (picked: PickedExercise[]) => void;
 }) {
   const { t } = useTranslation();
+  // The name the form opened with, while it shows.
+  const [creating, setCreating] = useState<string>();
   return (
-    <Sheet open={open} title={t('exercisePicker.title')} onClose={onClose}>
-      {open && <PickerContent onAdd={onAdd} />}
+    <Sheet
+      open={open}
+      title={t(creating === undefined ? 'exercisePicker.title' : 'exerciseCreate.title')}
+      onClose={() => {
+        setCreating(undefined);
+        onClose();
+      }}
+    >
+      {open && <PickerContent onAdd={onAdd} creating={creating} onCreating={setCreating} />}
     </Sheet>
   );
 }
@@ -49,7 +61,15 @@ interface Choice {
   exercise: PickedExercise;
 }
 
-function PickerContent({ onAdd }: { onAdd: (picked: PickedExercise[]) => void }) {
+function PickerContent({
+  onAdd,
+  creating,
+  onCreating,
+}: {
+  onAdd: (picked: PickedExercise[]) => void;
+  creating: string | undefined;
+  onCreating: (name: string | undefined) => void;
+}) {
   const { t, i18n } = useTranslation();
   const base = useExercises();
   const mine = useMyExercises();
@@ -57,6 +77,34 @@ function PickerContent({ onAdd }: { onAdd: (picked: PickedExercise[]) => void })
   // The keys checked, in the order they were.
   const [checked, setChecked] = useState<string[]>([]);
   const searchId = useId();
+  const contentRef = useRef<HTMLDivElement>(null);
+  // Back from the form: the exercise created, else the button that opened it.
+  const focusTarget = useRef<string>(undefined);
+  useEffect(() => {
+    if (focusTarget.current === undefined) return;
+    contentRef.current?.querySelector<HTMLElement>(focusTarget.current)?.focus();
+    focusTarget.current = undefined;
+  });
+
+  if (creating !== undefined) {
+    return (
+      <ExerciseCreate
+        name={creating}
+        onBack={() => {
+          focusTarget.current = '[data-create]';
+          onCreating(undefined);
+        }}
+        onCreated={(exercise) => {
+          const key = `mine:${exercise.id}`;
+          setQuery('');
+          setChecked((keys) => [...keys, key]);
+          focusTarget.current = `input[value="${key}"]`;
+          onCreating(undefined);
+        }}
+      />
+    );
+  }
+  const typed = query.trim();
 
   const asks = (units: readonly string[], exercise: PickedExercise) =>
     [
@@ -104,20 +152,26 @@ function PickerContent({ onAdd }: { onAdd: (picked: PickedExercise[]) => void })
     const picked = checked.flatMap((key) => byKey.get(key) ?? []);
     lists = (
       <>
-        <ChoiceSection
-          title={t('exercisePicker.mine')}
-          choices={found(own)}
-          empty={own.length === 0 ? t('exercisePicker.noneMine') : t('exercisePicker.noMatch')}
-          checked={checked}
-          onToggle={toggle}
-        />
-        <ChoiceSection
-          title={t('exercisePicker.all')}
-          choices={found(all)}
-          empty={t('exercisePicker.noMatch')}
-          checked={checked}
-          onToggle={toggle}
-        />
+        {found(own).length + found(all).length === 0 ? (
+          <p className="text-muted">{t('exercisePicker.noneFound')}</p>
+        ) : (
+          <>
+            <ChoiceSection
+              title={t('exercisePicker.mine')}
+              choices={found(own)}
+              empty={own.length === 0 ? t('exercisePicker.noneMine') : t('exercisePicker.noMatch')}
+              checked={checked}
+              onToggle={toggle}
+            />
+            <ChoiceSection
+              title={t('exercisePicker.all')}
+              choices={found(all)}
+              empty={t('exercisePicker.noMatch')}
+              checked={checked}
+              onToggle={toggle}
+            />
+          </>
+        )}
         {/* Always in sight, at the bottom of the sheet. */}
         <div className="sticky bottom-0 -mx-5 mt-4 border-t border-border bg-surface px-5 pt-4 pb-[env(safe-area-inset-bottom)] md:-mx-6 md:px-6">
           <button
@@ -134,7 +188,7 @@ function PickerContent({ onAdd }: { onAdd: (picked: PickedExercise[]) => void })
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={contentRef} className="flex flex-col gap-4">
       <div className="relative">
         <label htmlFor={searchId} className="sr-only">
           {t('exercisePicker.search')}
@@ -154,6 +208,25 @@ function PickerContent({ onAdd }: { onAdd: (picked: PickedExercise[]) => void })
           className="h-11 w-full rounded-row border border-border bg-surface pr-4 pl-11"
         />
       </div>
+      {/* Right under the search, in sight at the opening (SC-WEB-460). */}
+      <button
+        type="button"
+        data-create
+        onClick={() => onCreating(typed)}
+        className="flex min-h-11 items-center gap-4 rounded-row border border-dashed border-accent bg-accent-soft px-4 py-3 text-left hover-fill"
+      >
+        <Plus aria-hidden="true" size={22} className="flex-none text-accent" />
+        <span className="min-w-0">
+          <span className="block font-bold text-accent [overflow-wrap:anywhere]">
+            {typed === ''
+              ? t('exerciseCreate.title')
+              : t('exercisePicker.create.named', { name: typed })}
+          </span>
+          <span className="block text-sm text-muted">
+            {t(typed === '' ? 'exercisePicker.create.hint' : 'exercisePicker.create.namedHint')}
+          </span>
+        </span>
+      </button>
       {lists}
     </div>
   );
@@ -188,6 +261,7 @@ function ChoiceSection({
               <label className="flex min-h-11 cursor-pointer items-center gap-3 py-3">
                 <input
                   type="checkbox"
+                  value={choice.key}
                   checked={checked.includes(choice.key)}
                   onChange={() => onToggle(choice.key)}
                   aria-labelledby={`${titleId}-${choice.key}-name`}

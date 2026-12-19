@@ -13,6 +13,8 @@ import { answerLeaderboard, type FullRanking } from './leaderboard';
 type SportList = components['schemas']['SportList'];
 type ExerciseList = components['schemas']['ExerciseList'];
 type MyExerciseList = components['schemas']['MyExerciseList'];
+type MyExercise = components['schemas']['MyExercise'];
+type MyExerciseCreate = components['schemas']['MyExerciseCreate'];
 type Challenge = components['schemas']['Challenge'];
 type ChallengeCreate = components['schemas']['ChallengeCreate'];
 type Me = components['schemas']['Me'];
@@ -1189,6 +1191,32 @@ export const handlers = [
   ),
   http.get('*/api/v1/me/exercises', () =>
     HttpResponse.json<MyExerciseList>({ exercises: mockMyExercises }),
+  ),
+  http.post<never, MyExerciseCreate, MyExercise | ApiErrorBody>(
+    '*/api/v1/me/exercises',
+    async ({ request }) => {
+      const exercise = await request.json();
+      const taken = mockMyExercises.some(
+        ({ name }) => name.toLowerCase() === exercise.name.toLowerCase(),
+      );
+      if (taken) {
+        return HttpResponse.json(
+          { error: { code: 'exercise_already_exists', message: 'Exercise already exists' } },
+          { status: 409 },
+        );
+      }
+      return HttpResponse.json(
+        {
+          id: crypto.randomUUID(),
+          name: exercise.name,
+          unit: exercise.unit,
+          takes_load: exercise.takes_load ?? false,
+          takes_height: exercise.takes_height ?? false,
+          created_at: '2026-12-01T12:00:00Z',
+        },
+        { status: 201 },
+      );
+    },
   ),
   http.get('*/api/v1/sports', () =>
     HttpResponse.json<SportList>({
