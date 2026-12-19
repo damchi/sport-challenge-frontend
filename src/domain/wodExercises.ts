@@ -1,5 +1,6 @@
 // What the card of a WOD says of its exercises (README §2, Q-AB to Q-AH),
 // as values; the words are the caller's.
+import type { Division } from './schemas/profile';
 
 /** A value for the men, and for the women when it differs (WODQuantity, WODLoad, WODHeight). */
 export interface MenWomen {
@@ -73,4 +74,83 @@ export function summaryLead(
     ? partHeading(format, part.rounds, isLast)
     : partHeading(undefined, part.rounds, false);
   return heading.kind === 'once' ? undefined : heading;
+}
+
+/** A value of an exercise with its unit (WODLoad, WODHeight). */
+interface Measured extends MenWomen {
+  unit: string;
+}
+
+/** What an exercise is done as: its own values, or those of its scaled version (WODScaled). */
+interface ExerciseValues {
+  code?: string;
+  name?: string;
+  quantity?: MenWomen;
+  load?: Measured;
+  height?: Measured;
+}
+
+/**
+ * An exercise as done in Scaled (Q-AE): another exercise, quantity, load or
+ * height when given, else its own; undefined without a scaled version.
+ */
+export function scaledExercise<Exercise extends ExerciseValues & { scaled?: ExerciseValues }>(
+  exercise: Exercise,
+): Exercise | undefined {
+  const { scaled } = exercise;
+  if (!scaled) return undefined;
+  const replaced = scaled.code !== undefined || scaled.name !== undefined;
+  // A load or a height given in Scaled replaces the exercise's measure, whichever it was.
+  const measured = scaled.load !== undefined || scaled.height !== undefined;
+  return {
+    ...exercise,
+    code: replaced ? scaled.code : exercise.code,
+    name: replaced ? scaled.name : exercise.name,
+    quantity: scaled.quantity ?? exercise.quantity,
+    load: measured ? scaled.load : exercise.load,
+    height: measured ? scaled.height : exercise.height,
+  };
+}
+
+/** A value as `division` does it (the women's when given, else the men's); both without one. */
+function divisionValue<Value extends MenWomen>(
+  value: Value | undefined,
+  division: Division | null | undefined,
+): Value | undefined {
+  if (!value || !division) return value;
+  const men = division === 'women' ? (value.women ?? value.men) : value.men;
+  return { ...value, men, women: undefined };
+}
+
+/**
+ * An exercise as a participant does it (Q-AD, Q-AE): at `level`, Scaled
+ * taking its scaled version, Rx its own (its scaled version dropped either
+ * way), with the values of `division`, both without one.
+ */
+export function exerciseAt<Exercise extends ExerciseValues & { scaled?: ExerciseValues }>(
+  exercise: Exercise,
+  level: 'rx' | 'scaled',
+  division: Division | null | undefined,
+): Exercise {
+  const done = (level === 'scaled' && scaledExercise(exercise)) || exercise;
+  return {
+    ...done,
+    scaled: undefined,
+    quantity: divisionValue(done.quantity, division),
+    load: divisionValue(done.load, division),
+    height: divisionValue(done.height, division),
+  };
+}
+
+/** Whether a value of the WOD's exercises differs between men and women. */
+export function differsByDivision(
+  parts: readonly { exercises: readonly ExerciseValues[] }[],
+): boolean {
+  return parts.some(({ exercises }) =>
+    exercises.some(({ quantity, load, height }) =>
+      [quantity, load, height].some(
+        (value) => value?.women !== undefined && value.women !== value.men,
+      ),
+    ),
+  );
 }

@@ -300,7 +300,7 @@ describe('ActivityEdit', () => {
       const CHALLENGE_ID = '00000000-0000-4000-8000-000000000002';
       // Wednesday's WOD and Thursday's, Tabatas: a total of reps.
       const tabata = { format: 'tabata', variant: 'total', scoring: 'reps' } as const;
-      const typed = { ...tabata, duration_seconds: null, time_cap_seconds: null };
+      const typed = { ...tabata, duration_seconds: null, time_cap_seconds: null, parts: [] };
       const wods = [
         { id: 'fran', day: '2026-11-18', title: 'Fran', description: '21-15-9', ...typed },
         { id: 'murph', day: '2026-11-19', title: 'Murph', description: 'Run', ...typed },
@@ -315,7 +315,11 @@ describe('ActivityEdit', () => {
        * The session carrying `results` (Fran's) opened among `others`, the
        * program `program`: its week holds it, Fran not closed.
        */
-      async function openWithResult(others: Activity[] = [], results = [result], program = wods) {
+      async function openWithResult(
+        others: Activity[] = [],
+        results = [result],
+        program: object[] = wods,
+      ) {
         listing([{ ...crossfit, wod_results: results }, ...others]);
         const sent = replaceWith((body) => HttpResponse.json<Activity>({ ...crossfit, ...body }));
         server.use(
@@ -336,6 +340,22 @@ describe('ActivityEdit', () => {
         if (!frame) throw new Error(`No WOD ${String(label)}`);
         return within(frame).getByRole('textbox', { name: 'Total des 8 intervalles' });
       };
+
+      it('reopens the level recorded, its exercises with it (SC-WEB-470)', async () => {
+        const boxJumps = {
+          name: 'Box jumps',
+          unit: 'reps' as const,
+          quantity: { men: 10 },
+          height: { men: 24, women: 20, unit: 'in' as const },
+          scaled: { height: { men: 20, women: 16, unit: 'in' as const } },
+        };
+        const program = wods.map((wod) => ({ ...wod, parts: [{ exercises: [boxJumps] }] }));
+        await openWithResult([], [result], program);
+        const level = within(screen.getByRole('group', { name: 'Rx ou Scaled' }));
+        expect(level.getByRole('radio', { name: 'Rx' })).toBeChecked();
+        // mockMe is a woman: her Rx height.
+        expect(screen.getByText(/· 20.in$/)).toBeVisible();
+      });
 
       it('keeps it when moved to a day whose WOD another session carries', async () => {
         // Wednesday 9:00 in Montréal, Murph's day.
@@ -394,7 +414,7 @@ describe('ActivityEdit', () => {
     describe('with the result of a typed WOD', () => {
       const box = { ...mockChallenges[1], reference_sport: 'crossfit', my_status: 'active' };
       const CHALLENGE_ID = '00000000-0000-4000-8000-000000000002';
-      const typed = { duration_seconds: null, time_cap_seconds: null, variant: null };
+      const typed = { duration_seconds: null, time_cap_seconds: null, variant: null, parts: [] };
       const forTime = { ...typed, format: 'for_time', scoring: 'time', time_cap_seconds: 600 };
       const amrap = { ...typed, format: 'amrap', scoring: 'rounds_reps', duration_seconds: 1200 };
       const tabata = { ...typed, format: 'tabata', variant: 'total', scoring: 'reps' };

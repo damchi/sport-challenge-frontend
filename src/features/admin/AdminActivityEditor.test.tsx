@@ -335,7 +335,7 @@ describe('AdminActivityEditor', () => {
     });
     // The WODs of the week of 9 November, locked since the 16th, Tabatas: a total of reps.
     const tabata = { format: 'tabata', variant: 'total', scoring: 'reps' } as const;
-    const typed = { ...tabata, duration_seconds: null, time_cap_seconds: null };
+    const typed = { ...tabata, duration_seconds: null, time_cap_seconds: null, parts: [] };
     const wods = [
       { id: 'fran', day: '2026-11-09', title: 'Fran', description: '21-15-9', ...typed },
       { id: 'murph', day: '2026-11-10', title: 'Murph', description: 'Run', ...typed },
@@ -409,6 +409,41 @@ describe('AdminActivityEditor', () => {
       ).toEqual(['Murph · Run']);
       expect(choices).toHaveTextContent(/Fran · déjà saisi dans sa séance du/);
     });
+
+    it.each([
+      ['men', /^Box jumps · 24.in$/, "Valeurs hommes, d'après le profil du compte."],
+      [null, /^Box jumps · 24\/20.in/, null],
+    ] as const)(
+      "shows the exercises with the values of the account's division (%s), not the admin's (SC-WEB-470)",
+      async (division, height, said) => {
+        const boxJumps = {
+          name: 'Box jumps',
+          unit: 'reps',
+          height: { men: 24, women: 20, unit: 'in' },
+        };
+        server.use(
+          http.get('*/api/v1/admin/users/:userId', () => HttpResponse.json({ ...marie, division })),
+          http.get('*/api/v1/challenges/:challengeId/wods', () =>
+            HttpResponse.json({
+              wods: wods.map((wod) => ({ ...wod, parts: [{ exercises: [boxJumps] }] })),
+            }),
+          ),
+        );
+        serve();
+        renderEditor(`/admin/users/${marie.id}/activities/new`);
+        await fillSession();
+        fireEvent.click(await screen.findByRole('checkbox', { name: /Murph/ }));
+        // The same in Rx and in Scaled: no scaled version.
+        const line = screen
+          .getAllByRole('listitem')
+          .map((item) => item.textContent)
+          .filter((text) => text.includes('Box jumps'))
+          .at(-1);
+        expect(line).toMatch(height);
+        if (said) expect(screen.getByText(said)).toBeVisible();
+        else expect(screen.queryByText(/d'après le profil/)).not.toBeInTheDocument();
+      },
+    );
 
     it('still offers the WODs to its second session of a day', async () => {
       serve();

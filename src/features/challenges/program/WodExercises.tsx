@@ -6,6 +6,7 @@ import {
   formatMenWomen,
   isMaxReps,
   partHeading,
+  scaledExercise,
   wodSets,
   type MenWomen,
 } from '../../../domain/wodExercises';
@@ -121,23 +122,6 @@ export function WodScaled({ wod }: { wod: ShownExercises }) {
       </ul>
     </div>
   );
-}
-
-/** An exercise as done in Scaled: another exercise, quantity, load or height when given. */
-function scaledExercise(exercise: Exercise): Exercise | undefined {
-  const { scaled } = exercise;
-  if (!scaled) return undefined;
-  const replaced = scaled.code !== undefined || scaled.name !== undefined;
-  // A load or a height given in Scaled replaces the exercise's measure, whichever it was.
-  const measured = scaled.load !== undefined || scaled.height !== undefined;
-  return {
-    ...exercise,
-    code: replaced ? scaled.code : exercise.code,
-    name: replaced ? scaled.name : exercise.name,
-    quantity: scaled.quantity ?? exercise.quantity,
-    load: measured ? scaled.load : exercise.load,
-    height: measured ? scaled.height : exercise.height,
-  };
 }
 
 /** An exercise's line: its quantity in bold (« Max reps » when counted), its name, its load or height. */

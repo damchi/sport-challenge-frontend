@@ -4,7 +4,7 @@ import i18n from 'i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { Activity, ActivityContribution, ActivityCreate } from '../../api/hooks/useActivities';
 import type { components } from '../../api/generated/schema';
-import { mockChallengeDetail, mockChallenges } from '../../mocks/handlers';
+import { mockChallengeDetail, mockChallenges, mockMe } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
 import { AppProviders } from '../../test/AppProviders';
 import { createFakeAuth } from '../../test/fakeAuth';
@@ -1062,6 +1062,7 @@ describe('ActivityForm', () => {
       scoring: 'reps',
       duration_seconds: null,
       time_cap_seconds: null,
+      parts: [],
     };
     const wods = [
       { ...wod, id: 'run', day: '2026-11-15', title: null, description: '5 km run' },
@@ -1463,6 +1464,98 @@ describe('ActivityForm', () => {
       const level = (name: string) =>
         within(screen.getByRole('group', { name: 'Rx ou Scaled' })).getByRole('radio', { name });
 
+      describe('its exercises (SC-WEB-470)', () => {
+        // Box jumps 24/20 in, 20/16 in in Scaled; Burpees, no scaled version.
+        const exercises = [
+          {
+            name: 'Box jumps',
+            unit: 'reps',
+            quantity: { men: 10 },
+            height: { men: 24, women: 20, unit: 'in' },
+            scaled: { height: { men: 20, women: 16, unit: 'in' } },
+          },
+          { name: 'Burpees', unit: 'reps', quantity: { men: 15, women: 12 } },
+        ];
+        // The line of `name` in the exercises of the WOD, not in its summary.
+        const line = (name: string) =>
+          screen
+            .getAllByRole('listitem')
+            .map((item) => item.textContent)
+            .filter((text) => text.includes(name))
+            .at(-1);
+        async function chooseWith(division: 'men' | 'women' | null) {
+          server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, division })));
+          listWods.mockImplementation(() =>
+            HttpResponse.json({ wods: [{ ...typedFran, parts: [{ exercises }] }, wods[2]] }),
+          );
+          mine(() => page([crossfit]));
+          details([crossfit]);
+          renderForm();
+          await pick('CrossFit');
+          typeStart('2026-11-19', '07:30');
+          fireEvent.click(await screen.findByRole('checkbox', { name: /Fran/ }));
+        }
+
+        it("shows a woman's values, Scaled at first, Rx once chosen, the result kept", async () => {
+          await chooseWith('women');
+          expect(screen.getByText("Valeurs femmes, d'après ton profil.")).toBeVisible();
+          expect(line('Box jumps')).toBe('10 Box jumps · 16\u00a0in');
+          // Its scaled version is the list itself: no box under it.
+          expect(screen.queryByText('Version assouplie (Scaled)')).not.toBeInTheDocument();
+          type(total(), '124');
+          fireEvent.click(level('Rx'));
+          expect(line('Box jumps')).toBe('10 Box jumps · 20\u00a0in');
+          // Without a scaled version, the same in both.
+          expect(line('Burpees')).toBe('12 Burpees');
+          fireEvent.click(level('Scaled'));
+          expect(line('Burpees')).toBe('12 Burpees');
+          expect(total()).toHaveValue('124');
+        });
+
+        it("shows a man's values", async () => {
+          await chooseWith('men');
+          expect(screen.getByText("Valeurs hommes, d'après ton profil.")).toBeVisible();
+          fireEvent.click(level('Rx'));
+          expect(line('Box jumps')).toBe('10 Box jumps · 24\u00a0in');
+          expect(line('Burpees')).toBe('15 Burpees');
+        });
+
+        it('shows both without a division, and says none', async () => {
+          await chooseWith(null);
+          // Read « hommes 20, femmes 16 in » too.
+          expect(line('Box jumps')).toMatch(/^10 Box jumps · 20\/16\u00a0in/);
+          expect(line('Burpees')).toMatch(/^15\/12.*Burpees$/);
+          expect(screen.queryByText(/d'après ton profil/)).not.toBeInTheDocument();
+        });
+
+        it('says no division when the values are the same for all', async () => {
+          server.use(
+            http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, division: 'women' })),
+          );
+          listWods.mockImplementation(() =>
+            HttpResponse.json({
+              wods: [
+                {
+                  ...typedFran,
+                  parts: [
+                    { exercises: [{ name: 'Burpees', unit: 'reps', quantity: { men: 15 } }] },
+                  ],
+                },
+                wods[2],
+              ],
+            }),
+          );
+          mine(() => page([crossfit]));
+          details([crossfit]);
+          renderForm();
+          await pick('CrossFit');
+          typeStart('2026-11-19', '07:30');
+          fireEvent.click(await screen.findByRole('checkbox', { name: /Fran/ }));
+          expect(line('Burpees')).toBe('15 Burpees');
+          expect(screen.queryByText(/d'après ton profil/)).not.toBeInTheDocument();
+        });
+      });
+
       it('keeps its result while the day is typed again at the keyboard, in the same week', async () => {
         await chooseFran();
         type(total(), '124');
@@ -1755,7 +1848,7 @@ describe('ActivityForm', () => {
     });
 
     describe('the result of a typed WOD', () => {
-      const typed = { duration_seconds: null, time_cap_seconds: null, variant: null };
+      const typed = { duration_seconds: null, time_cap_seconds: null, variant: null, parts: [] };
       const amrap = { ...typed, format: 'amrap', scoring: 'rounds_reps', duration_seconds: 1200 };
       const emom = { ...typed, format: 'emom', duration_seconds: 720 };
       const deathBy = { ...emom, variant: 'death_by', scoring: 'rounds_reps' };
@@ -1824,6 +1917,22 @@ describe('ActivityForm', () => {
         fireEvent.click(save());
         await waitFor(() => expect(sent).toHaveLength(1));
         expect(sent[0]?.body.wod_results).toEqual([{ wod_id: 'fran', rx: true, ...result }]);
+      });
+
+      it("shows a Max's sets with the reps of the division, its exercise as written (SC-WEB-470)", async () => {
+        const scaled = { quantity: { men: 4 } };
+        const parts = [
+          {
+            rounds: 4,
+            exercises: [
+              { name: 'Back squat', unit: 'reps', quantity: { men: 8, women: 6 }, scaled },
+            ],
+          },
+        ];
+        await chooseTyped({ ...typed, format: 'max', scoring: 'max', max_unit: 'kg', parts });
+        // mockMe is a woman; a Max has no Scaled (Q-T).
+        expect(screen.getByText('4 séries de 6 reps')).toBeVisible();
+        expect(screen.getByText("Valeurs femmes, d'après ton profil.")).toBeVisible();
       });
 
       it('takes the value of a Max in its unit, without Rx or Scaled', async () => {
