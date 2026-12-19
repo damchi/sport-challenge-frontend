@@ -216,7 +216,7 @@ function Flow({
   const line = useActivityLine();
   const name = displayName(user) ?? t('admin.users.noName');
   const kind = activity ? 'edit' : 'add';
-  const wodSource = useAccountWodSource(user.id);
+  const wodSource = useAccountWodSource(user.id, user.division);
   const { sendKeepingWod, dialog } = useWodRemoval('admin.activityForm.removeWod');
   // The entry sent for the preview: read by `send` at once, shown by the
   // preview, and the form's content when it comes back to the fields, its

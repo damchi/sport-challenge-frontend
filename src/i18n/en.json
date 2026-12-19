@@ -516,6 +516,16 @@
     }
   },
   "sessionWods": {
+    "divisionValues": {
+      "mine": {
+        "men": "Men's values, from your profile.",
+        "women": "Women's values, from your profile."
+      },
+      "account": {
+        "men": "Men's values, from the account's profile.",
+        "women": "Women's values, from the account's profile."
+      }
+    },
     "title": "WOD scores",
     "hint": "Check the WODs done during this session, as many as you like in each CrossFit challenge.",
     "empty": "No WOD this week.",

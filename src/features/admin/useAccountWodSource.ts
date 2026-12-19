@@ -6,6 +6,7 @@ import {
 } from '../../api/hooks/admin/useAdminUsers';
 import { useWods } from '../../api/hooks/useChallenges';
 import { useAllPages } from '../../api/hooks/useFetchAllPages';
+import type { Division } from '../../domain/schemas/profile';
 import type { WodSource } from '../activities/wodSource';
 
 /**
@@ -13,9 +14,10 @@ import type { WodSource } from '../activities/wodSource';
  * enters a session for. Its challenges are those of the account, deleted
  * ones left out, its participation as `my_status`; its sessions of a week
  * are read on every page of its activities (the route has no bounds), kept
- * within `[from, to)`. The same source while the account stays.
+ * within `[from, to)`, its `division` that of the account. The same source
+ * while the account stays.
  */
-export function useAccountWodSource(userId: string): WodSource {
+export function useAccountWodSource(userId: string, division: Division | null): WodSource {
   return useMemo(
     () => ({
       useChallenges: () => {
@@ -48,7 +50,8 @@ export function useAccountWodSource(userId: string): WodSource {
             : undefined,
         };
       },
+      useDivision: () => division,
     }),
-    [userId],
+    [userId, division],
   );
 }

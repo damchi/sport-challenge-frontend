@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatMenWomen, isMaxReps, partHeading, summaryLead, wodSets } from './wodExercises';
+import {
+  differsByDivision,
+  exerciseAt,
+  formatMenWomen,
+  isMaxReps,
+  partHeading,
+  summaryLead,
+  wodSets,
+} from './wodExercises';
 
 describe('formatMenWomen', () => {
   it.each([
@@ -95,5 +103,88 @@ describe('summaryLead', () => {
       kind: 'scheme',
       scheme: [10, 5],
     });
+  });
+});
+
+describe('exerciseAt (Q-AD, Q-AE, SC-WEB-470)', () => {
+  type Exercise = Parameters<typeof exerciseAt>[0] & { code: string; unit: string };
+  const boxJumps: Exercise = {
+    code: 'box_jump',
+    unit: 'reps',
+    quantity: { men: 10 },
+    height: { men: 24, women: 20, unit: 'in' },
+    scaled: { quantity: { men: 8, women: 6 }, height: { men: 20, women: 16, unit: 'in' } },
+  };
+  const values = ({ quantity, load, height }: Exercise) => ({
+    quantity: quantity && formatMenWomen(quantity, 'en'),
+    load: load && formatMenWomen(load, 'en'),
+    height: height && formatMenWomen(height, 'en'),
+  });
+
+  it('takes the scaled version in Scaled, its own in Rx, the scaled one dropped', () => {
+    expect(values(exerciseAt(boxJumps, 'rx', null))).toEqual({
+      quantity: '10',
+      load: undefined,
+      height: '24/20',
+    });
+    expect(values(exerciseAt(boxJumps, 'scaled', null))).toMatchObject({
+      quantity: '8/6',
+      height: '20/16',
+    });
+    expect(exerciseAt(boxJumps, 'scaled', null).scaled).toBeUndefined();
+  });
+
+  it("keeps a division's values, a woman the men's when hers is not given", () => {
+    expect(values(exerciseAt(boxJumps, 'rx', 'women'))).toMatchObject({
+      quantity: '10',
+      height: '20',
+    });
+    expect(values(exerciseAt(boxJumps, 'rx', 'men'))).toMatchObject({
+      quantity: '10',
+      height: '24',
+    });
+    expect(values(exerciseAt(boxJumps, 'scaled', 'women'))).toMatchObject({
+      quantity: '6',
+      height: '16',
+    });
+    expect(exerciseAt(boxJumps, 'rx', 'women').height?.unit).toBe('in');
+    // A scaled quantity for all replaces the women's own too.
+    const wallBalls: Exercise = {
+      code: 'wall_ball',
+      unit: 'reps',
+      quantity: { men: 10, women: 8 },
+      scaled: { quantity: { men: 6 } },
+    };
+    expect(values(exerciseAt(wallBalls, 'scaled', 'women')).quantity).toBe('6');
+    expect(values(exerciseAt(wallBalls, 'rx', 'women')).quantity).toBe('8');
+  });
+
+  it('replaces the exercise and its measure by those of its scaled version', () => {
+    const pullUps: Exercise = {
+      code: 'pull_up',
+      unit: 'reps',
+      quantity: { men: 20 },
+      load: { men: 20, women: 10, unit: 'lbs' },
+      scaled: { code: 'ring_row', height: { men: 30, unit: 'in' } },
+    };
+    const scaled = exerciseAt(pullUps, 'scaled', 'men');
+    expect(scaled).toMatchObject({ code: 'ring_row', quantity: { men: 20 } });
+    expect(scaled.load).toBeUndefined();
+    expect(scaled.height).toMatchObject({ men: 30, unit: 'in' });
+    // Without a scaled version, the same in both.
+    const burpees = { code: 'burpee', unit: 'reps', quantity: { men: 15, women: 12 } };
+    expect(exerciseAt(burpees, 'scaled', 'women')).toEqual(exerciseAt(burpees, 'rx', 'women'));
+  });
+});
+
+describe('differsByDivision (SC-WEB-470)', () => {
+  it('tells a value whose women differ from the men', () => {
+    const part = (quantity: { men: number; women?: number }) => ({ exercises: [{ quantity }] });
+    expect(differsByDivision([part({ men: 15 })])).toBe(false);
+    expect(differsByDivision([part({ men: 15, women: 15 })])).toBe(false);
+    expect(differsByDivision([part({ men: 15 }), part({ men: 15, women: 12 })])).toBe(true);
+    expect(
+      differsByDivision([{ exercises: [{ height: { men: 24, women: 20, unit: 'in' } }] }]),
+    ).toBe(true);
   });
 });

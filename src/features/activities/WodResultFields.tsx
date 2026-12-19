@@ -7,6 +7,8 @@ import { Segmented } from '../../components/Segmented';
 import type { ActivityCreateInput } from '../../domain/schemas/activity';
 import { FieldError } from '../challenges/create/FieldError';
 import { inputClass } from '../challenges/create/fields';
+import type { Division } from '../../domain/schemas/profile';
+import { differsByDivision, exerciseAt } from '../../domain/wodExercises';
 import { WodDetails } from '../challenges/program/WodDetails';
 
 const LEVELS = ['rx', 'scaled'] as const;
@@ -22,21 +24,63 @@ function resultFields(scoring: WOD['scoring'], atCap: boolean): ResultField[] {
 }
 
 /**
- * A typed WOD chosen for a session (README backend §2.3, Q-C), as the card
- * « affiche » of the program without its day and title, under its box, out
- * of its label: its type, what sets it, its texts read only; then the text that
- * explains it (its variant's for an EMOM or a Tabata), the fields of its
- * result by its scoring, each named by its variant or type, and Rx or Scaled
- * (Scaled at first), none for a Max (Q-T).
+ * A typed WOD chosen for a session (README backend §2.3, Q-C), under its
+ * box, out of its label: Rx or Scaled (Scaled at first), none for a Max
+ * (Q-T), above the card « affiche » of the program without its day and
+ * title, which it changes: its type, what sets it, its exercises as done at
+ * that level with the values of `division`, both without one (Q-AD, Q-AE),
+ * the division said when they differ; its texts read only; then the text
+ * that explains it (its variant's for an EMOM or a Tabata) and the fields
+ * of its result by its scoring, each named by its variant or type.
+ * `forAdmin` speaks of the account's profile, not of the reader's.
  */
-export function WodResultFields({ wod }: { wod: WOD }) {
+export function WodResultFields({
+  wod,
+  division,
+  forAdmin,
+}: {
+  wod: WOD;
+  division: Division | null | undefined;
+  forAdmin: boolean;
+}) {
   const { t } = useTranslation();
   const typeId = useId();
   const kind = wod.variant ? `variant.${wod.variant}` : `format.${wod.format}`;
+  const rx = useController<ActivityCreateInput, `wod_results.${string}.rx`>({
+    name: `wod_results.${wod.id}.rx`,
+    defaultValue: false,
+    shouldUnregister: true,
+  });
+  // A Max is done as written: no Scaled (Q-T), its `rx` left false as sent before.
+  const level = rx.field.value || wod.scoring === 'max' ? 'rx' : 'scaled';
+  const atLevel = (shown: Division | null | undefined) =>
+    wod.parts.map((part) => ({
+      ...part,
+      exercises: part.exercises.map((exercise) => exerciseAt(exercise, level, shown)),
+    }));
   return (
     <div className="px-4 pb-4">
+      <div className="mb-3 md:w-64" hidden={wod.scoring === 'max'}>
+        <Segmented
+          legend={t('sessionWods.resultLevel')}
+          options={LEVELS}
+          selected={level}
+          onSelect={(chosen) => rx.field.onChange(chosen === 'rx')}
+          label={(shown) => t(`sessionWods.${shown}`)}
+          hideLegend
+        />
+      </div>
+      {division && differsByDivision(atLevel(null)) && (
+        <p className="text-sm text-muted">
+          {t(`sessionWods.divisionValues.${forAdmin ? 'account' : 'mine'}.${division}`)}
+        </p>
+      )}
       {/* The card « affiche », its title in the label of the choice. */}
-      <WodDetails wod={{ ...wod, title: null }} level={4} settingsId={typeId} />
+      <WodDetails
+        wod={{ ...wod, title: null, parts: atLevel(division) }}
+        level={4}
+        settingsId={typeId}
+      />
       <p className="mt-4 flex gap-2 rounded-row bg-segment p-3 text-sm">
         <Info aria-hidden="true" size={18} className="mt-0.5 flex-none" />
         {t(`wodForm.${kind}.text`)}
@@ -58,11 +102,6 @@ function ResultEntry({ wod, typeId }: { wod: WOD; typeId: string }) {
   const path = `wod_results.${wod.id}` as const;
   const { register } = useFormContext<ActivityCreateInput>();
   const errors = useFormState<ActivityCreateInput>({ name: path }).errors.wod_results?.[wod.id];
-  const rx = useController<ActivityCreateInput, `${typeof path}.rx`>({
-    name: `${path}.rx`,
-    defaultValue: false,
-    shouldUnregister: true,
-  });
   const capped = wod.scoring === 'time' && wod.time_cap_seconds !== null;
   const atCap = useWatch<ActivityCreateInput, `${typeof path}.not_finished`>({
     name: `${path}.not_finished`,
@@ -126,17 +165,6 @@ function ResultEntry({ wod, typeId }: { wod: WOD; typeId: string }) {
             </div>
           );
         })}
-      </div>
-      {/* A Max has no Rx/Scaled (Q-T). */}
-      <div className="md:w-64" hidden={wod.scoring === 'max'}>
-        <Segmented
-          legend={t('sessionWods.resultLevel')}
-          options={LEVELS}
-          selected={rx.field.value ? 'rx' : 'scaled'}
-          onSelect={(level) => rx.field.onChange(level === 'rx')}
-          label={(level) => t(`sessionWods.${level}`)}
-          hideLegend
-        />
       </div>
     </div>
   );
