@@ -1,4 +1,4 @@
-import { NO_MEASURES, newWodInput, shownFormat, wodCreateSchema, wodInput } from './wod';
+import { NO_MEASURES, newWodInput, ONE_SET, shownFormat, wodCreateSchema, wodInput } from './wod';
 
 const schema = wodCreateSchema(() => ['2026-12-02', '2026-12-03']);
 const valid = {
@@ -365,7 +365,9 @@ describe('parts (Q-AB, SC-WEB-479)', () => {
   // As the form holds them: each quantity as text.
   const entries = [
     {
+      ...ONE_SET,
       rounds: 5,
+      sets: '5',
       exercises: [
         {
           code: 'row',
@@ -427,6 +429,7 @@ describe('quantities (Q-AD, SC-WEB-458)', () => {
       duration_minutes: '10',
       parts: [
         {
+          ...ONE_SET,
           exercises: typed.map(([men, women, unit = 'reps']) => ({
             code: 'air_bike',
             unit,
@@ -523,7 +526,14 @@ describe('quantities (Q-AD, SC-WEB-458)', () => {
   it('neither asks for nor sends one in a part with a reps_scheme', () => {
     const withScheme = (men: string, women = '') => ({
       ...entry('for_time', [men, women]),
-      parts: [{ reps_scheme: [21, 15, 9], ...entry('for_time', [men, women]).parts[0] }],
+      parts: [
+        {
+          ...entry('for_time', [men, women]).parts[0],
+          sets: '3',
+          repsChange: true,
+          reps: ['21', '15', '9'],
+        },
+      ],
     });
     expect(refusals(withScheme(''))).toEqual([]);
     expect(refusals(withScheme('10001', '8'))).toEqual([]);
@@ -542,6 +552,164 @@ describe('quantities (Q-AD, SC-WEB-458)', () => {
   });
 });
 
+describe('sets (Q-AF, SC-WEB-463)', () => {
+  // A WOD of `format` of one part of Thrusters, 21 reps, its sets typed so.
+  const entry = (format: string, sets: Partial<typeof ONE_SET> | Record<string, unknown>) => ({
+    ...valid,
+    format,
+    duration_minutes: '10',
+    max_unit: 'lbs',
+    parts: [
+      {
+        ...ONE_SET,
+        ...sets,
+        exercises: [
+          { code: 'thruster', unit: 'reps', ...NO_MEASURES, quantity: { men: '21', women: '' } },
+        ],
+      },
+    ],
+  });
+  const refusals = (input: Record<string, unknown>) =>
+    (schema.safeParse(input).error?.issues ?? []).map(
+      ({ path, message }) => `${path.join('.')}: ${message}`,
+    );
+
+  it('sends the sets above 1 where the format takes them, the reps of each in a For Time only', () => {
+    const ladder = { sets: '3', repsChange: true, reps: ['21', '15', '9', '6'] };
+    expect(schema.parse(entry('for_time', ladder)).parts).toEqual([
+      { rounds: 3, reps_scheme: [21, 15, 9], exercises: [{ code: 'thruster', unit: 'reps' }] },
+    ]);
+    expect(schema.parse(entry('for_time', { sets: '1' })).parts?.[0]).not.toHaveProperty('rounds');
+    // A Max sends those read back, never those typed for a For Time (its form shows none).
+    expect(schema.parse(entry('max', { ...ladder, rounds: 4 })).parts?.[0]).toMatchObject({
+      rounds: 4,
+    });
+    expect(schema.parse(entry('max', ladder)).parts?.[0]).not.toHaveProperty('rounds');
+    expect(schema.parse(entry('max', ladder)).parts?.[0]).not.toHaveProperty('reps_scheme');
+    // Never for an EMOM or a Tabata, nor in an AMRAP's last part.
+    for (const format of ['emom', 'tabata', 'amrap']) {
+      const sent = schema.safeParse({ ...entry(format, ladder), emom_variant: 'max_reps' });
+      expect(sent.data?.parts?.[0], format).not.toHaveProperty('rounds');
+      expect(sent.data?.parts?.[0], format).not.toHaveProperty('reps_scheme');
+    }
+  });
+
+  it('reads them back to change the WOD', () => {
+    const sent = schema.parse(
+      entry('for_time', { sets: '6', repsChange: true, reps: ['2', '4', '6', '8', '10', '12'] }),
+    );
+    expect(wodInput(sent).parts[0]).toMatchObject({
+      sets: '6',
+      repsChange: true,
+      reps: ['2', '4', '6', '8', '10', '12'],
+    });
+    expect(schema.parse(wodInput(sent))).toEqual(sent);
+    expect(wodInput({ ...sent, parts: [{ exercises: [] }] }).parts[0]).toMatchObject(ONE_SET);
+  });
+
+  it('refuses sets out of 1 to 50 and each missing rep of a For Time, never another format', () => {
+    for (const sets of ['0', '51', '', '2.5', 'abc']) {
+      expect(refusals(entry('for_time', { sets }))).toEqual(['parts.0.sets: wodForm.sets.range']);
+    }
+    expect(refusals(entry('for_time', { sets: '50' }))).toEqual([]);
+    expect(refusals(entry('max', { sets: '0' }))).toEqual([]);
+    expect(
+      refusals(entry('for_time', { sets: '4', repsChange: true, reps: ['21', '', '0', '9'] })),
+    ).toEqual(['parts.0.reps.1: wodForm.sets.repsRange', 'parts.0.reps.2: wodForm.sets.repsRange']);
+    expect(
+      refusals(entry('for_time', { sets: '2', repsChange: true, reps: ['10000', '1'] })),
+    ).toEqual([]);
+  });
+
+  const thruster = (quantity = '') => ({
+    code: 'thruster',
+    unit: 'reps',
+    ...NO_MEASURES,
+    quantity: { men: quantity, women: '' },
+  });
+
+  it('for time: the box starts at 2 sets, the scheme as long as the sets, never the typed reps beyond', () => {
+    const box = { repsChange: true, reps: ['5', '4', '3', '2'] };
+    expect(schema.parse(entry('for_time', { ...box, sets: '2' })).parts?.[0]).toMatchObject({
+      rounds: 2,
+      reps_scheme: [5, 4],
+    });
+    for (const sets of ['2', '3', '4', '50']) {
+      const reps = Array.from({ length: 50 }, (_, index) => String(index + 1));
+      const sent = schema.parse(entry('for_time', { sets, repsChange: true, reps })).parts?.[0];
+      expect(sent?.reps_scheme).toHaveLength(Number(sets));
+      expect(sent?.rounds).toBe(Number(sets));
+    }
+  });
+
+  it('for time: sets back to 1 ignores the box, the quantity is required again and sent', () => {
+    const box = { sets: '1', repsChange: true, reps: ['5', '4'] };
+    const sent = schema.parse(entry('for_time', box)).parts?.[0];
+    expect(sent).not.toHaveProperty('rounds');
+    expect(sent).not.toHaveProperty('reps_scheme');
+    expect(sent?.exercises[0]).toHaveProperty('quantity');
+    const empty = {
+      ...entry('for_time', box),
+      parts: [{ ...ONE_SET, ...box, exercises: [thruster()] }],
+    };
+    expect(refusals(empty)).toEqual(['parts.0.exercises.0.quantity.men: wodForm.quantity.range']);
+  });
+
+  it('for time: a scheme gives the reps, so no quantity is required nor sent', () => {
+    const scheme = (quantity: string) => ({
+      ...entry('for_time', {}),
+      parts: [
+        {
+          ...ONE_SET,
+          sets: '2',
+          repsChange: true,
+          reps: ['5', '4'],
+          exercises: [thruster(quantity)],
+        },
+      ],
+    });
+    const sent = schema.parse(scheme('21')).parts?.[0];
+    expect(sent?.exercises[0]).not.toHaveProperty('quantity');
+    expect(refusals(scheme(''))).toEqual([]);
+  });
+
+  it('for time: a scheme with a rep missing is not sent and is refused', () => {
+    const half = entry('for_time', { sets: '2', repsChange: true, reps: ['5', ''] });
+    expect(refusals(half)).toEqual(['parts.0.reps.1: wodForm.sets.repsRange']);
+  });
+
+  it('amrap: the first part keeps its sets read back, the last one repeats and sends none', () => {
+    const two = entry('amrap', {});
+    two.parts = [
+      { ...ONE_SET, rounds: 3, exercises: [thruster('5')] },
+      { ...ONE_SET, rounds: 3, exercises: [thruster('5')] },
+    ];
+    const sent = schema.parse(two).parts;
+    expect(sent?.[0]).toMatchObject({ rounds: 3 });
+    expect(sent?.[1]).not.toHaveProperty('rounds');
+    expect(sent?.[0]).not.toHaveProperty('reps_scheme');
+  });
+
+  it('spaces around a set count are not a refusal', () => {
+    for (const sets of [' 3 ', '3 ', ' 3']) {
+      expect(refusals(entry('for_time', { sets }))).toEqual([]);
+      expect(schema.parse(entry('for_time', { sets })).parts?.[0]).toMatchObject({ rounds: 3 });
+    }
+  });
+
+  it('for time switched to an EMOM drops its sets and scheme and keeps the quantity rules of the format', () => {
+    const ladder = { sets: '3', repsChange: true, reps: ['21', '15', '9'] };
+    const emom = { ...entry('emom', ladder), emom_variant: 'max_reps' };
+    const sent = schema.parse(emom).parts?.[0];
+    expect(sent).not.toHaveProperty('rounds');
+    expect(sent).not.toHaveProperty('reps_scheme');
+    // No reps scheme any more, the quantity typed is the one sent.
+    expect(sent?.exercises[0]).toHaveProperty('quantity');
+    // Sets typed out of bounds are no refusal outside a For Time.
+    expect(refusals({ ...emom, parts: [{ ...emom.parts[0], sets: '99' }] })).toEqual([]);
+  });
+});
+
 describe('load and height (Q-AD, SC-WEB-459)', () => {
   // An AMRAP of 10 min of one exercise whose load and height are typed so.
   function entry(
@@ -557,6 +725,7 @@ describe('load and height (Q-AD, SC-WEB-459)', () => {
       duration_minutes: '10',
       parts: [
         {
+          ...ONE_SET,
           exercises: [
             {
               code: 'thruster',

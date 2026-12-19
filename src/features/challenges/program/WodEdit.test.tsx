@@ -236,6 +236,7 @@ describe('WodEdit', () => {
   it('keeps the exercises of the WOD, listed and sent back (SC-WEB-479)', async () => {
     const parts = [
       {
+        rounds: 3,
         reps_scheme: [21, 15, 9],
         exercises: [
           { code: 'thruster', unit: 'reps' as const },
@@ -253,6 +254,29 @@ describe('WodEdit', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(sent).toHaveBeenCalled());
     expect(sent).toHaveBeenCalledWith({ wodId: fran.id, body: expect.objectContaining({ parts }) });
+  });
+
+  it('reads back the sets of a For Time and the reps of each (SC-WEB-463)', async () => {
+    const parts = [
+      {
+        rounds: 6,
+        reps_scheme: [2, 4, 6, 8, 10, 12],
+        exercises: [{ code: 'thruster', unit: 'reps' as const }],
+      },
+    ];
+    const ladder: WOD = { ...wod('6', '2026-12-06'), parts };
+    const sent = open(`${programPath}/${ladder.id}/edit`, challenge, [...wods, ladder]);
+    expect(await screen.findByRole('textbox', { name: 'Nombre de séries' })).toHaveValue('6');
+    expect(
+      screen.getByRole('checkbox', { name: /^Les reps changent à chaque série/ }),
+    ).toBeChecked();
+    expect(screen.getByRole('textbox', { name: 'Série 6' })).toHaveValue('12');
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent).toHaveBeenCalledWith({
+      wodId: ladder.id,
+      body: expect.objectContaining({ parts }),
+    });
   });
 
   it('shows the load of an exercise the lists do not know (SC-WEB-459)', async () => {
