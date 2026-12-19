@@ -14,6 +14,7 @@ import { FieldError } from '../challenges/create/FieldError';
 import { choiceFrameClass } from '../challenges/create/fields';
 import { useWodName } from '../challenges/program/useWodName';
 import { useWodSummary } from '../challenges/program/useWodSummary';
+import type { Division } from '../../domain/schemas/profile';
 import { WodResultFields } from './WodResultFields';
 import type { WodChallenge, WodSource } from './wodSource';
 
@@ -162,6 +163,7 @@ function SessionChallenge({
   const titleId = useId();
   const detail = source.useChallenge(challenge.id);
   const wods = source.useWods(challenge.id);
+  const division = source.useDivision();
   const week = detail.data && weekAt(detail.data.weeks, start);
   // A typing aid: the instant is the server's, its clock judges (week_locked).
   const locked = !forAdmin && !!week && Date.parse(week.locks_at) <= now().getTime();
@@ -215,6 +217,7 @@ function SessionChallenge({
             )
           }
           timeZone={challenge.timezone}
+          division={division}
           forAdmin={forAdmin}
         />
       )}
@@ -226,7 +229,8 @@ function SessionChallenge({
  * These WODs, each with its box, as many checked as wanted (README backend
  * §2.5, Q-S); those `carried` closed with the start of their session in
  * `timeZone`; at first the `recorded` ones still there. Each checked one, a
- * field of the form, shows the fields of its result.
+ * field of the form, shows the fields of its result, its exercises with the
+ * values of `division`.
  */
 function WodChecks({
   challengeId,
@@ -235,6 +239,7 @@ function WodChecks({
   carried,
   recorded,
   timeZone,
+  division,
   forAdmin,
 }: {
   challengeId: string;
@@ -243,6 +248,7 @@ function WodChecks({
   carried: ReadonlyMap<string, string>;
   recorded: readonly string[];
   timeZone: string;
+  division: Division | null | undefined;
   forAdmin: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -334,7 +340,9 @@ function WodChecks({
               </span>
             </Row>
             {/* Unchecked, these fields go, and what they held. */}
-            {checked.includes(wod) && <WodResultFields wod={wod} />}
+            {checked.includes(wod) && (
+              <WodResultFields wod={wod} division={division} forAdmin={forAdmin} />
+            )}
           </div>
         );
       })}

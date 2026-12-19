@@ -1,10 +1,12 @@
 import { useMyActivitiesBetween, type Activity } from '../../api/hooks/useActivities';
+import { useMe } from '../../api/hooks/useMe';
 import {
   useChallenge,
   useWods,
   type ChallengeDetail,
   type ChallengeSummary,
 } from '../../api/hooks/useChallenges';
+import type { Division } from '../../domain/schemas/profile';
 import { useAllMyChallenges } from './useActivityTimeZone';
 
 /** What the section reads of a query: its data once loaded, and how it went. */
@@ -53,6 +55,8 @@ export type WodSource = {
     from: string | undefined,
     to: string | undefined,
   ) => SourceQuery<readonly Pick<Activity, 'id' | 'started_at' | 'wod_results'>[]>;
+  /** The account's division, whose values its WODs show; null without one, undefined unknown. */
+  useDivision: () => Division | null | undefined;
 };
 
 /** The signed-in user's own challenges and sessions. */
@@ -61,4 +65,5 @@ export const myWodSource: WodSource = {
   useChallenge,
   useWods,
   useSessionsBetween: useMyActivitiesBetween,
+  useDivision: () => useMe().data?.division,
 };
