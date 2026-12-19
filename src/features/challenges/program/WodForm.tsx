@@ -19,6 +19,7 @@ import { WodDelete } from './WodDelete';
 import { WodExercisesField } from './WodExercisesField';
 import { WodFormatField } from './WodFormatField';
 import { WodFormatSettings } from './WodFormatSettings';
+import { WodSeriesSettings } from './WodSeriesSettings';
 
 // The fields in the order of the screen: the first one refused takes the
 // focus. Named as the server names them in validation_failed, but the
@@ -240,6 +241,7 @@ export function WodForm({
         error={errors.format?.message}
         locked={scored}
       />
+      {format === 'for_time' && <WodSeriesSettings control={control} />}
       <WodFormatSettings format={format} register={register} errors={errors} locked={scored} />
       <WodExercisesField control={control} error={errors.parts?.message} />
       <div>

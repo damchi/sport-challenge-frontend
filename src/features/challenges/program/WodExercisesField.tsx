@@ -3,7 +3,10 @@ import { useController, useFormState, useWatch, type Control } from 'react-hook-
 import { useTranslation } from 'react-i18next';
 import { useExercises, useMyExercises } from '../../../api/hooks/useExercises';
 import {
+  changingReps,
   NO_MEASURES,
+  ONE_SET,
+  typedSets,
   type WodExerciseEntry,
   type WodInput,
   type WodPartEntry,
@@ -13,6 +16,7 @@ import { FieldError } from '../create/FieldError';
 import { inputClass } from '../create/fields';
 import { ExercisePicker, type PickedExercise } from './ExercisePicker';
 import { exerciseName } from './exerciseText';
+import { setsFieldId } from './setsFieldId';
 
 /**
  * A picked exercise as the form holds it: its code or its name, in its
@@ -52,8 +56,9 @@ export function WodExercisesField({
   const { t } = useTranslation();
   const { field } = useController({ control, name: 'parts' });
   const { errors } = useFormState({ control, name: 'parts' });
+  const format = useWatch({ control, name: 'format' });
   // A Max's result is its load or its height: its exercise takes neither (Q-AD).
-  const measured = useWatch({ control, name: 'format' }) !== 'max';
+  const measured = format !== 'max';
   const unitText = (unit: ShownUnit) => t(`wodForm.units.${unit}`);
   const catalogue = useExercises();
   const mine = useMyExercises();
@@ -78,7 +83,7 @@ export function WodExercisesField({
     const last = parts.length - 1;
     field.onChange(
       last < 0
-        ? [{ exercises: added }]
+        ? [{ ...ONE_SET, exercises: added }]
         : parts.map((part, partIndex) =>
             partIndex === last ? { ...part, exercises: [...part.exercises, ...added] } : part,
           ),
@@ -98,8 +103,23 @@ export function WodExercisesField({
           : part,
       ),
     );
-  // A refusal focuses the first value refused, else the add button.
+  // A refusal focuses the first value refused, the sets' above the
+  // exercises (WodSeriesSettings), else the add button.
   const focusRefused = () => {
+    const refusedSets = parts
+      .flatMap((part, partIndex) => [
+        `parts.${partIndex}.sets` as const,
+        // Each set shown, typed or not (WodSeriesSettings).
+        ...Array.from(
+          { length: typedSets(part.sets) ?? 0 },
+          (_, index) => `parts.${partIndex}.reps.${index}` as const,
+        ),
+      ])
+      .find((path) => control.getFieldState(path).invalid);
+    if (refusedSets) {
+      document.getElementById(setsFieldId(refusedSets))?.focus();
+      return;
+    }
     const first = lines
       .flatMap(({ partIndex, index }) =>
         MEASURES.flatMap((measure) =>
@@ -119,8 +139,9 @@ export function WodExercisesField({
             ? { ...part, exercises: part.exercises.filter((_, kept) => kept !== index) }
             : part,
         )
-        // A part left without exercises goes: the server refuses one.
-        .filter((part) => part.exercises.length > 0),
+        // A part left without exercises goes, but the only one, which keeps
+        // its sets (not sent without exercises).
+        .filter((part, _, keptParts) => part.exercises.length > 0 || keptParts.length === 1),
     );
     addButton.current?.focus();
   };
@@ -224,7 +245,7 @@ export function WodExercisesField({
               );
             const rows = [
               // None when the reps change at each set (the part's reps_scheme).
-              !parts[partIndex]?.reps_scheme &&
+              !(parts[partIndex] && changingReps(format, parts[partIndex])) &&
                 row(
                   'quantity',
                   t(`wodForm.quantity.label.${exercise.unit}`),

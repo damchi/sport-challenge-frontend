@@ -340,6 +340,15 @@
     "until": "jusqu'au {{date}}"
   },
   "wodForm": {
+    "sets": {
+      "label": "Nombre de séries",
+      "range": "Indique un nombre de séries de 1 à 50.",
+      "repsChange": "Les reps changent à chaque série",
+      "repsExample": "(ex. 21-15-9)",
+      "reps": "Reps de chaque série",
+      "set": "Série {{number}}",
+      "repsRange": "Indique les reps de chaque série, de 1 à 10 000."
+    },
     "load": {
       "label": "Charge",
       "unitLabel": "Unité de la charge, {{name}}",
