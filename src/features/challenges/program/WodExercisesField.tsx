@@ -3,7 +3,7 @@ import { useController, useFormState, useWatch, type Control } from 'react-hook-
 import { ArrowDown, ArrowUp, ChevronDown, Copy, Plus, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useExercises, useMyExercises } from '../../../api/hooks/useExercises';
-import { isMaxReps, scaledExercise } from '../../../domain/wodExercises';
+import { isMaxReps, isScaledMaxReps, scaledExercise } from '../../../domain/wodExercises';
 import {
   changingReps,
   NO_MEASURES,
@@ -774,8 +774,7 @@ function FoldedExercise({
           <ExerciseText
             format={format}
             exercise={scaled}
-            // A quantity given in Scaled is no longer Max reps (WodScaled).
-            maxReps={isMaxReps(format, sent.exercises) && !exercise.scaled?.quantity}
+            maxReps={isScaledMaxReps(format, sent.exercises, exercise)}
           />
         </span>
       )}

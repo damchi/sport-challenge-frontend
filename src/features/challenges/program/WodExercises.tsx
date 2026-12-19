@@ -5,6 +5,7 @@ import { formatTimeCap } from '../../../domain/format/duration';
 import {
   formatMenWomen,
   isMaxReps,
+  isScaledMaxReps,
   partHeading,
   scaledExercise,
   wodSets,
@@ -104,8 +105,7 @@ export function WodScaled({ wod }: { wod: ShownExercises }) {
   const lines = (wod.parts ?? []).flatMap((part) =>
     part.exercises.flatMap((exercise) => {
       const scaled = scaledExercise(exercise);
-      // A quantity given in Scaled is no longer Max reps.
-      const maxReps = isMaxReps(wod.format, part.exercises) && !exercise.scaled?.quantity;
+      const maxReps = isScaledMaxReps(wod.format, part.exercises, exercise);
       return scaled ? [{ exercise: scaled, maxReps }] : [];
     }),
   );
