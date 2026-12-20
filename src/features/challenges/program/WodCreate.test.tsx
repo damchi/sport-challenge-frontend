@@ -1262,6 +1262,24 @@ describe('WodCreate', () => {
       expect(units()).toEqual(['lbs', 'kg', 'in', 'cm']);
     });
 
+    it('refuses a Max of several exercises, the focus on the first to remove', async () => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
+      open(detail);
+      await fill(wod.day, 'Tabata');
+      fireEvent.click(screen.getByRole('button', { name: '+ Ajouter un exercice' }));
+      for (const name of ['Row', 'Thrusters']) {
+        fireEvent.click(await screen.findByRole('checkbox', { name }));
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Ajouter 2 exercices' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'Max' }));
+      fireEvent.click(screen.getByRole('radio', { name: 'lbs' }));
+      publish();
+      const exercise = await screen.findByRole('group', { name: 'Exercice' });
+      await waitFor(() => expect(exercise).toHaveAccessibleDescription(/retire les autres\.$/));
+      expect(screen.getByRole('button', { name: "Retirer l'exercice 1, Row" })).toHaveFocus();
+      expect(sent).not.toHaveBeenCalled();
+    });
+
     it('drops a unit the exercise chosen next does not offer', async () => {
       const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
       open(detail);

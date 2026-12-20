@@ -213,7 +213,11 @@ export function WodExercisesField({
         ...lines.flatMap((_, number) => (refusedPaths[number]?.length ? [number] : [])),
       ]),
     );
-    focusNext.current = () => (first ? inputs.current.get(first) : addButton.current);
+    // A Max of several exercises has no « Choisir »: its first « Retirer ».
+    focusNext.current = () =>
+      first
+        ? inputs.current.get(first)
+        : (addButton.current ?? document.getElementById(`${titleId}-0-remove`));
   };
   // Swaps the exercise `number` with its neighbour `by` away, across parts too.
   const move = (number: number, by: 1 | -1) => {
