@@ -1321,16 +1321,34 @@ describe('ChallengeCreateWizard', () => {
         next();
         await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
       }
-      const wodName = () => screen.getByRole('textbox', { name: 'Nom du WOD' });
+      const wodName = () => screen.getByRole('textbox', { name: 'Nom du WOD (facultatif)' });
       async function openWod() {
         fireEvent.click(screen.getByRole('button', { name: '+ Ajouter un WOD' }));
         const heading = await screen.findByRole('heading', { level: 2, name: 'Ajouter un WOD' });
         expect(heading).toHaveFocus();
       }
+      // The one exercise a WOD needs (Q-AB): a Max's box jumps, else 21 thrusters.
+      const thrusters = [
+        { exercises: [{ code: 'thruster', unit: 'reps', quantity: { men: 21 } }] },
+      ];
+      const boxJumps = [{ exercises: [{ code: 'box_jump', unit: 'reps' }] }];
+      async function addExercise(format: string) {
+        if (format === 'Max') {
+          fireEvent.click(screen.getByRole('button', { name: "Choisir l'exercice" }));
+          fireEvent.click(await screen.findByRole('radio', { name: 'Box jumps' }));
+          fireEvent.click(screen.getByRole('button', { name: "Ajouter l'exercice" }));
+          return;
+        }
+        fireEvent.click(screen.getByRole('button', { name: '+ Ajouter un exercice' }));
+        fireEvent.click(await screen.findByRole('checkbox', { name: 'Thrusters' }));
+        fireEvent.click(screen.getByRole('button', { name: "Ajouter l'exercice" }));
+        type(screen.getByRole('textbox', { name: 'Reps, hommes, Thrusters' }), '21');
+      }
       async function addWod(format: string, fill: () => void) {
         await openWod();
         fireEvent.click(screen.getByRole('radio', { name: format }));
         fill();
+        await addExercise(format);
         fireEvent.click(screen.getByRole('button', { name: 'Ajouter au défi' }));
         await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
         // Focused after the render that shows the step again.
@@ -1361,7 +1379,7 @@ describe('ChallengeCreateWizard', () => {
           step()
             .getAllByRole('listitem')
             .map((wod) => wod.firstElementChild?.textContent),
-        ).toEqual(['Box jumpMax · cm', 'FranFor Time']);
+        ).toEqual(['Box jumpMax · cm · Box jumps', 'FranFor Time · 21 Thrusters']);
         fireEvent.click(screen.getByRole('button', { name: 'S1' }));
         expect(step().getByText('Pas encore de WOD en semaine 1.')).toBeInTheDocument();
 
@@ -1370,8 +1388,14 @@ describe('ChallengeCreateWizard', () => {
         send();
         await screen.findByText('Défi c42');
         expect(bodies[0]?.wods).toEqual([
-          { day: '2026-10-12', format: 'max', max_unit: 'cm', title: 'Box jump', parts: [] },
-          { day: '2026-10-12', format: 'for_time', title: 'Fran', parts: [] },
+          {
+            day: '2026-10-12',
+            format: 'max',
+            max_unit: 'cm',
+            title: 'Box jump',
+            parts: boxJumps,
+          },
+          { day: '2026-10-12', format: 'for_time', title: 'Fran', parts: thrusters },
         ]);
       });
 
@@ -1575,8 +1599,8 @@ describe('ChallengeCreateWizard', () => {
         send();
         await screen.findByText('Défi c42');
         expect(bodies[0]?.wods).toEqual([
-          { day: '2026-10-05', format: 'for_time', title: 'Cindy', parts: [] },
-          { day: '2026-10-06', format: 'for_time', title: 'Fran 2', parts: [] },
+          { day: '2026-10-05', format: 'for_time', title: 'Cindy', parts: thrusters },
+          { day: '2026-10-06', format: 'for_time', title: 'Fran 2', parts: thrusters },
         ]);
       });
 
@@ -1618,7 +1642,10 @@ describe('ChallengeCreateWizard', () => {
           .map((mark) => mark.textContent);
 
       it('names and marks each WOD refused, until changed or removed', async () => {
-        const answers = [refusal('title,wods.0.day,wods.1.title'), refusal()];
+        const answers = [
+          refusal('title,wods.0.day,wods.1.title,wods.1.parts.0.exercises.0.quantity'),
+          refusal(),
+        ];
         const bodies = answerCreation(
           () => answers.shift() ?? HttpResponse.json({ id: 'c42' }, { status: 201 }),
         );
@@ -1645,6 +1672,10 @@ describe('ChallengeCreateWizard', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Modifier le WOD Cindy' }));
         await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD' });
         expect(wodName()).toHaveAccessibleDescription(expect.stringContaining('Valeur refusée'));
+        // Its exercise refused, said under the exercises, still folded.
+        expect(screen.getByRole('group', { name: 'Exercices' })).toHaveAccessibleDescription(
+          expect.stringContaining('Valeur refusée'),
+        );
         type(wodName(), 'Cindy 2');
         await save('Enregistrer');
         expect(marked()).toEqual(['Le WOD « Fran » a été refusé. Corrige-le, puis réessaie.']);

@@ -101,12 +101,11 @@ export function WodAside({
           />
         </div>
       </section>
-      <CreationTip>
-        {(admin
-          ? [t('wodForm.tips.loads')]
-          : [t('wodForm.tips.visible'), t('wodForm.tips.locked'), t('wodForm.tips.loads')]
-        ).join('\n\n')}
-      </CreationTip>
+      {!admin && (
+        <CreationTip>
+          {[t('wodForm.tips.visible'), t('wodForm.tips.locked')].join('\n\n')}
+        </CreationTip>
+      )}
     </aside>
   );
 }

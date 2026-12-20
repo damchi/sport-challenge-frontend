@@ -17,7 +17,7 @@ const session = {
 };
 
 describe('sendAdminWodUpdate', () => {
-  it('sends the WOD with its description and coach note, previewed then with the reason', async () => {
+  it('sends the WOD with its coach note, previewed then with the reason', async () => {
     const bodies: unknown[] = [];
     const correction = { dry_run: true, challenges: [] };
     server.use(

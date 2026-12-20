@@ -387,6 +387,7 @@
       "hint": "In the order of the WOD. “same”: the same value as the men, or as the Rx version.",
       "label": "Exercises",
       "add": "+ Add an exercise",
+      "required": "Add at least one exercise.",
       "removeLabel": "Remove exercise {{number}}, {{name}}",
       "upLabel": "Move exercise {{number}} up, {{name}}",
       "downLabel": "Move exercise {{number}} down, {{name}}",
@@ -485,13 +486,9 @@
     "title": {
       "label": "WOD name",
       "optional": "(optional)",
-      "hint": "Give a name or a description, at least one of the two. Without a name, the WOD is called by its type and day.",
-      "required": "Give the WOD a name or a description.",
+      "hint": "Without a name, the WOD is called by its type and day.",
       "length": "Write a name of 80 characters at most, or leave it empty.",
       "characters": "The name contains a character that is not allowed (line break, tab or invisible character)."
-    },
-    "description": {
-      "label": "WOD description"
     },
     "coachNote": {
       "label": "Coach's note",
@@ -532,8 +529,7 @@
     "preview": "Preview in the program",
     "tips": {
       "visible": "Participants see the WOD as soon as it is published if it is in the current week, otherwise when its week starts.",
-      "locked": "Once a result counts, the WOD type, its settings, its exercises and its day no longer change; the name and the note can still be edited.",
-      "loads": "Write the men's and women's loads in the description, for example 315/205 lbs."
+      "locked": "Once a result counts, the WOD type, its settings, its exercises and its day no longer change; the name and the note can still be edited."
     },
     "delete": {
       "button": "Delete the WOD",

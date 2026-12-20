@@ -66,15 +66,15 @@ function open(answer?: () => Response, sport = 'crossfit') {
   return { sent, router };
 }
 
-/** Writes a Tabata on `day`, with its description and coach note, then asks for the preview. */
+/** Writes a Tabata of a row on `day`, with its coach note, then asks for the preview. */
 async function fillAndPreview(day = '2026-11-02', title = 'Grace') {
   fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: day } });
   fireEvent.change(screen.getByRole('textbox', { name: /Nom du WOD/ }), {
     target: { value: title },
   });
-  fireEvent.change(screen.getByRole('textbox', { name: /Description du WOD/ }), {
-    target: { value: '30 clean and jerks' },
-  });
+  fireEvent.click(screen.getByRole('button', { name: '+ Ajouter un exercice' }));
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Row' }));
+  fireEvent.click(screen.getByRole('button', { name: "Ajouter l'exercice" }));
   fireEvent.change(screen.getByRole('textbox', { name: /Note du coach/ }), {
     target: { value: 'Charge légère' },
   });
@@ -110,8 +110,6 @@ describe('AdminWodCreate', () => {
     expect(sent[0]).toMatchObject({ dry_run: true, day: '2026-11-02', title: 'Grace' });
     expect(sent[0]).not.toHaveProperty('reason');
     expect(sent[0]).toMatchObject({ format: 'tabata', coach_note: 'Charge légère' });
-    // The description typed, never sent: the API has none any more.
-    expect(sent[0]).not.toHaveProperty('description');
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     const dialog = screen.getByRole('dialog', { name: 'Ajouter le WOD ?' });

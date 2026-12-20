@@ -35,6 +35,10 @@ const challenge: ChallengeDetail = {
     },
   ],
 };
+// 21 Thrusters: a WOD has an exercise at least (Q-AB).
+const thrusters = [
+  { exercises: [{ code: 'thruster', unit: 'reps' as const, quantity: { men: 21 } }] },
+];
 const wod = (id: string, day: string, countingResult = false): WOD => ({
   id: `00000000-0000-4000-8000-00000000000${id}`,
   day,
@@ -49,7 +53,7 @@ const wod = (id: string, day: string, countingResult = false): WOD => ({
   editable: true,
   has_counting_result: countingResult,
   my_result_activity_id: null,
-  parts: [],
+  parts: thrusters,
   start_interval_seconds: null,
 });
 // Of this week: a past day, a later one, one with a result that counts, one
@@ -163,12 +167,9 @@ describe('WodEdit', () => {
     within(formats)
       .getAllByRole('radio')
       .forEach((radio) => expect(radio).toBeDisabled());
-    // Its title and coach note still change; a description typed is not sent.
-    fireEvent.change(screen.getByRole('textbox', { name: 'Nom du WOD' }), {
+    // Its title and coach note still change.
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nom du WOD (facultatif)' }), {
       target: { value: ' Fran revu ' },
-    });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Description du WOD' }), {
-      target: { value: '21-15-9 thrusters' },
     });
     fireEvent.change(screen.getByRole('textbox', { name: 'Note du coach (facultatif)' }), {
       target: { value: 'Garde un rythme\nrégulier.' },
@@ -182,7 +183,7 @@ describe('WodEdit', () => {
         day: '2026-11-30',
         title: 'Fran revu',
         coach_note: 'Garde un rythme\nrégulier.',
-        parts: [],
+        parts: thrusters,
       },
     });
   });
@@ -510,7 +511,7 @@ describe('WodEdit', () => {
         }),
       ),
     );
-    const title = await screen.findByRole('textbox', { name: 'Nom du WOD' });
+    const title = await screen.findByRole('textbox', { name: 'Nom du WOD (facultatif)' });
     fireEvent.change(title, { target: { value: 'Grace' } });
     const button = screen.getByRole('button', { name: 'Supprimer le WOD' });
     fireEvent.click(button);
@@ -757,9 +758,7 @@ describe('WodEdit', () => {
         .map(({ value }) => value),
       // The days of other WODs too: a day takes several.
     ).toEqual(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
-    expect(screen.getByRole('textbox', { name: 'Nom du WOD' })).toHaveValue('Fran 1');
-    // No description read back: the API has none any more.
-    expect(screen.getByRole('textbox', { name: 'Description du WOD' })).toHaveValue('');
+    expect(screen.getByRole('textbox', { name: 'Nom du WOD (facultatif)' })).toHaveValue('Fran 1');
     expect(screen.getByRole('radio', { name: 'For Time' })).toBeChecked();
     fireEvent.change(day, { target: { value: '2026-12-03' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
@@ -771,26 +770,18 @@ describe('WodEdit', () => {
         format: 'for_time',
         day: '2026-12-03',
         title: 'Fran 1',
-        parts: [],
+        parts: thrusters,
       },
     });
   });
 
-  it('keeps the WOD with its name emptied and no description, then saves it named only (Q-Z)', async () => {
+  it('saves the WOD with its name emptied, none sent: it takes its type and day (Q-AB)', async () => {
     const sent = open(`${programPath}/${later.id}/edit`);
-    const description = await screen.findByRole('textbox', { name: 'Description du WOD' });
-    const name = screen.getByRole('textbox', { name: 'Nom du WOD' });
-    expect(description).toHaveValue('');
+    const name = await screen.findByRole('textbox', { name: 'Nom du WOD (facultatif)' });
     fireEvent.change(name, { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    expect(await screen.findByText('Donne un nom ou une description au WOD.')).toBeVisible();
-    expect(name).toHaveFocus();
-    expect(sent).not.toHaveBeenCalled();
-    fireEvent.change(name, { target: { value: 'Fran' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(sent).toHaveBeenCalled());
-    expect(sent.mock.calls[0]?.[0]).toMatchObject({ body: { title: 'Fran' } });
-    expect(sent.mock.calls[0]?.[0]).not.toHaveProperty('body.description');
+    expect(sent.mock.calls[0]?.[0]).not.toHaveProperty('body.title');
   });
 
   it('refuses the WOD scored meanwhile, its fields left to undo the change', async () => {
@@ -820,7 +811,7 @@ describe('WodEdit', () => {
 
   it('says the WOD deleted meanwhile is gone, then leaves without a warning', async () => {
     open(`${programPath}/${later.id}/edit`);
-    const title = await screen.findByRole('textbox', { name: 'Nom du WOD' });
+    const title = await screen.findByRole('textbox', { name: 'Nom du WOD (facultatif)' });
     server.use(
       http.patch('*/api/v1/challenges/:challengeId/wods/:wodId', () =>
         HttpResponse.json({ error: { code: 'wod_not_found', message: '' } }, { status: 404 }),
@@ -841,7 +832,7 @@ describe('WodEdit', () => {
 
   it('asks first to leave a changed WOD only', async () => {
     open(`${programPath}/${later.id}/edit`);
-    const title = await screen.findByRole('textbox', { name: 'Nom du WOD' });
+    const title = await screen.findByRole('textbox', { name: 'Nom du WOD (facultatif)' });
     const [cancel] = screen.getAllByRole('link', { name: 'Annuler' });
     if (!cancel) throw new Error('No cancel link');
     fireEvent.change(title, { target: { value: 'Grace' } });
