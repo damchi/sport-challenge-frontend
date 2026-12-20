@@ -3,9 +3,11 @@ import {
   differsByDivision,
   exerciseAt,
   formatMenWomen,
+  forTimeReps,
   isMaxReps,
   isScaledMaxReps,
   partHeading,
+  roundReps,
   summaryLead,
   wodSets,
 } from './wodExercises';
@@ -199,5 +201,40 @@ describe('differsByDivision (SC-WEB-470)', () => {
     expect(
       differsByDivision([{ exercises: [{ height: { men: 24, women: 20, unit: 'in' } }] }]),
     ).toBe(true);
+  });
+});
+
+describe('roundReps and forTimeReps (SC-WEB-472)', () => {
+  // The AMRAP of Tuesday: 8/6 ring rows, 8 dumbbell bench press, 10 cal air bike.
+  const tuesday = [
+    { name: 'Ring rows', unit: 'reps', quantity: { men: 8, women: 6 } },
+    { code: 'dumbbell_bench_press', unit: 'reps', quantity: { men: 8 } },
+    { code: 'air_bike', unit: 'calories', quantity: { men: 10 } },
+  ];
+  const run = { code: 'run', unit: 'meters', quantity: { men: 1000 } };
+
+  it('counts the reps of a round, calories as reps, by division', () => {
+    expect(roundReps(tuesday)).toEqual({ men: 26, women: 24 });
+    const round = (division: 'men' | 'women') =>
+      roundReps(tuesday.map((exercise) => exerciseAt(exercise, 'rx', division)));
+    expect(round('men')).toEqual({ men: 26, women: 26 });
+    expect(round('women')).toEqual({ men: 24, women: 24 });
+  });
+
+  it('gives no total with metres or a quantity missing', () => {
+    expect(roundReps([...tuesday, run])).toBeUndefined();
+    expect(roundReps([{ unit: 'reps' }])).toBeUndefined();
+    expect(roundReps([])).toBeUndefined();
+    expect(forTimeReps([{ exercises: [run] }, { rounds: 3, exercises: tuesday }])).toBeUndefined();
+  });
+
+  it('counts the sets of every part of a For Time, and the reps that change', () => {
+    expect(forTimeReps([{ rounds: 2, exercises: tuesday }, { exercises: tuesday }])).toEqual({
+      men: 78,
+      women: 72,
+    });
+    const fran = { rounds: 3, reps_scheme: [21, 15, 9], exercises: tuesday.slice(0, 2) };
+    expect(forTimeReps([fran])).toEqual({ men: 90, women: 90 });
+    expect(forTimeReps([])).toBeUndefined();
   });
 });

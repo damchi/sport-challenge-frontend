@@ -55,6 +55,59 @@ export function isMaxReps(
   return format === 'amrap' && exercises.length === 1 && !exercises[0]?.quantity;
 }
 
+/** An exercise as far as its reps go: its unit (ExerciseUnit) and quantity. */
+interface Counted {
+  unit: string;
+  quantity?: MenWomen;
+}
+
+const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
+
+/**
+ * The reps of `exercises` done once (Q-AD), the women's when they differ:
+ * calories count as reps; none with metres or a quantity missing, which no
+ * total of reps would say right.
+ */
+export function roundReps(exercises: readonly Counted[]): MenWomen | undefined {
+  const quantities = exercises.flatMap(({ unit, quantity }) =>
+    unit !== 'meters' && quantity ? [quantity] : [],
+  );
+  if (quantities.length === 0 || quantities.length < exercises.length) return undefined;
+  return {
+    men: sum(quantities.map(({ men }) => men)),
+    women: sum(quantities.map(({ men, women }) => women ?? men)),
+  };
+}
+
+/**
+ * The reps of a whole For Time (Q-AD, Q-AF, Q-AH): each part's sets, each
+ * exercise at the changing reps of its `reps_scheme` when it has one; none
+ * as `roundReps`.
+ */
+export function forTimeReps(
+  parts: readonly { rounds?: number; reps_scheme?: number[]; exercises: readonly Counted[] }[],
+): MenWomen | undefined {
+  const total = parts.reduce<MenWomen | undefined>(
+    (done, { rounds = 1, reps_scheme, exercises }) => {
+      const scheme = reps_scheme && { men: sum(reps_scheme) };
+      const set = roundReps(
+        scheme ? exercises.map((exercise) => ({ ...exercise, quantity: scheme })) : exercises,
+      );
+      const times = scheme ? 1 : rounds;
+      return (
+        done &&
+        set && {
+          men: done.men + set.men * times,
+          women: (done.women ?? done.men) + (set.women ?? set.men) * times,
+        }
+      );
+    },
+    { men: 0, women: 0 },
+  );
+  // No part, no total.
+  return total?.men ? total : undefined;
+}
+
 /** The scaled version of `exercise` counts Max reps unless it gives a quantity (Q-AE). */
 export function isScaledMaxReps(
   format: string | undefined,

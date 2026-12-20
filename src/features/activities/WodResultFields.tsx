@@ -8,7 +8,14 @@ import type { ActivityCreateInput } from '../../domain/schemas/activity';
 import { FieldError } from '../challenges/create/FieldError';
 import { inputClass } from '../challenges/create/fields';
 import type { Division } from '../../domain/schemas/profile';
-import { differsByDivision, exerciseAt } from '../../domain/wodExercises';
+import {
+  differsByDivision,
+  exerciseAt,
+  formatMenWomen,
+  forTimeReps,
+  isMaxReps,
+  roundReps,
+} from '../../domain/wodExercises';
 import { WodDetails } from '../challenges/program/WodDetails';
 import { SetTimesFields } from './SetTimesFields';
 
@@ -59,6 +66,7 @@ export function WodResultFields({
       ...part,
       exercises: part.exercises.map((exercise) => exerciseAt(exercise, level, shown)),
     }));
+  const parts = atLevel(division);
   return (
     <div className="px-4 pb-4">
       <div className="mb-3 md:w-64" hidden={wod.scoring === 'max'}>
@@ -77,11 +85,7 @@ export function WodResultFields({
         </p>
       )}
       {/* The card « affiche », its title in the label of the choice. */}
-      <WodDetails
-        wod={{ ...wod, title: null, parts: atLevel(division) }}
-        level={4}
-        settingsId={typeId}
-      />
+      <WodDetails wod={{ ...wod, title: null, parts }} level={4} settingsId={typeId} />
       <p className="mt-4 flex gap-2 rounded-row bg-segment p-3 text-sm">
         <Info aria-hidden="true" size={18} className="mt-0.5 flex-none" />
         {t(wod.scoring === 'set_times' ? 'sessionWods.setTimes.text' : `wodForm.${kind}.text`)}
@@ -89,7 +93,7 @@ export function WodResultFields({
       {wod.scoring === 'set_times' ? (
         <SetTimesFields wod={wod} />
       ) : (
-        <ResultEntry wod={wod} typeId={typeId} />
+        <ResultEntry wod={wod} parts={parts} typeId={typeId} />
       )}
     </div>
   );
@@ -99,10 +103,14 @@ export function WodResultFields({
  * The fields of the result of `wod`, each named by its variant or type, and
  * Rx or Scaled. A For Time with a cap can be « not finished »: its reps done
  * are typed instead of its time; the box refers to the line `typeId`, which
- * gives the cap.
+ * gives the cap. Hints help count from `parts`, as done (Q-AD), never
+ * bounding the entry: the reps of a round of an AMRAP and the part they
+ * count in, the reps of a whole For Time not finished; an AMRAP of a single
+ * exercise without a quantity takes its reps only, sent with 0 round.
  */
-function ResultEntry({ wod, typeId }: { wod: WOD; typeId: string }) {
-  const { t } = useTranslation();
+function ResultEntry({ wod, parts, typeId }: { wod: WOD; parts: WOD['parts']; typeId: string }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? 'fr';
   const id = useId();
   const path = `wod_results.${wod.id}` as const;
   const { register } = useFormContext<ActivityCreateInput>();
@@ -111,8 +119,31 @@ function ResultEntry({ wod, typeId }: { wod: WOD; typeId: string }) {
   const atCap = useWatch<ActivityCreateInput, `${typeof path}.not_finished`>({
     name: `${path}.not_finished`,
   });
-  const fields = resultFields(wod.scoring, capped && atCap === true);
+  const counted = wod.format === 'amrap' ? parts.at(-1)?.exercises : undefined;
+  const maxReps = counted !== undefined && isMaxReps(wod.format, counted);
+  const fields: ResultField[] = maxReps
+    ? ['reps']
+    : resultFields(wod.scoring, capped && atCap === true);
   const unit = wod.max_unit && t(`wodForm.maxUnit.${wod.max_unit}.name`);
+  const total = capped && atCap === true ? forTimeReps(parts) : undefined;
+  const suffix =
+    unit || (total && t('sessionWods.count.outOf', { total: formatMenWomen(total, locale) }));
+  const round = counted && !maxReps ? roundReps(counted) : undefined;
+  const hint = [
+    counted &&
+      !maxReps &&
+      parts.length > 1 &&
+      t('sessionWods.count.part', { number: parts.length }),
+    round &&
+      t(
+        counted?.some(({ unit: exerciseUnit }) => exerciseUnit === 'calories')
+          ? 'sessionWods.count.roundCalories'
+          : 'sessionWods.count.round',
+        { count: round.men, reps: formatMenWomen(round, locale) },
+      ),
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
     <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
       {capped && (
@@ -132,23 +163,31 @@ function ResultEntry({ wod, typeId }: { wod: WOD; typeId: string }) {
           return (
             <div key={field} className="min-w-32 flex-1">
               <label htmlFor={`${id}-${field}`} className="block font-semibold">
-                {t(`sessionWods.result.${wod.variant ?? wod.format}.${field}`)}
-                {unit && (
+                {t(
+                  maxReps
+                    ? 'sessionWods.result.amrap.maxReps'
+                    : `sessionWods.result.${wod.variant ?? wod.format}.${field}`,
+                )}
+                {suffix && (
                   <>
                     {' '}
-                    <span className="sr-only">({unit})</span>
+                    <span className="sr-only">({suffix})</span>
                   </>
                 )}
               </label>
-              {/* The unit of a Max sits in its field. */}
+              {/* The unit of a Max, or the reps of a For Time not finished, sits in its field. */}
               <div className="relative">
                 <input
                   id={`${id}-${field}`}
                   inputMode={unit ? 'decimal' : 'numeric'}
                   autoComplete="off"
                   aria-invalid={message ? true : undefined}
-                  aria-describedby={message ? `${id}-${field}-error` : undefined}
-                  className={`${inputClass} h-13 w-full ${unit ? 'pr-14' : ''}`}
+                  aria-describedby={
+                    [message && `${id}-${field}-error`, hint && `${id}-hint`]
+                      .filter(Boolean)
+                      .join(' ') || undefined
+                  }
+                  className={`${inputClass} h-13 w-full ${unit ? 'pr-14' : total ? 'pr-32' : ''}`}
                   {...register(`${path}.${field}`, {
                     shouldUnregister: true,
                     // The one error of the result moves between its fields.
@@ -157,12 +196,12 @@ function ResultEntry({ wod, typeId }: { wod: WOD; typeId: string }) {
                       .map((other) => `${path}.${other}` as const),
                   })}
                 />
-                {unit && (
+                {suffix && (
                   <span
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-muted"
                   >
-                    {unit}
+                    {suffix}
                   </span>
                 )}
               </div>
@@ -171,6 +210,11 @@ function ResultEntry({ wod, typeId }: { wod: WOD; typeId: string }) {
           );
         })}
       </div>
+      {hint && (
+        <p id={`${id}-hint`} className="text-sm text-muted">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

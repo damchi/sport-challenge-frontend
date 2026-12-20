@@ -135,7 +135,8 @@ const resultCases: ResultCase[] = [
     name: 'a For Time not finished at its cap',
     wod: { ...typedWod, format: 'for_time', scoring: 'time', time_cap_seconds: 600 },
     notFinished: true,
-    fieldValues: { 'Reps faites au cap': '92' },
+    // Fran: 21-15-9 of two exercises, 90 reps; more stays possible.
+    fieldValues: { 'Reps faites au cap (sur 90)': '92' },
     expectedResult: { reps: 92 },
   },
   {

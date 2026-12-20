@@ -42,6 +42,8 @@ describe('wodResultValue', () => {
     [{ ...forTime, reps: 143 }, 'Pas fini · 143 reps', 'Not finished · 143 reps'],
     [{ ...amrap, rounds: 5, reps: 25 }, '5 + 25', '5 + 25'],
     [{ ...amrap, rounds: 1_200, reps: 0 }, '1 200 + 0', '1,200 + 0'],
+    // No round done: an AMRAP at the max of reps, « Bar muscle-ups » (SC-WEB-472).
+    [{ ...amrap, rounds: 0, reps: 37 }, '37 reps', '37 reps'],
     [{ ...emom('death_by'), rounds: 9, reps: 4 }, '9 min + 4 reps', '9 min + 4 reps'],
     [{ ...emom('max_reps'), reps: 86 }, '86 reps', '86 reps'],
     [{ ...emom('cumulative_time'), time_seconds: 192 }, '3:12 de travail', '3:12 of work'],

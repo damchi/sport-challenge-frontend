@@ -42,6 +42,8 @@ describe('wodResultSchema', () => {
     [tabata, { reps: '10000' }, { reps: 10_000 }],
     [forTime, { not_finished: true, reps: '10000' }, { reps: 10_000 }],
     [amrap, { rounds: '', reps: '3' }, { rounds: 0, reps: 3 }],
+    // An AMRAP at the max of reps: its one field, reps, sent with 0 round (SC-WEB-472).
+    [amrap, { reps: '37' }, { rounds: 0, reps: 37 }],
     [deathBy, { rounds: '0', reps: '' }, { rounds: 0, reps: 0 }],
   ])('reads %o %j as %o', (scored, typed, values) => {
     expect(wodResultSchema(scored).parse({ ...typed, rx: true })).toEqual({

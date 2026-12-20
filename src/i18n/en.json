@@ -571,7 +571,7 @@
     "resultLevel": "Rx or Scaled",
     "result": {
       "max": { "value": "Value" },
-      "amrap": { "rounds": "Rounds", "reps": "Reps of the round started" },
+      "amrap": { "rounds": "Rounds", "reps": "Reps of the round started", "maxReps": "Reps" },
       "for_time": {
         "minutes": "Time: minutes",
         "seconds": "Time: seconds",
@@ -587,6 +587,14 @@
       "lowest_interval": { "reps": "Your smallest set" }
     },
     "notFinished": "Not finished before the cap",
+    "count": {
+      "part": "Count the rounds of part {{number}} only.",
+      "round_one": "A round is {{reps}} rep.",
+      "round_other": "A round is {{reps}} reps.",
+      "roundCalories_one": "A round is {{reps}} rep, calories counted as reps.",
+      "roundCalories_other": "A round is {{reps}} reps, calories counted as reps.",
+      "outOf": "out of {{total}}"
+    },
     "rx": "Rx",
     "scaled": "Scaled",
     "setTimes": {

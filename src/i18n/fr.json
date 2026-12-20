@@ -581,7 +581,7 @@
     "resultLevel": "Rx ou Scaled",
     "result": {
       "max": { "value": "Valeur" },
-      "amrap": { "rounds": "Tours", "reps": "Reps du tour entamé" },
+      "amrap": { "rounds": "Tours", "reps": "Reps du tour entamé", "maxReps": "Reps" },
       "for_time": {
         "minutes": "Temps : minutes",
         "seconds": "Temps : secondes",
@@ -597,6 +597,16 @@
       "lowest_interval": { "reps": "Ta plus petite série" }
     },
     "notFinished": "Pas fini avant le cap",
+    "count": {
+      "part": "Compte les tours de la partie {{number}} seulement.",
+      "round_one": "Un tour fait {{reps}} rep.",
+      "round_many": "Un tour fait {{reps}} reps.",
+      "round_other": "Un tour fait {{reps}} reps.",
+      "roundCalories_one": "Un tour fait {{reps}} rep, les calories comptées comme des reps.",
+      "roundCalories_many": "Un tour fait {{reps}} reps, les calories comptées comme des reps.",
+      "roundCalories_other": "Un tour fait {{reps}} reps, les calories comptées comme des reps.",
+      "outOf": "sur {{total}}"
+    },
     "rx": "Rx",
     "scaled": "Scaled",
     "setTimes": {
