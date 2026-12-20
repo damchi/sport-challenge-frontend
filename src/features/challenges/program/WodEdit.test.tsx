@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { ChallengeDetail, WOD } from '../../../api/hooks/useChallenges';
 import { mockChallengeDetail, mockChallenges, mockMe } from '../../../mocks/handlers';
 import { server } from '../../../mocks/server';
+import { pages } from '../../../routes/pages';
 import { routes } from '../../../routes/routes';
 import { AppProviders } from '../../../test/AppProviders';
 import { createFakeAuth } from '../../../test/fakeAuth';
@@ -97,6 +98,10 @@ async function unfold(number: number) {
 }
 
 describe('WodEdit', () => {
+  // Every page imported once, before any wait starts: the lazy routes, and
+  // AppShell's preloadPages, would otherwise import them all during the first
+  // tests, past their 1 s waits on a loaded machine (SC-WEB-478).
+  beforeAll(() => Promise.all(Object.values(pages).map((load) => load())));
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-02T15:00:00Z'));
@@ -465,8 +470,9 @@ describe('WodEdit', () => {
     await waitFor(() => expect(opened.state.location.pathname).toBe(programPath));
     expect(opened.state.location.state).toEqual({ week: 2 });
     expect(removed).toHaveBeenCalledWith(later.id);
-    expect(await screen.findByText('Fran 1')).toBeInTheDocument();
-    expect(screen.queryByText('Fran 2')).not.toBeInTheDocument();
+    const program = await screen.findByRole('region', { name: 'Programme · Semaine 2' });
+    expect(within(program).getByText('Fran 1')).toBeInTheDocument();
+    expect(within(program).queryByText('Fran 2')).not.toBeInTheDocument();
   });
 
   it('refuses to delete the WOD scored meanwhile, and says why', async () => {
@@ -776,7 +782,10 @@ describe('WodEdit', () => {
     fireEvent.click(exit);
     await waitFor(() => expect(opened.state.location.pathname).toBe(programPath));
     expect(opened.state.location.state).toEqual({ week: 3 });
-    expect(await screen.findByText('Fran 6')).toBeInTheDocument();
+    // Scoped to the program: the form's preview, still mounted until React
+    // commits the new page, shows the same WOD name (SC-WEB-478).
+    const program = await screen.findByRole('region', { name: 'Programme · Semaine 3' });
+    expect(within(program).getByText('Fran 6')).toBeInTheDocument();
   });
 
   it('opens again the week a WOD was being added from, once left', async () => {
@@ -790,7 +799,8 @@ describe('WodEdit', () => {
     fireEvent.click(cancel);
     await waitFor(() => expect(opened.state.location.pathname).toBe(programPath));
     expect(opened.state.location.state).toEqual({ week: 1 });
-    expect(await screen.findByText('Fran 5')).toBeInTheDocument();
+    const program = await screen.findByRole('region', { name: 'Programme · Semaine 1' });
+    expect(within(program).getByText('Fran 5')).toBeInTheDocument();
   });
 
   it.each([
