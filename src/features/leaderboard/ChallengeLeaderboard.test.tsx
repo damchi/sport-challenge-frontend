@@ -994,7 +994,7 @@ describe('ChallengeLeaderboard, elimination', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Ta semaine de départ est la semaine 1, ou celle de ton arrivée. Chaque semaine, les km au-dessus de ta semaine de départ s'ajoutent à ta progression ; une semaine en dessous ne retire rien. La semaine manquée et celle du quitte ou double ne comptent pas. À progression égale, le plus de km cumulés passe devant.",
+        "Ta semaine de départ est la semaine 1, ou celle de ton arrivée. Chaque semaine suivante, les km au-dessus de la semaine d'avant s'ajoutent à ta progression ; une semaine en dessous ne retire rien. La semaine manquée et celle du quitte ou double ne comptent pas. Quand le double est réussi, la semaine d'après se mesure contre l'objectif manqué. À progression égale, le plus de km cumulés passe devant.",
       ),
     ).toBeInTheDocument();
   });
@@ -1018,7 +1018,7 @@ describe('ChallengeLeaderboard, elimination', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Your starting week is week 1, or the week you joined. Each week, the km above your starting week add to your progress; a week below it takes nothing away. The missed week and the double-or-nothing week do not count. With equal progress, the most total km comes first.',
+        'Your starting week is week 1, or the week you joined. Each following week, the km above the previous week add to your progress; a week below it takes nothing away. The missed week and the double-or-nothing week do not count. Once the double is made, the week after is measured against the missed target. With equal progress, the most total km comes first.',
       ),
     ).toBeInTheDocument();
   });
@@ -1063,7 +1063,7 @@ describe('ChallengeLeaderboard, elimination', () => {
     // The rule, above the ranking and in the list of categories.
     expect(
       await screen.findAllByText(
-        /élimine directement\. En semaine 1, il faut au moins 1 km, sauf si l'on arrive après le début du défi\. La plus forte progression gagne : chaque semaine, les km au-dessus de ta semaine de départ s'additionnent ; une semaine en dessous ne retire rien\.$/,
+        /élimine directement\. En semaine 1, il faut au moins 1 km, sauf si l'on arrive après le début du défi\. La plus forte progression gagne : chaque semaine, les km au-dessus de la semaine d'avant s'additionnent ; une semaine en dessous ne retire rien\.$/,
       ),
     ).not.toHaveLength(0);
     expect(screen.queryByText(/Le premier minimum s'applique/)).not.toBeInTheDocument();
@@ -1142,7 +1142,7 @@ describe('ChallengeLeaderboard, elimination', () => {
     ).toBeInTheDocument();
     expect(
       screen.getAllByText(
-        /élimine directement\. Pas d'élimination en semaine 1\. La plus forte progression gagne : chaque semaine, les km au-dessus de ta semaine de départ s'additionnent ; une semaine en dessous ne retire rien\.$/,
+        /élimine directement\. Pas d'élimination en semaine 1\. La plus forte progression gagne : chaque semaine, les km au-dessus de la semaine d'avant s'additionnent ; une semaine en dessous ne retire rien\.$/,
       ),
     ).not.toHaveLength(0);
     const ranking = await section('Suite du classement');
