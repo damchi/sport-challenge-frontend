@@ -1917,6 +1917,69 @@ describe('ActivityForm', () => {
         expect(sent[0]?.body.wod_results).toEqual([{ wod_id: 'fran', rx: true, ...result }]);
       });
 
+      describe('the hints to count the reps (SC-WEB-472)', () => {
+        // The AMRAP of Tuesday: 8/6 ring rows, 8 dumbbell bench press, 10 cal air bike.
+        const tuesday = [
+          { name: 'Ring rows', unit: 'reps', quantity: { men: 8, women: 6 } },
+          { code: 'dumbbell_bench_press', unit: 'reps', quantity: { men: 8 } },
+          { code: 'air_bike', unit: 'calories', quantity: { men: 10 } },
+        ];
+        const run = { code: 'run', unit: 'meters', quantity: { men: 1000 } };
+        const capped = { ...typed, format: 'for_time', scoring: 'time', time_cap_seconds: 1500 };
+
+        it.each([
+          ['women', 'Un tour fait 24 reps, les calories comptées comme des reps.'],
+          ['men', 'Un tour fait 26 reps, les calories comptées comme des reps.'],
+        ])('says the reps of a round of the AMRAP of Tuesday (%s)', async (division, hint) => {
+          server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, division })));
+          await chooseTyped({ ...amrap, parts: [{ exercises: tuesday }] });
+          expect(screen.getByText(hint)).toBeVisible();
+          expect(field('Tours')).toHaveAccessibleDescription(hint);
+        });
+
+        it('says the part counted, and no round with metres', async () => {
+          const boxJumps = { code: 'box_jump', unit: 'reps', quantity: { men: 20 } };
+          await chooseTyped({ ...amrap, parts: [{ exercises: [run] }, { exercises: [boxJumps] }] });
+          expect(
+            screen.getByText('Compte les tours de la partie 2 seulement. Un tour fait 20 reps.'),
+          ).toBeVisible();
+        });
+
+        it('gives no misleading total of an AMRAP with metres', async () => {
+          await chooseTyped({ ...amrap, parts: [{ exercises: [...tuesday, run] }] });
+          expect(screen.queryByText(/Un tour fait/)).not.toBeInTheDocument();
+        });
+
+        it('gives no misleading total of a For Time with metres', async () => {
+          await chooseTyped({ ...capped, parts: [{ exercises: [run] }, { exercises: tuesday }] });
+          fireEvent.click(screen.getByRole('checkbox', { name: 'Pas fini avant le cap' }));
+          expect(field('Reps faites au cap')).toBeInTheDocument();
+        });
+
+        it('says the reps of a whole For Time not finished', async () => {
+          await chooseTyped({ ...capped, parts: [{ rounds: 4, exercises: tuesday }] });
+          fireEvent.click(screen.getByRole('checkbox', { name: 'Pas fini avant le cap' }));
+          expect(field('Reps faites au cap (sur 96)')).toBeInTheDocument();
+        });
+
+        it('takes the reps only of an AMRAP at the max of reps, with 0 round', async () => {
+          const muscleUps = { code: 'bar_muscle_up', unit: 'reps' };
+          await chooseTyped({
+            ...amrap,
+            duration_seconds: 480,
+            parts: [{ exercises: [muscleUps] }],
+          });
+          expect(screen.queryByRole('textbox', { name: 'Tours' })).not.toBeInTheDocument();
+          const sent = recordWith(() => recorded());
+          type(field('Reps'), '37');
+          fireEvent.click(save());
+          await waitFor(() => expect(sent).toHaveLength(1));
+          expect(sent[0]?.body.wod_results).toEqual([
+            { wod_id: 'fran', rx: false, rounds: 0, reps: 37 },
+          ]);
+        });
+      });
+
       it("shows a Max's sets with the reps of the division, its exercise as written (SC-WEB-470)", async () => {
         const scaled = { quantity: { men: 4 } };
         const parts = [

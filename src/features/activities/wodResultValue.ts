@@ -11,7 +11,8 @@ type ResultValue = { written: string; spoken?: string };
  * The result of a typed WOD by its scoring and variant (README backend
  * §2.3, §2.5): « 12:41 » or « Pas fini · 143 reps » (For Time, the reps
  * entered when not finished at the cap), « 3:12 de travail » (EMOM
- * Cumulative time), « 5 + 25 » (AMRAP), « 9 min + 4 reps » (EMOM Death by,
+ * Cumulative time), « 5 + 25 » (AMRAP), « 37 reps » (AMRAP without a
+ * round done), « 9 min + 4 reps » (EMOM Death by,
  * its minutes done in `rounds`), « 86 reps » (EMOM Max reps, Tabata),
  * « 112,5 kg » (Max, in its unit). The API gives the values of its scoring,
  * the others null.
@@ -59,6 +60,9 @@ export function wodResultValue(
       }),
     };
   }
+  // No round done, its reps only, whatever the AMRAP: one at the max of reps sends 0 round
+  // (SC-WEB-472), and the result does not say which it is.
+  if (rounds === 0) return { written: reps };
   return {
     written: t('wodResult.value.roundsReps', { rounds, reps: result.reps ?? 0 }),
     spoken: t('wodResult.value.spokenAnd', {
