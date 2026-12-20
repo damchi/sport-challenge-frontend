@@ -391,7 +391,7 @@ export interface paths {
          *     equal ones still sharing a rank.
          *
          *     In the `elimination` category, `elimination` gives the live situation: the
-         *     survivors first, by total progress over their base week
+         *     survivors first, by total progress, week over week
          *     (`progress_meters`) then by distance, or by distance alone in a
          *     challenge whose `elimination_ranking` is `cumulative_distance`
          *     (finished before the rule); then the participants in a
@@ -2594,6 +2594,11 @@ export interface components {
              * @description The instant the ranking was computed at; the weeks locked at it are judged.
              */
             computed_at: string;
+            /**
+             * @description The week ranked, with the `week` parameter of `getLeaderboard`;
+             *     null for every other ranking.
+             */
+            week: components["schemas"]["LeaderboardWeek"] | null;
             /** @description The categories of the challenge, in their order. */
             categories: components["schemas"]["CategoryRanking"][];
             /**
@@ -2602,6 +2607,15 @@ export interface components {
              *     admin correction: `podium`, `me` and `next_cursor` null.
              */
             overall: components["schemas"]["OverallRanking"] | null;
+        };
+        LeaderboardWeek: {
+            /** @description The number of the week in the challenge, from 1. */
+            number: number;
+            /**
+             * @description The week is locked (7 am, local time, on the first day of the next
+             *     week); its ranking is provisional until then.
+             */
+            locked: boolean;
         };
         OverallRanking: {
             /** @description How many participants are ranked, abandoned ones and deleted accounts left out. */
@@ -2797,8 +2811,9 @@ export interface components {
              */
             outcome: "reached" | "missed" | "eliminated" | "in_progress" | "not_judged";
             /**
-             * @description What the distance of the week is above the distance of the base
-             *     week, 0 under it (README §2.3), when the week counts; null when
+             * @description What the distance of the week is above the distance of the week
+             *     before, or above the missed minimum for the week after a reached
+             *     double, 0 under it (README §2.3), when the week counts; null when
              *     it does not, and in a challenge whose `elimination_ranking` is
              *     `cumulative_distance`.
              */
@@ -2861,7 +2876,11 @@ export interface components {
             /** @description Null for a participant who abandoned. */
             rank: number | null;
             user: components["schemas"]["LeaderboardUser"];
-            /** @description Null for a participant who abandoned. */
+            /**
+             * @description Null for a participant who abandoned. 0 or more, except in the
+             *     ranking of a week of the `elimination` category (`week` of
+             *     `getLeaderboard`), whose progress of the week may be below 0.
+             */
             value: number | null;
             abandoned: boolean;
             /** @description Only in the `elimination` category, and null for a participant who abandoned. */
@@ -2910,15 +2929,16 @@ export interface components {
              * @description The total progress that ranks a survivor (README §2.3): the sum,
              *     over each week after their base week (week 1, or the week they
              *     joined in) up to the current one, of what its distance is above
-             *     the distance of the base week, 0 for a week under it: never below
-             *     0. 0 during the base week; at the start of a week, that week
-             *     counts 0 until its distance passes the base. After the end of the
-             *     challenge, the final score. The missed week and the
+             *     the distance of the week before, 0 for a week under it: never
+             *     below 0. Without a double-or-nothing, once the weeks are locked,
+             *     the last week minus the base week. 0 during the base week; at the start of a week, that week
+             *     counts 0 until its distance passes the week before. After the end
+             *     of the challenge, the final score. The missed week and the
              *     double-or-nothing week of a participant who had one never count,
-             *     and when the missed week is
-             *     the base week, the base is the missed minimum, not the distance
-             *     covered. Given in a double-or-nothing week too, where it does not
-             *     rank (`double_or_nothing`). Null when eliminated, before the
+             *     and the week after a reached double counts from the missed
+             *     minimum, not the distance of the double. Given in a
+             *     double-or-nothing week too, where it does not rank
+             *     (`double_or_nothing`). Null when eliminated, before the
              *     start, and in a challenge whose `elimination_ranking` is
              *     `cumulative_distance`.
              */
@@ -4300,6 +4320,32 @@ export interface operations {
                  *     (`categories` empty); CrossFit: 400 `validation_failed` on `category`.
                  */
                 category?: "cumulative_time" | "cumulative_distance" | "elimination" | "points" | "cumulative_elevation" | "attendance" | "overall";
+                /**
+                 * @description The number of the week whose result ranks `category`; without,
+                 *     the rankings of the whole challenge. Only with `category`, other
+                 *     than `overall`, and a week of the challenge that has started
+                 *     (otherwise 400 `validation_failed` on `week`; in a CrossFit
+                 *     challenge, only with `wod`). A category not in the challenge
+                 *     answers 400 `validation_failed` on `category`. With `cursor`, the
+                 *     week of the cursor (otherwise 400 `validation_failed` on
+                 *     `cursor`).
+                 *
+                 *     The ranking of the week is that of its weekly podium (README
+                 *     §2.3): `value` is the time, distance or elevation gain of the
+                 *     week, the points of the week in the `points` category
+                 *     (provisional until the week locks), the progress of the week in
+                 *     the `elimination` category (it may be 0 or less: never on the
+                 *     podium). Only the participants ranked in the week are listed:
+                 *     in the `elimination` category, neither one in their base week,
+                 *     nor one eliminated from their elimination week on, nor the weeks
+                 *     around a double or nothing (`me` is then null); one
+                 *     who abandoned once the week was locked is ranked there, with
+                 *     `abandoned` false. `elimination` and `provisional_points` are
+                 *     null, `overall` too. Always computed from the activities, even
+                 *     once the results are frozen: a deleted account is left out and
+                 *     the participants after it move up.
+                 */
+                week?: number;
                 /** @description How many lines after the podium; without, every line. Required with `cursor`. */
                 limit?: number;
                 /** @description The `next_cursor` of the previous page of the category, as is. */
@@ -4324,7 +4370,7 @@ export interface operations {
             };
             /**
              * @description The request does not match the contract (`validation_failed`,
-             *     `params.fields` listing `category`, `limit` or `cursor`), or the
+             *     `params.fields` listing `category`, `week`, `limit` or `cursor`), or the
              *     ranking of the category changed since the cursor was given
              *     (`cursor_invalid`: start again from the first page).
              */

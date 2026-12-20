@@ -110,6 +110,7 @@ export function answerLeaderboard(
   const overall = overallOf(categories);
   return {
     computed_at: computedAt,
+    week: null,
     categories: shown.map((category) => ({
       ...category,
       ...cut(category.entries, onCategoryPodium, query, myId),

@@ -171,14 +171,22 @@ export function useParticipantWeeks(
  * (`me`) wherever it is. Each size of each category is cached on its own,
  * under the leaderboard (reloaded with it). The ranking changed since a
  * cursor was given (`cursor_invalid`): it starts again from the first page,
- * without the error banner.
+ * without the error banner. With `week`, the ranking of that week, each page
+ * with the week ranked (`locked`: no longer provisional).
  */
 export function useCategoryLeaderboard(
   challengeId: string,
   category: CategoryType,
   size: PageSize,
+  week?: number,
 ) {
-  return usePagedRanking(challengeId, category, size, (data) => data.categories[0]);
+  return usePagedRanking(
+    challengeId,
+    category,
+    size,
+    (data) => data.categories[0] && { ...data.categories[0], week: data.week },
+    week,
+  );
 }
 
 /**
@@ -200,11 +208,12 @@ function usePagedRanking<Page extends { next_cursor: string | null }>(
   category: CategoryType | 'overall',
   size: PageSize,
   pageOf: (data: Leaderboard) => Page | null | undefined,
+  week?: number,
 ) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const query = useInfiniteQuery({
-    queryKey: queryKeys.challenges.leaderboardCategory(challengeId, category, size),
+    queryKey: queryKeys.challenges.leaderboardCategory(challengeId, category, size, week),
     staleTime: staleTimes.leaderboard,
     meta: { restartsOnInvalidCursor: true },
     initialPageParam: undefined as string | undefined,
@@ -212,7 +221,7 @@ function usePagedRanking<Page extends { next_cursor: string | null }>(
       const { data } = await client.GET('/api/v1/challenges/{challengeId}/leaderboard', {
         params: {
           path: { challengeId },
-          query: { category, limit: pageLimit(size), cursor: pageParam },
+          query: { category, week, limit: pageLimit(size), cursor: pageParam },
         },
         signal,
       });
@@ -225,10 +234,10 @@ function usePagedRanking<Page extends { next_cursor: string | null }>(
   const reset = useCallback(
     () =>
       queryClient.resetQueries({
-        queryKey: queryKeys.challenges.leaderboardCategory(challengeId, category, size),
+        queryKey: queryKeys.challenges.leaderboardCategory(challengeId, category, size, week),
         exact: true,
       }),
-    [queryClient, challengeId, category, size],
+    [queryClient, challengeId, category, size, week],
   );
   // Restarts in a row, without a next page read in between: a ranking that
   // keeps moving (or a server that keeps refusing) stops them, the list then

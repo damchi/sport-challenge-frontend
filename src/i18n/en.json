@@ -906,7 +906,15 @@
       "bronze": "Br.",
       "out": "Abandoned"
     },
-    "elevation": "{{elevation}} climbed"
+    "elevation": "{{elevation}} climbed",
+    "view": "Leaderboard view",
+    "total": "Total",
+    "byWeek": "By week",
+    "week": "Week",
+    "weekOption": "{{week}} · {{start}} – {{end}}",
+    "weekUpcoming": "This week has not started yet.",
+    "weekProvisional": "Provisional: this ranking may still change until {{date}}, challenge time.",
+    "weekEmpty": "No one is ranked this week."
   },
   "sheet": {
     "close": "Close"
