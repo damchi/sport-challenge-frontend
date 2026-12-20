@@ -337,6 +337,17 @@ describe('ActivityList', () => {
       expect(resultsOf(await item('Course'))).toEqual([]);
     });
 
+    it('shows a time per set: its total, then each set (SC-WEB-473)', async () => {
+      const sets = { set_times: [122, 146, 165, 180, 155], reps: null };
+      listing([{ ...crossfit, wod_results: [{ ...forTime, scoring: 'set_times', ...sets }] }]);
+      renderList();
+
+      expect(resultsOf(await item('CrossFit'))[0]?.slice(3, 5)).toEqual([
+        '12:4812 minutes 48 secondesScaled',
+        '2:02 · 2:26 · 2:45 · 3:00 · 2:35',
+      ]);
+    });
+
     it('leaves out the title of a challenge left, its WOD last', async () => {
       listing([{ ...crossfit, contributions: crossfit.contributions.slice(1) }]);
       renderList();

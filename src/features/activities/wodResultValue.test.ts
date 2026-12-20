@@ -5,7 +5,7 @@ import { wodResultValue, type WodResult } from './wodResultValue';
 type Values = Pick<
   WodResult,
   'scoring' | 'variant' | 'time_seconds' | 'rounds' | 'reps' | 'max_value' | 'max_unit'
->;
+> & { set_times?: WodResult['set_times'] };
 
 const nothing = {
   variant: null,
@@ -28,6 +28,12 @@ const max = (max_value: number, max_unit: Values['max_unit']): Values => ({
   scoring: 'max',
   max_value,
   max_unit,
+});
+
+const setTimes = (set_times: (number | null)[]): Values => ({
+  ...nothing,
+  scoring: 'set_times',
+  set_times,
 });
 
 // Intl and the texts separate a number from its unit by a no-break space.
@@ -54,8 +60,11 @@ describe('wodResultValue', () => {
     [max(75, 'cm'), '75 cm', '75 cm'],
     [max(75, null), '', ''],
     [{ ...max(75, 'kg'), max_value: null }, '', ''],
-    // Its times per set are not shown yet (SC-WEB-473), never a guessed « 0 + 0 ».
-    [{ ...nothing, scoring: 'set_times', rounds: 0, reps: 0 }, '', ''],
+    // A time per set (SC-WEB-473): all finished, some, none; without them, nothing.
+    [setTimes([122, 146, 165, 180, 155]), '12:48', '12:48'],
+    [setTimes([122, 146, 165, null, null]), '3 séries sur 5 · 7:13', '3 of 5 sets · 7:13'],
+    [setTimes([null, null]), '0 série sur 2', '0 of 2 sets'],
+    [{ ...nothing, scoring: 'set_times' }, '', ''],
   ])('writes %j as "%s" in French, "%s" in English', (result, french, english) => {
     expect(plain(wodResultValue(result, i18n.getFixedT('fr')).written)).toBe(french);
     expect(plain(wodResultValue(result, i18n.getFixedT('en')).written)).toBe(english);
@@ -68,6 +77,9 @@ describe('wodResultValue', () => {
     [{ ...emom('death_by'), rounds: 1, reps: 0 }, '1 minute et 0 rep'],
     [{ ...emom('cumulative_time'), time_seconds: 192 }, '3 minutes 12 secondes de travail'],
     [{ ...tabata('total'), reps: 86 }, undefined],
+    [setTimes([122, 146, 165, 180, 155]), '12 minutes 48 secondes'],
+    [setTimes([122, 146, 165, null, null]), '3 séries finies sur 5, 7 minutes 13 secondes'],
+    [setTimes([null]), '0 série finie sur 1'],
   ])('reads %j out as "%s"', (result, spoken) => {
     expect(plain(wodResultValue(result, i18n.getFixedT('fr')).spoken)).toBe(spoken);
   });

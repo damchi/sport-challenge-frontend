@@ -1,13 +1,15 @@
 import { useTranslation } from 'react-i18next';
 import { challengeStartDay } from '../../domain/format/challengeDates';
+import { formatStopwatch } from '../../domain/format/duration';
 import { WodFormatPill } from '../challenges/program/WodDetails';
 import { useWodName } from '../challenges/program/useWodName';
-import { wodResultValue, type WodResult } from './wodResultValue';
+import { spokenDuration, wodResultValue, type WodResult } from './wodResultValue';
 
 /**
  * The result of a typed WOD of an activity: the WOD's title and its day, or
  * its name alone without a title (« AMRAP 15 min du mardi 1 déc. »), its
- * format, then the value and Rx or Scaled. With `challengeTitle`, the title of the
+ * format, then the value and Rx or Scaled, and the time of each set under
+ * them, « – » for a set not finished (Q-AG). With `challengeTitle`, the title of the
  * WOD's challenge follows its own; its heading is of `level` (4 under the
  * sport's heading of a row).
  */
@@ -46,7 +48,30 @@ export function WodResultBox({
         {spoken !== undefined && <span className="sr-only">{spoken}</span>}
         {result.rx !== null && <RxBadge rx={result.rx} />}
       </p>
+      {result.set_times && result.set_times.length > 0 && <SetTimes times={result.set_times} />}
     </div>
+  );
+}
+
+/** « 2:02 · 2:26 · – », each set read out: « Série 3 pas finie ». */
+function SetTimes({ times }: { times: readonly (number | null)[] }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <p aria-hidden="true" className="mt-1 text-muted tabular-nums">
+        {times.map((time) => (time === null ? '–' : formatStopwatch(time))).join(' · ')}
+      </p>
+      <ol className="sr-only">
+        {times.map((time, index) => (
+          // A set has no id of its own: its place in the WOD.
+          <li key={index}>
+            {time === null
+              ? t('wodResult.value.setNotFinished', { number: index + 1 })
+              : t('wodResult.value.setTime', { number: index + 1, time: spokenDuration(time, t) })}
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 
