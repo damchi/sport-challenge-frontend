@@ -20,7 +20,6 @@ const fran: WOD = {
   id: '00000000-0000-4000-8000-000000000001',
   day: '2026-11-03',
   title: 'Fran',
-  description: 'Pour le temps',
   coach_note: null,
   format: 'for_time',
   variant: null,
@@ -30,6 +29,7 @@ const fran: WOD = {
   scoring: 'time',
   editable: false,
   has_counting_result: false,
+  my_result_activity_id: null,
   parts: [],
   start_interval_seconds: null,
 };
@@ -109,11 +109,9 @@ describe('AdminWodCreate', () => {
     await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
     expect(sent[0]).toMatchObject({ dry_run: true, day: '2026-11-02', title: 'Grace' });
     expect(sent[0]).not.toHaveProperty('reason');
-    expect(sent[0]).toMatchObject({
-      format: 'tabata',
-      description: '30 clean and jerks',
-      coach_note: 'Charge légère',
-    });
+    expect(sent[0]).toMatchObject({ format: 'tabata', coach_note: 'Charge légère' });
+    // The description typed, never sent: the API has none any more.
+    expect(sent[0]).not.toHaveProperty('description');
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     const dialog = screen.getByRole('dialog', { name: 'Ajouter le WOD ?' });

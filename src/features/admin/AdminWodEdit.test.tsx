@@ -21,7 +21,6 @@ const fran: WOD = {
   id: '00000000-0000-4000-8000-000000000001',
   day: '2026-11-03',
   title: 'Fran',
-  description: '21-15-9 thrusters et tractions',
   coach_note: 'Rythme régulier',
   format: 'for_time',
   variant: null,
@@ -31,6 +30,7 @@ const fran: WOD = {
   scoring: 'time',
   editable: false,
   has_counting_result: true,
+  my_result_activity_id: null,
   parts: [],
   start_interval_seconds: null,
 };
@@ -39,6 +39,7 @@ const other: WOD = {
   id: '00000000-0000-4000-8000-000000000002',
   day: '2026-11-04',
   has_counting_result: false,
+  my_result_activity_id: null,
 };
 // In the third week, editable.
 const cindy: WOD = {
@@ -47,6 +48,7 @@ const cindy: WOD = {
   day: '2026-11-17',
   editable: true,
   has_counting_result: false,
+  my_result_activity_id: null,
 };
 
 // Scored, a Max with its time given.
@@ -189,8 +191,8 @@ describe('AdminWodEdit', () => {
       title: 'Fran',
     });
     expect(sent[0]).not.toHaveProperty('reason');
-    // The texts as changed, the coach note emptied sent as none.
-    expect(sent[0]).toMatchObject({ description: 'Max de tours : 5 tractions, 10 pompes' });
+    // The description typed never sent, the coach note emptied sent as none.
+    expect(sent[0]).not.toHaveProperty('description');
     expect(sent[0]).not.toHaveProperty('coach_note');
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
@@ -203,7 +205,7 @@ describe('AdminWodEdit', () => {
     // The sheet says which WOD is changed, by its name as sent.
     expect(router.state.location.state).toEqual({ changedWod: 'Fran' });
     expect(sent[1]).toMatchObject({ dry_run: false, reason: 'Type corrigé' });
-    expect(sent[1]).toMatchObject({ description: sent[0]?.description });
+    expect(sent[1]).not.toHaveProperty('description');
   });
 
   it('previews a scored WOD made an EMOM, its variant and duration free', async () => {

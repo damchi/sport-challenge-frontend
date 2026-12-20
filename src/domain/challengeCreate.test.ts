@@ -147,7 +147,10 @@ describe('refusedWodFields', () => {
 });
 
 describe('wodOutOfChallenge', () => {
-  const wod = (rank: number) => ({ rank, wod: { format: 'for_time' as const, title: 'Fran' } });
+  const wod = (rank: number) => ({
+    rank,
+    wod: { format: 'for_time' as const, title: 'Fran', parts: [] },
+  });
 
   it('keeps a WOD within the weeks, from today on', () => {
     expect(wodOutOfChallenge(wod(0), '2026-11-23', 2, '2026-11-23')).toBe(false);
@@ -189,7 +192,7 @@ describe('wodOutOfChallenge', () => {
 });
 
 describe('changedCreationWods', () => {
-  const wod = (title: string) => ({ format: 'for_time' as const, title });
+  const wod = (title: string) => ({ format: 'for_time' as const, title, parts: [] });
   const wods = [
     { rank: 0, wod: wod('Fran') },
     { rank: 0, wod: wod('Cindy') },
@@ -374,8 +377,8 @@ describe('challengeCreateRequest', () => {
 
   describe('wods', () => {
     const CROSSFIT_VALUES = { ...VALUES, reference_sport: 'crossfit' };
-    const amrap = { format: 'amrap' as const, duration_seconds: 720, title: 'Cindy' };
-    const forTime = { format: 'for_time' as const, description: '21-15-9' };
+    const amrap = { format: 'amrap' as const, duration_seconds: 720, title: 'Cindy', parts: [] };
+    const forTime = { format: 'for_time' as const, parts: [] };
 
     it('sends none without a WOD', () => {
       expect(challengeCreateRequest(CROSSFIT_VALUES, SPORTS, [])).not.toHaveProperty('wods');

@@ -39,9 +39,18 @@ function errors(input: Record<string, unknown>): string[] {
   return (result.error?.issues ?? []).map(({ path, message }) => `${path.join('.')}: ${message}`);
 }
 
+// A part of 21 Thrusters, as typed.
+const thrusters = {
+  ...ONE_SET,
+  exercises: [
+    { code: 'thruster', unit: 'reps', ...NO_MEASURES, quantity: { men: '21', women: '' } },
+  ],
+};
+
 describe('wodCreateSchema', () => {
   it('gives the request, trimmed, without an empty title', () => {
-    const wod = { format: 'for_time', day: '2026-12-03', description: '21-15-9' };
+    // Its description typed, no longer sent (SC-API-773); its parts always.
+    const wod = { format: 'for_time', day: '2026-12-03', parts: [] };
     expect(schema.parse(valid)).toEqual(wod);
     expect(schema.parse({ ...valid, title: '  ' })).toEqual(wod);
     expect(schema.parse({ ...valid, title: ' Fran ', description: ' 21-15-9\n' })).toEqual({
@@ -56,11 +65,11 @@ describe('wodCreateSchema', () => {
       format: 'for_time',
       day: '2026-12-03',
       title: 'Fran',
+      parts: [],
     });
-    expect(schema.parse({ ...valid, title: 'Fran' })).toMatchObject({
-      title: 'Fran',
-      description: '21-15-9',
-    });
+    expect(schema.parse({ ...valid, title: 'Fran' })).toMatchObject({ title: 'Fran' });
+    // An exercise alone too (Q-AB), untitled WODs being read back without a description.
+    expect(errors({ title: '', description: '', parts: [thrusters] })).toEqual([]);
     // Neither, whatever their blanks, nor a description only invisible.
     for (const blank of ['', ' ', '\n', '\t', ' \t\n ', '\u200d']) {
       expect(errors({ title: ' ', description: blank })).toEqual(['title: wodForm.title.required']);
@@ -68,9 +77,7 @@ describe('wodCreateSchema', () => {
   });
 
   it('accepts a description of 2000 characters, refuses 2001 and a forbidden character', () => {
-    expect(schema.parse({ ...valid, description: 'a'.repeat(2000) }).description).toHaveLength(
-      2000,
-    );
+    expect(errors({ description: 'a'.repeat(2000) })).toEqual([]);
     expect(errors({ description: 'a'.repeat(2001) })).toEqual([
       'description: challengeCreate.fields.description.length',
     ]);
@@ -240,17 +247,11 @@ describe('wodCreateSchema', () => {
 });
 
 describe('wodInput', () => {
-  const published = {
-    day: '2026-12-03',
-    title: null,
-    description: 'Pour le temps',
-    format: 'for_time',
-  } as const;
+  const published = { day: '2026-12-03', title: 'Fran', format: 'for_time' } as const;
 
   it('gives back the request of a published WOD', () => {
-    const { day, description, format } = published;
-    expect(schema.parse(wodInput(published))).toEqual({ day, description, format });
-    expect(wodInput({ ...published, title: 'Fran' }).title).toBe('Fran');
+    const { day, title, format } = published;
+    expect(schema.parse(wodInput(published))).toEqual({ day, title, format, parts: [] });
   });
 
   it('opens the coach note of the WOD, none when null', () => {
@@ -292,7 +293,13 @@ describe('wodInput', () => {
       ).toEqual(['duration_minutes: wodForm.duration.maxRange']);
     }
     // Opened and sent back, as when changed or duplicated.
-    const published = wodInput({ ...max, ...valid, format: 'max', duration_seconds: 630 });
+    const published = wodInput({
+      ...max,
+      ...valid,
+      title: 'Max',
+      format: 'max',
+      duration_seconds: 630,
+    });
     expect(published).toMatchObject({ duration_minutes: '10', duration_seconds: '30' });
     expect(schema.parse(published)).toMatchObject({ max_unit: 'cm', duration_seconds: 630 });
   });
@@ -341,15 +348,12 @@ describe('wodInput', () => {
     expect(wodInput({ ...published, variant: 'max_reps' }).tabata_variant).toBe('total');
   });
 
-  it('opens a WOD without a description, absent or null, sent back without one', () => {
-    const withoutDescription = { ...published, title: 'Fran', description: undefined };
-    for (const wod of [withoutDescription, { ...withoutDescription, description: null }]) {
-      const input = wodInput(wod);
-      expect(input.description).toBe('');
-      expect(schema.parse(input)).not.toHaveProperty('description');
-    }
-    // Without a title either: refused on the title.
-    expect(errors(wodInput({ ...published, description: null }))).toEqual([
+  it('opens a WOD with its description field empty, never sent (SC-API-773)', () => {
+    const input = wodInput({ ...published, title: 'Fran' });
+    expect(input.description).toBe('');
+    expect(schema.parse({ ...input, description: '21-15-9' })).not.toHaveProperty('description');
+    // Without a title or an exercise either: refused on the title.
+    expect(errors(wodInput({ ...published, title: null }))).toEqual([
       'title: wodForm.title.required',
     ]);
   });
@@ -357,7 +361,7 @@ describe('wodInput', () => {
   it('gives back the entry of a request sent, to go back to it', () => {
     const sent = schema.parse({ ...valid, title: 'Fran', coach_note: 'Vite' });
     expect(schema.parse(wodInput(sent))).toEqual(sent);
-    const untitled = schema.parse(valid);
+    const untitled = schema.parse({ ...valid, parts: [thrusters] });
     expect(untitled).not.toHaveProperty('title');
     expect(schema.parse(wodInput(untitled))).toEqual(untitled);
   });
@@ -408,8 +412,9 @@ describe('parts (Q-AB, SC-WEB-479)', () => {
     );
     const max = { ...valid, format: 'max', max_unit: 'kg', parts: maxEntries, ...interval };
     expect(schema.parse(max)).toMatchObject({ parts: maxParts, start_interval_seconds: 210 });
+    // Without an exercise, still sent, as the API requires: it refuses them empty.
     const none = schema.parse(valid);
-    expect(none).not.toHaveProperty('parts');
+    expect(none).toMatchObject({ parts: [] });
     expect(none).not.toHaveProperty('start_interval_seconds');
   });
 

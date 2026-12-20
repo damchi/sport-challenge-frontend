@@ -30,6 +30,8 @@ export function wodResultValue(
     const symbol = t(`wodForm.maxUnit.${result.max_unit}.name`);
     return { written: t('wodResult.value.max', { value: result.max_value, symbol }) };
   }
+  // shortcut: its times per set are not shown yet, rather than a guessed « 0 + 0 »; SC-WEB-473.
+  if (result.scoring === 'set_times') return { written: '' };
   const reps = t('wodResult.value.reps', { count: result.reps ?? 0 });
   if (result.scoring === 'reps') return { written: reps };
   if (result.scoring === 'time') {

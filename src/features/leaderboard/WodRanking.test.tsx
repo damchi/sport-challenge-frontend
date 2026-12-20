@@ -38,7 +38,6 @@ const fran: WOD = {
   id: '00000000-0000-4000-8000-0000000000f1',
   day: '2026-12-01',
   title: 'Fran',
-  description: '21-15-9 thrusters et tractions',
   coach_note: 'Rythme régulier',
   format: 'for_time',
   variant: null,
@@ -48,6 +47,7 @@ const fran: WOD = {
   scoring: 'time',
   editable: true,
   has_counting_result: true,
+  my_result_activity_id: null,
   parts: [],
   start_interval_seconds: null,
 };
@@ -84,7 +84,14 @@ const ranking: Leaderboard = {
           abandoned: false,
           elimination: null,
           provisional_points: null,
-          score: { rx: true, time_seconds: 702, rounds: null, reps: null, max_value: null },
+          score: {
+            rx: true,
+            time_seconds: 702,
+            rounds: null,
+            reps: null,
+            max_value: null,
+            set_times: null,
+          },
         },
       ],
       entries: [],
@@ -170,8 +177,7 @@ describe('WodRanking', () => {
     // The type, a heading under the page's, then its time cap.
     expect(within(main).getByRole('heading', { level: 2, name: 'For Time' })).toBeInTheDocument();
     expect(within(main).getByText('Time cap 10 min')).toBeInTheDocument();
-    // Its card: the description, the coach's note in its box.
-    expect(within(main).getByText('21-15-9 thrusters et tractions')).toBeInTheDocument();
+    // Its card: the coach's note in its box.
     expect(within(main).getByText('Coach')).toBeInTheDocument();
     expect(within(main).getByText('Rythme régulier')).toBeInTheDocument();
     // The title is the page's only.
@@ -197,7 +203,10 @@ describe('WodRanking', () => {
     };
     const [scratch] = ranking.categories;
     const [first] = scratch?.podium ?? [];
-    const score = { rx: null, time_seconds: null, rounds: null, reps: null, max_value: 112.5 };
+    const score = {
+      ...{ rx: null, time_seconds: null, rounds: null, reps: null },
+      ...{ max_value: 112.5, set_times: null },
+    };
     const maxRanking: Leaderboard = {
       ...ranking,
       wod: { format: 'max', variant: null, max_unit: 'kg', scoring: 'max' },

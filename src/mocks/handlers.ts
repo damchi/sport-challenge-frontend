@@ -182,7 +182,6 @@ export const mockWods: Wod[] = [
     id: '00000000-0000-4000-8000-0000000000c1',
     day: '2026-11-17',
     title: 'Fran',
-    description: '21-15-9 thrusters et tractions, pour le temps.',
     coach_note: null,
     format: 'for_time',
     variant: null,
@@ -192,6 +191,7 @@ export const mockWods: Wod[] = [
     scoring: 'time',
     editable: true,
     has_counting_result: false,
+    my_result_activity_id: null,
     parts: [
       {
         rounds: 3,
@@ -1037,18 +1037,22 @@ export const handlers = [
         id: '00000000-0000-4000-8000-0000000000c3',
         day: body.day,
         title: body.title ?? null,
-        description: body.description ?? null,
         coach_note: body.coach_note ?? null,
         format: body.format,
         variant: body.variant ?? null,
         duration_seconds: body.duration_seconds ?? null,
         time_cap_seconds: body.time_cap_seconds ?? null,
         max_unit: body.max_unit ?? null,
-        // As the server judges it: by its format, an EMOM's by its variant.
-        scoring: mockScoringOf(body.format, body.variant ?? null),
+        // As the server judges it: by its format, an EMOM's by its variant, a
+        // For Time started at an interval set by set (Q-AG).
+        scoring:
+          body.format === 'for_time' && body.start_interval_seconds
+            ? 'set_times'
+            : mockScoringOf(body.format, body.variant ?? null),
         editable: true,
         // Always false for a WOD just created.
         has_counting_result: false,
+        my_result_activity_id: null,
         parts: body.parts ?? [],
         start_interval_seconds: body.start_interval_seconds ?? null,
       },

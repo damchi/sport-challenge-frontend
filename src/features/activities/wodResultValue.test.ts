@@ -52,6 +52,8 @@ describe('wodResultValue', () => {
     [max(75, 'cm'), '75 cm', '75 cm'],
     [max(75, null), '', ''],
     [{ ...max(75, 'kg'), max_value: null }, '', ''],
+    // Its times per set are not shown yet (SC-WEB-473), never a guessed « 0 + 0 ».
+    [{ ...nothing, scoring: 'set_times', rounds: 0, reps: 0 }, '', ''],
   ])('writes %j as "%s" in French, "%s" in English', (result, french, english) => {
     expect(plain(wodResultValue(result, i18n.getFixedT('fr')).written)).toBe(french);
     expect(plain(wodResultValue(result, i18n.getFixedT('en')).written)).toBe(english);

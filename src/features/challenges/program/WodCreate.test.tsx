@@ -252,13 +252,13 @@ describe('WodCreate', () => {
       fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } });
     enterText('Nom du WOD', ' Hero ');
     expect(await preview.findByText('Hero')).toBeInTheDocument();
-    // After a rule, the description, the coach note in its box.
+    // After a rule, the coach note in its box; the description no longer shown.
     enterText('Description du WOD', '400 m run\nMax deadlift');
-    expect(await preview.findByText(/^400 m run\sMax deadlift$/)).toBeInTheDocument();
     expect(preview.queryByText('Coach')).not.toBeInTheDocument();
     enterText('Note du coach (facultatif)', ' Tranquille ');
     expect(await preview.findByText('Tranquille')).toBeInTheDocument();
     expect(preview.getByText('Coach')).toBeInTheDocument();
+    expect(preview.queryByText(/400 m run/)).not.toBeInTheDocument();
     // The format shows once chosen, each setting once valid.
     expect(preview.queryByText(/^EMOM/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'EMOM' }));
@@ -316,7 +316,6 @@ describe('WodCreate', () => {
       id: '00000000-0000-4000-8000-0000000000a1',
       day: '2026-12-01',
       title: 'Grace',
-      description: '30 clean and jerks',
       coach_note: 'Lourd',
       format: 'amrap',
       variant: null,
@@ -327,6 +326,7 @@ describe('WodCreate', () => {
       // Its week locked, its result counting: its content is copied all the same.
       editable: false,
       has_counting_result: true,
+      my_result_activity_id: null,
       parts: [],
       start_interval_seconds: null,
     };
@@ -360,9 +360,9 @@ describe('WodCreate', () => {
           format: 'amrap',
           day: '2026-12-06',
           title: 'Grace',
-          description: '30 clean and jerks',
           coach_note: 'Lourd',
           duration_seconds: 1200,
+          parts: [],
         }),
       );
     });
@@ -478,7 +478,6 @@ describe('WodCreate', () => {
         id: '00000000-0000-4000-8000-0000000000a2',
         day: '2026-12-01',
         title: 'Fran',
-        description: null,
         coach_note: null,
         format: 'for_time',
         variant: null,
@@ -488,6 +487,7 @@ describe('WodCreate', () => {
         scoring: 'time',
         editable: true,
         has_counting_result: false,
+        my_result_activity_id: null,
         parts,
         start_interval_seconds: null,
       };
@@ -1065,7 +1065,8 @@ describe('WodCreate', () => {
 
   describe('publishing', () => {
     const detail = { current_week: 1, status: 'ongoing' } as const;
-    const wod = { day: '2026-12-06', description: '21-15-9' };
+    // Described in the form, the description never sent; no exercise, no part.
+    const wod = { day: '2026-12-06', parts: [] };
     const published = { format: 'for_time', ...wod };
 
     // The requests sent, each answered by `answer`.
@@ -1161,9 +1162,7 @@ describe('WodCreate', () => {
         target: { value: 'Fran' },
       });
       publish();
-      await waitFor(() =>
-        expect(sent.mock.calls).toEqual([[{ format: 'for_time', day: wod.day, title: 'Fran' }]]),
-      );
+      await waitFor(() => expect(sent.mock.calls).toEqual([[{ ...published, title: 'Fran' }]]));
     });
 
     it('sends the name once written, trimmed', async () => {
@@ -1176,7 +1175,7 @@ describe('WodCreate', () => {
       await waitFor(() => expect(sent.mock.calls).toEqual([[{ ...published, title: 'Fran' }]]));
     });
 
-    it('publishes the WOD with its description and coach note, trimmed, without a kind', async () => {
+    it('publishes the WOD with its coach note trimmed, its description not sent, without a kind', async () => {
       const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
       open(detail);
       await fill(wod.day, 'For Time', ' 21-15-9\nthrusters et tractions ');
@@ -1184,12 +1183,8 @@ describe('WodCreate', () => {
         target: { value: ' Charge\nlourde ' },
       });
       publish();
-      const described = {
-        ...published,
-        description: '21-15-9\nthrusters et tractions',
-        coach_note: 'Charge\nlourde',
-      };
-      await waitFor(() => expect(sent.mock.calls).toEqual([[described]]));
+      const noted = { ...published, coach_note: 'Charge\nlourde' };
+      await waitFor(() => expect(sent.mock.calls).toEqual([[noted]]));
     });
 
     it('asks for the unit of a Max, without Rx', async () => {

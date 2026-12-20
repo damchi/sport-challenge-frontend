@@ -26,17 +26,9 @@ export function WodAside({
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
-  const [day, title, description, coachNote, parts, intervalMinutes, intervalSeconds] = useWatch({
+  const [day, title, coachNote, parts, intervalMinutes, intervalSeconds] = useWatch({
     control,
-    name: [
-      'day',
-      'title',
-      'description',
-      'coach_note',
-      'parts',
-      'interval_minutes',
-      'interval_seconds',
-    ],
+    name: ['day', 'title', 'coach_note', 'parts', 'interval_minutes', 'interval_seconds'],
   });
   const [
     format,
@@ -101,7 +93,6 @@ export function WodAside({
             wod={{
               ...typed,
               title: title.trim(),
-              description: description.trim(),
               coach_note: coachNote.trim(),
               parts: partsRequest(parts, format),
               start_interval_seconds: interval,
