@@ -1,4 +1,12 @@
-import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useController, useFormState, useWatch, type Control } from 'react-hook-form';
 import { ArrowDown, ArrowUp, ChevronDown, Copy, Plus, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -203,6 +211,18 @@ export function WodExercisesField({
       document.getElementById(setsFieldId(refusedSets))?.focus();
       return;
     }
+    const first = openRefused();
+    // A Max of several exercises has no « Choisir »: its first « Retirer ».
+    focusNext.current = () =>
+      first
+        ? inputs.current.get(first)
+        : (addButton.current ??
+          document.getElementById(`${titleId}-0-remove`) ??
+          // Locked, neither: its first card.
+          document.getElementById(`${titleId}-0-title`));
+  };
+  // A folded exercise holding a refusal opens to show it; gives the first value refused.
+  const openRefused = () => {
     const refusedPaths = lines.map(({ partIndex, index }) =>
       (['', 'scaled.'] as const)
         .flatMap((version) =>
@@ -214,23 +234,21 @@ export function WodExercisesField({
         )
         .filter((path) => control.getFieldState(path).invalid),
     );
-    const first = refusedPaths.flat()[0];
-    // A folded exercise holding a refusal opens to show it.
-    setOpened(
-      new Set([
-        ...opened,
-        ...lines.flatMap((_, number) => (refusedPaths[number]?.length ? [number] : [])),
-      ]),
+    const refusedNumbers = lines.flatMap((_, number) =>
+      refusedPaths[number]?.length ? [number] : [],
     );
-    // A Max of several exercises has no « Choisir »: its first « Retirer ».
-    focusNext.current = () =>
-      first
-        ? inputs.current.get(first)
-        : (addButton.current ??
-          document.getElementById(`${titleId}-0-remove`) ??
-          // Locked, neither: its first card.
-          document.getElementById(`${titleId}-0-title`));
+    if (refusedNumbers.length > 0) {
+      setOpened((current) => new Set([...current, ...refusedNumbers]));
+    }
+    return refusedPaths.flat()[0];
   };
+  // Each time a refusal comes, at the opening too (a WOD of a challenge being
+  // created), without the focus.
+  const refusedNow = errors.parts !== undefined;
+  const openRefusedNow = useEffectEvent(openRefused);
+  useEffect(() => {
+    if (refusedNow) openRefusedNow();
+  }, [refusedNow]);
   // Swaps the exercise `number` with its neighbour `by` away.
   const move = (number: number, by: 1 | -1) => {
     const from = lines[number];

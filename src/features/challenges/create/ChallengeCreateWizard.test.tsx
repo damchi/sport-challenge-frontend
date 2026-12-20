@@ -1672,7 +1672,7 @@ describe('ChallengeCreateWizard', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Modifier le WOD Cindy' }));
         await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD' });
         expect(wodName()).toHaveAccessibleDescription(expect.stringContaining('Valeur refusée'));
-        // Its exercise refused, said under the exercises, still folded.
+        // Its exercise refused, said under the exercises too.
         expect(screen.getByRole('group', { name: 'Exercices' })).toHaveAccessibleDescription(
           expect.stringContaining('Valeur refusée'),
         );
@@ -1700,6 +1700,94 @@ describe('ChallengeCreateWizard', () => {
         send();
         await screen.findByText('Défi c42');
         expect(bodies.at(-1)?.wods?.map((wod) => wod.title)).toEqual(['Cindy 2', 'Grace']);
+      });
+
+      // Monday's second block, untitled: 5 sets of loaded thrusters, a start every 3 min 30 s.
+      async function addSets() {
+        await openWod();
+        fireEvent.click(screen.getByRole('radio', { name: 'For Time' }));
+        await addExercise('For Time');
+        type(screen.getByRole('textbox', { name: 'Charge, hommes, Thrusters' }), '95');
+        type(screen.getByRole('textbox', { name: 'Nombre de séries' }), '5');
+        const start = within(screen.getByRole('group', { name: 'Départ toutes les (facultatif)' }));
+        type(start.getByRole('textbox', { name: 'Minutes' }), '3');
+        type(start.getByRole('textbox', { name: 'Secondes' }), '30');
+        await save('Ajouter au défi');
+      }
+      const sets = {
+        day: '2026-10-05',
+        format: 'for_time',
+        start_interval_seconds: 210,
+        parts: [
+          {
+            rounds: 5,
+            exercises: [
+              {
+                code: 'thruster',
+                unit: 'reps',
+                quantity: { men: 21 },
+                load: { men: 95, unit: 'lbs' },
+              },
+            ],
+          },
+        ],
+      };
+      const untitled = 'For Time du lundi 5 oct.';
+
+      it('sends the blocks of a Monday whole, and keeps them once changed or copied', async () => {
+        const bodies = answerCreation();
+        await reachWods();
+        await addWod('Max', () => {
+          fireEvent.click(screen.getByRole('radio', { name: 'cm' }));
+          type(wodName(), 'Box jump');
+        });
+        await addSets();
+        // Untitled: named by its type and day, its exercises below.
+        expect(step().getAllByRole('listitem')[1]?.firstElementChild).toHaveTextContent(
+          `${untitled}5 séries : 21 Thrusters`,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: `Modifier le WOD ${untitled}` }));
+        await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD' });
+        expect(screen.getByRole('textbox', { name: 'Nombre de séries' })).toHaveValue('5');
+        await save('Enregistrer');
+        fireEvent.click(screen.getByRole('button', { name: `Dupliquer le WOD ${untitled}` }));
+        await screen.findByRole('heading', { level: 2, name: 'Ajouter un WOD' });
+        fireEvent.change(day(), { target: { value: '2026-10-06' } });
+        await save('Ajouter au défi');
+
+        next();
+        await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
+        expect(screen.getByRole('region', { name: 'WODs' })).toHaveTextContent(
+          `lundi 5 oct. : Box jump, ${untitled}`,
+        );
+        send();
+        await screen.findByText('Défi c42');
+        expect(bodies[0]?.wods).toEqual([
+          { day: '2026-10-05', format: 'max', max_unit: 'cm', title: 'Box jump', parts: boxJumps },
+          sets,
+          { ...sets, day: '2026-10-06' },
+        ]);
+      });
+
+      it('marks the WOD whose load is refused, and opens it on its load', async () => {
+        answerCreation(() => refusal('wods.1.parts.0.exercises.0.load'));
+        await reachWods();
+        await addWod('For Time', () => type(wodName(), 'Fran'));
+        await addSets();
+        next();
+        await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
+        send();
+        await screen.findByText(`Le WOD « ${untitled} » a été refusé. Corrige-le, puis réessaie.`);
+        expect(marked()).toHaveLength(1);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier : WODs' }));
+        await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+        fireEvent.click(screen.getByRole('button', { name: `Modifier le WOD ${untitled}` }));
+        await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD' });
+        expect(
+          screen.getByRole('textbox', { name: 'Charge, hommes, Thrusters' }),
+        ).toHaveAccessibleDescription(expect.stringContaining('Valeur refusée'));
       });
 
       it('keeps the WODs for CrossFit alone across a change of sport', async () => {
