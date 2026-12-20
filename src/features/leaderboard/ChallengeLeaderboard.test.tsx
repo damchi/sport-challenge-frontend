@@ -2318,6 +2318,19 @@ describe('ChallengeLeaderboard, by week', () => {
     expect(await screen.findByText("Personne n'est classé cette semaine.")).toBeInTheDocument();
   });
 
+  it.each(['0', '5', '2.5', 'abc'])('shows the total for a wrong week %s', async (week) => {
+    answer();
+    const asked = byWeek({});
+    renderAt(`/challenges/${id}?category=cumulative_time&week=${week}`);
+
+    expect(within(await section('Podium')).getByText('julie')).toBeInTheDocument();
+    expect((await view()).getByRole('button', { name: 'Total' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(asked).toEqual([]);
+  });
+
   it('offers no week of the overall ranking', async () => {
     answer();
     byWeek({});
