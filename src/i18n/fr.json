@@ -927,7 +927,15 @@
       "bronze": "Br.",
       "out": "Abandons"
     },
-    "elevation": "{{elevation}} D+"
+    "elevation": "{{elevation}} D+",
+    "view": "Vue du classement",
+    "total": "Total",
+    "byWeek": "Par semaine",
+    "week": "Semaine",
+    "weekOption": "{{week}} · {{start}} – {{end}}",
+    "weekUpcoming": "Cette semaine n'a pas encore commencé.",
+    "weekProvisional": "Provisoire : ce classement peut encore changer jusqu'au {{date}}, heure du défi.",
+    "weekEmpty": "Personne n'est classé cette semaine."
   },
   "sheet": {
     "close": "Fermer"

@@ -2197,3 +2197,133 @@ describe('ChallengeLeaderboard, overall', () => {
     expect(await section('Abandoned')).toHaveTextContent('Abandoned');
   });
 });
+
+describe('ChallengeLeaderboard, by week', () => {
+  /** The rankings of each week asked (`week`), the total otherwise; the weeks asked, in order. */
+  function byWeek(weeks: Record<number, FullRanking[]>, locked = true) {
+    const asked: number[] = [];
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) => {
+        const week = Number(new URL(request.url).searchParams.get('week'));
+        if (!week) return HttpResponse.json<Leaderboard>(served(request, threeCategories));
+        asked.push(week);
+        return HttpResponse.json<Leaderboard>({
+          ...served(request, weeks[week] ?? []),
+          week: { number: week, locked },
+        });
+      }),
+    );
+    return asked;
+  }
+
+  const timeOf = (pseudo: string, seconds: number): FullRanking[] => [
+    { type: 'cumulative_time', ranked_count: 1, entries: [entry(pseudo, 1, seconds)] },
+  ];
+  const view = async () => within(await screen.findByRole('group', { name: 'Vue du classement' }));
+  const weekMenu = () => screen.getByRole('combobox', { name: 'Semaine' });
+
+  it('opens the current week, then another one of the menu, and back to the total', async () => {
+    answer();
+    const asked = byWeek({ 3: timeOf('nina', 3_600), 2: timeOf('hugo', 1_800) });
+    const router = renderAt(`/challenges/${id}?category=cumulative_time`);
+
+    const buttons = await view();
+    expect(buttons.getByRole('button', { name: 'Total' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(await section('Podium')).getByText('julie')).toBeInTheDocument();
+    fireEvent.click(buttons.getByRole('button', { name: 'Par semaine' }));
+
+    expect(within(await section('Podium')).getByText('nina')).toBeInTheDocument();
+    expect(weekMenu()).toHaveValue('3');
+    expect(within(weekMenu()).getAllByRole('option')).toHaveLength(4);
+    expect(router.state.location.search).toBe('?category=cumulative_time&week=3');
+
+    fireEvent.change(weekMenu(), { target: { value: '2' } });
+    expect(within(await section('Podium')).getByText('hugo')).toBeInTheDocument();
+    expect(asked).toEqual([3, 2]);
+
+    fireEvent.click(buttons.getByRole('button', { name: 'Total' }));
+    expect(within(await section('Podium')).getByText('julie')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Semaine' })).not.toBeInTheDocument();
+    expect(router.state.location.search).toBe('?category=cumulative_time');
+  });
+
+  it('opens the last week once the challenge is finished', async () => {
+    answer({ status: 'finished', current_week: null });
+    byWeek({});
+    renderAt(`/challenges/${id}?category=cumulative_time`);
+
+    fireEvent.click((await view()).getByRole('button', { name: 'Par semaine' }));
+    expect(weekMenu()).toHaveValue('4');
+  });
+
+  it('says a week to come has not started, without asking the server', async () => {
+    // In week 3 (the server's current week): the 4th is to come.
+    answer();
+    const asked = byWeek({ 4: timeOf('nina', 3_600) });
+    renderAt(`/challenges/${id}?category=cumulative_time&week=4`);
+
+    expect(await screen.findByText("Cette semaine n'a pas encore commencé.")).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Podium' })).not.toBeInTheDocument();
+    expect(asked).toEqual([]);
+  });
+
+  it('marks a week that is not locked yet as provisional', async () => {
+    answer();
+    byWeek({ 3: timeOf('nina', 3_600) }, false);
+    renderAt(`/challenges/${id}?category=cumulative_time&week=3`);
+
+    expect(within(await section('Podium')).getByText('nina')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Provisoire : ce classement peut encore changer jusqu'au lundi 23 novembre à 07 h, heure du défi.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('says nothing provisional of a locked week', async () => {
+    answer();
+    byWeek({ 2: timeOf('nina', 3_600) });
+    renderAt(`/challenges/${id}?category=cumulative_time&week=2`);
+
+    expect(within(await section('Podium')).getByText('nina')).toBeInTheDocument();
+    expect(screen.queryByText(/^Provisoire/)).not.toBeInTheDocument();
+  });
+
+  it('shows the progress of the week in the elimination, even below 0', async () => {
+    answer(timeAnd('elimination'));
+    byWeek({
+      3: [
+        {
+          type: 'elimination',
+          ranked_count: 2,
+          entries: [entry('nina', 1, 2_500), entry('hugo', 2, -500)],
+        },
+      ],
+    });
+    renderAt(`/challenges/${id}?category=elimination&week=3`);
+
+    const podium = await section('Podium');
+    expect(podium).toHaveTextContent('+2,5 km');
+    expect(podium).toHaveTextContent('de progression');
+    expect(within(await section('Suite du classement')).getByRole('listitem')).toHaveTextContent(
+      /-0,5 km\s*de progression/,
+    );
+  });
+
+  it('says when no one is ranked in the week', async () => {
+    answer(timeAnd('elimination'));
+    byWeek({ 1: [{ type: 'elimination', ranked_count: 0, entries: [] }] });
+    renderAt(`/challenges/${id}?category=elimination&week=1`);
+
+    expect(await screen.findByText("Personne n'est classé cette semaine.")).toBeInTheDocument();
+  });
+
+  it('offers no week of the overall ranking', async () => {
+    answer();
+    byWeek({});
+    renderAt(`/challenges/${id}?category=overall&week=3`);
+
+    expect(await section('Podium')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Vue du classement' })).not.toBeInTheDocument();
+  });
+});
