@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
-import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
+import { useWatch, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { formatTimeCap } from '../../../domain/format/duration';
 import {
   EMOM_VARIANTS,
+  startInterval,
   TABATA_VARIANTS,
+  typedSets,
   type MaxUnit,
   type WodInput,
   type WodValues,
@@ -22,7 +25,9 @@ const TIME_UNITS = {
 /**
  * What the chosen format asks for (README backend §2.5, Q-B, Q-I): an
  * AMRAP's time given, an EMOM's variant and duration, a Tabata's variant, a
- * For Time's optional time cap; a Max's unit among its exercise's (Q-O,
+ * For Time's sets and optional start interval (Q-AF, Q-AG; maquette « Lundi
+ * For Time en séries »), then its optional time cap, hidden with an interval;
+ * a Max's unit among its exercise's (Q-O,
  * Q-AD; maquette « Lundi Max »), its sets, reps and start interval (Q-AF) and
  * optional time given (Q-Y). `locked` with the format (Q-H): greyed, still
  * sent. `errors` hold translation keys.
@@ -43,8 +48,25 @@ export function WodFormatSettings({
   errors: FieldErrors<WodInput>;
   locked: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [parts, intervalMinutes, intervalSeconds] = useWatch({
+    control,
+    name: ['parts', 'interval_minutes', 'interval_seconds'],
+  });
   const field = { register, locked };
+  const intervalField = (
+    <TimeField
+      {...field}
+      name="interval"
+      legend={
+        <>
+          {t('wodForm.interval.label')}{' '}
+          <span className="font-normal text-muted">{t('wodForm.title.optional')}</span>
+        </>
+      }
+      error={errors.interval_minutes?.message}
+    />
+  );
   if (format === 'amrap') {
     return (
       <TimeField
@@ -93,22 +115,7 @@ export function WodFormatSettings({
           legend={t('wodForm.maxUnit.label')}
           error={errors.max_unit?.message}
         />
-        <WodSeriesSettings
-          control={control}
-          interval={
-            <TimeField
-              {...field}
-              name="interval"
-              legend={
-                <>
-                  {t('wodForm.interval.label')}{' '}
-                  <span className="font-normal text-muted">{t('wodForm.title.optional')}</span>
-                </>
-              }
-              error={errors.interval_minutes?.message}
-            />
-          }
-        />
+        <WodSeriesSettings control={control} interval={intervalField} />
         <TimeField
           {...field}
           name="duration"
@@ -125,18 +132,43 @@ export function WodFormatSettings({
     );
   }
   if (format !== 'for_time') return null;
+  const interval = startInterval({
+    format,
+    parts,
+    interval_minutes: intervalMinutes,
+    interval_seconds: intervalSeconds,
+  });
+  const sets = typedSets(parts.at(-1)?.sets ?? '') ?? 0;
   return (
-    <TimeField
-      {...field}
-      name="cap"
-      legend={
-        <>
-          {t('wodForm.timeCap.label')}{' '}
-          <span className="font-normal text-muted">{t('wodForm.title.optional')}</span>
-        </>
-      }
-      error={errors.cap_minutes?.message}
-    />
+    <>
+      <WodSeriesSettings
+        control={control}
+        // Never on several parts (Q-AH).
+        interval={parts.length <= 1 && intervalField}
+        summary={
+          interval
+            ? t('wodForm.interval.forTimeSummary', {
+                sets,
+                total: formatTimeCap(sets * interval, i18n.resolvedLanguage ?? 'fr'),
+              })
+            : undefined
+        }
+      />
+      {/* The start interval already bounds the WOD (Q-AG). */}
+      {interval === null && (
+        <TimeField
+          {...field}
+          name="cap"
+          legend={
+            <>
+              {t('wodForm.timeCap.label')}{' '}
+              <span className="font-normal text-muted">{t('wodForm.title.optional')}</span>
+            </>
+          }
+          error={errors.cap_minutes?.message}
+        />
+      )}
+    </>
   );
 }
 

@@ -13,9 +13,10 @@ import { inputClass } from '../create/fields';
 import { setsFieldId } from './setsFieldId';
 
 /**
- * A For Time's sets (Q-AF; maquette « Lundi For Time en séries »): « Nombre
- * de séries », 1 at first, and from 2 sets, whether the reps change at each
- * (21-15-9), then a field for each set; the exercises then hide their
+ * A For Time's sets (Q-AF, Q-AG; maquette « Lundi For Time en séries »):
+ * « Nombre de séries », 1 at first; from 2 sets, its `interval` beside it and
+ * its `summary` under, then whether the reps change at each (21-15-9), with a
+ * field for each set; the exercises then hide their
  * quantities, kept to come back once unchecked. A Max's (maquette « Lundi
  * Max »): « Séries » and its exercise's « Reps », both optional, then from 2
  * sets its `interval`. Of the part the exercises go to, the last; set before
@@ -24,9 +25,12 @@ import { setsFieldId } from './setsFieldId';
 export function WodSeriesSettings({
   control,
   interval,
+  summary,
 }: {
   control: Control<WodInput, unknown, WodValues>;
-  interval?: ReactNode;
+  interval: ReactNode;
+  /** A For Time's, its sets and their total with a valid interval. */
+  summary?: string;
 }) {
   const { t } = useTranslation();
   const format = useWatch({ control, name: 'format' });
@@ -126,7 +130,17 @@ export function WodSeriesSettings({
 
   return (
     <div className="flex flex-col gap-3">
-      {setsField(t('wodForm.sets.label'))}
+      {/* Side by side on the web, one under the other on a phone. */}
+      <div className="flex flex-col gap-3 md:flex-row md:gap-4">
+        {setsField(t('wodForm.sets.label'))}
+        {count >= 2 && interval}
+      </div>
+      {/* Said as it comes, with a valid start. */}
+      {count >= 2 && (
+        <p aria-live="polite" className="text-sm text-muted empty:hidden">
+          {summary}
+        </p>
+      )}
       {count >= 2 && (
         <div>
           <label className="flex min-h-11 cursor-pointer items-center gap-3">

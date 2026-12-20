@@ -548,7 +548,8 @@
     },
     "interval": {
       "label": "Départ toutes les",
-      "range": "Indique un départ de 10 s à 1 h, 4 h au plus pour toutes les séries, ou laisse-le vide."
+      "range": "Indique un départ de 10 s à 1 h, 4 h au plus pour toutes les séries, ou laisse-le vide.",
+      "forTimeSummary": "{{sets}} séries, {{total}} en tout. Le participant saisit un temps par série et l'app les additionne. Qui ne finit pas toutes ses séries à temps passe derrière."
     }
   },
   "sessionWods": {

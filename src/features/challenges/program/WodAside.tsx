@@ -5,6 +5,7 @@ import {
   partsRequest,
   shownFormat,
   startInterval,
+  uncapped,
   type WodInput,
   type WodValues,
 } from '../../../domain/schemas/wod';
@@ -59,16 +60,27 @@ export function WodAside({
       'max_unit',
     ],
   });
-  const typed = shownFormat({
+  const interval = startInterval({
     format,
-    emom_variant: emomVariant,
-    tabata_variant: tabataVariant,
-    duration_minutes: durationMinutes,
-    duration_seconds: durationSeconds,
-    cap_minutes: capMinutes,
-    cap_seconds: capSeconds,
-    max_unit: maxUnit,
+    parts,
+    interval_minutes: intervalMinutes,
+    interval_seconds: intervalSeconds,
   });
+  const typed = shownFormat(
+    uncapped(
+      {
+        format,
+        emom_variant: emomVariant,
+        tabata_variant: tabataVariant,
+        duration_minutes: durationMinutes,
+        duration_seconds: durationSeconds,
+        cap_minutes: capMinutes,
+        cap_seconds: capSeconds,
+        max_unit: maxUnit,
+      },
+      interval,
+    ),
+  );
   return (
     <aside className="hidden min-w-0 flex-[1_1_340px] flex-col gap-4 lg:flex">
       <section aria-labelledby="wod-preview-title">
@@ -92,12 +104,7 @@ export function WodAside({
               description: description.trim(),
               coach_note: coachNote.trim(),
               parts: partsRequest(parts, format),
-              start_interval_seconds: startInterval({
-                format,
-                parts,
-                interval_minutes: intervalMinutes,
-                interval_seconds: intervalSeconds,
-              }),
+              start_interval_seconds: interval,
             }}
             level={4}
           />
