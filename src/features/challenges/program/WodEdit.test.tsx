@@ -564,7 +564,7 @@ describe('WodEdit', () => {
 
   it('opens a Max with its unit, greyed with the type once a result counts, and sends it', async () => {
     const sent = open(`${programPath}/${max.id}/edit`, challenge, [max]);
-    const unit = await screen.findByRole('group', { name: 'Unité' });
+    const unit = await screen.findByRole('group', { name: 'Résultat en' });
     expect(within(unit).getByRole('radio', { name: 'kg' })).toBeChecked();
     const preview = screen.getByRole('region', { name: 'Aperçu dans le programme' });
     expect(within(preview).getByText('Max · kg')).toBeInTheDocument();
@@ -576,6 +576,38 @@ describe('WodEdit', () => {
     await waitFor(() => expect(sent).toHaveBeenCalled());
     expect(sent.mock.calls[0]?.[0]).toMatchObject({ body: { format: 'max', max_unit: 'kg' } });
     expect(sent.mock.calls[0]?.[0]).not.toHaveProperty('body.duration_seconds');
+  });
+
+  it('keeps the unit a Max was published with, its sets, reps and start (SC-WEB-464)', async () => {
+    // Box jumps in kg, published before units followed the exercise.
+    const jumps: WOD = {
+      ...max,
+      has_counting_result: false,
+      parts: [
+        {
+          rounds: 5,
+          exercises: [{ code: 'box_jump', unit: 'reps', quantity: { men: 3, women: 2 } }],
+        },
+      ],
+      start_interval_seconds: 120,
+    };
+    const sent = open(`${programPath}/${jumps.id}/edit`, challenge, [jumps]);
+    expect(await screen.findByRole('textbox', { name: 'Séries' })).toHaveValue('5');
+    expect(screen.getByRole('textbox', { name: /^Reps/ })).toHaveValue('3');
+    const start = within(screen.getByRole('group', { name: 'Départ toutes les (facultatif)' }));
+    expect(start.getByRole('textbox', { name: 'Minutes' })).toHaveValue('2');
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    // The women's reps, never shown for a Max, are not sent.
+    expect(sent.mock.calls[0]?.[0]).toMatchObject({
+      body: {
+        max_unit: 'kg',
+        parts: [
+          { rounds: 5, exercises: [{ code: 'box_jump', unit: 'reps', quantity: { men: 3 } }] },
+        ],
+        start_interval_seconds: 120,
+      },
+    });
   });
 
   it('opens a Max with its time given, greyed with the unit once a result counts, and sends it', async () => {

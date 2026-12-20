@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
-import type { FieldErrors, UseFormRegister } from 'react-hook-form';
+import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import {
   EMOM_VARIANTS,
-  MAX_UNITS,
   TABATA_VARIANTS,
   type WodInput,
+  type WodValues,
 } from '../../../domain/schemas/wod';
 import { FieldError } from '../create/FieldError';
 import { inputClass, unitClass } from '../create/fields';
 import { WodChoiceCards } from './WodFormatField';
+import { WodSeriesSettings } from './WodSeriesSettings';
 
 const TIME_PARTS = ['minutes', 'seconds'] as const;
 const TIME_UNITS = {
@@ -20,17 +21,23 @@ const TIME_UNITS = {
 /**
  * What the chosen format asks for (README backend §2.5, Q-B, Q-I): an
  * AMRAP's time given, an EMOM's variant and duration, a Tabata's variant, a
- * For Time's optional time cap, a Max's unit (Q-O) and optional time given (Q-Y).
- * `locked` with the format (Q-H): greyed, still sent. `errors` hold
- * translation keys.
+ * For Time's optional time cap; a Max's unit among its exercise's (Q-O,
+ * Q-AD; maquette « Lundi Max »), its sets, reps and start interval (Q-AF) and
+ * optional time given (Q-Y). `locked` with the format (Q-H): greyed, still
+ * sent. `errors` hold translation keys.
  */
 export function WodFormatSettings({
   format,
+  maxUnits: offeredUnits,
+  control,
   register,
   errors,
   locked,
 }: {
   format: WodInput['format'] | undefined;
+  /** A Max's, its exercise's (useMaxUnits). */
+  maxUnits: readonly string[];
+  control: Control<WodInput, unknown, WodValues>;
   register: UseFormRegister<WodInput>;
   errors: FieldErrors<WodInput>;
   locked: boolean;
@@ -81,9 +88,25 @@ export function WodFormatSettings({
           {...field}
           name="max_unit"
           group="maxUnit"
-          options={MAX_UNITS}
+          options={offeredUnits}
           legend={t('wodForm.maxUnit.label')}
           error={errors.max_unit?.message}
+        />
+        <WodSeriesSettings
+          control={control}
+          interval={
+            <TimeField
+              {...field}
+              name="interval"
+              legend={
+                <>
+                  {t('wodForm.interval.label')}{' '}
+                  <span className="font-normal text-muted">{t('wodForm.title.optional')}</span>
+                </>
+              }
+              error={errors.interval_minutes?.message}
+            />
+          }
         />
         <TimeField
           {...field}
@@ -128,7 +151,7 @@ function TimeField({
   register,
   locked,
 }: {
-  name: 'duration' | 'cap';
+  name: 'duration' | 'cap' | 'interval';
   legend: ReactNode;
   hint?: string;
   error: string | undefined;

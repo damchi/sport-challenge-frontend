@@ -122,6 +122,9 @@ function typedValue(text: string, { min, max, step }: Bounds): number | null | u
     : undefined;
 }
 
+// A Max's reps, the men's only: the form shows no other (WodSeriesSettings).
+const menOnly = ({ men }: Typed): Typed => ({ men, women: '' });
+
 // The men's and women's values typed, the women's only when given (Q-AD).
 function typedPair(typed: Typed, bounds: Bounds) {
   const men = typedValue(typed.men, bounds);
@@ -139,12 +142,12 @@ export function partsRequest(parts: WodPartEntry[], format: unknown): WodParts {
   // A part with no exercise yet (its sets set first) is not sent.
   const sent = parts.filter(({ exercises }) => exercises.length > 0);
   return sent.map(({ exercises, rounds: readRounds, sets, repsChange, reps, ...part }, index) => {
-    // A For Time's as typed; as read back where the format takes them, a Max
-    // and an AMRAP but its last part, never the sets typed for a For Time.
+    // A For Time's and a Max's as typed (Q-AF); as read back in an AMRAP but
+    // its last part, never the sets typed for another format.
     const rounds =
-      format === 'for_time'
+      format === 'for_time' || format === 'max'
         ? typedSets(sets)
-        : format === 'max' || (format === 'amrap' && index < sent.length - 1)
+        : format === 'amrap' && index < sent.length - 1
           ? readRounds
           : undefined;
     const scheme = repsScheme(format, { sets, repsChange, reps });
@@ -185,8 +188,10 @@ function wodExercises(exercises: WodExerciseEntry[], format: unknown, repsChange
   // `asks` is the form's own, never sent.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   return exercises.map(({ quantity, load, height, asks, scaled, ...exercise }) => {
-    const typedQuantity = repsChange ? undefined : typedPair(quantity, QUANTITY[exercise.unit]);
     const measured = format !== 'max';
+    const typedQuantity = repsChange
+      ? undefined
+      : typedPair(measured ? quantity : menOnly(quantity), QUANTITY[exercise.unit]);
     const typedLoad = measured ? typedPair(load, LOAD[load.unit]) : undefined;
     const typedHeight = measured ? typedPair(height, HEIGHT[height.unit]) : undefined;
     // None in a Max (Q-AE), its box hidden.
@@ -246,7 +251,7 @@ function measureRefusals(format: unknown, parts: WodPartEntry[]) {
           : [
               {
                 name: 'quantity' as const,
-                typed: exercise.quantity,
+                typed: format === 'max' ? menOnly(exercise.quantity) : exercise.quantity,
                 bounds: QUANTITY[exercise.unit],
                 required,
               },
@@ -298,17 +303,20 @@ function measureRefusals(format: unknown, parts: WodPartEntry[]) {
 }
 
 /**
- * The sets refused of a For Time's parts (Q-AF), the only format whose sets
- * the form shows: 1 to 50, and once its reps change, those of each set.
+ * The sets refused of a For Time's or a Max's part (Q-AF), the formats whose
+ * sets the form shows: 1 to 50, and once a For Time's reps change, those of
+ * each set.
  */
 function setsRefusals(format: unknown, parts: WodPartEntry[]) {
   // shortcut: the last part's only, the one the form shows (WodSeriesSettings);
   // an earlier one, read back, keeps the valid sets the server gave.
   const partIndex = parts.length - 1;
   const part = parts[partIndex];
-  if (format !== 'for_time' || !part) return [];
+  if ((format !== 'for_time' && format !== 'max') || !part) return [];
+  const sets = typedSets(part.sets);
   return [
-    ...(typedSets(part.sets)
+    // Optional in a Max (Q-AF): empty, one set.
+    ...(sets || (format === 'max' && sets === null)
       ? []
       : [{ path: ['parts', partIndex, 'sets'], message: SETS.message }]),
     ...(changingReps(format, part) ?? []).flatMap((value, index) =>
@@ -361,8 +369,19 @@ type WodFormat = (typeof WOD_FORMATS)[number];
 // Tabata's first its default.
 export const EMOM_VARIANTS = ['max_reps', 'death_by', 'cumulative_time'] as const;
 export const TABATA_VARIANTS = ['total', 'lowest_interval'] as const;
-// The unit of a Max (README backend §2.5, Q-O): a load in kg or lbs, a height in cm.
-export const MAX_UNITS = ['kg', 'lbs', 'cm'] as const;
+// The unit of a Max (README backend §2.5, Q-O, Q-AD): a load in lbs or kg, a
+// height in inches or cm.
+export const MAX_UNITS = ['lbs', 'kg', 'in', 'cm'] as const;
+type MaxUnit = (typeof MAX_UNITS)[number];
+
+/**
+ * The units a Max offers for its exercise (Q-AD): a load's when it takes one,
+ * a height's when it takes one, all four when it takes neither.
+ */
+export function maxUnits(takes: { load: boolean; height: boolean }): readonly MaxUnit[] {
+  if (takes.load) return ['lbs', 'kg'];
+  return takes.height ? ['in', 'cm'] : MAX_UNITS;
+}
 type WodVariant = (typeof EMOM_VARIANTS)[number] | (typeof TABATA_VARIANTS)[number];
 
 const TITLE_MAX_LENGTH = 80;
@@ -371,6 +390,9 @@ const COACH_NOTE_MAX_LENGTH = 500;
 const MAX_TIME_MINUTES = 240;
 // The time given of an AMRAP (Q-I) or a Max (Q-Y): 1 min at least.
 const MIN_DURATION_SECONDS = 60;
+// A set starts every so many seconds (WODStartInterval, Q-AF).
+const MIN_INTERVAL_SECONDS = 10;
+const MAX_INTERVAL_SECONDS = 3600;
 
 // Empty, the WOD has no title: then it needs a description (Q-Z).
 const title = z
@@ -443,7 +465,7 @@ type SettingsRequest = {
   variant?: WodVariant;
   duration_seconds?: number;
   time_cap_seconds?: number;
-  max_unit?: (typeof MAX_UNITS)[number];
+  max_unit?: MaxUnit;
 };
 type Refusal = { field: keyof Settings; message: string };
 
@@ -514,6 +536,29 @@ export function shownFormat(input: Pick<WodInput, 'format'> & Settings) {
   return format ? { format, ...formatSettings(format, input).request } : null;
 }
 
+/**
+ * A Max's start interval as typed (Q-AF), shown from 2 sets: null without one
+ * (or fewer sets, or another format), undefined out of 10 s to 1 h or when the
+ * sets times it pass 4 h.
+ */
+export function startInterval({
+  format,
+  parts,
+  interval_minutes: minutes = '',
+  interval_seconds: seconds = '',
+}: Pick<WodInput, 'format' | 'parts' | 'interval_minutes' | 'interval_seconds'>) {
+  const sets = typedSets(parts.at(-1)?.sets ?? '');
+  if (format !== 'max' || !sets || sets < 2) return null;
+  const interval = timeSeconds(minutes, seconds);
+  return interval === null ||
+    (interval !== undefined &&
+      interval >= MIN_INTERVAL_SECONDS &&
+      interval <= MAX_INTERVAL_SECONDS &&
+      sets * interval <= MAX_TIME_MINUTES * 60)
+    ? interval
+    : undefined;
+}
+
 type WodSchema = ReturnType<typeof wodCreateSchema>;
 /** The entry of a WOD as the form holds it. */
 export type WodInput = z.input<WodSchema>;
@@ -537,8 +582,9 @@ export function wodCreateSchema(days: () => readonly string[]) {
       description,
       coach_note: coachNote,
       parts: z.custom<WodPartEntry[]>((value) => Array.isArray(value)),
-      // Kept as given, until the form sets it (SC-WEB-465).
-      start_interval_seconds: z.number().nullish(),
+      // A Max's start interval in minutes and seconds (startInterval).
+      interval_minutes: z.string().default(''),
+      interval_seconds: z.string().default(''),
       ...settings.shape,
     })
     .refine((entry) => entry.title !== '' || visibleCount(entry.description) > 0, {
@@ -550,6 +596,17 @@ export function wodCreateSchema(days: () => readonly string[]) {
     .superRefine((entry, context) => {
       for (const { field, message } of formatSettings(entry.format, entry).refusals) {
         context.addIssue({ code: 'custom', path: [field], message });
+      }
+      if (startInterval(entry) === undefined) {
+        context.addIssue({
+          code: 'custom',
+          path: ['interval_minutes'],
+          message: 'wodForm.interval.range',
+        });
+      }
+      // A Max is of a single exercise (Q-AF).
+      if (entry.format === 'max' && entry.parts.flatMap(({ exercises }) => exercises).length > 1) {
+        context.addIssue({ code: 'custom', path: ['parts'], message: 'wodForm.exercises.maxOne' });
       }
       for (const { path, message } of [
         ...setsRefusals(entry.format, entry.parts),
@@ -566,21 +623,29 @@ export function wodCreateSchema(days: () => readonly string[]) {
         coach_note: note,
         format,
         parts,
-        start_interval_seconds: interval,
+        interval_minutes: intervalMinutes,
+        interval_seconds: intervalSeconds,
         ...typed
-      }) => ({
-        format,
-        day,
-        ...(name === '' ? {} : { title: name }),
-        ...(visibleCount(description) === 0 ? {} : { description }),
-        ...(note === '' ? {} : { coach_note: note }),
-        ...formatSettings(format, typed).request,
-        ...(parts.some(({ exercises }) => exercises.length > 0) && {
-          parts: partsRequest(parts, format),
-        }),
-        // A Max's only (WODStartInterval): another format no longer sends it.
-        ...(format === 'max' && interval ? { start_interval_seconds: interval } : {}),
-      }),
+      }) => {
+        const interval = startInterval({
+          format,
+          parts,
+          interval_minutes: intervalMinutes,
+          interval_seconds: intervalSeconds,
+        });
+        return {
+          format,
+          day,
+          ...(name === '' ? {} : { title: name }),
+          ...(visibleCount(description) === 0 ? {} : { description }),
+          ...(note === '' ? {} : { coach_note: note }),
+          ...formatSettings(format, typed).request,
+          ...(parts.some(({ exercises }) => exercises.length > 0) && {
+            parts: partsRequest(parts, format),
+          }),
+          ...(interval && { start_interval_seconds: interval }),
+        };
+      },
     );
 }
 
@@ -615,6 +680,7 @@ export function wodInput(wod: PublishedWod): WodInput {
   const { day, title, description, format, variant } = wod;
   const [durationMinutes, durationSeconds] = timeText(wod.duration_seconds);
   const [capMinutes, capSeconds] = timeText(wod.time_cap_seconds);
+  const [intervalMinutes, intervalSeconds] = timeText(wod.start_interval_seconds);
   return {
     format,
     day,
@@ -629,7 +695,8 @@ export function wodInput(wod: PublishedWod): WodInput {
     cap_seconds: capSeconds,
     max_unit: format === 'max' ? wod.max_unit : undefined,
     parts: partEntries(wod.parts ?? []),
-    start_interval_seconds: wod.start_interval_seconds,
+    interval_minutes: intervalMinutes,
+    interval_seconds: intervalSeconds,
   };
 }
 
@@ -646,6 +713,8 @@ export function newWodInput(day: string): WodInput {
     duration_seconds: '',
     cap_minutes: '',
     cap_seconds: '',
+    interval_minutes: '',
+    interval_seconds: '',
     parts: [],
   };
 }

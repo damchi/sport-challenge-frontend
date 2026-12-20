@@ -20,6 +20,7 @@ import { WodExercisesField } from './WodExercisesField';
 import { WodFormatField } from './WodFormatField';
 import { WodFormatSettings } from './WodFormatSettings';
 import { WodSeriesSettings } from './WodSeriesSettings';
+import { useMaxUnits } from './useMaxUnits';
 
 // The fields in the order of the screen: the first one refused takes the
 // focus. Named as the server names them in validation_failed, but the
@@ -28,6 +29,7 @@ const WOD_FIELDS = [
   'format',
   'emom_variant',
   'tabata_variant',
+  'interval_minutes',
   'duration_minutes',
   'cap_minutes',
   'max_unit',
@@ -135,6 +137,7 @@ export function WodForm({
     control,
     handleSubmit,
     setError,
+    setValue,
     trigger,
     formState: { errors, dirtyFields, isSubmitting },
   } = useForm<WodInput, unknown, WodValues>({
@@ -154,6 +157,21 @@ export function WodForm({
   // at its place: the list shows the value checked.
   const chosenDay = useWatch({ control, name: 'day' });
   const format = useWatch({ control, name: 'format' });
+  const maxUnit = useWatch({ control, name: 'max_unit' });
+  const offeredMaxUnits = useMaxUnits(control);
+  // Another exercise chosen: a unit it does not offer goes (Q-AD); the unit
+  // opened with stays while its exercise does, never rewritten unasked.
+  const exercise = useWatch({ control, name: 'parts' }).flatMap(({ exercises }) => exercises)[0];
+  const exerciseKey = exercise?.code ?? exercise?.name;
+  const [openedExercise] = useState(exerciseKey);
+  const unfitUnit =
+    exerciseKey !== openedExercise &&
+    format === 'max' &&
+    maxUnit &&
+    !offeredMaxUnits.some((unit) => unit === maxUnit);
+  useEffect(() => {
+    if (unfitUnit) setValue('max_unit', null, { shouldDirty: true });
+  }, [unfitUnit, setValue]);
   // A copy's day, none yet, is chosen from the list.
   const listedDays =
     days.includes(chosenDay) || chosenDay === '' ? days : [chosenDay, ...days].sort();
@@ -241,9 +259,18 @@ export function WodForm({
         error={errors.format?.message}
         locked={scored}
       />
+      {/* A Max's exercise first: its units follow it. */}
+      {format === 'max' && <WodExercisesField control={control} error={errors.parts?.message} />}
       {format === 'for_time' && <WodSeriesSettings control={control} />}
-      <WodFormatSettings format={format} register={register} errors={errors} locked={scored} />
-      <WodExercisesField control={control} error={errors.parts?.message} />
+      <WodFormatSettings
+        format={format}
+        maxUnits={offeredMaxUnits}
+        control={control}
+        register={register}
+        errors={errors}
+        locked={scored}
+      />
+      {format !== 'max' && <WodExercisesField control={control} error={errors.parts?.message} />}
       <div>
         <label htmlFor="day" className="block font-semibold">
           {t('wodForm.day.label')}
@@ -370,6 +397,7 @@ export function WodForm({
  */
 function formField(field: string, format: WodValues['format']): string {
   if (field === 'duration_seconds') return 'duration_minutes';
+  if (field === 'start_interval_seconds') return 'interval_minutes';
   // An exercise refused (parts.<i>.exercises.<j>.<field>): under the exercises.
   if (field === 'parts' || field.startsWith('parts.')) return 'parts';
   if (field === 'variant' && (format === 'emom' || format === 'tabata')) {

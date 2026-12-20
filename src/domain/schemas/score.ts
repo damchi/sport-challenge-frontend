@@ -22,8 +22,9 @@ export interface ResultWod {
 }
 
 /**
- * The value of a Max in `unit` (README §2, Q-O): a load in kg or lbs from
- * 0.5 to 1,000 to the 0.5, a height in cm from 1 to 500, whole.
+ * The value of a Max in `unit` (README §2, Q-O, Q-AD): a load in kg or lbs
+ * from 0.5 to 1,000 to the 0.5, a height in cm from 1 to 500, whole, or in
+ * inches from 0.5 to 200 to the 0.5.
  */
 function maxValue(value: string, unit: ResultWod['max_unit']): number | undefined {
   const text = value.trim();
@@ -31,7 +32,8 @@ function maxValue(value: string, unit: ResultWod['max_unit']): number | undefine
   const number = Number(text.replace(',', '.'));
   if (unit === 'cm')
     return Number.isInteger(number) && number >= 1 && number <= 500 ? number : undefined;
-  return Number.isInteger(number * 2) && number >= 0.5 && number <= 1000 ? number : undefined;
+  const max = unit === 'in' ? 200 : 1000;
+  return Number.isInteger(number * 2) && number >= 0.5 && number <= max ? number : undefined;
 }
 
 /**
@@ -70,7 +72,11 @@ export function wodResultSchema(wod: ResultWod) {
         if (max !== undefined) return { wod_id: wod.id, max_value: max };
         return refuse(
           'value',
-          wod.max_unit === 'cm' ? 'wodResult.max.height' : 'wodResult.max.load',
+          wod.max_unit === 'cm'
+            ? 'wodResult.max.height'
+            : wod.max_unit === 'in'
+              ? 'wodResult.max.inches'
+              : 'wodResult.max.load',
         );
       }
       const cap = wod.time_cap_seconds;

@@ -25,14 +25,17 @@ const SECTION = 'text-xs font-bold tracking-[0.6px] text-muted uppercase';
  * those checked in the order they were; the parent then closes it. Closed,
  * it adds nothing, and opens again empty. « Créer un exercice », under the
  * search, shows the form to add one to the user's list in the same sheet
- * (SC-WEB-460); created, it comes back to the list, checked.
+ * (SC-WEB-460); created, it comes back to the list, checked. `single`, one
+ * is chosen, a radio each (a Max's, Q-AF).
  */
 export function ExercisePicker({
   open,
+  single = false,
   onClose,
   onAdd,
 }: {
   open: boolean;
+  single?: boolean;
   onClose: () => void;
   onAdd: (picked: PickedExercise[]) => void;
 }) {
@@ -48,7 +51,9 @@ export function ExercisePicker({
         onClose();
       }}
     >
-      {open && <PickerContent onAdd={onAdd} creating={creating} onCreating={setCreating} />}
+      {open && (
+        <PickerContent single={single} onAdd={onAdd} creating={creating} onCreating={setCreating} />
+      )}
     </Sheet>
   );
 }
@@ -84,10 +89,12 @@ interface Choice {
 }
 
 function PickerContent({
+  single,
   onAdd,
   creating,
   onCreating,
 }: {
+  single: boolean;
   onAdd: (picked: PickedExercise[]) => void;
   creating: string | undefined;
   onCreating: (name: string | undefined) => void;
@@ -119,7 +126,7 @@ function PickerContent({
         onCreated={(exercise) => {
           const key = `mine:${exercise.id}`;
           setQuery('');
-          setChecked((keys) => [...keys, key]);
+          setChecked((keys) => (single ? [key] : [...keys, key]));
           focusTarget.current = `input[value="${CSS.escape(key)}"]`;
           onCreating(undefined);
         }}
@@ -168,7 +175,7 @@ function PickerContent({
       choices.filter((choice) => fold(choice.name).includes(fold(query)));
     const toggle = (key: string) =>
       setChecked((keys) =>
-        keys.includes(key) ? keys.filter((one) => one !== key) : [...keys, key],
+        single ? [key] : keys.includes(key) ? keys.filter((one) => one !== key) : [...keys, key],
       );
     const byKey = new Map([...own, ...all].map((choice) => [choice.key, choice.exercise]));
     const picked = checked.flatMap((key) => byKey.get(key) ?? []);
@@ -184,6 +191,7 @@ function PickerContent({
               empty={own.length === 0 ? t('exercisePicker.noneMine') : t('exercisePicker.noMatch')}
               checked={checked}
               onToggle={toggle}
+              radio={single}
             />
             <ChoiceSection
               title={t('exercisePicker.all')}
@@ -191,6 +199,7 @@ function PickerContent({
               empty={t('exercisePicker.noMatch')}
               checked={checked}
               onToggle={toggle}
+              radio={single}
             />
           </>
         )}
@@ -261,12 +270,14 @@ function ChoiceSection({
   empty,
   checked,
   onToggle,
+  radio,
 }: {
   title: string;
   choices: Choice[];
   empty: string;
   checked: readonly string[];
   onToggle: (key: string) => void;
+  radio: boolean;
 }) {
   const titleId = useId();
   return (
@@ -282,7 +293,9 @@ function ChoiceSection({
             <li key={choice.key} className="border-b border-border last:border-0">
               <label className="flex min-h-11 cursor-pointer items-center gap-3 py-3">
                 <input
-                  type="checkbox"
+                  type={radio ? 'radio' : 'checkbox'}
+                  // One group across both sections.
+                  name={radio ? 'exercise' : undefined}
                   value={choice.key}
                   checked={checked.includes(choice.key)}
                   onChange={() => onToggle(choice.key)}

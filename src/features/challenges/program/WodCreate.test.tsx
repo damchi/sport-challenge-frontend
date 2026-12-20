@@ -1121,7 +1121,7 @@ describe('WodCreate', () => {
         /Rx/,
       );
       publish();
-      const unit = await screen.findByRole('group', { name: 'Unité' });
+      const unit = await screen.findByRole('group', { name: 'Résultat en' });
       await waitFor(() => expect(unit).toHaveAccessibleDescription("Choisis l'unité du Max."));
       expect(sent).not.toHaveBeenCalled();
     });
@@ -1135,6 +1135,149 @@ describe('WodCreate', () => {
       await waitFor(() =>
         expect(sent.mock.calls).toEqual([[{ ...wod, format: 'max', max_unit: unit }]]),
       );
+    });
+
+    // A Max's one exercise, chosen in the sheet (a radio each).
+    async function chooseMax(name: string) {
+      fireEvent.click(screen.getByRole('button', { name: "Choisir l'exercice" }));
+      fireEvent.click(await screen.findByRole('radio', { name }));
+      fireEvent.click(screen.getByRole('button', { name: "Ajouter l'exercice" }));
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: "Choisir l'exercice" })).toBeNull(),
+      );
+    }
+    const units = () =>
+      within(screen.getByRole('group', { name: 'Résultat en' }))
+        .getAllByRole('radio')
+        .map((radio) => radio.getAttribute('value'));
+
+    it('publishes the Max examples: an exercise, its sets, reps and start (SC-WEB-464)', async () => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
+      open(detail);
+      await fill(wod.day, 'Max');
+      expect(screen.getByRole('group', { name: 'Exercice' })).toHaveAccessibleDescription(
+        'Un seul pour un Max. Sa charge ou sa hauteur est le résultat que chacun saisit.',
+      );
+      expect(screen.getByRole('textbox', { name: /^Reps/ })).toBeDisabled();
+      // Box jump · hauteur max, in inches, 10 min.
+      expect(screen.getByRole('textbox', { name: /^Reps/ })).toHaveAccessibleDescription(
+        "Après le choix de l'exercice.",
+      );
+      await chooseMax('Box jumps');
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: "Retirer l'exercice 1, Box jumps" }),
+        ).toHaveFocus(),
+      );
+      expect(units()).toEqual(['in', 'cm']);
+      fireEvent.click(screen.getByRole('radio', { name: 'in' }));
+      const given = within(screen.getByRole('group', { name: 'Temps imparti (facultatif)' }));
+      fireEvent.change(given.getByRole('textbox', { name: 'Minutes' }), {
+        target: { value: '10' },
+      });
+      publish();
+      const exercise = { code: 'box_jump', unit: 'reps' };
+      await waitFor(() =>
+        expect(sent).toHaveBeenLastCalledWith({
+          ...wod,
+          format: 'max',
+          max_unit: 'in',
+          duration_seconds: 600,
+          parts: [{ exercises: [exercise] }],
+        }),
+      );
+      fireEvent.change(given.getByRole('textbox', { name: 'Minutes' }), { target: { value: '' } });
+
+      // Deadlift 5 × 3, a start every 2 min from 2 sets.
+      fireEvent.click(screen.getByRole('button', { name: "Retirer l'exercice 1, Box jumps" }));
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: "Choisir l'exercice" })).toHaveFocus(),
+      );
+      await chooseMax('Deadlifts');
+      fireEvent.click(screen.getByRole('radio', { name: 'lbs' }));
+      const sets = screen.getByRole('textbox', { name: 'Séries' });
+      expect(sets).toHaveValue('1');
+      expect(screen.queryByRole('group', { name: /Départ toutes les/ })).toBeNull();
+      fireEvent.change(sets, { target: { value: '5' } });
+      fireEvent.change(screen.getByRole('textbox', { name: /^Reps/ }), { target: { value: '3' } });
+      const start = within(screen.getByRole('group', { name: 'Départ toutes les (facultatif)' }));
+      fireEvent.change(start.getByRole('textbox', { name: 'Minutes' }), {
+        target: { value: '2' },
+      });
+      publish();
+      const deadlift = { code: 'deadlift', unit: 'reps', quantity: { men: 3 } };
+      await waitFor(() =>
+        expect(sent).toHaveBeenLastCalledWith({
+          ...wod,
+          format: 'max',
+          max_unit: 'lbs',
+          parts: [{ rounds: 5, exercises: [deadlift] }],
+          start_interval_seconds: 120,
+        }),
+      );
+
+      // Shoulder press 4 × 8, no start: none sent below 2 sets, refused out of its bounds.
+      fireEvent.change(start.getByRole('textbox', { name: 'Minutes' }), {
+        target: { value: '' },
+      });
+      fireEvent.change(start.getByRole('textbox', { name: 'Secondes' }), {
+        target: { value: '5' },
+      });
+      publish();
+      await waitFor(() =>
+        expect(
+          screen.getByRole('group', { name: 'Départ toutes les (facultatif)' }),
+        ).toHaveAccessibleDescription(/^Indique un départ de 10.s à 1.h/),
+      );
+      fireEvent.change(sets, { target: { value: '4' } });
+      fireEvent.change(screen.getByRole('textbox', { name: /^Reps/ }), { target: { value: '8' } });
+      fireEvent.change(start.getByRole('textbox', { name: 'Secondes' }), {
+        target: { value: '' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: "Retirer l'exercice 1, Deadlifts" }));
+      await chooseMax('Shoulder press');
+      fireEvent.change(screen.getByRole('textbox', { name: /^Reps/ }), { target: { value: '8' } });
+      fireEvent.click(screen.getByRole('radio', { name: 'lbs' }));
+      publish();
+      await waitFor(() =>
+        expect(sent).toHaveBeenLastCalledWith({
+          ...wod,
+          format: 'max',
+          max_unit: 'lbs',
+          parts: [
+            {
+              rounds: 4,
+              exercises: [{ code: 'shoulder_press', unit: 'reps', quantity: { men: 8 } }],
+            },
+          ],
+        }),
+      );
+    });
+
+    it('offers the four units without exercise or for one with neither load nor height', async () => {
+      open(detail);
+      await fill(wod.day, 'Max');
+      expect(units()).toEqual(['lbs', 'kg', 'in', 'cm']);
+      await chooseMax('Bar muscle-ups');
+      expect(units()).toEqual(['lbs', 'kg', 'in', 'cm']);
+    });
+
+    it('drops a unit the exercise chosen next does not offer', async () => {
+      const sent = onPublish(() => HttpResponse.json({}, { status: 500 }));
+      open(detail);
+      await fill(wod.day, 'Max');
+      await chooseMax('Box jumps');
+      fireEvent.click(screen.getByRole('radio', { name: 'cm' }));
+      fireEvent.click(screen.getByRole('button', { name: "Retirer l'exercice 1, Box jumps" }));
+      // Without an exercise, every unit: the one chosen stays.
+      expect(screen.getByRole('radio', { name: 'cm' })).toBeChecked();
+      await chooseMax('Deadlifts');
+      expect(units()).toEqual(['lbs', 'kg']);
+      expect(screen.queryByRole('radio', { checked: true, name: /^(lbs|kg)$/ })).toBeNull();
+      publish();
+      const unit = await screen.findByRole('group', { name: 'Résultat en' });
+      await waitFor(() => expect(unit).toHaveAccessibleDescription("Choisis l'unité du Max."));
+      expect(sent).not.toHaveBeenCalled();
     });
 
     it('publishes a Max with its optional time given, refused out of its bounds', async () => {

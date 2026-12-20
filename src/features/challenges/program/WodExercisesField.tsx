@@ -54,7 +54,9 @@ type ShownUnit =
  * at the end in the order checked, the same one as often as wanted. The rest
  * of each part (its sets) stays as it was. Its title folds a card to what it
  * holds, open when added, folded when read back; open, it moves up or down,
- * is duplicated after itself or removed.
+ * is duplicated after itself or removed. A Max's (Q-AF; maquette « Lundi
+ * Max »): « Exercice », one chosen, a line with its name and « Retirer », its
+ * reps with the sets (WodSeriesSettings).
  */
 export function WodExercisesField({
   control,
@@ -145,6 +147,8 @@ export function WodExercisesField({
     addButton.current?.focus();
   };
   const add = (picked: PickedExercise[]) => {
+    // A Max's « Choisir » goes once chosen: the focus on its « Retirer ».
+    if (!measured) focusFirst(`${titleId}-${lines.length}-remove`);
     const added = picked.map(wodExercise);
     setOpened(new Set([...opened, ...added.map((_, offset) => lines.length + offset)]));
     const last = parts.length - 1;
@@ -155,7 +159,8 @@ export function WodExercisesField({
             partIndex === last ? { ...part, exercises: [...part.exercises, ...added] } : part,
           ),
     );
-    close();
+    setPicking(false);
+    if (measured) addButton.current?.focus();
   };
   const change = (partIndex: number, index: number, changed: Partial<WodExerciseEntry>) =>
     field.onChange(
@@ -181,6 +186,8 @@ export function WodExercisesField({
           { length: typedSets(part.sets) ?? 0 },
           (_, index) => `parts.${partIndex}.reps.${index}` as const,
         ),
+        // A Max's reps, beside its sets.
+        ...(measured ? [] : [`parts.${partIndex}.exercises.0.quantity.men` as const]),
       ])
       .find((path) => control.getFieldState(path).invalid);
     if (refusedSets) {
@@ -288,20 +295,41 @@ export function WodExercisesField({
 
   return (
     <div
+      // The field's focus, a refusal's: on the first value refused, else « Ajouter ».
+      ref={(element) => field.ref(element && { focus: focusRefused })}
       role="group"
       aria-labelledby={titleId}
       aria-describedby={error ? `${hintId} ${errorId}` : hintId}
     >
       <p id={titleId} className="font-semibold">
-        {t('wodForm.exercises.label')}
+        {t(measured ? 'wodForm.exercises.label' : 'wodForm.exercises.maxLabel')}
       </p>
       <p id={hintId} className="mt-1 text-sm text-muted">
-        {t('wodForm.exercises.hint')}
+        {t(measured ? 'wodForm.exercises.hint' : 'wodForm.exercises.maxHint')}
       </p>
       {lines.length > 0 && (
         <ol className="mt-3 flex flex-col gap-3">
           {lines.map(({ exercise, partIndex, index }, number) => {
             const name = exerciseName(t, exercise);
+            if (!measured) {
+              return (
+                <li
+                  key={`${partIndex}-${index}`}
+                  className="flex min-h-14 items-center gap-2 rounded-card border border-border bg-surface py-1 pr-1 pl-4"
+                >
+                  <span className="min-w-0 flex-1 font-bold [overflow-wrap:anywhere]">{name}</span>
+                  <button
+                    id={`${titleId}-${number}-remove`}
+                    type="button"
+                    onClick={() => act('remove', number, partIndex, index)}
+                    aria-label={t('wodForm.exercises.removeLabel', { number: number + 1, name })}
+                    className="flex size-11 items-center justify-center rounded-full text-muted hover-fill"
+                  >
+                    <Trash2 aria-hidden="true" size={20} />
+                  </button>
+                </li>
+              );
+            }
             const open = opened.has(number);
             const bodyId = `${titleId}-${number}-body`;
             const refused = errors.parts?.[partIndex]?.exercises?.[index];
@@ -634,21 +662,20 @@ export function WodExercisesField({
           })}
         </ol>
       )}
-      <button
-        // The field's focus, a refusal's: on the first value refused, else here.
-        ref={(element) => {
-          addButton.current = element;
-          field.ref(element && { focus: focusRefused });
-        }}
-        type="button"
-        onClick={() => setPicking(true)}
-        aria-describedby={error ? errorId : undefined}
-        className="mt-3 h-11 rounded-full border border-border bg-surface px-5 font-bold hover-fill"
-      >
-        {t('wodForm.exercises.add')}
-      </button>
+      {/* A Max's one chosen, none to add. */}
+      {(measured || lines.length === 0) && (
+        <button
+          ref={addButton}
+          type="button"
+          onClick={() => setPicking(true)}
+          aria-describedby={error ? errorId : undefined}
+          className="mt-3 h-11 rounded-full border border-border bg-surface px-5 font-bold hover-fill"
+        >
+          {t(measured ? 'wodForm.exercises.add' : 'wodForm.exercises.choose')}
+        </button>
+      )}
       <FieldError id={errorId} message={error} />
-      <ExercisePicker open={picking} onClose={close} onAdd={add} />
+      <ExercisePicker open={picking} single={!measured} onClose={close} onAdd={add} />
       <ExerciseCreateSheet
         open={creatingFor !== undefined}
         onClose={() => setCreatingFor(undefined)}

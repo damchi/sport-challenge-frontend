@@ -358,7 +358,10 @@
       "repsExample": "(ex. 21-15-9)",
       "reps": "Reps de chaque série",
       "set": "Série {{number}}",
-      "repsRange": "Indique les reps de chaque série, de 1 à 10 000."
+      "repsRange": "Indique les reps de chaque série, de 1 à 10 000.",
+      "maxLabel": "Séries",
+      "maxReps": "Reps",
+      "maxRepsHint": "Après le choix de l'exercice."
     },
     "load": {
       "label": "Charge",
@@ -398,7 +401,11 @@
       "upLabel": "Monter l'exercice {{number}}, {{name}}",
       "downLabel": "Descendre l'exercice {{number}}, {{name}}",
       "duplicateLabel": "Dupliquer l'exercice {{number}}, {{name}}",
-      "scaled": "Scaled :"
+      "scaled": "Scaled :",
+      "maxLabel": "Exercice",
+      "maxHint": "Un seul pour un Max. Sa charge ou sa hauteur est le résultat que chacun saisit.",
+      "choose": "Choisir l'exercice",
+      "maxOne": "Un Max n'a qu'un exercice : retire les autres."
     },
     "heading": "Ajouter un WOD",
     "editHeading": "Modifier le WOD",
@@ -441,7 +448,7 @@
       }
     },
     "maxUnit": {
-      "label": "Unité",
+      "label": "Résultat en",
       "required": "Choisis l'unité du Max.",
       "kg": {
         "name": "kg",
@@ -456,7 +463,8 @@
         "text": "Une hauteur, en centimètres."
       },
       "in": {
-        "name": "pouces"
+        "name": "in",
+        "text": "Une hauteur, en pouces."
       }
     },
     "timeCap": {
@@ -537,6 +545,10 @@
       "message": "Ta saisie n'est pas enregistrée : elle sera perdue.",
       "confirm": "Quitter",
       "cancel": "Continuer la saisie"
+    },
+    "interval": {
+      "label": "Départ toutes les",
+      "range": "Indique un départ de 10 s à 1 h, 4 h au plus pour toutes les séries, ou laisse-le vide."
     }
   },
   "sessionWods": {
@@ -581,7 +593,8 @@
   "wodResult": {
     "max": {
       "load": "Indique une charge de 0,5 à 1 000, au 0,5 près.",
-      "height": "Indique une hauteur entière de 1 à 500 cm."
+      "height": "Indique une hauteur entière de 1 à 500 cm.",
+      "inches": "Indique une hauteur de 0,5 à 200 pouces, au 0,5 près."
     },
     "reps": "Indique un nombre entier de reps, de 0 à 10 000.",
     "rounds": "Indique un nombre entier de tours, de 0 à 10 000.",

@@ -248,7 +248,7 @@ describe('WodDetails', () => {
         max_unit: 'in',
         duration_seconds: 600,
       });
-      expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(/^Max 10.min · pouces$/);
+      expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(/^Max 10.min · in$/);
       expect(lines()).toEqual(['Box jumps']);
       cleanup();
       exercisesOf(
