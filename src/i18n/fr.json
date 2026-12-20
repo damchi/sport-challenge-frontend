@@ -397,6 +397,7 @@
       "hint": "Dans l'ordre du WOD. « idem » : la même valeur que les hommes, ou que la version Rx.",
       "label": "Exercices",
       "add": "+ Ajouter un exercice",
+      "required": "Ajoute au moins un exercice.",
       "removeLabel": "Retirer l'exercice {{number}}, {{name}}",
       "upLabel": "Monter l'exercice {{number}}, {{name}}",
       "downLabel": "Descendre l'exercice {{number}}, {{name}}",
@@ -495,13 +496,9 @@
     "title": {
       "label": "Nom du WOD",
       "optional": "(facultatif)",
-      "hint": "Donne un nom ou une description, au moins l'un des deux. Sans nom, le WOD s'appelle par son type et son jour.",
-      "required": "Donne un nom ou une description au WOD.",
+      "hint": "Sans nom, le WOD s'appelle par son type et son jour.",
       "length": "Écris un nom de 80 caractères au plus, ou laisse-le vide.",
       "characters": "Le nom contient un caractère non autorisé (retour à la ligne, tabulation ou caractère invisible)."
-    },
-    "description": {
-      "label": "Description du WOD"
     },
     "coachNote": {
       "label": "Note du coach",
@@ -542,8 +539,7 @@
     "preview": "Aperçu dans le programme",
     "tips": {
       "visible": "Les participants voient le WOD dès sa publication s'il est de la semaine en cours, sinon au début de sa semaine.",
-      "locked": "Dès qu'un résultat compte, le type du WOD, ses réglages, ses exercices et son jour ne changent plus ; le nom et la note se modifient encore.",
-      "loads": "Écris les charges hommes et femmes dans la description, par exemple 315/205 lbs."
+      "locked": "Dès qu'un résultat compte, le type du WOD, ses réglages, ses exercices et son jour ne changent plus ; le nom et la note se modifient encore."
     },
     "delete": {
       "button": "Supprimer le WOD",

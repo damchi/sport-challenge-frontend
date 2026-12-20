@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
-import { useForm, useWatch, type UseFormRegisterReturn } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ApiError, errorMessage } from '../../../api/errors';
@@ -8,7 +8,12 @@ import type { WOD } from '../../../api/hooks/useChallenges';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { EmptyState } from '../../../components/states/EmptyState';
 import { challengeStartDay, otherTimeZoneName } from '../../../domain/format/challengeDates';
-import { newWodInput, wodCreateSchema, wodInput } from '../../../domain/schemas/wod';
+import {
+  newWodInput,
+  refusedPartField,
+  wodCreateSchema,
+  wodInput,
+} from '../../../domain/schemas/wod';
 import type { WodInput, WodValues } from '../../../domain/schemas/wod';
 import { deviceTimeZone } from '../../../domain/timeZones';
 import { FieldError } from '../create/FieldError';
@@ -36,7 +41,6 @@ const WOD_FIELDS = [
   'parts',
   'day',
   'title',
-  'description',
   'coach_note',
 ] as const;
 // The refusals of the day itself, shown under it; null: in the words of the
@@ -138,7 +142,8 @@ export function WodForm({
     handleSubmit,
     setError,
     setValue,
-    trigger,
+    setFocus,
+    getValues,
     formState: { errors, dirtyFields, isSubmitting },
   } = useForm<WodInput, unknown, WodValues>({
     resolver: zodResolver(wodCreateSchema(daysToOffer)),
@@ -162,14 +167,32 @@ export function WodForm({
   const listedDays =
     days.includes(chosenDay) || chosenDay === '' ? days : [chosenDay, ...days].sort();
 
-  // Under each field refused, as the request names them; the first one
-  // focused, but at the opening, whose heading takes the focus (leaving a
-  // field would check it again, its error gone).
+  // Under each field refused, as the request names them, a value of an
+  // exercise or of a part under it, the rest of the parts under the
+  // exercises; the first one focused, the exercises going to their value
+  // refused, unfolded (WodExercisesField), but at the opening, whose heading
+  // takes the focus (leaving a field would check it again, its error gone).
   const showRefused = (fields: readonly string[], format: WodValues['format'], focus: boolean) => {
-    const formFields = fields.map((field) => formField(field, format));
-    WOD_FIELDS.filter((field) => formFields.includes(field)).forEach((field, index) =>
-      setError(field, { message: 'wodForm.serverInvalid' }, { shouldFocus: focus && index === 0 }),
+    const parts = getValues('parts');
+    const inParts = fields.flatMap((field) => {
+      const path = refusedPartField(field, parts, format);
+      return path ? [path] : [];
+    });
+    const formFields = fields.flatMap((field) =>
+      refusedPartField(field, parts, format) ? [] : [formField(field, format)],
     );
+    const shown = WOD_FIELDS.filter(
+      (field) => formFields.includes(field) || (field === 'parts' && inParts.length > 0),
+    );
+    shown.forEach((field, index) => {
+      // At the opening, the exercises folded: said under them too.
+      if (!formFields.includes(field) && focus) return;
+      const first = focus && index === 0 && field !== 'parts';
+      setError(field, { message: 'wodForm.serverInvalid' }, { shouldFocus: first });
+    });
+    // After the error under the exercises, which would replace them.
+    inParts.forEach((path) => setError(path, { message: 'wodForm.serverInvalid' }));
+    if (focus && shown[0] === 'parts') setFocus('parts');
   };
   const showRefusedAtOpening = useEffectEvent(() => showRefused(refused, format, false));
   useEffect(() => showRefusedAtOpening(), []);
@@ -293,7 +316,8 @@ export function WodForm({
       </div>
       <div>
         <label htmlFor="title" className="block font-semibold">
-          {t('wodForm.title.label')}
+          {t('wodForm.title.label')}{' '}
+          <span className="font-normal text-muted">{t('wodForm.title.optional')}</span>
         </label>
         <input
           id="title"
@@ -308,22 +332,21 @@ export function WodForm({
         </p>
         <FieldError id="title-error" message={errors.title?.message} />
       </div>
-      <DescriptionField
-        id="description"
-        label={t('wodForm.description.label')}
-        error={errors.description?.message}
-        field={register('description', {
-          // Written, it lifts at once the refusal of a WOD without both (Q-Z).
-          onChange: () => errors.title && trigger('title'),
-        })}
-      />
-      <DescriptionField
-        id="coach-note"
-        label={t('wodForm.coachNote.label')}
-        optional={t('wodForm.title.optional')}
-        error={errors.coach_note?.message}
-        field={register('coach_note')}
-      />
+      <div>
+        <label htmlFor="coach-note" className="block font-semibold">
+          {t('wodForm.coachNote.label')}{' '}
+          <span className="font-normal text-muted">{t('wodForm.title.optional')}</span>
+        </label>
+        <textarea
+          id="coach-note"
+          rows={3}
+          aria-invalid={errors.coach_note ? true : undefined}
+          aria-describedby={errors.coach_note && 'coach-note-error'}
+          className={`${inputClass} w-full py-3`}
+          {...register('coach_note')}
+        />
+        <FieldError id="coach-note-error" message={errors.coach_note?.message} />
+      </div>
       <div className="flex flex-col gap-3 lg:border-t lg:border-border lg:pt-6">
         {refusal && (
           <p role="alert" className="font-semibold text-risk-fg">
@@ -393,45 +416,4 @@ function formField(field: string, format: WodValues['format']): string {
     return `${format}_variant`;
   }
   return field === 'time_cap_seconds' ? 'cap_minutes' : field;
-}
-
-/**
- * A text on several lines: the WOD's description or its coach
- * note, optional, with `optional` after its label.
- */
-function DescriptionField({
-  id,
-  label,
-  optional,
-  error,
-  field,
-}: {
-  id: string;
-  label: string;
-  optional?: string;
-  error: string | undefined;
-  field: UseFormRegisterReturn;
-}) {
-  return (
-    <div>
-      <label htmlFor={id} className="block font-semibold">
-        {label}
-        {optional && (
-          <>
-            {' '}
-            <span className="font-normal text-muted">{optional}</span>
-          </>
-        )}
-      </label>
-      <textarea
-        id={id}
-        rows={3}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error && `${id}-error`}
-        className={`${inputClass} w-full py-3`}
-        {...field}
-      />
-      <FieldError id={`${id}-error`} message={error} />
-    </div>
-  );
 }

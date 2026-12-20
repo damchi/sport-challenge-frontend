@@ -1,9 +1,18 @@
+import type { Page } from '@playwright/test';
 import { mockChallenges, mockCrossfitChallengeId } from '../src/mocks/handlers';
 import { expect, signInAt, test } from './fixtures';
 
 const crossfit = mockChallenges.find((challenge) => challenge.id === mockCrossfitChallengeId);
 if (!crossfit) throw new Error('No CrossFit challenge in the mocks');
 const programPath = `/challenges/${crossfit.id}/program`;
+
+// Adds 21 Thrusters, the exercise a WOD needs (Q-AB).
+async function addThrusters(page: Page) {
+  await page.getByRole('button', { name: '+ Ajouter un exercice' }).click();
+  await page.getByRole('checkbox', { name: 'Thrusters', exact: true }).check();
+  await page.getByRole('button', { name: "Ajouter l'exercice", exact: true }).click();
+  await page.getByRole('textbox', { name: 'Reps, hommes, Thrusters' }).fill('21');
+}
 
 test('a user creates a CrossFit challenge and lands on its page', async ({ page }) => {
   await signInAt(page, '/challenges/new');
@@ -29,6 +38,7 @@ test('a user creates a CrossFit challenge and lands on its page', async ({ page 
     await page.getByRole('button', { name: '+ Ajouter un WOD' }).click();
     await page.getByRole('textbox', { name: 'Nom du WOD' }).fill(name);
     await page.getByRole('radio', { name: 'For Time' }).check();
+    await addThrusters(page);
     await page.getByRole('button', { name: 'Ajouter au défi' }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Les WODs' })).toBeVisible();
   }
@@ -71,6 +81,7 @@ test('a creator adds a WOD to the program', async ({ page }) => {
   await page.getByLabel('Jour').selectOption('2026-11-20');
   await page.getByRole('textbox', { name: /^Nom du WOD/ }).fill('Murph');
   await page.getByRole('radio', { name: 'For Time' }).check();
+  await addThrusters(page);
   const publishing = page.waitForRequest(
     (request) => request.method() === 'POST' && request.url().endsWith('/wods'),
   );
@@ -80,6 +91,7 @@ test('a creator adds a WOD to the program', async ({ page }) => {
     format: 'for_time',
     day: '2026-11-20',
     title: 'Murph',
+    parts: [{ exercises: [{ code: 'thruster', unit: 'reps', quantity: { men: 21 } }] }],
   });
   // Back to the program, at the week of the WOD.
   await expect(page).toHaveURL(programPath);

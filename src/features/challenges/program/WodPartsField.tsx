@@ -143,7 +143,8 @@ export function WodPartsField({
   }
   return (
     <div
-      // A refusal's focus: in the first part refused, else the first.
+      // A refusal's focus: in the first part refused, else the last, which says
+      // the error of the parts.
       ref={(element) =>
         field.ref(
           element && {
@@ -151,7 +152,7 @@ export function WodPartsField({
               const first = parts.findIndex(
                 (_, index) => control.getFieldState(`parts.${index}`).invalid,
               );
-              targets.current[Math.max(first, 0)]?.focus();
+              targets.current[first >= 0 ? first : parts.length - 1]?.focus();
             },
           },
         )

@@ -31,7 +31,7 @@ const fran: WOD = {
   editable: false,
   has_counting_result: true,
   my_result_activity_id: null,
-  parts: [],
+  parts: [{ exercises: [{ code: 'thruster', unit: 'reps', quantity: { men: 21 } }] }],
   start_interval_seconds: null,
 };
 const other: WOD = {
@@ -153,7 +153,7 @@ describe('AdminWodEdit', () => {
       expect(day).toHaveAccessibleDescription(hint);
       // Its format and texts, as for its creators before a result counts.
       expect(screen.getByRole('radio', { name: 'For Time' })).toBeEnabled();
-      expect(screen.getByRole('textbox', { name: 'Description du WOD' })).toBeEnabled();
+      expect(screen.getByRole('textbox', { name: 'Nom du WOD (facultatif)' })).toBeEnabled();
       expect(screen.getByRole('textbox', { name: 'Note du coach (facultatif)' })).toHaveValue(
         'Rythme régulier',
       );
@@ -173,9 +173,6 @@ describe('AdminWodEdit', () => {
     fireEvent.change(within(given).getByRole('textbox', { name: 'Minutes' }), {
       target: { value: '20' },
     });
-    fireEvent.change(screen.getByRole('textbox', { name: 'Description du WOD' }), {
-      target: { value: 'Max de tours : 5 tractions, 10 pompes' },
-    });
     fireEvent.change(screen.getByRole('textbox', { name: 'Note du coach (facultatif)' }), {
       target: { value: '' },
     });
@@ -192,8 +189,7 @@ describe('AdminWodEdit', () => {
       title: 'Fran',
     });
     expect(sent[0]).not.toHaveProperty('reason');
-    // The description typed never sent, the coach note emptied sent as none.
-    expect(sent[0]).not.toHaveProperty('description');
+    // The coach note emptied, sent as none.
     expect(sent[0]).not.toHaveProperty('coach_note');
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
@@ -206,7 +202,6 @@ describe('AdminWodEdit', () => {
     // The sheet says which WOD is changed, by its name as sent.
     expect(router.state.location.state).toEqual({ changedWod: 'Fran' });
     expect(sent[1]).toMatchObject({ dry_run: false, reason: 'Type corrigé' });
-    expect(sent[1]).not.toHaveProperty('description');
   });
 
   it('previews a scored WOD made an EMOM, its variant and duration free', async () => {

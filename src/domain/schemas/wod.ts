@@ -169,6 +169,39 @@ export function partsRequest(parts: WodPartEntry[], format: unknown): WodParts {
   });
 }
 
+// The values of an exercise the server names in a refusal, its scaled version's too.
+const REFUSED_VALUES = [
+  'quantity',
+  'load',
+  'height',
+  'scaled.quantity',
+  'scaled.load',
+  'scaled.height',
+] as const;
+
+/**
+ * The field of the form a refusal of the server in `parts` is
+ * (parts.<i>.exercises.<j>.<field>, parts.<i>.rounds…), <i> counting the
+ * parts sent (partsRequest): a value of an exercise, the men's; the sets or
+ * the reps of each set, the sets. Undefined for the rest (an exercise or a
+ * unit refused, a part without exercise), said under the exercises.
+ */
+export function refusedPartField(field: string, parts: WodPartEntry[], format: unknown) {
+  const [root, sent, ...rest] = field.split('.');
+  if (root !== 'parts') return undefined;
+  const partIndex = shownParts(parts, format).flatMap(({ exercises }, index) =>
+    exercises.length > 0 ? [index] : [],
+  )[Number(sent)];
+  if (partIndex === undefined) return undefined;
+  if (rest[0] === 'rounds' || rest[0] === 'reps_scheme') return `parts.${partIndex}.sets` as const;
+  const [exercises, index, ...name] = rest;
+  const exerciseIndex = Number(index);
+  const value = REFUSED_VALUES.find((candidate) => candidate === name.join('.'));
+  return exercises === 'exercises' && value && parts[partIndex]?.exercises[exerciseIndex]
+    ? (`parts.${partIndex}.exercises.${exerciseIndex}.${value}.men` as const)
+    : undefined;
+}
+
 /** A part's sets as typed: null left empty, undefined out of 1 to 50. */
 export const typedSets = (sets: string) => typedValue(sets, SETS);
 
@@ -391,7 +424,6 @@ export function maxUnits(takes: { load: boolean; height: boolean }): readonly Ma
 type WodVariant = (typeof EMOM_VARIANTS)[number] | (typeof TABATA_VARIANTS)[number];
 
 const TITLE_MAX_LENGTH = 80;
-const DESCRIPTION_MAX_LENGTH = 2000;
 const COACH_NOTE_MAX_LENGTH = 500;
 const MAX_TIME_MINUTES = 240;
 // The time given of an AMRAP (Q-I) or a Max (Q-Y): 1 min at least.
@@ -400,7 +432,7 @@ const MIN_DURATION_SECONDS = 60;
 const MIN_INTERVAL_SECONDS = 10;
 const MAX_INTERVAL_SECONDS = 3600;
 
-// Empty, the WOD has no title: then it needs a description (Q-Z).
+// Empty, the WOD has no title: it is named by its format and day (Q-AB).
 const title = z
   .string()
   .trim()
@@ -409,19 +441,6 @@ const title = z
     'wodForm.title.length',
   )
   .refine((text) => hasOnlyAllowedCharacters(text, new Set()), 'wodForm.title.characters');
-
-// Of the WOD.
-const description = z
-  .string()
-  .trim()
-  .refine(
-    (text) => characterCount(text) <= DESCRIPTION_MAX_LENGTH,
-    'challengeCreate.fields.description.length',
-  )
-  .refine(
-    (text) => hasOnlyAllowedCharacters(text, LINE_BREAKS_AND_TAB),
-    'challengeCreate.fields.description.characters',
-  );
 
 /**
  * Seconds of a time, a score or a cap, typed in minutes and seconds, 4 h at
@@ -583,8 +602,8 @@ export type WodInput = z.input<WodSchema>;
 /** The request it gives. */
 export type WodValues = z.output<WodSchema>;
 
-// The title and description of an entry, read before the rest is valid.
-const texts = z.object({ title: z.string(), description: z.string() });
+// The exercises of an entry, read before the rest is valid.
+const exercisesRead = z.object({ parts: z.array(z.object({ exercises: z.array(z.unknown()) })) });
 
 /**
  * WOD entry input. `days` gives the days a WOD may be added to (wodDays) at
@@ -597,8 +616,6 @@ export function wodCreateSchema(days: () => readonly string[]) {
         format: z.enum(WOD_FORMATS, 'wodForm.format.required'),
         day: z.string().refine((day) => days().includes(day), 'wodForm.day.required'),
         title,
-        // Its movements and loads; a title or a description, at least one (Q-Z).
-        description,
         coach_note: coachNote,
         parts: z.custom<WodPartEntry[]>((value) => Array.isArray(value)),
         // A start interval in minutes and seconds (startInterval).
@@ -606,18 +623,15 @@ export function wodCreateSchema(days: () => readonly string[]) {
         interval_seconds: z.string().default(''),
         ...settings.shape,
       })
-      // An exercise is enough (Q-AB): the API has no description to read back
-      // (SC-API-773), so an untitled WOD stays savable; SC-WEB-468 drops the rule.
+      // At least one exercise (Q-AB); a part left empty is not sent (partsRequest).
       .refine(
         (entry) =>
-          entry.title !== '' ||
-          visibleCount(entry.description) > 0 ||
-          (Array.isArray(entry.parts) && entry.parts.some(({ exercises }) => exercises.length > 0)),
+          shownParts(entry.parts, entry.format).some(({ exercises }) => exercises.length > 0),
         {
-          path: ['title'],
-          message: 'wodForm.title.required',
-          // Said with the other refusals (a format not chosen yet), as soon as both are read.
-          when: ({ value }) => texts.safeParse(value).success,
+          path: ['parts'],
+          message: 'wodForm.exercises.required',
+          // Said with the other refusals (a format not chosen yet), as soon as they are read.
+          when: ({ value }) => exercisesRead.safeParse(value).success,
         },
       )
       .superRefine((entry, context) => {
@@ -660,8 +674,6 @@ export function wodCreateSchema(days: () => readonly string[]) {
           parts,
           interval_minutes: intervalMinutes,
           interval_seconds: intervalSeconds,
-          // The description in it too, typed but no longer sent: the API has
-          // none (SC-API-773); its field goes with SC-WEB-468.
           ...typed
         }) => {
           const interval = startInterval({
@@ -676,7 +688,6 @@ export function wodCreateSchema(days: () => readonly string[]) {
             ...(name === '' ? {} : { title: name }),
             ...(note === '' ? {} : { coach_note: note }),
             ...formatSettings(format, uncapped(typed, interval)).request,
-            // Required by the API, even empty: it refuses a WOD without an exercise (SC-WEB-468).
             parts: partsRequest(parts, format),
             ...(interval && { start_interval_seconds: interval }),
           };
@@ -720,7 +731,6 @@ export function wodInput(wod: PublishedWod): WodInput {
     format,
     day,
     title: title ?? '',
-    description: '',
     coach_note: wod.coach_note ?? '',
     emom_variant: format === 'emom' ? variant : undefined,
     tabata_variant: format === 'tabata' && variant ? variant : 'total',
@@ -741,7 +751,6 @@ export function newWodInput(day: string): WodInput {
     format: NO_FORMAT,
     day,
     title: '',
-    description: '',
     coach_note: '',
     tabata_variant: 'total',
     duration_minutes: '',

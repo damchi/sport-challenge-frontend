@@ -77,7 +77,7 @@ describe('WodDetails', () => {
     renderDetails(changes);
     const [type, after] = shown();
     expect(type).toMatch(french[0]);
-    // Nothing to set it: nothing follows, a WOD has no description any more.
+    // Nothing to set it: nothing follows.
     expectSetting(after, french[1]);
 
     await i18n.changeLanguage('en');
