@@ -407,6 +407,18 @@
       "choose": "Choisir l'exercice",
       "maxOne": "Un Max n'a qu'un exercice : retire les autres."
     },
+    "parts": {
+      "title": "Partie {{number}}",
+      "upLabel": "Monter la partie {{number}}",
+      "downLabel": "Descendre la partie {{number}}",
+      "removeLabel": "Retirer la partie {{number}}",
+      "add": "Ajouter une partie",
+      "addBefore": "Ajouter une partie avant les tours",
+      "example": "Ex. 1 km de course, puis 3 séries.",
+      "untilEnd": "Le plus de tours possible dans le temps qui reste.",
+      "resultForTime": "Un seul résultat : le temps total du WOD, toutes parties comprises.",
+      "resultAmrap": "Un seul résultat : les tours et les reps de la dernière partie."
+    },
     "heading": "Ajouter un WOD",
     "editHeading": "Modifier le WOD",
     "noDay": "Plus aucun jour pour un nouveau WOD.",

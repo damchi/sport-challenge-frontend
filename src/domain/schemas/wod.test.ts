@@ -381,7 +381,6 @@ describe('parts (Q-AB, SC-WEB-479)', () => {
   const entries = [
     {
       ...ONE_SET,
-      rounds: 5,
       sets: '5',
       exercises: [
         {
@@ -1034,16 +1033,99 @@ describe('sets (Q-AF, SC-WEB-463)', () => {
     expect(refusals(half)).toEqual(['parts.0.reps.1: wodForm.sets.repsRange']);
   });
 
-  it('amrap: the first part keeps its sets read back, the last one repeats and sends none', () => {
+  it('amrap: the first part sends its sets typed, the last one repeats and sends none', () => {
     const two = entry('amrap', {});
     two.parts = [
-      { ...ONE_SET, rounds: 3, exercises: [thruster('5')] },
-      { ...ONE_SET, rounds: 3, exercises: [thruster('5')] },
+      { ...ONE_SET, sets: '3', exercises: [thruster('5')] },
+      { ...ONE_SET, sets: '3', exercises: [thruster('5')] },
     ];
     const sent = schema.parse(two).parts;
     expect(sent?.[0]).toMatchObject({ rounds: 3 });
     expect(sent?.[1]).not.toHaveProperty('rounds');
     expect(sent?.[0]).not.toHaveProperty('reps_scheme');
+    // Refused but in the last part, which shows none.
+    two.parts = [
+      { ...ONE_SET, sets: '', exercises: [thruster('5')] },
+      { ...ONE_SET, sets: '', exercises: [thruster('5')] },
+    ];
+    expect(refusals(two)).toEqual(['parts.0.sets: wodForm.sets.range']);
+  });
+
+  it('several parts (Q-AH): each for time part refused on its own, only the first of an emom sent', () => {
+    const two = entry('for_time', {});
+    two.parts = [
+      { ...ONE_SET, exercises: [thruster('5')] },
+      { ...ONE_SET, sets: '0', exercises: [thruster('')] },
+    ];
+    expect(refusals(two)).toEqual([
+      'parts.1.sets: wodForm.sets.range',
+      'parts.1.exercises.0.quantity.men: wodForm.quantity.range',
+    ]);
+    // Another type keeps the first part only, the others not checked.
+    const emom = { ...two, format: 'emom', emom_variant: 'max_reps', duration_minutes: '10' };
+    expect(refusals(emom)).toEqual([]);
+    expect(schema.parse(emom).parts).toEqual([
+      { exercises: [{ code: 'thruster', unit: 'reps', quantity: { men: 5 } }] },
+    ]);
+  });
+
+  it('several parts (Q-AH): a max keeps its first part only, sent, checked and spaced from its sets', () => {
+    const max = entry('max', { sets: '3' });
+    max.parts = [...max.parts, { ...ONE_SET, sets: '0', exercises: [thruster(''), thruster('')] }];
+    const spaced = { ...max, interval_minutes: '2', interval_seconds: '' };
+    expect(refusals(spaced)).toEqual([]);
+    const parsed = schema.parse(spaced);
+    expect(parsed.parts).toHaveLength(1);
+    expect(parsed.parts?.[0]).toMatchObject({ rounds: 3 });
+    expect(parsed.start_interval_seconds).toBe(120);
+    // A second exercise in the first part is still refused.
+    max.parts = [{ ...ONE_SET, sets: '3', exercises: [thruster('5'), thruster('5')] }];
+    expect(refusals(max)).toEqual(['parts: wodForm.exercises.maxOne']);
+  });
+
+  it('several parts (Q-AH): an amrap last part with invalid sets is no refusal, a middle one is', () => {
+    const three = entry('amrap', {});
+    three.parts = [
+      { ...ONE_SET, sets: '2', exercises: [thruster('5')] },
+      { ...ONE_SET, sets: '2', exercises: [thruster('5')] },
+      { ...ONE_SET, sets: '99', exercises: [thruster('5')] },
+    ];
+    expect(refusals(three)).toEqual([]);
+    expect(schema.parse(three).parts?.map((part) => part.rounds)).toEqual([2, 2, undefined]);
+    three.parts = three.parts.map((part, index) => (index === 1 ? { ...part, sets: '51' } : part));
+    expect(refusals(three)).toEqual(['parts.1.sets: wodForm.sets.range']);
+  });
+
+  it('several parts (Q-AH): three for time parts each refused on their own path', () => {
+    const three = entry('for_time', {});
+    three.parts = [
+      { ...ONE_SET, sets: '', exercises: [thruster('5')] },
+      { ...ONE_SET, sets: '50', exercises: [thruster('5')] },
+      { ...ONE_SET, sets: '51', exercises: [thruster('')] },
+    ];
+    expect(refusals(three)).toEqual([
+      'parts.0.sets: wodForm.sets.range',
+      'parts.2.sets: wodForm.sets.range',
+      'parts.2.exercises.0.quantity.men: wodForm.quantity.range',
+    ]);
+  });
+
+  it('several parts (Q-AH): an empty middle part is not sent, the last amrap part still sends no rounds', () => {
+    const three = entry('amrap', {});
+    three.parts = [
+      { ...ONE_SET, sets: '2', exercises: [thruster('5')] },
+      { ...ONE_SET, sets: '4', exercises: [] },
+      { ...ONE_SET, sets: '3', exercises: [thruster('5')] },
+    ];
+    const sent = schema.parse(three).parts;
+    expect(sent).toHaveLength(2);
+    expect(sent?.[0]).toMatchObject({ rounds: 2 });
+    expect(sent?.[1]).not.toHaveProperty('rounds');
+    // An empty last part leaves the one before it last: it repeats, no rounds sent.
+    three.parts = three.parts.slice(0, 2);
+    expect(schema.parse(three).parts).toEqual([
+      { exercises: [{ code: 'thruster', unit: 'reps', quantity: { men: 5 } }] },
+    ]);
   });
 
   it('spaces around a set count are not a refusal', () => {

@@ -532,6 +532,136 @@ describe('WodCreate', () => {
       fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } });
     const publish = () => fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
 
+    describe('parts (SC-WEB-466)', () => {
+      const part = (number: number) =>
+        within(screen.getByRole('region', { name: `Partie ${number}` }));
+      const heading = (number: number) => screen.getByRole('heading', { name: `Partie ${number}` });
+      async function pickIn(number: number, name: string) {
+        fireEvent.click(part(number).getByRole('button', { name: '+ Ajouter un exercice' }));
+        fireEvent.click(await screen.findByRole('checkbox', { name }));
+        fireEvent.click(screen.getByRole('button', { name: "Ajouter l'exercice" }));
+      }
+      const preview = () =>
+        within(screen.getByRole('region', { name: 'Aperçu dans le programme' }));
+
+      it('publishes 1 km of run, then 3 sets, in order, the parts moved', async () => {
+        const sent = await forTime('Run');
+        type('Distance, hommes, Run', '1000');
+        expect(screen.getByText('Ex. 1 km de course, puis 3 séries.')).toBeVisible();
+        fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie' }));
+        expect(heading(2)).toHaveFocus();
+        expect(part(1).getByRole('button', { name: /^1\. .*Run/ })).toBeVisible();
+        expect(
+          screen.getByText('Un seul résultat : le temps total du WOD, toutes parties comprises.'),
+        ).toBeVisible();
+        fireEvent.change(part(2).getByRole('textbox', { name: 'Nombre de séries' }), {
+          target: { value: '3' },
+        });
+        await pickIn(2, 'Thrusters');
+        type('Reps, hommes, Thrusters', '15');
+        expect(
+          preview()
+            .getAllByRole('heading', { level: 5 })
+            .map((title) => title.textContent),
+        ).toEqual(['Partie 1 · une fois', 'Partie 2 · 3 séries']);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Monter la partie 2' }));
+        expect(heading(1)).toHaveFocus();
+        expect(part(1).getByRole('textbox', { name: 'Nombre de séries' })).toHaveValue('3');
+        // Its cards move with it, still open.
+        expect(part(1).getByRole('button', { name: '1. Thrusters', expanded: true })).toBeVisible();
+        fireEvent.click(screen.getByRole('button', { name: 'Descendre la partie 1' }));
+        expect(heading(2)).toHaveFocus();
+        publish();
+        await waitFor(() => expect(sent).toHaveBeenCalled());
+        expect(sent.mock.lastCall?.[0].parts).toEqual([
+          { exercises: [{ code: 'run', unit: 'meters', quantity: { men: 1000 } }] },
+          { rounds: 3, exercises: [{ code: 'thruster', unit: 'reps', quantity: { men: 15 } }] },
+        ]);
+      });
+
+      it('refuses the sets of a part, focused there', async () => {
+        await forTime('Run');
+        type('Distance, hommes, Run', '1000');
+        fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie' }));
+        await pickIn(2, 'Thrusters');
+        type('Reps, hommes, Thrusters', '15');
+        const sets = part(2).getByRole('textbox', { name: 'Nombre de séries' });
+        fireEvent.change(sets, { target: { value: '0' } });
+        publish();
+        await waitFor(() => expect(sets).toHaveFocus());
+        expect(part(2).getByText('Indique un nombre de séries de 1 à 50.')).toBeVisible();
+      });
+
+      it('adds an AMRAP part before its rounds, back to one part once removed', async () => {
+        const sent = await forTime('Row');
+        fireEvent.click(screen.getByRole('radio', { name: 'AMRAP' }));
+        type('Minutes', '20');
+        expect(screen.queryByText('Ex. 1 km de course, puis 3 séries.')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie avant les tours' }));
+        expect(heading(1)).toHaveFocus();
+        expect(part(2).getByRole('button', { name: /^1\. .*Row/ })).toBeVisible();
+        expect(
+          part(2).getByText('Le plus de tours possible dans le temps qui reste.'),
+        ).toBeVisible();
+        expect(part(2).queryByRole('textbox', { name: 'Nombre de séries' })).toBeNull();
+        expect(
+          screen.getByText('Un seul résultat : les tours et les reps de la dernière partie.'),
+        ).toBeVisible();
+        await pickIn(1, 'Run');
+        type('Distance, hommes, Run', '500');
+        fireEvent.change(part(1).getByRole('textbox', { name: 'Nombre de séries' }), {
+          target: { value: '2' },
+        });
+        expect(
+          preview()
+            .getAllByRole('heading', { level: 5 })
+            .map((title) => title.textContent),
+        ).toEqual(['Partie 1 · 2 séries', "Partie 2 · tours jusqu'à la fin"]);
+        publish();
+        await waitFor(() => expect(sent).toHaveBeenCalled());
+        expect(sent.mock.lastCall?.[0].parts).toEqual([
+          { rounds: 2, exercises: [{ code: 'run', unit: 'meters', quantity: { men: 500 } }] },
+          { exercises: [{ code: 'row', unit: 'meters' }] },
+        ]);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Retirer la partie 1' }));
+        expect(screen.queryByRole('region', { name: /^Partie/ })).toBeNull();
+        expect(
+          screen.getByRole('button', { name: 'Ajouter une partie avant les tours' }),
+        ).toHaveFocus();
+        expect(screen.getByRole('button', { name: /^1\. .*Row/ })).toBeVisible();
+      });
+
+      it('sends the first part only with another type, the others back with a For Time', async () => {
+        const sent = await forTime('Run');
+        type('Distance, hommes, Run', '1000');
+        fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie' }));
+        await pickIn(2, 'Thrusters');
+        fireEvent.click(screen.getByRole('radio', { name: 'Tabata' }));
+        expect(screen.queryByRole('region', { name: /^Partie/ })).toBeNull();
+        expect(screen.queryByRole('button', { name: /Ajouter une partie/ })).toBeNull();
+        expect(screen.queryByRole('button', { name: /Thrusters/ })).toBeNull();
+        publish();
+        await waitFor(() => expect(sent).toHaveBeenCalled());
+        expect(sent.mock.lastCall?.[0].parts).toEqual([
+          { exercises: [{ code: 'run', unit: 'meters', quantity: { men: 1000 } }] },
+        ]);
+        fireEvent.click(screen.getByRole('radio', { name: 'For Time' }));
+        expect(part(2).getByRole('button', { name: /^1\. .*Thrusters/ })).toBeVisible();
+      });
+
+      it('offers no part with a start interval', async () => {
+        await forTime('Run');
+        type('Nombre de séries', '2');
+        const start = within(screen.getByRole('group', { name: 'Départ toutes les (facultatif)' }));
+        fireEvent.change(start.getByRole('textbox', { name: 'Minutes' }), {
+          target: { value: '3' },
+        });
+        expect(screen.queryByRole('button', { name: 'Ajouter une partie' })).toBeNull();
+      });
+    });
+
     describe('sets (SC-WEB-463)', () => {
       const sets = () => screen.getByRole('textbox', { name: 'Nombre de séries' });
       const changing = () =>

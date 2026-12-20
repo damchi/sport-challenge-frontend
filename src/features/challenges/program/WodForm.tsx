@@ -19,6 +19,7 @@ import { WodDelete } from './WodDelete';
 import { WodExercisesField } from './WodExercisesField';
 import { WodFormatField } from './WodFormatField';
 import { WodFormatSettings } from './WodFormatSettings';
+import { WodPartsField } from './WodPartsField';
 import { useMaxUnits } from './useMaxUnits';
 
 // The fields in the order of the screen: the first one refused takes the
@@ -50,7 +51,7 @@ const CANCEL =
   'hidden h-11 items-center font-semibold text-muted underline underline-offset-4 hover-link md:inline-flex';
 
 /**
- * The entry of a WOD, with its exercises (README backend §2.5, Q-AB), each field
+ * The entry of a WOD, with its exercises and parts (README backend §2.5, Q-AB, Q-AH), each field
  * checked once left: a new one, or the change of `wod`, which keeps its day
  * even past, and its day and format once a result of it counts (Q-H).
  * The caller gives the days a WOD may take (`offeredDays`, asked again at each
@@ -254,7 +255,7 @@ export function WodForm({
         errors={errors}
         locked={scored}
       />
-      {format !== 'max' && <WodExercisesField control={control} error={errors.parts?.message} />}
+      {format !== 'max' && <WodPartsField control={control} error={errors.parts?.message} />}
       <div>
         <label htmlFor="day" className="block font-semibold">
           {t('wodForm.day.label')}

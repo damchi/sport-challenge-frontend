@@ -19,16 +19,19 @@ import { setsFieldId } from './setsFieldId';
  * field for each set; the exercises then hide their
  * quantities, kept to come back once unchecked. A Max's (maquette « Lundi
  * Max »): « Séries » and its exercise's « Reps », both optional, then from 2
- * sets its `interval`. Of the part the exercises go to, the last; set before
- * any exercise, it makes it.
+ * sets its `interval`. An AMRAP's part but the last (Q-AH): its sets only.
+ * Of the part `partIndex`, the first by default; set before any exercise, it
+ * makes it.
  */
 export function WodSeriesSettings({
   control,
+  partIndex = 0,
   interval,
   summary,
 }: {
   control: Control<WodInput, unknown, WodValues>;
-  interval: ReactNode;
+  partIndex?: number;
+  interval?: ReactNode;
   /** A For Time's, its sets and their total with a valid interval. */
   summary?: string;
 }) {
@@ -39,7 +42,6 @@ export function WodSeriesSettings({
   const { field } = useController({ control, name: 'parts' });
   const { errors } = useFormState({ control, name: 'parts' });
   const parts = field.value;
-  const partIndex = Math.max(parts.length - 1, 0);
   const part = parts[partIndex] ?? { ...ONE_SET, exercises: [] };
   const refused = errors.parts?.[partIndex];
   const count = typedSets(part.sets) ?? 0;
@@ -141,7 +143,7 @@ export function WodSeriesSettings({
           {summary}
         </p>
       )}
-      {count >= 2 && (
+      {count >= 2 && format === 'for_time' && (
         <div>
           <label className="flex min-h-11 cursor-pointer items-center gap-3">
             <input

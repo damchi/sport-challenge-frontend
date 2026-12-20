@@ -356,15 +356,24 @@ describe('WodEdit', () => {
     });
   });
 
-  it('drops a part once its last exercise is removed', async () => {
+  it('reads back an AMRAP of two parts, back to one once the first is removed (Q-AH)', async () => {
     const parts = [
-      { exercises: [{ code: 'row', unit: 'meters' as const }] },
+      { rounds: 2, exercises: [{ code: 'row', unit: 'meters' as const }] },
       { exercises: [{ code: 'burpee', unit: 'reps' as const }] },
     ];
     const amrap: WOD = { ...wod('6', '2026-12-06'), format: 'amrap', duration_seconds: 600, parts };
     const sent = open(`${programPath}/${amrap.id}/edit`, challenge, [...wods, amrap]);
-    await unfold(1);
-    fireEvent.click(screen.getByRole('button', { name: "Retirer l'exercice 1, Row" }));
+    const first = within(await screen.findByRole('region', { name: 'Partie 1' }));
+    expect(first.getByRole('textbox', { name: 'Nombre de séries' })).toHaveValue('2');
+    const last = within(screen.getByRole('region', { name: 'Partie 2' }));
+    expect(last.getByText('Le plus de tours possible dans le temps qui reste.')).toBeVisible();
+    expect(last.queryByRole('textbox', { name: 'Nombre de séries' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer la partie 1' }));
+    expect(screen.queryByRole('region', { name: /^Partie/ })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Ajouter une partie avant les tours' }),
+    ).toHaveFocus();
+    expect(screen.getByRole('button', { name: /^1\. .*burpee$/ })).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(sent).toHaveBeenCalled());
     expect(sent).toHaveBeenCalledWith({

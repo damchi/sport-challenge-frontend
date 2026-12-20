@@ -138,22 +138,24 @@ export function WodFormatSettings({
     interval_minutes: intervalMinutes,
     interval_seconds: intervalSeconds,
   });
-  const sets = typedSets(parts.at(-1)?.sets ?? '') ?? 0;
+  const sets = typedSets(parts[0]?.sets ?? '') ?? 0;
   return (
     <>
-      <WodSeriesSettings
-        control={control}
-        // Never on several parts (Q-AH).
-        interval={parts.length <= 1 && intervalField}
-        summary={
-          interval
-            ? t('wodForm.interval.forTimeSummary', {
-                sets,
-                total: formatTimeCap(sets * interval, i18n.resolvedLanguage ?? 'fr'),
-              })
-            : undefined
-        }
-      />
+      {/* Several parts have theirs, and no start (Q-AH): WodPartsField. */}
+      {parts.length <= 1 && (
+        <WodSeriesSettings
+          control={control}
+          interval={intervalField}
+          summary={
+            interval
+              ? t('wodForm.interval.forTimeSummary', {
+                  sets,
+                  total: formatTimeCap(sets * interval, i18n.resolvedLanguage ?? 'fr'),
+                })
+              : undefined
+          }
+        />
+      )}
       {/* The start interval already bounds the WOD (Q-AG). */}
       {interval === null && (
         <TimeField

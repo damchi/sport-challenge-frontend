@@ -59,13 +59,11 @@ export type WodExerciseEntry = Omit<WodExercise, 'quantity' | 'load' | 'height' 
   scaled?: WodScaledEntry;
 };
 /**
- * A part as the form holds it: the `rounds` read back, sent again by a Max
- * or an AMRAP, which show none; a For Time's sets as typed, 1 at first
- * (Q-AF), and whether its reps change at each set, then those typed for
- * each, kept for more sets than shown (a count lowered then raised finds
- * them again).
+ * A part as the form holds it: its sets as typed, 1 at first (Q-AF), and
+ * whether its reps change at each set, then those typed for each, kept for
+ * more sets than shown (a count lowered then raised finds them again).
  */
-export type WodPartEntry = Omit<WodParts[number], 'exercises' | 'reps_scheme'> & {
+export type WodPartEntry = Omit<WodParts[number], 'exercises' | 'reps_scheme' | 'rounds'> & {
   exercises: WodExerciseEntry[];
   sets: string;
   repsChange: boolean;
@@ -132,6 +130,23 @@ function typedPair(typed: Typed, bounds: Bounds) {
   return men ? (women ? { men, women } : { men }) : undefined;
 }
 
+/** A For Time or an AMRAP may have several parts (Q-AH). */
+export const takesParts = (format: unknown) => format === 'for_time' || format === 'amrap';
+
+/**
+ * The parts of `format`: all of them in a For Time or an AMRAP, else the
+ * first only, the others kept to come back with a type that takes them.
+ */
+export const shownParts = <Part>(parts: Part[], format: unknown) =>
+  takesParts(format) ? parts : parts.slice(0, 1);
+
+/**
+ * Whether the sets of a part are typed (Q-AF): in a For Time and a Max, and
+ * in each part of an AMRAP but the last, which repeats until the end.
+ */
+const typesSets = (format: unknown, index: number, count: number) =>
+  format === 'for_time' || format === 'max' || (format === 'amrap' && index < count - 1);
+
 /**
  * The parts sent, each value once valid: the women's only when given, empty
  * meaning as the men (Q-AD); no quantity in a part whose reps change at each
@@ -139,17 +154,11 @@ function typedPair(typed: Typed, bounds: Bounds) {
  * Max, whose result is one.
  */
 export function partsRequest(parts: WodPartEntry[], format: unknown): WodParts {
-  // A part with no exercise yet (its sets set first) is not sent.
-  const sent = parts.filter(({ exercises }) => exercises.length > 0);
-  return sent.map(({ exercises, rounds: readRounds, sets, repsChange, reps, ...part }, index) => {
-    // A For Time's and a Max's as typed (Q-AF); as read back in an AMRAP but
-    // its last part, never the sets typed for another format.
-    const rounds =
-      format === 'for_time' || format === 'max'
-        ? typedSets(sets)
-        : format === 'amrap' && index < sent.length - 1
-          ? readRounds
-          : undefined;
+  // A part with no exercise yet (its sets set first) is not sent: the last
+  // one sent is an AMRAP's last.
+  const sent = shownParts(parts, format).filter(({ exercises }) => exercises.length > 0);
+  return sent.map(({ exercises, sets, repsChange, reps, ...part }, index) => {
+    const rounds = typesSets(format, index, sent.length) ? typedSets(sets) : undefined;
     const scheme = repsScheme(format, { sets, repsChange, reps });
     return {
       ...part,
@@ -241,7 +250,7 @@ function scaledRequest(
  * none in a Max (its fields hidden). The women's value needs the men's.
  */
 function measureRefusals(format: unknown, parts: WodPartEntry[]) {
-  return parts.flatMap((part, partIndex) =>
+  return shownParts(parts, format).flatMap((part, partIndex) =>
     part.exercises.flatMap((exercise, index) => {
       const required = format === 'for_time' || (format === 'amrap' && part.exercises.length >= 2);
       const measures = [
@@ -302,28 +311,26 @@ function measureRefusals(format: unknown, parts: WodPartEntry[]) {
 }
 
 /**
- * The sets refused of a For Time's or a Max's part (Q-AF), the formats whose
- * sets the form shows: 1 to 50, and once a For Time's reps change, those of
- * each set.
+ * The sets refused of each part whose sets are typed (Q-AF): 1 to 50, and
+ * once a For Time's reps change, those of each set.
  */
 function setsRefusals(format: unknown, parts: WodPartEntry[]) {
-  // shortcut: the last part's only, the one the form shows (WodSeriesSettings);
-  // an earlier one, read back, keeps the valid sets the server gave.
-  const partIndex = parts.length - 1;
-  const part = parts[partIndex];
-  if ((format !== 'for_time' && format !== 'max') || !part) return [];
-  const sets = typedSets(part.sets);
-  return [
-    // Optional in a Max (Q-AF): empty, one set.
-    ...(sets || (format === 'max' && sets === null)
-      ? []
-      : [{ path: ['parts', partIndex, 'sets'], message: SETS.message }]),
-    ...(changingReps(format, part) ?? []).flatMap((value, index) =>
-      typeof value === 'number'
+  const shown = shownParts(parts, format);
+  return shown.flatMap((part, partIndex) => {
+    if (!typesSets(format, partIndex, shown.length)) return [];
+    const sets = typedSets(part.sets);
+    return [
+      // Optional in a Max (Q-AF): empty, one set.
+      ...(sets || (format === 'max' && sets === null)
         ? []
-        : [{ path: ['parts', partIndex, 'reps', index], message: SET_REPS.message }],
-    ),
-  ];
+        : [{ path: ['parts', partIndex, 'sets'], message: SETS.message }]),
+      ...(changingReps(format, part) ?? []).flatMap((value, index) =>
+        typeof value === 'number'
+          ? []
+          : [{ path: ['parts', partIndex, 'reps', index], message: SET_REPS.message }],
+      ),
+    ];
+  });
 }
 
 // A value read back as the form shows it, none as empty.
@@ -335,9 +342,9 @@ const typedText = (value: { men: number; women?: number } | undefined): Typed =>
 
 /** The parts of a WOD as the form holds them, each value as text. */
 function partEntries(parts: WodParts): WodPartEntry[] {
-  return parts.map(({ exercises, reps_scheme: scheme, ...part }) => ({
+  return parts.map(({ exercises, reps_scheme: scheme, rounds, ...part }) => ({
     ...part,
-    sets: String(part.rounds ?? 1),
+    sets: String(rounds ?? 1),
     repsChange: scheme !== undefined,
     reps: (scheme ?? []).map(String),
     exercises: exercises.map(({ quantity, load, height, scaled, ...exercise }) => ({
@@ -546,7 +553,7 @@ export function startInterval({
   interval_minutes: minutes = '',
   interval_seconds: seconds = '',
 }: Pick<WodInput, 'format' | 'parts' | 'interval_minutes' | 'interval_seconds'>) {
-  const sets = typedSets(parts.at(-1)?.sets ?? '');
+  const sets = typedSets(parts[0]?.sets ?? '');
   const spaced = format === 'max' || (format === 'for_time' && parts.length <= 1);
   if (!spaced || !sets || sets < 2) return null;
   const interval = timeSeconds(minutes, seconds);
@@ -629,7 +636,7 @@ export function wodCreateSchema(days: () => readonly string[]) {
         // A Max is of a single exercise (Q-AF).
         if (
           entry.format === 'max' &&
-          entry.parts.flatMap(({ exercises }) => exercises).length > 1
+          shownParts(entry.parts, entry.format).flatMap(({ exercises }) => exercises).length > 1
         ) {
           context.addIssue({
             code: 'custom',
