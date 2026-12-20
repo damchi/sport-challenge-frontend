@@ -1354,16 +1354,14 @@ describe('ChallengeCreateWizard', () => {
           fireEvent.click(screen.getByRole('radio', { name: 'cm' }));
           type(wodName(), 'Box jump');
         });
-        await addWod('For Time', () =>
-          type(screen.getByRole('textbox', { name: 'Description du WOD' }), '5 séries for time'),
-        );
+        await addWod('For Time', () => type(wodName(), 'Fran'));
         expect(step().getByText('2 WODs')).toBeInTheDocument();
         expect(step().getByRole('heading', { level: 3 })).toHaveTextContent('lundi 12 oct.');
         expect(
           step()
             .getAllByRole('listitem')
             .map((wod) => wod.firstElementChild?.textContent),
-        ).toEqual(['Box jumpMax · cm', 'For Time du lundi 12 oct.5 séries for time']);
+        ).toEqual(['Box jumpMax · cm', 'FranFor Time']);
         fireEvent.click(screen.getByRole('button', { name: 'S1' }));
         expect(step().getByText('Pas encore de WOD en semaine 1.')).toBeInTheDocument();
 
@@ -1372,8 +1370,8 @@ describe('ChallengeCreateWizard', () => {
         send();
         await screen.findByText('Défi c42');
         expect(bodies[0]?.wods).toEqual([
-          { day: '2026-10-12', format: 'max', max_unit: 'cm', title: 'Box jump' },
-          { day: '2026-10-12', format: 'for_time', description: '5 séries for time' },
+          { day: '2026-10-12', format: 'max', max_unit: 'cm', title: 'Box jump', parts: [] },
+          { day: '2026-10-12', format: 'for_time', title: 'Fran', parts: [] },
         ]);
       });
 
@@ -1577,8 +1575,8 @@ describe('ChallengeCreateWizard', () => {
         send();
         await screen.findByText('Défi c42');
         expect(bodies[0]?.wods).toEqual([
-          { day: '2026-10-05', format: 'for_time', title: 'Cindy' },
-          { day: '2026-10-06', format: 'for_time', title: 'Fran 2' },
+          { day: '2026-10-05', format: 'for_time', title: 'Cindy', parts: [] },
+          { day: '2026-10-06', format: 'for_time', title: 'Fran 2', parts: [] },
         ]);
       });
 

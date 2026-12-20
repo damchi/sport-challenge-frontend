@@ -17,7 +17,7 @@ function Step({ count }: { count: number }) {
   const [wods, setWods] = useState(() =>
     Array.from({ length: count }, (_, rank) => ({
       rank: rank % 7,
-      wod: { format: 'for_time' as const, title: `WOD ${rank + 1}` },
+      wod: { format: 'for_time' as const, title: `WOD ${rank + 1}`, parts: [] },
     })),
   );
   return (

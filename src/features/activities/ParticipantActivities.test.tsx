@@ -232,6 +232,7 @@ describe('ParticipantActivities', () => {
             rounds: null,
             reps: null,
             max_value: null,
+            set_times: null,
             max_unit: null,
           },
         ],

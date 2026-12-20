@@ -1055,7 +1055,6 @@ describe('ActivityForm', () => {
       id: 'fran',
       day: '2026-11-16',
       title: 'Fran',
-      description: '21-15-9',
       coach_note: null,
       format: 'tabata',
       variant: 'total',
@@ -1065,7 +1064,7 @@ describe('ActivityForm', () => {
       parts: [],
     };
     const wods = [
-      { ...wod, id: 'run', day: '2026-11-15', title: null, description: '5 km run' },
+      { ...wod, id: 'run', day: '2026-11-15', title: null },
       wod,
       { ...wod, id: 'last', day: '2026-11-22', title: 'Murph' },
     ];
@@ -1244,7 +1243,7 @@ describe('ActivityForm', () => {
           HttpResponse.json({
             wods: [
               { ...wods[0], parts: [{ exercises: [run] }] },
-              { ...wods[0], id: 'cindy', title: 'Cindy', description: null, parts: [] },
+              { ...wods[0], id: 'cindy', title: 'Cindy', parts: [] },
             ],
           }),
         ),
@@ -1270,8 +1269,8 @@ describe('ActivityForm', () => {
       typeStart('2026-11-15', '11:00');
       await waitFor(() => expect(choices(tokyo.title)).toHaveLength(2));
       // Named by its title, else its type and day.
-      expect(choices(crossfit.title)).toEqual(['Tabata du dimanche 15 nov. · 5 km run']);
-      expect(choices(tokyo.title)).toEqual(['Fran · 21-15-9', 'Murph · 21-15-9']);
+      expect(choices(crossfit.title)).toEqual(['Tabata du dimanche 15 nov.']);
+      expect(choices(tokyo.title)).toEqual(['Fran', 'Murph']);
       expect(screen.queryAllByRole('checkbox', { checked: true })).toHaveLength(0);
       expect(screen.getByText(/^Coche les WODs faits pendant cette séance/)).toHaveTextContent(
         'Coche les WODs faits pendant cette séance, autant que tu veux dans chaque défi CrossFit.',
@@ -1282,7 +1281,7 @@ describe('ActivityForm', () => {
       expect(wodBox(tokyo.title, /Fran/)).toBeChecked();
       expect(wodBox(tokyo.title, /Murph/)).not.toBeChecked();
       await act(() => i18n.changeLanguage('en'));
-      expect(choices(crossfit.title)).toEqual(['Tabata on Sunday, Nov 15 · 5 km run']);
+      expect(choices(crossfit.title)).toEqual(['Tabata on Sunday, Nov 15']);
       // The level of the result of the WOD checked, under it.
       expect(
         within(screen.getByRole('group', { name: crossfit.title }))
@@ -1359,7 +1358,7 @@ describe('ActivityForm', () => {
               {
                 ...{ ...wod, format: 'for_time' as const, variant: null },
                 ...{ scoring: 'time' as const, time_seconds: 425, rounds: null, reps: null },
-                ...{ duration_seconds: null, max_value: null, max_unit: null },
+                ...{ duration_seconds: null, max_value: null, max_unit: null, set_times: null },
               },
             ],
           };
@@ -1388,7 +1387,7 @@ describe('ActivityForm', () => {
         renderForm();
         await pick('CrossFit');
         typeStart('2026-11-19', '07:30');
-        await waitFor(() => expect(choices(tokyo.title)).toEqual(['Murph · 21-15-9']));
+        await waitFor(() => expect(choices(tokyo.title)).toEqual(['Murph']));
       });
 
       it('retries the sessions of the week that failed, then offers the WODs', async () => {
@@ -1415,7 +1414,7 @@ describe('ActivityForm', () => {
         renderForm();
         await pick('CrossFit');
         typeStart('2026-11-19', '07:30');
-        await waitFor(() => expect(choices(tokyo.title)).toEqual(['Murph · 21-15-9']));
+        await waitFor(() => expect(choices(tokyo.title)).toEqual(['Murph']));
         // Not a box: its name, then its session, a group named by the WOD.
         expect(screen.queryByRole('checkbox', { name: /Fran/ })).not.toBeInTheDocument();
         expect(screen.getByRole('group', { name: 'Fran' }).textContent).toBe(
@@ -1436,8 +1435,8 @@ describe('ActivityForm', () => {
         // Thursday 18:30 in Montréal, Friday in Tokyo.
         typeStart('2026-11-19', '18:30');
         // Only the WOD the other session carries is closed.
-        await waitFor(() => expect(choices(crossfit.title)).toEqual(['Murph · 21-15-9']));
-        expect(choices(tokyo.title)).toEqual(['Fran · 21-15-9', 'Murph · 21-15-9']);
+        await waitFor(() => expect(choices(crossfit.title)).toEqual(['Murph']));
+        expect(choices(tokyo.title)).toEqual(['Fran', 'Murph']);
         // None checked: none sent.
         const sent = recordWith(() => recorded());
         type(minutes(), '45');
@@ -1856,7 +1855,7 @@ describe('ActivityForm', () => {
       const maxReps = { ...emom, variant: 'max_reps', scoring: 'reps' };
       const lowest = { ...tabata, variant: 'lowest_interval' };
       const chooseTyped = async (format: object) => {
-        const card = { description: 'Thrusters', coach_note: 'Rythme régulier' };
+        const card = { coach_note: 'Rythme régulier' };
         listWods.mockImplementation(() =>
           HttpResponse.json({ wods: [{ ...wod, ...format, ...card }] }),
         );
@@ -1894,8 +1893,7 @@ describe('ActivityForm', () => {
         // Its type, then what sets it, as the card of the program.
         label.split('|').forEach((line) => expect(screen.getByText(line)).toBeInTheDocument());
         expect(screen.getByText(text)).toBeInTheDocument();
-        // Its description and coach note.
-        expect(screen.getByText('Thrusters')).toBeInTheDocument();
+        // Its coach note.
         expect(screen.getByText('Rythme régulier')).toBeInTheDocument();
         labels.split('|').forEach((name) => expect(field(name)).toBeInTheDocument());
         expect(level('Scaled')).toBeChecked();

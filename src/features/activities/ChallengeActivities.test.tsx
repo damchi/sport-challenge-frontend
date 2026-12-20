@@ -188,6 +188,7 @@ describe('ChallengeActivities', () => {
       rounds: null,
       reps: 143,
       max_value: null,
+      set_times: null,
       max_unit: null,
     };
     const amrap: ChallengeActivity['wod_results'][number] = {

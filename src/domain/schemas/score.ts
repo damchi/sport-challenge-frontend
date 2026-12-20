@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { components } from '../../api/generated/schema';
 import { durationPart } from './activity';
 import { timeSeconds } from './wod';
 
@@ -14,7 +15,7 @@ const MAX_VALUE = /^\d+(?:[.,]\d)?$/;
 /** A typed WOD (README backend §2.3, Q-C), as far as its result goes. */
 export interface ResultWod {
   id: string;
-  scoring: 'time' | 'rounds_reps' | 'reps' | 'max';
+  scoring: components['schemas']['WODScoring'];
   variant: string | null;
   duration_seconds: number | null;
   time_cap_seconds: number | null;
@@ -66,6 +67,8 @@ export function wodResultSchema(wod: ResultWod) {
         return z.NEVER;
       };
       const result = <Values extends object>(values: Values) => ({ wod_id: wod.id, rx, ...values });
+      // shortcut: no time per set typed yet, so no result; SC-WEB-471 enters them.
+      if (wod.scoring === 'set_times') return undefined;
       if (wod.scoring === 'max') {
         if (value.trim() === '') return undefined;
         const max = maxValue(value, wod.max_unit);

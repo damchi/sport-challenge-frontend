@@ -18,7 +18,6 @@ const fran: WOD = {
   id: '7d1f0c4e-2b8a-4c55-9d3e-1a2b3c4d5e6f',
   day: '2026-11-02',
   title: 'Fran',
-  description: '21-15-9 thrusters et tractions',
   coach_note: null,
   format: 'for_time',
   variant: null,
@@ -28,6 +27,7 @@ const fran: WOD = {
   scoring: 'time',
   editable: false,
   has_counting_result: false,
+  my_result_activity_id: null,
   parts: [],
   start_interval_seconds: null,
 };
@@ -92,7 +92,6 @@ describe('AdminChallengeProgram', () => {
       await part.findByRole('heading', { level: 4, name: 'lundi 2 nov.' }),
     ).toBeInTheDocument();
     expect(part.getByText('Fran')).toBeInTheDocument();
-    expect(part.getByText('21-15-9 thrusters et tractions')).toBeInTheDocument();
     expect(part.getByText('For Time')).toBeInTheDocument();
   });
 

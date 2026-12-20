@@ -584,89 +584,104 @@ const texts = z.object({ title: z.string(), description: z.string() });
  * each check: one may have passed since the form opened.
  */
 export function wodCreateSchema(days: () => readonly string[]) {
-  return z
-    .object({
-      format: z.enum(WOD_FORMATS, 'wodForm.format.required'),
-      day: z.string().refine((day) => days().includes(day), 'wodForm.day.required'),
-      title,
-      // Its movements and loads; a title or a description, at least one (Q-Z).
-      description,
-      coach_note: coachNote,
-      parts: z.custom<WodPartEntry[]>((value) => Array.isArray(value)),
-      // A start interval in minutes and seconds (startInterval).
-      interval_minutes: z.string().default(''),
-      interval_seconds: z.string().default(''),
-      ...settings.shape,
-    })
-    .refine((entry) => entry.title !== '' || visibleCount(entry.description) > 0, {
-      path: ['title'],
-      message: 'wodForm.title.required',
-      // Said with the other refusals (a format not chosen yet), as soon as both are read.
-      when: ({ value }) => texts.safeParse(value).success,
-    })
-    .superRefine((entry, context) => {
-      const interval = startInterval(entry);
-      for (const { field, message } of formatSettings(entry.format, uncapped(entry, interval))
-        .refusals) {
-        context.addIssue({ code: 'custom', path: [field], message });
-      }
-      if (interval === undefined) {
-        context.addIssue({
-          code: 'custom',
-          path: ['interval_minutes'],
-          message: 'wodForm.interval.range',
-        });
-      }
-      // A Max is of a single exercise (Q-AF).
-      if (entry.format === 'max' && entry.parts.flatMap(({ exercises }) => exercises).length > 1) {
-        context.addIssue({ code: 'custom', path: ['parts'], message: 'wodForm.exercises.maxOne' });
-      }
-      for (const { path, message } of [
-        ...setsRefusals(entry.format, entry.parts),
-        ...measureRefusals(entry.format, entry.parts),
-      ]) {
-        context.addIssue({ code: 'custom', path, message });
-      }
-    })
-    .transform(
-      ({
-        title: name,
-        day,
+  return (
+    z
+      .object({
+        format: z.enum(WOD_FORMATS, 'wodForm.format.required'),
+        day: z.string().refine((day) => days().includes(day), 'wodForm.day.required'),
+        title,
+        // Its movements and loads; a title or a description, at least one (Q-Z).
         description,
-        coach_note: note,
-        format,
-        parts,
-        interval_minutes: intervalMinutes,
-        interval_seconds: intervalSeconds,
-        ...typed
-      }) => {
-        const interval = startInterval({
+        coach_note: coachNote,
+        parts: z.custom<WodPartEntry[]>((value) => Array.isArray(value)),
+        // A start interval in minutes and seconds (startInterval).
+        interval_minutes: z.string().default(''),
+        interval_seconds: z.string().default(''),
+        ...settings.shape,
+      })
+      // An exercise is enough (Q-AB): the API has no description to read back
+      // (SC-API-773), so an untitled WOD stays savable; SC-WEB-468 drops the rule.
+      .refine(
+        (entry) =>
+          entry.title !== '' ||
+          visibleCount(entry.description) > 0 ||
+          (Array.isArray(entry.parts) && entry.parts.some(({ exercises }) => exercises.length > 0)),
+        {
+          path: ['title'],
+          message: 'wodForm.title.required',
+          // Said with the other refusals (a format not chosen yet), as soon as both are read.
+          when: ({ value }) => texts.safeParse(value).success,
+        },
+      )
+      .superRefine((entry, context) => {
+        const interval = startInterval(entry);
+        for (const { field, message } of formatSettings(entry.format, uncapped(entry, interval))
+          .refusals) {
+          context.addIssue({ code: 'custom', path: [field], message });
+        }
+        if (interval === undefined) {
+          context.addIssue({
+            code: 'custom',
+            path: ['interval_minutes'],
+            message: 'wodForm.interval.range',
+          });
+        }
+        // A Max is of a single exercise (Q-AF).
+        if (
+          entry.format === 'max' &&
+          entry.parts.flatMap(({ exercises }) => exercises).length > 1
+        ) {
+          context.addIssue({
+            code: 'custom',
+            path: ['parts'],
+            message: 'wodForm.exercises.maxOne',
+          });
+        }
+        for (const { path, message } of [
+          ...setsRefusals(entry.format, entry.parts),
+          ...measureRefusals(entry.format, entry.parts),
+        ]) {
+          context.addIssue({ code: 'custom', path, message });
+        }
+      })
+      .transform(
+        ({
+          title: name,
+          day,
+          coach_note: note,
           format,
           parts,
           interval_minutes: intervalMinutes,
           interval_seconds: intervalSeconds,
-        });
-        return {
-          format,
-          day,
-          ...(name === '' ? {} : { title: name }),
-          ...(visibleCount(description) === 0 ? {} : { description }),
-          ...(note === '' ? {} : { coach_note: note }),
-          ...formatSettings(format, uncapped(typed, interval)).request,
-          ...(parts.some(({ exercises }) => exercises.length > 0) && {
+          // The description in it too, typed but no longer sent: the API has
+          // none (SC-API-773); its field goes with SC-WEB-468.
+          ...typed
+        }) => {
+          const interval = startInterval({
+            format,
+            parts,
+            interval_minutes: intervalMinutes,
+            interval_seconds: intervalSeconds,
+          });
+          return {
+            format,
+            day,
+            ...(name === '' ? {} : { title: name }),
+            ...(note === '' ? {} : { coach_note: note }),
+            ...formatSettings(format, uncapped(typed, interval)).request,
+            // Required by the API, even empty: it refuses a WOD without an exercise (SC-WEB-468).
             parts: partsRequest(parts, format),
-          }),
-          ...(interval && { start_interval_seconds: interval }),
-        };
-      },
-    );
+            ...(interval && { start_interval_seconds: interval }),
+          };
+        },
+      )
+  );
 }
 
 /** A WOD as published (WOD of the API) to change it, or as sent (WodValues) to go back to it. */
 type PublishedWod = {
   day: string;
   title?: string | null;
-  description?: string | null;
   coach_note?: string | null;
   format: WodFormat;
   variant?: string | null;
@@ -690,7 +705,7 @@ const NO_FORMAT = undefined as unknown as WodFormat;
 
 /** The entry of a published or sent WOD, as the form holds it. */
 export function wodInput(wod: PublishedWod): WodInput {
-  const { day, title, description, format, variant } = wod;
+  const { day, title, format, variant } = wod;
   const [durationMinutes, durationSeconds] = timeText(wod.duration_seconds);
   const [capMinutes, capSeconds] = timeText(wod.time_cap_seconds);
   const [intervalMinutes, intervalSeconds] = timeText(wod.start_interval_seconds);
@@ -698,7 +713,7 @@ export function wodInput(wod: PublishedWod): WodInput {
     format,
     day,
     title: title ?? '',
-    description: description ?? '',
+    description: '',
     coach_note: wod.coach_note ?? '',
     emom_variant: format === 'emom' ? variant : undefined,
     tabata_variant: format === 'tabata' && variant ? variant : 'total',

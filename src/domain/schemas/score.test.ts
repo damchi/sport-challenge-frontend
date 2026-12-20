@@ -119,6 +119,11 @@ describe('wodResultSchema', () => {
     expect(wodResultSchema(scored).parse({ value: '' })).toBeUndefined();
   });
 
+  it('gives no result for a WOD timed set by set, not entered yet (SC-WEB-471)', () => {
+    const spaced = { ...wod, scoring: 'set_times' } as const;
+    expect(wodResultSchema(spaced).parse({ minutes: '9', seconds: '59' })).toBeUndefined();
+  });
+
   it('is Scaled without a choice', () => {
     expect(wodResultSchema(tabata).parse({ reps: '12' })).toEqual({
       wod_id: 'wod-1',

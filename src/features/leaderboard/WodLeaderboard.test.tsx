@@ -20,6 +20,7 @@ const score = (rx: boolean, value: Partial<Score>): Score => ({
   rounds: null,
   reps: null,
   max_value: null,
+  set_times: null,
   rx,
   ...value,
 });

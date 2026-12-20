@@ -377,6 +377,9 @@ function resultFieldsOf(result: Omit<RecordedWodResult, 'wod_id'>, locale: strin
       return { rx, rounds: text(result.rounds), reps: text(result.reps) };
     case 'reps':
       return { rx, reps: text(result.reps) };
+    // shortcut: its times per set are not read back yet; SC-WEB-471 does.
+    case 'set_times':
+      return { rx };
   }
 }
 
@@ -468,6 +471,9 @@ function resultFormFieldOf(serverField: string, sent?: SentActivity): ResultForm
       return `${path}.reps`;
     case 'max':
       return `${path}.value`;
+    // shortcut: no field per set yet, the refusal stays in the section; SC-WEB-471.
+    case 'set_times':
+      return undefined;
   }
 }
 

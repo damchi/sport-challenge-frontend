@@ -56,8 +56,7 @@ function WodItem({
 }) {
   const { t, i18n } = useTranslation();
   const wodName = useWodName()({ ...wod, day });
-  // The description of a WOD without exercises, until SC-WEB-468.
-  const summary = useWodSummary()(wod) || wod.description;
+  const summary = useWodSummary()(wod);
   return (
     <li className="flex flex-col gap-x-4 rounded-card border border-border bg-surface p-4 md:flex-row md:items-center">
       <div className="min-w-0 flex-1">

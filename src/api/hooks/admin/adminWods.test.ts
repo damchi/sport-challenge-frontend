@@ -30,7 +30,7 @@ describe('sendAdminWodUpdate', () => {
     const wod = {
       format: 'for_time' as const,
       day: '2026-12-03',
-      description: '21-15-9 thrusters et tractions',
+      parts: [],
       coach_note: 'Rythme régulier',
     };
 

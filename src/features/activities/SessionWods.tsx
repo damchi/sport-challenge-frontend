@@ -301,8 +301,7 @@ function WodChecks({
         // the rest describes it (design.md, card « affiche », Accessibilité).
         const nameId = `${name}-${wod.id}-name`;
         const textId = `${name}-${wod.id}-text`;
-        // The description of a WOD without exercises, until SC-WEB-468.
-        const text = carriedIn(wod.id) ?? (summary(wod) || wod.description);
+        const text = carriedIn(wod.id) ?? summary(wod);
         const first = wod.id === checked[0]?.id;
         const Row = open(wod) ? 'label' : 'div';
         return (

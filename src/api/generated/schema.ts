@@ -315,7 +315,9 @@ export interface paths {
          *     (`elimination_first_week_minimum_meters`).
          *     A one-week challenge may have an elimination. A CrossFit challenge
          *     may come with its WODs (`wods`, Q-AA), created in the same
-         *     transaction.
+         *     transaction. Its body may weigh up to 256 KiB (262144 bytes), for 50
+         *     detailed WODs; the body of any other route, 64 KiB. A heavier body
+         *     answers 400 `validation_failed`.
          */
         post: operations["createChallenge"];
         delete?: never;
@@ -804,8 +806,8 @@ export interface paths {
         /**
          * Publish a WOD
          * @description Adds a WOD to a CrossFit challenge (README §2.5), with its exercises
-         *     in order (`parts`, Q-AB, optional until SC-API-773) and a title or a
-         *     description, at least one (Q-Z). Creators only, even after abandoning;
+         *     in order (`parts`, at least one, Q-AB) and an optional title.
+         *     Creators only, even after abandoning;
          *     several WODs a day (Q-M), today or a later day. A past day of a week not locked answers
          *     `validation_failed` (`params.fields` = `day`); one of a locked week,
          *     422 `week_locked`. A refused exercise answers `validation_failed` on
@@ -845,15 +847,15 @@ export interface paths {
         /**
          * Change a WOD
          * @description Replaces every field of a WOD of a CrossFit challenge, as its creation
-         *     sets them: an omitted title, description or coach note is removed (README §2.5),
-         *     but not both the title and the description (Q-Z).
-         *     Omitted `parts` removes its exercises, refused as at its creation. It
+         *     sets them: an omitted title or coach note is removed (README §2.5).
+         *     Its exercises are required as at its creation. It
          *     has no nature (Q-X). Creators only,
          *     even after abandoning. Once a result of it counts (its author ranked
          *     in the week of the WOD: an active participant, or one who left at or
          *     after that week locked), it moves within its week only, keeping its
-         *     results, and keeps its format, variant, duration, time cap and unit
-         *     (422 `wod_scored`, Q-H). Its title, description and coach note change
+         *     results, and keeps its format, variant, duration, time cap, unit,
+         *     exercises, sets, parts and start interval (422 `wod_scored`, Q-H,
+         *     Q-AI). Its title and coach note change
          *     until its week is locked. Results that no longer
          *     count go with a day in another week, or with a format, variant,
          *     duration or time cap they are no longer valid for, and stay
@@ -1414,8 +1416,7 @@ export interface paths {
          * Change a WOD of a CrossFit challenge, for an admin
          * @description Admin only (404 `not_found` otherwise). Replaces every field of a WOD
          *     at any time, scored or in a locked week included (README §2.12): an
-         *     omitted title, description or coach note is removed, but not both the
-         *     title and the description (Q-Z). Preview
+         *     omitted title or coach note is removed. Preview
          *     it with `dry_run`, whose answer shows who would lose points. A day in another week
          *     deletes the results that do not count in its former week,
          *     and a format, variant, duration or time cap the results that do not
@@ -1424,7 +1425,9 @@ export interface paths {
          *     format, variant or unit, even with the same way of counting, or a duration
          *     or time cap that makes it invalid answers 422 `wod_scored`, and a day
          *     that takes it out of the week of the session of such a result 422
-         *     `wod_session_separated`. The
+         *     `wod_session_separated`. Its exercises, sets, parts and start
+         *     interval change even then (Q-AI), the journal keeping the former and
+         *     the new ones when they change. The
          *     activities stay. Judged again, journal and
          *     `dry_run` as for `POST …/participants`.
          */
@@ -2128,7 +2131,6 @@ export interface components {
              */
             day: string;
             title?: components["schemas"]["WODTitle"];
-            description?: components["schemas"]["WODText"];
             /** @description The note of the coach, displayed only; optional, absent or `null` for none; something visible, 500 characters at most, no hidden character but line breaks and tabs (checked by the service). */
             coach_note?: string | null;
             format: components["schemas"]["WODFormat"];
@@ -2136,7 +2138,7 @@ export interface components {
             duration_seconds?: components["schemas"]["WODDuration"];
             time_cap_seconds?: components["schemas"]["WODTimeCap"];
             max_unit?: components["schemas"]["WODMaxUnit"];
-            parts?: components["schemas"]["WODParts"];
+            parts: components["schemas"]["WODParts"];
             start_interval_seconds?: components["schemas"]["WODStartInterval"];
         };
         /**
@@ -2500,7 +2502,8 @@ export interface components {
          *     `{wod_id, scoring, variant, rx, time_seconds, rounds, reps,
          *     max_value, max_unit}`, as in `WODResult` (`variant` null for a
          *     format without one, `max_unit` null but for a `max`, a value null
-         *     when not entered): `scoring`, `variant` and `max_unit` are those of
+         *     when not entered), with `set_times` too for a `set_times` result
+         *     alone (Q-AG): `scoring`, `variant` and `max_unit` are those of
          *     its WOD when the line was written, kept even if the WOD changes type
          *     or is deleted afterwards. Older lines may lack `scoring`, `variant`,
          *     `max_value` or `max_unit` in their results. When the account of the
@@ -2718,7 +2721,6 @@ export interface components {
              */
             day: string;
             title?: components["schemas"]["WODTitle"];
-            description?: components["schemas"]["WODText"];
             /** @description The note of the coach, displayed only; optional, absent or `null` for none; something visible, 500 characters at most, no hidden character but line breaks and tabs (checked by the service). */
             coach_note?: string | null;
             format: components["schemas"]["WODFormat"];
@@ -2726,17 +2728,14 @@ export interface components {
             duration_seconds?: components["schemas"]["WODDuration"];
             time_cap_seconds?: components["schemas"]["WODTimeCap"];
             max_unit?: components["schemas"]["WODMaxUnit"];
-            parts?: components["schemas"]["WODParts"];
+            parts: components["schemas"]["WODParts"];
             start_interval_seconds?: components["schemas"]["WODStartInterval"];
         };
         /**
          * @description The parts of the WOD, its exercises in order (README §2.5, Q-AB, Q-AH):
          *     1 to 10 for a `for_time` or an `amrap`, one for the other formats,
          *     that of a `max` of a single exercise, 30 exercises at most in all
-         *     (`validation_failed` on `parts` otherwise). Optional until SC-API-773,
-         *     which makes at least one exercise required and drops the free
-         *     description, still read and written until then; absent or `[]` for
-         *     none.
+         *     (`validation_failed` on `parts` otherwise).
          */
         WODParts: components["schemas"]["WODPart"][];
         /** @description A part of a WOD, its exercises in order. */
@@ -2878,10 +2877,12 @@ export interface components {
         /** @description Optional time cap of a `for_time`, 1 to 14400, refused otherwise (README §2.5, Q-D, Q-I). */
         WODTimeCap: number;
         /**
-         * @description A set starts every so many seconds (README §2.5, Q-AF): optional for
-         *     a `max` of 2 sets or more, displayed only, its sets times the
-         *     interval 4 h at most; refused otherwise (`validation_failed` on
-         *     `start_interval_seconds`; a `for_time`: SC-API-769).
+         * @description A set starts every so many seconds (README §2.5, Q-AF, Q-AG), its sets
+         *     times the interval 4 h at most: optional for a `max` of 2 sets or
+         *     more, displayed only, and for a `for_time` of a single part of 2 sets
+         *     or more, without a `time_cap_seconds`, whose participants then enter
+         *     one time per set (`scoring` `set_times`); refused otherwise
+         *     (`validation_failed` on `start_interval_seconds`).
          */
         WODStartInterval: number;
         /**
@@ -2900,20 +2901,17 @@ export interface components {
          */
         WODMaxUnit: "kg" | "lbs" | "cm" | "in";
         /**
-         * @description The way a WOD counts (README §2.3, Q-C, Q-O).
+         * @description The way a WOD counts (README §2.3, Q-C, Q-O); `set_times`, one time per set, for a `for_time` with a `start_interval_seconds` (Q-AG).
          * @enum {string}
          */
-        WODScoring: "time" | "rounds_reps" | "reps" | "max";
-        /** @description Optional, absent or `null` for none, but a WOD has a title or a description, at least one (README §2.5, Q-Z; without both, `validation_failed` on `title`). Something visible, 2000 characters at most, no hidden character but line breaks and tabs (checked by the service). */
-        WODText: string | null;
+        WODScoring: "time" | "rounds_reps" | "reps" | "max" | "set_times";
         WOD: {
             /** Format: uuid */
             id: string;
             /** Format: date */
             day: string;
+            /** @description `null` for a WOD without one (README §2.5, Q-AB). */
             title: string | null;
-            /** @description `null` for a WOD without one. */
-            description: string | null;
             /** @description The note of the coach, displayed only; `null` without one (README §2.5, Q-N). */
             coach_note: string | null;
             format: components["schemas"]["WODFormat"];
@@ -2925,14 +2923,14 @@ export interface components {
             time_cap_seconds: number | null;
             /** @description The unit of a `max`; null for the other formats. */
             max_unit: (string & components["schemas"]["WODMaxUnit"]) | null;
-            /** @description Its parts, its exercises in order; `[]` for a WOD without exercises. */
+            /** @description Its parts, its exercises in order; `[]` for a WOD made before exercises were required (SC-API-773). */
             parts: components["schemas"]["WODPart"][];
             /** @description A set starts every so many seconds, see `WODStartInterval`; null without one. */
             start_interval_seconds: number | null;
             /** @description What a participant enters and how the WOD ranks, from its format and variant (README §2.3, Q-C). */
             scoring: components["schemas"]["WODScoring"];
             /**
-             * @description Whether its creators may still change its title, description
+             * @description Whether its creators may still change its title
              *     and coach note (`updateWod`), the same for every
              *     reader. True until the week of its day is locked (7 am, local time
              *     of the challenge, on the first day of the next week), with or
@@ -2940,8 +2938,8 @@ export interface components {
              *
              *     It does not cover what a result of it that counts freezes before
              *     that lock: its deletion, its week, its format, variant, duration,
-             *     time cap and unit (422 `wod_scored`):
-             *     `has_counting_result` does.
+             *     time cap, unit, exercises, sets, parts and start interval (422
+             *     `wod_scored`): `has_counting_result` does.
              */
             editable: boolean;
             /**
@@ -2950,11 +2948,22 @@ export interface components {
              *     one who left at or after the lock of that week (README §2.5, Q-H).
              *     Before that lock, its creators may then no longer delete it, move
              *     it to another week, nor change its format, variant, duration, time
-             *     cap or unit (422 `wod_scored`); false again once
+             *     cap, unit, exercises (their order, quantity, load, height and
+             *     scaled version), sets, parts or start interval (422 `wod_scored`,
+             *     Q-AI); its title and coach note still change; false again once
              *     none of its results counts any more. Always false for a WOD just
              *     created.
              */
             has_counting_result: boolean;
+            /**
+             * Format: uuid
+             * @description The activity that carries the reader's own result for this WOD, one
+             *     at most (README §5.4); `null` when the reader has none, never the
+             *     result of another participant. Given by `listWods`; always `null`
+             *     in the responses of `createWod` and `updateWod`: read the program
+             *     again (SC-API-775).
+             */
+            my_result_activity_id: string | null;
         };
         WODList: {
             wods: components["schemas"]["WOD"][];
@@ -3557,7 +3566,7 @@ export interface components {
          * @description The result of a participant on a WOD, each value null when not
          *     entered: `time_seconds`, or `reps` when stopped at the time cap, for
          *     time; `rounds` and `reps` for rounds and reps; `reps` for reps;
-         *     `max_value` for a max.
+         *     `max_value` for a max; `set_times` for set times.
          */
         WODScore: {
             /** @description Done as prescribed (Rx); false is Scaled. Null for a `max`, which has none (README §2.3, Q-T). */
@@ -3570,6 +3579,12 @@ export interface components {
              * @description The load or the height of a `max`, in the `max_unit` of the WOD.
              */
             max_value: number | null;
+            /**
+             * @description The time of each set, in order, `null` for a set not finished
+             *     (README §2.3, Q-AG). Ranked by the most sets finished, then the
+             *     smallest total of their times.
+             */
+            set_times: (number | null)[] | null;
         };
         LeaderboardUser: {
             /** Format: uuid */
@@ -3992,7 +4007,9 @@ export interface components {
          *     `death_by` (its minutes done) at most its minutes; `reps`, `reps`;
          *     `max`, `max_value`, in the `max_unit` of the WOD: a load in `kg` or
          *     `lbs` of 0.5 to 1000 by 0.5, or a height in `cm` of 1 to 500, a whole
-         *     number, or in `in` of 0.5 to 200 by 0.5 (README §2.5, Q-O, Q-AD). `rx` is required for every `scoring` but
+         *     number, or in `in` of 0.5 to 200 by 0.5 (README §2.5, Q-O, Q-AD);
+         *     `set_times`, the field of the same name, one item per set of the WOD, in order
+         *     (README §2.5, Q-AG). `rx` is required for every `scoring` but
          *     `max`, and refused for a `max` (`validation_failed` on
          *     `wod_results.<index>.rx`; README §2.3, Q-T).
          */
@@ -4015,6 +4032,13 @@ export interface components {
              * @description The load or the height of a `max`, in the `max_unit` of the WOD.
              */
             max_value?: number;
+            /**
+             * @description The time of each set of a `for_time` with a
+             *     `start_interval_seconds`, in order, as many as its sets: 1 s to
+             *     the interval (equal to it, the set is finished), or `null` for a
+             *     set not finished (README §2.5, Q-AG).
+             */
+            set_times?: (number | null)[];
         };
         Activity: {
             /** Format: uuid */
@@ -4096,6 +4120,12 @@ export interface components {
             max_value: number | null;
             /** @description The unit of its WOD when a `max` (README §2.5, Q-O); null for the other formats. */
             max_unit: (string & components["schemas"]["WODMaxUnit"]) | null;
+            /**
+             * @description The time of each set of a `set_times` result, in order, `null` for
+             *     a set not finished (README §2.5, Q-AG); null for the other ways of
+             *     counting.
+             */
+            set_times: (number | null)[] | null;
         };
         ActivityContribution: {
             /** Format: uuid */
@@ -5719,7 +5749,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The WOD, its exercises in `parts` (`[]` for none). */
+            /** @description The WOD, its exercises in `parts`. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -5830,7 +5860,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Not a CrossFit challenge (`not_crossfit_challenge`), the week of the WOD or of its new day is locked (`week_locked`), or a result of the WOD counts and the day leaves its week, the format, variant, duration, time cap or unit changes (`wod_scored`). */
+            /** @description Not a CrossFit challenge (`not_crossfit_challenge`), the week of the WOD or of its new day is locked (`week_locked`), or a result of the WOD counts and the day leaves its week, the format, variant, duration, time cap, unit, exercises, sets, parts or start interval changes (`wod_scored`). */
             422: {
                 headers: {
                     [name: string]: unknown;

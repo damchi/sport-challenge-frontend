@@ -285,7 +285,7 @@ describe('ActivityEdit', () => {
     const graceResult: WODResult = {
       ...{ challenge_id: '00000000-0000-4000-8000-000000000002', wod_id: 'grace' },
       ...{ wod_title: 'Grace', day: '2026-11-18', format: 'amrap', variant: null },
-      ...{ duration_seconds: null, max_value: null, max_unit: null },
+      ...{ duration_seconds: null, max_value: null, max_unit: null, set_times: null },
       ...{ scoring: 'rounds_reps', rx: true, time_seconds: null, rounds: 5, reps: 25 },
     };
     const crossfit: Activity = {
@@ -302,13 +302,13 @@ describe('ActivityEdit', () => {
       const tabata = { format: 'tabata', variant: 'total', scoring: 'reps' } as const;
       const typed = { ...tabata, duration_seconds: null, time_cap_seconds: null, parts: [] };
       const wods = [
-        { id: 'fran', day: '2026-11-18', title: 'Fran', description: '21-15-9', ...typed },
-        { id: 'murph', day: '2026-11-19', title: 'Murph', description: 'Run', ...typed },
+        { id: 'fran', day: '2026-11-18', title: 'Fran', ...typed },
+        { id: 'murph', day: '2026-11-19', title: 'Murph', ...typed },
       ];
       const result: WODResult = {
         ...{ challenge_id: CHALLENGE_ID, wod_id: 'fran', wod_title: 'Fran', day: '2026-11-18' },
         ...{ ...tabata, rx: true, time_seconds: null, rounds: null, reps: 86 },
-        ...{ duration_seconds: null, max_value: null, max_unit: null },
+        ...{ duration_seconds: null, max_value: null, max_unit: null, set_times: null },
       };
 
       /**
@@ -390,7 +390,7 @@ describe('ActivityEdit', () => {
       it('keeps, adds and removes WODs of the session', async () => {
         const murph: WODResult = { ...result, wod_id: 'murph', wod_title: 'Murph', reps: 60 };
         // Thursday's other WOD.
-        const cindy = { id: 'cindy', day: '2026-11-19', title: 'Cindy', description: 'AMRAP' };
+        const cindy = { id: 'cindy', day: '2026-11-19', title: 'Cindy' };
         const sent = await openWithResult([], [result, murph], [...wods, { ...cindy, ...typed }]);
         // Both WODs it carries checked, with their results.
         expect(screen.getByRole('checkbox', { name: /Murph/ })).toBeChecked();
@@ -430,7 +430,7 @@ describe('ActivityEdit', () => {
         values: object,
         others: WODResult[] = [],
       ) {
-        const grace = { id: 'grace', day: '2026-11-18', title: 'Grace', description: '30 C&J' };
+        const grace = { id: 'grace', day: '2026-11-18', title: 'Grace' };
         const result = {
           ...{ challenge_id: CHALLENGE_ID, wod_id: 'grace', wod_title: 'Grace', day: grace.day },
           ...{ format: format.format, variant: format.variant, scoring: format.scoring },
@@ -477,7 +477,7 @@ describe('ActivityEdit', () => {
         const murph: WODResult = {
           ...{ challenge_id: '00000000-0000-4000-8000-000000000009', wod_id: 'murph' },
           ...{ wod_title: 'Murph', day: '2026-11-18', format: 'amrap', variant: null },
-          ...{ duration_seconds: null, max_value: null, max_unit: null },
+          ...{ duration_seconds: null, max_value: null, max_unit: null, set_times: null },
           ...{ scoring: 'rounds_reps', rx: false, time_seconds: null, rounds: 3, reps: 0 },
         };
         await openWithResult(amrap, { rounds: 5, reps: 25 }, [murph]);

@@ -39,7 +39,6 @@ const wod = (id: string, day: string, countingResult = false): WOD => ({
   id: `00000000-0000-4000-8000-00000000000${id}`,
   day,
   title: `Fran ${id}`,
-  description: '21-15-9',
   coach_note: null,
   format: 'for_time',
   variant: null,
@@ -49,6 +48,7 @@ const wod = (id: string, day: string, countingResult = false): WOD => ({
   scoring: 'time',
   editable: true,
   has_counting_result: countingResult,
+  my_result_activity_id: null,
   parts: [],
   start_interval_seconds: null,
 });
@@ -163,7 +163,7 @@ describe('WodEdit', () => {
     within(formats)
       .getAllByRole('radio')
       .forEach((radio) => expect(radio).toBeDisabled());
-    // Its title, description and coach note still change.
+    // Its title and coach note still change; a description typed is not sent.
     fireEvent.change(screen.getByRole('textbox', { name: 'Nom du WOD' }), {
       target: { value: ' Fran revu ' },
     });
@@ -181,8 +181,8 @@ describe('WodEdit', () => {
         format: 'for_time',
         day: '2026-11-30',
         title: 'Fran revu',
-        description: '21-15-9 thrusters',
         coach_note: 'Garde un rythme\nrégulier.',
+        parts: [],
       },
     });
   });
@@ -196,7 +196,7 @@ describe('WodEdit', () => {
     fireEvent.change(note, { target: { value: ' ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(sent).toHaveBeenCalled());
-    expect(sent.mock.calls[0]?.[0]).toMatchObject({ body: { description: '21-15-9' } });
+    expect(sent.mock.calls[0]?.[0]).toMatchObject({ body: { title: counted.title } });
     expect(sent.mock.calls[0]?.[0]).not.toHaveProperty('body.kind');
     expect(sent.mock.calls[0]?.[0]).not.toHaveProperty('body.coach_note');
   });
@@ -589,6 +589,7 @@ describe('WodEdit', () => {
     const jumps: WOD = {
       ...max,
       has_counting_result: false,
+      my_result_activity_id: null,
       parts: [
         {
           rounds: 5,
@@ -691,7 +692,8 @@ describe('WodEdit', () => {
       // The days of other WODs too: a day takes several.
     ).toEqual(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06']);
     expect(screen.getByRole('textbox', { name: 'Nom du WOD' })).toHaveValue('Fran 1');
-    expect(screen.getByRole('textbox', { name: 'Description du WOD' })).toHaveValue('21-15-9');
+    // No description read back: the API has none any more.
+    expect(screen.getByRole('textbox', { name: 'Description du WOD' })).toHaveValue('');
     expect(screen.getByRole('radio', { name: 'For Time' })).toBeChecked();
     fireEvent.change(day, { target: { value: '2026-12-03' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
@@ -703,17 +705,16 @@ describe('WodEdit', () => {
         format: 'for_time',
         day: '2026-12-03',
         title: 'Fran 1',
-        description: '21-15-9',
+        parts: [],
       },
     });
   });
 
-  it('keeps the WOD with its name and description emptied, then saves it named only (Q-Z)', async () => {
+  it('keeps the WOD with its name emptied and no description, then saves it named only (Q-Z)', async () => {
     const sent = open(`${programPath}/${later.id}/edit`);
     const description = await screen.findByRole('textbox', { name: 'Description du WOD' });
     const name = screen.getByRole('textbox', { name: 'Nom du WOD' });
-    expect(description).toHaveValue('21-15-9');
-    fireEvent.change(description, { target: { value: ' ' } });
+    expect(description).toHaveValue('');
     fireEvent.change(name, { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Donne un nom ou une description au WOD.')).toBeVisible();

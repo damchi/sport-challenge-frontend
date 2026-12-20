@@ -337,8 +337,8 @@ describe('AdminActivityEditor', () => {
     const tabata = { format: 'tabata', variant: 'total', scoring: 'reps' } as const;
     const typed = { ...tabata, duration_seconds: null, time_cap_seconds: null, parts: [] };
     const wods = [
-      { id: 'fran', day: '2026-11-09', title: 'Fran', description: '21-15-9', ...typed },
-      { id: 'murph', day: '2026-11-10', title: 'Murph', description: 'Run', ...typed },
+      { id: 'fran', day: '2026-11-09', title: 'Fran', ...typed },
+      { id: 'murph', day: '2026-11-10', title: 'Murph', ...typed },
     ];
     const total = () => textbox('Total des 8 intervalles');
     /** The result field of the WOD named `label`, under its box. */
@@ -406,7 +406,7 @@ describe('AdminActivityEditor', () => {
         within(choices)
           .getAllByRole('checkbox')
           .map((box) => box.closest('label')?.textContent),
-      ).toEqual(['Murph · Run']);
+      ).toEqual(['Murph']);
       expect(choices).toHaveTextContent(/Fran · déjà saisi dans sa séance du/);
     });
 

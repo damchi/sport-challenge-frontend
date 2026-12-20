@@ -23,16 +23,16 @@ type ShownFormat = Partial<
  * its title if any, its type in big, a heading of `level` (« AMRAP 20 min »),
  * what sets it (the time cap of a For Time, the variant of an EMOM or a
  * Tabata, `settingsId` letting a field refer to it) and its sets, then,
- * after a rule, its exercises, their scaled version, its description and its
- * coach's note (README backend §2.5, Q-N, Q-X, Q-AB to Q-AH). Being written (WodAside), any of
- * them may still be missing.
+ * after a rule, its exercises, their scaled version and its coach's note
+ * (README backend §2.5, Q-N, Q-X, Q-AB to Q-AH). Being written (WodAside),
+ * any of them may still be missing.
  */
 export function WodDetails({
   wod,
   level,
   settingsId,
 }: {
-  wod: Pick<WOD, 'title' | 'description' | 'coach_note'> &
+  wod: Pick<WOD, 'title' | 'coach_note'> &
     ShownFormat &
     Partial<Pick<WOD, 'parts' | 'start_interval_seconds'>>;
   level: TypeLevel;
@@ -52,11 +52,10 @@ export function WodDetails({
           <WodRounds wod={wod} />
         </>
       )}
-      {(wod.description || wod.coach_note || (wod.parts?.length ?? 0) > 0) && (
+      {(wod.coach_note || (wod.parts?.length ?? 0) > 0) && (
         <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
           <WodExercises wod={wod} level={level + 1} />
           <WodScaled wod={wod} />
-          {wod.description && <p className={WRITTEN}>{wod.description}</p>}
           {wod.coach_note && <CoachNote note={wod.coach_note} />}
         </div>
       )}

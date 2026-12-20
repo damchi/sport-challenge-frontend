@@ -20,6 +20,8 @@ function resultFields(scoring: WOD['scoring'], atCap: boolean): ResultField[] {
   if (scoring === 'max') return ['value'];
   if (scoring === 'rounds_reps') return ['rounds', 'reps'];
   if (scoring === 'reps') return ['reps'];
+  // shortcut: no field per set yet, rather than a total time thrown away; SC-WEB-471.
+  if (scoring === 'set_times') return [];
   return atCap ? ['reps'] : ['minutes', 'seconds'];
 }
 

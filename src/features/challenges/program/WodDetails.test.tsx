@@ -7,7 +7,6 @@ import { WodDetails, WodFormatPill } from './WodDetails';
 
 const written = {
   title: 'Fran',
-  description: '21-15-9',
   variant: null,
   duration_seconds: null,
   time_cap_seconds: null,
@@ -22,11 +21,17 @@ function renderDetails(changes: Partial<WOD>) {
   );
 }
 
-/** The type of the WOD, its heading, then the text after it: what sets it, or the description. */
+/** The type of the WOD, its heading, then the text after it: what sets it, if anything. */
 const shown = () => {
   const type = screen.getByRole('heading', { level: 3 });
   return [type.textContent, type.nextElementSibling?.textContent];
 };
+
+/** What sets the WOD as expected, or nothing after its type. */
+function expectSetting(after: string | null | undefined, expected: string | RegExp | null) {
+  if (expected === null) expect(after).toBeUndefined();
+  else expect(after).toMatch(expected);
+}
 
 describe('WodDetails', () => {
   beforeEach(() => i18n.changeLanguage('fr'));
@@ -72,12 +77,12 @@ describe('WodDetails', () => {
     renderDetails(changes);
     const [type, after] = shown();
     expect(type).toMatch(french[0]);
-    // Nothing to set it: its description follows.
-    expect(after).toMatch(french[1] ?? '21-15-9');
+    // Nothing to set it: nothing follows, a WOD has no description any more.
+    expectSetting(after, french[1]);
 
     await i18n.changeLanguage('en');
     await screen.findByRole('heading', { level: 3, name: english[0] });
-    expect(shown()[1]).toMatch(english[1] ?? '21-15-9');
+    expectSetting(shown()[1], english[1]);
   });
 
   it('names a Max with its time given before its unit (Q-Y)', () => {
@@ -104,33 +109,31 @@ describe('WodDetails', () => {
     expect(screen.queryByText(/AMRAP|For Time|EMOM|Tabata/)).not.toBeInTheDocument();
   });
 
-  it('shows after a rule its description, then the coach note in its box', () => {
+  it('shows after a rule the coach note in its box, « Coach » then the note', () => {
     renderDetails({ format: 'for_time', coach_note: 'Rythme\nrégulier' });
-    // First after the rule, no band of nature before it (Q-X).
-    const description = screen.getByText('21-15-9');
-    expect(description.previousElementSibling).toBeNull();
-    // In its box, after the description: « Coach » then the note.
     const note = screen.getByText(/^Rythme/);
     expect(note.previousElementSibling).toHaveTextContent(/^Coach$/);
-    expect(description.nextElementSibling).toContainElement(note);
   });
 
-  it('shows the coach box first after the rule, without a space of its own, for a WOD without description', () => {
-    renderDetails({ format: 'for_time', description: null, coach_note: 'Vite' });
+  it('shows the coach box first after the rule, without a space of its own, for a WOD without exercises', () => {
+    renderDetails({ format: 'for_time', coach_note: 'Vite' });
     const box = screen.getByText('Vite').closest('.rounded-row');
     expect(box?.previousElementSibling).toBeNull();
     expect(box?.className).not.toMatch(/\bmt-/);
   });
 
   it('shows no empty coach box for a WOD without note', () => {
-    renderDetails({ format: 'for_time' });
-    const description = screen.getByText('21-15-9');
-    expect(description.parentElement?.children).toHaveLength(1);
+    renderDetails({
+      format: 'for_time',
+      parts: [{ exercises: [{ code: 'thruster', unit: 'reps', quantity: { men: 21 } }] }],
+    });
+    const exercises = screen.getByRole('list');
+    expect(exercises.closest('.border-t')?.lastElementChild).toContainElement(exercises);
     expect(screen.queryByText('Coach')).not.toBeInTheDocument();
   });
 
-  it('shows no rule for a WOD without description nor note', () => {
-    renderDetails({ format: 'for_time', description: null });
+  it('shows no rule for a WOD without exercises nor note', () => {
+    renderDetails({ format: 'for_time' });
     expect(screen.getByRole('heading', { level: 3 }).nextElementSibling).toBeNull();
   });
 
@@ -150,7 +153,7 @@ describe('WodDetails', () => {
       return next?.tagName === 'P' ? next.textContent?.replaceAll('\u00a0', ' ') : undefined;
     };
     const exercisesOf = (parts: Part[], changes: Partial<WOD> = {}) =>
-      renderDetails({ format: 'for_time', description: null, parts, ...changes });
+      renderDetails({ format: 'for_time', parts, ...changes });
 
     it('shows a For Time in sets, its start, and an exercise a line', () => {
       exercisesOf(
@@ -339,7 +342,7 @@ describe('WodDetails', () => {
         return seen.textContent?.replaceAll('\u00a0', ' ');
       });
     const withExercises = (exercises: WOD['parts'][number]['exercises']) =>
-      renderDetails({ format: 'for_time', description: null, parts: [{ exercises }] });
+      renderDetails({ format: 'for_time', parts: [{ exercises }] });
 
     it('lists only the exercises that change, with what changes and otherwise their own values', () => {
       withExercises([
@@ -375,7 +378,6 @@ describe('WodDetails', () => {
     it('gives its quantity to a Max reps exercise whose scaled version has one', () => {
       renderDetails({
         format: 'amrap',
-        description: null,
         parts: [
           {
             exercises: [
@@ -432,7 +434,6 @@ describe('WodDetails', () => {
     it('lists scaled exercises of every part, in order', () => {
       renderDetails({
         format: 'for_time',
-        description: null,
         parts: [
           {
             exercises: [
