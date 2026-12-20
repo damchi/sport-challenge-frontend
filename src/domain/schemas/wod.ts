@@ -372,7 +372,7 @@ export const TABATA_VARIANTS = ['total', 'lowest_interval'] as const;
 // The unit of a Max (README backend §2.5, Q-O, Q-AD): a load in lbs or kg, a
 // height in inches or cm.
 export const MAX_UNITS = ['lbs', 'kg', 'in', 'cm'] as const;
-type MaxUnit = (typeof MAX_UNITS)[number];
+export type MaxUnit = (typeof MAX_UNITS)[number];
 
 /**
  * The units a Max offers for its exercise (Q-AD): a load's when it takes one,

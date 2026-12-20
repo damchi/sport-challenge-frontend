@@ -157,21 +157,7 @@ export function WodForm({
   // at its place: the list shows the value checked.
   const chosenDay = useWatch({ control, name: 'day' });
   const format = useWatch({ control, name: 'format' });
-  const maxUnit = useWatch({ control, name: 'max_unit' });
-  const offeredMaxUnits = useMaxUnits(control);
-  // Another exercise chosen: a unit it does not offer goes (Q-AD); the unit
-  // opened with stays while its exercise does, never rewritten unasked.
-  const exercise = useWatch({ control, name: 'parts' }).flatMap(({ exercises }) => exercises)[0];
-  const exerciseKey = exercise?.code ?? exercise?.name;
-  const [openedExercise] = useState(exerciseKey);
-  const unfitUnit =
-    exerciseKey !== openedExercise &&
-    format === 'max' &&
-    maxUnit &&
-    !offeredMaxUnits.some((unit) => unit === maxUnit);
-  useEffect(() => {
-    if (unfitUnit) setValue('max_unit', null, { shouldDirty: true });
-  }, [unfitUnit, setValue]);
+  const offeredMaxUnits = useMaxUnits(control, setValue);
   // A copy's day, none yet, is chosen from the list.
   const listedDays =
     days.includes(chosenDay) || chosenDay === '' ? days : [chosenDay, ...days].sort();

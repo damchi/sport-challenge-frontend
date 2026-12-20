@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   EMOM_VARIANTS,
   TABATA_VARIANTS,
+  type MaxUnit,
   type WodInput,
   type WodValues,
 } from '../../../domain/schemas/wod';
@@ -36,7 +37,7 @@ export function WodFormatSettings({
 }: {
   format: WodInput['format'] | undefined;
   /** A Max's, its exercise's (useMaxUnits). */
-  maxUnits: readonly string[];
+  maxUnits: readonly MaxUnit[];
   control: Control<WodInput, unknown, WodValues>;
   register: UseFormRegister<WodInput>;
   errors: FieldErrors<WodInput>;
