@@ -213,8 +213,23 @@ describe('ChallengeActivities', () => {
       rounds: null,
       reps: 86,
     };
+    // A For Time per set, two of three finished.
+    const sets = {
+      ...forTime,
+      wod_title: 'Intervalles',
+      scoring: 'set_times',
+      reps: null,
+    } as const;
+    const perSet = {
+      ...sets,
+      wod_id: '00000000-0000-4000-8000-0000000006a6',
+      set_times: [60, null, 75],
+    };
     answer();
-    listing([{ ...run, sport_code: 'crossfit', wod_results: [forTime, amrap, emom] }, padel]);
+    listing([
+      { ...run, sport_code: 'crossfit', wod_results: [forTime, amrap, emom, perSet] },
+      padel,
+    ]);
     renderAt(path);
 
     const [crossfit, other] = within(await list()).getAllByRole('article');
@@ -230,6 +245,14 @@ describe('ChallengeActivities', () => {
       ['Grace', 'mardi 1 déc.', 'For Time', 'Pas fini · 143 repsPas fini au cap, 143 repsScaled'],
       ['AMRAP 15 min du mercredi 2 déc.', 'AMRAP 15 min', '5 + 255 tours et 25 repsRx'],
       ['EMOM 10 min du mercredi 2 déc.', 'EMOM 10 min · Max reps', '86 repsRx'],
+      [
+        'Intervalles',
+        'mardi 1 déc.',
+        'For Time',
+        '2 séries sur 3 · 2:152 séries finies sur 3, 2 minutes 15 secondesScaled',
+        '1:00 · – · 1:15',
+        'Série 1 : 1 minuteSérie 2 pas finieSérie 3 : 1 minute 15 secondes',
+      ],
     ]);
     expect(within(other as HTMLElement).queryByRole('heading', { level: 3 })).toBeNull();
   });

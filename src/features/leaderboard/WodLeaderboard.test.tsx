@@ -308,12 +308,28 @@ describe('WodLeaderboard', () => {
       '3:12 de travail',
     ],
     ['a Tabata', { format: 'tabata', variant: 'total', scoring: 'reps' }, { reps: 86 }, '86 reps'],
+    [
+      'a For Time per set, some not finished',
+      { format: 'for_time', variant: null, scoring: 'set_times' },
+      { set_times: [122, 146, 165, null, null] },
+      '3 séries sur 5 · 7:13',
+    ],
   ])('writes the result of %s as its type counts it', async (_name, wod, value, written) => {
     answer({ scratch: [line('marc', 1, score(false, value))] }, { wod });
     open();
 
     expect(await screen.findByText(written)).toBeInTheDocument();
     expect(screen.getByText('Scaled')).toBeInTheDocument();
+  });
+
+  it('heads a time per set with its total, one line per participant, no set apart', async () => {
+    const wod: Counting = { format: 'for_time', variant: null, scoring: 'set_times' };
+    answer({ scratch: [line('marc', 1, score(true, { set_times: [122, 146, null] }))] }, { wod });
+    open();
+
+    expect(await screen.findByText('2 séries sur 3 · 4:28')).toBeInTheDocument();
+    expect(screen.getByText('2 séries finies sur 3, 4 minutes 28 secondes')).toBeInTheDocument();
+    expect(screen.queryByText(/2:02 · 2:26/)).not.toBeInTheDocument();
   });
 
   it('offers to try again when the ranking fails', async () => {

@@ -646,7 +646,17 @@
       "rounds_other": "{{count, number}} tours",
       "reps_one": "{{count, number}} rep",
       "reps_many": "{{count, number}} reps",
-      "reps_other": "{{count, number}} reps"
+      "reps_other": "{{count, number}} reps",
+      "sets_one": "{{count, number}} série sur {{sets, number}}",
+      "sets_many": "{{count, number}} séries sur {{sets, number}}",
+      "sets_other": "{{count, number}} séries sur {{sets, number}}",
+      "spokenSets_one": "{{count, number}} série finie sur {{sets, number}}",
+      "spokenSets_many": "{{count, number}} séries finies sur {{sets, number}}",
+      "spokenSets_other": "{{count, number}} séries finies sur {{sets, number}}",
+      "setsTime": "{{sets}} · {{time}}",
+      "spokenSetsTime": "{{sets}}, {{time}}",
+      "setTime": "Série {{number}} : {{time}}",
+      "setNotFinished": "Série {{number}} pas finie"
     }
   },
   "wodScores": {
