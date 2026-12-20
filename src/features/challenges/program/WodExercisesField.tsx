@@ -59,16 +59,20 @@ type ShownUnit =
  * Max »): « Exercice », one chosen, a line with its name and « Retirer », its
  * reps with the sets (WodSeriesSettings). A refusal's focus goes to
  * `focusTarget` when given (a part among several), else to the parts' field.
+ * `locked` once a result counts (Q-AI): read only, still folded and unfolded,
+ * nothing added, moved nor removed; its values still sent.
  */
 export function WodExercisesField({
   control,
   partIndex: shownPart = 0,
   error,
   focusTarget,
+  locked = false,
 }: {
   control: Control<WodInput, unknown, WodValues>;
   partIndex?: number;
   error?: string;
+  locked?: boolean;
   focusTarget?: (target: { focus: () => void } | null) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -222,7 +226,10 @@ export function WodExercisesField({
     focusNext.current = () =>
       first
         ? inputs.current.get(first)
-        : (addButton.current ?? document.getElementById(`${titleId}-0-remove`));
+        : (addButton.current ??
+          document.getElementById(`${titleId}-0-remove`) ??
+          // Locked, neither: its first card.
+          document.getElementById(`${titleId}-0-title`));
   };
   // Swaps the exercise `number` with its neighbour `by` away.
   const move = (number: number, by: 1 | -1) => {
@@ -312,6 +319,7 @@ export function WodExercisesField({
       </p>
       <p id={hintId} className="mt-1 text-sm text-muted">
         {t(measured ? 'wodForm.exercises.hint' : 'wodForm.exercises.maxHint')}
+        {locked && <span className="block">{t('wodForm.exercises.scored')}</span>}
       </p>
       {lines.length > 0 && (
         <ol className="mt-3 flex flex-col gap-3">
@@ -324,15 +332,17 @@ export function WodExercisesField({
                   className="flex min-h-14 items-center gap-2 rounded-card border border-border bg-surface py-1 pr-1 pl-4"
                 >
                   <span className="min-w-0 flex-1 font-bold [overflow-wrap:anywhere]">{name}</span>
-                  <button
-                    id={`${titleId}-${number}-remove`}
-                    type="button"
-                    onClick={() => act('remove', number, partIndex, index)}
-                    aria-label={t('wodForm.exercises.removeLabel', { number: number + 1, name })}
-                    className="flex size-11 items-center justify-center rounded-full text-muted hover-fill"
-                  >
-                    <Trash2 aria-hidden="true" size={20} />
-                  </button>
+                  {!locked && (
+                    <button
+                      id={`${titleId}-${number}-remove`}
+                      type="button"
+                      onClick={() => act('remove', number, partIndex, index)}
+                      aria-label={t('wodForm.exercises.removeLabel', { number: number + 1, name })}
+                      className="flex size-11 items-center justify-center rounded-full text-muted hover-fill"
+                    >
+                      <Trash2 aria-hidden="true" size={20} />
+                    </button>
+                  )}
                 </li>
               );
             }
@@ -367,6 +377,7 @@ export function WodExercisesField({
                   }}
                   inputMode={measure === 'quantity' ? 'numeric' : 'decimal'}
                   autoComplete="off"
+                  disabled={locked}
                   value={values[who]}
                   placeholder={inScaled || who === 'women' ? t('wodForm.quantity.same') : undefined}
                   onChange={(event) => {
@@ -420,6 +431,7 @@ export function WodExercisesField({
               choices.length > 1 ? (
                 <select
                   value={chosen}
+                  disabled={locked}
                   onChange={(event) => {
                     const unit = choices.find((value) => value === event.target.value);
                     if (unit) choose(unit);
@@ -620,47 +632,52 @@ export function WodExercisesField({
                             change(partIndex, index, { scaled: undefined });
                           }}
                           rows={scaledRows}
+                          locked={locked}
                         />
                       ) : (
-                        <button
-                          id={`${titleId}-${partIndex}-${index}-scaled-add`}
-                          type="button"
-                          onClick={() => {
-                            focusFirst(`${titleId}-${partIndex}-${index}-scaled`);
-                            change(partIndex, index, { scaled: NO_SCALED_VALUES });
-                          }}
-                          className="mt-2 flex min-h-11 items-center gap-1 text-left font-semibold text-accent underline underline-offset-4 hover-link"
-                        >
-                          <Plus aria-hidden="true" size={18} />
-                          {t('wodForm.scaled.add')}{' '}
-                          <span className="sr-only">{t('wodForm.scaled.addFor', { name })}</span>
-                        </button>
+                        !locked && (
+                          <button
+                            id={`${titleId}-${partIndex}-${index}-scaled-add`}
+                            type="button"
+                            onClick={() => {
+                              focusFirst(`${titleId}-${partIndex}-${index}-scaled`);
+                              change(partIndex, index, { scaled: NO_SCALED_VALUES });
+                            }}
+                            className="mt-2 flex min-h-11 items-center gap-1 text-left font-semibold text-accent underline underline-offset-4 hover-link"
+                          >
+                            <Plus aria-hidden="true" size={18} />
+                            {t('wodForm.scaled.add')}{' '}
+                            <span className="sr-only">{t('wodForm.scaled.addFor', { name })}</span>
+                          </button>
+                        )
                       ))}
-                    <div className="mt-2 flex justify-end gap-1">
-                      {(
-                        [
-                          ['up', ArrowUp, number === 0],
-                          ['down', ArrowDown, number === lines.length - 1],
-                          ['duplicate', Copy, false],
-                          ['remove', Trash2, false],
-                        ] as const
-                      ).map(([action, Icon, disabled]) => (
-                        <button
-                          key={action}
-                          id={`${titleId}-${number}-${action}`}
-                          type="button"
-                          onClick={() => act(action, number, partIndex, index)}
-                          disabled={disabled}
-                          aria-label={t(`wodForm.exercises.${action}Label`, {
-                            number: number + 1,
-                            name,
-                          })}
-                          className="flex size-11 items-center justify-center rounded-full text-muted hover-fill disabled:opacity-40"
-                        >
-                          <Icon aria-hidden="true" size={20} />
-                        </button>
-                      ))}
-                    </div>
+                    {!locked && (
+                      <div className="mt-2 flex justify-end gap-1">
+                        {(
+                          [
+                            ['up', ArrowUp, number === 0],
+                            ['down', ArrowDown, number === lines.length - 1],
+                            ['duplicate', Copy, false],
+                            ['remove', Trash2, false],
+                          ] as const
+                        ).map(([action, Icon, disabled]) => (
+                          <button
+                            key={action}
+                            id={`${titleId}-${number}-${action}`}
+                            type="button"
+                            onClick={() => act(action, number, partIndex, index)}
+                            disabled={disabled}
+                            aria-label={t(`wodForm.exercises.${action}Label`, {
+                              number: number + 1,
+                              name,
+                            })}
+                            className="flex size-11 items-center justify-center rounded-full text-muted hover-fill disabled:opacity-40"
+                          >
+                            <Icon aria-hidden="true" size={20} />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </li>
@@ -669,7 +686,7 @@ export function WodExercisesField({
         </ol>
       )}
       {/* A Max's one chosen, none to add. */}
-      {(measured || lines.length === 0) && (
+      {!locked && (measured || lines.length === 0) && (
         <button
           ref={addButton}
           type="button"
@@ -713,6 +730,7 @@ function ScaledBox({
   onChoose,
   onRemove,
   rows,
+  locked,
 }: {
   name: string;
   selectId: string;
@@ -721,20 +739,23 @@ function ScaledBox({
   onChoose: (chosen: string) => void;
   onRemove: () => void;
   rows: ReactNode[];
+  locked: boolean;
 }) {
   const { t } = useTranslation();
   return (
     <div className="mt-3 rounded-row bg-bg p-3">
       <div className="flex min-h-11 items-center justify-between gap-2">
         <p className="min-w-0 text-sm font-semibold">{t('wodForm.scaled.title')}</p>
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={t('wodForm.scaled.removeLabel', { name })}
-          className="flex size-11 items-center justify-center rounded-full text-muted hover-fill"
-        >
-          <X aria-hidden="true" size={20} />
-        </button>
+        {!locked && (
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={t('wodForm.scaled.removeLabel', { name })}
+            className="flex size-11 items-center justify-center rounded-full text-muted hover-fill"
+          >
+            <X aria-hidden="true" size={20} />
+          </button>
+        )}
       </div>
       <div className="grid grid-cols-[4.25rem_minmax(0,1fr)] items-center gap-x-1.5">
         <label htmlFor={selectId} className="text-sm font-semibold">
@@ -743,6 +764,7 @@ function ScaledBox({
         <select
           id={selectId}
           value={chosen}
+          disabled={locked}
           onChange={(event) => onChoose(event.target.value)}
           aria-label={t('wodForm.scaled.exerciseLabel', { name })}
           className={`${inputClass} mt-0! h-11 w-full min-w-0`}

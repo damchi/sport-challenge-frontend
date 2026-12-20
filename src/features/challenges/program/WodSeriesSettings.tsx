@@ -21,16 +21,18 @@ import { setsFieldId } from './setsFieldId';
  * Max »): « Séries » and its exercise's « Reps », both optional, then from 2
  * sets its `interval`. An AMRAP's part but the last (Q-AH): its sets only.
  * Of the part `partIndex`, the first by default; set before any exercise, it
- * makes it.
+ * makes it. `locked` once a result counts (Q-AI): greyed, still sent.
  */
 export function WodSeriesSettings({
   control,
   partIndex = 0,
   interval,
   summary,
+  locked = false,
 }: {
   control: Control<WodInput, unknown, WodValues>;
   partIndex?: number;
+  locked?: boolean;
   interval?: ReactNode;
   /** A For Time's, its sets and their total with a valid interval. */
   summary?: string;
@@ -67,6 +69,7 @@ export function WodSeriesSettings({
         id={setsId}
         inputMode="numeric"
         autoComplete="off"
+        disabled={locked}
         value={part.sets}
         onChange={(event) => change({ sets: event.target.value })}
         onBlur={field.onBlur}
@@ -97,7 +100,7 @@ export function WodSeriesSettings({
               id={maxRepsId}
               inputMode="numeric"
               autoComplete="off"
-              disabled={!exercise}
+              disabled={!exercise || locked}
               value={exercise?.quantity.men ?? ''}
               onChange={(event) =>
                 exercise &&
@@ -149,6 +152,7 @@ export function WodSeriesSettings({
             <input
               type="checkbox"
               checked={part.repsChange}
+              disabled={locked}
               onChange={(event) => change({ repsChange: event.target.checked })}
               className="size-5 flex-none accent-accent"
             />
@@ -173,6 +177,7 @@ export function WodSeriesSettings({
                         id={id}
                         inputMode="numeric"
                         autoComplete="off"
+                        disabled={locked}
                         value={part.reps[index] ?? ''}
                         onChange={(event) => {
                           const reps = Array.from(

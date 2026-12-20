@@ -24,13 +24,16 @@ const MAX_PARTS = 10;
  * exercises, an AMRAP's last repeating until the end, then the WOD's one
  * result. A new part goes last, an AMRAP's before its rounds; the focus goes to
  * the title of the part added or moved. Removing all but one goes back to one.
+ * `locked` once a result counts (Q-AI): read only, nothing added, moved nor removed.
  */
 export function WodPartsField({
   control,
   error,
+  locked = false,
 }: {
   control: Control<WodInput, unknown, WodValues>;
   error?: string;
+  locked?: boolean;
 }) {
   const { t } = useTranslation();
   const { field } = useController({ control, name: 'parts' });
@@ -107,30 +110,33 @@ export function WodPartsField({
     );
   };
 
-  const addLink = takesParts(format) && interval === null && parts.length < MAX_PARTS && (
-    <div>
-      <button
-        ref={addButton}
-        type="button"
-        onClick={add}
-        aria-describedby={several || amrap ? undefined : exampleId}
-        className="flex min-h-11 items-center gap-1 text-left font-semibold text-accent underline underline-offset-4 hover-link"
-      >
-        <Plus aria-hidden="true" size={18} />
-        {t(amrap ? 'wodForm.parts.addBefore' : 'wodForm.parts.add')}
-      </button>
-      {!several && !amrap && (
-        <p id={exampleId} className="text-sm text-muted">
-          {t('wodForm.parts.example')}
-        </p>
-      )}
-    </div>
-  );
+  const addLink = !locked &&
+    takesParts(format) &&
+    interval === null &&
+    parts.length < MAX_PARTS && (
+      <div>
+        <button
+          ref={addButton}
+          type="button"
+          onClick={add}
+          aria-describedby={several || amrap ? undefined : exampleId}
+          className="flex min-h-11 items-center gap-1 text-left font-semibold text-accent underline underline-offset-4 hover-link"
+        >
+          <Plus aria-hidden="true" size={18} />
+          {t(amrap ? 'wodForm.parts.addBefore' : 'wodForm.parts.add')}
+        </button>
+        {!several && !amrap && (
+          <p id={exampleId} className="text-sm text-muted">
+            {t('wodForm.parts.example')}
+          </p>
+        )}
+      </div>
+    );
 
   if (!several) {
     return (
       <>
-        <WodExercisesField control={control} error={error} />
+        <WodExercisesField control={control} error={error} locked={locked} />
         {addLink}
       </>
     );
@@ -164,12 +170,13 @@ export function WodPartsField({
               <h2 id={titleId(index)} tabIndex={-1} className="flex-1 text-lg font-bold">
                 {t('wodForm.parts.title', { number: index + 1 })}
               </h2>
-              {(
-                [
-                  ['up', ArrowUp, index === 0],
-                  ['down', ArrowDown, last],
-                  ['remove', Trash2, false],
-                ] as const
+              {(locked
+                ? []
+                : ([
+                    ['up', ArrowUp, index === 0],
+                    ['down', ArrowDown, last],
+                    ['remove', Trash2, false],
+                  ] as const)
               ).map(([action, Icon, disabled]) => (
                 <button
                   key={action}
@@ -186,11 +193,12 @@ export function WodPartsField({
             {amrap && last ? (
               <p className="text-sm text-muted">{t('wodForm.parts.untilEnd')}</p>
             ) : (
-              <WodSeriesSettings control={control} partIndex={index} />
+              <WodSeriesSettings control={control} partIndex={index} locked={locked} />
             )}
             <WodExercisesField
               control={control}
               partIndex={index}
+              locked={locked}
               error={last ? error : undefined}
               focusTarget={(target) => {
                 targets.current[index] = target;

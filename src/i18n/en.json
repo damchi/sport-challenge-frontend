@@ -395,7 +395,8 @@
       "maxLabel": "Exercise",
       "maxHint": "Only one for a Max. Its load or height is the result everyone enters.",
       "choose": "Choose the exercise",
-      "maxOne": "A Max has a single exercise: remove the others."
+      "maxOne": "A Max has a single exercise: remove the others.",
+      "scored": "A result of this WOD already counts: its exercises no longer change."
     },
     "parts": {
       "title": "Part {{number}}",
@@ -531,7 +532,7 @@
     "preview": "Preview in the program",
     "tips": {
       "visible": "Participants see the WOD as soon as it is published if it is in the current week, otherwise when its week starts.",
-      "locked": "Once a result counts, the WOD type, its settings and its day no longer change; the rest can still be edited.",
+      "locked": "Once a result counts, the WOD type, its settings, its exercises and its day no longer change; the name and the note can still be edited.",
       "loads": "Write the men's and women's loads in the description, for example 315/205 lbs."
     },
     "delete": {
