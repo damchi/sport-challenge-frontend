@@ -193,6 +193,8 @@ export interface RecordedResult {
   rounds: number | null;
   reps: number | null;
   max_value: number | null;
+  /** A time per set, null for a set not finished (Q-AG). */
+  set_times?: (number | null)[] | null;
 }
 
 /**
@@ -207,5 +209,6 @@ export function resultsToKeep(results: readonly RecordedResult[]) {
     rounds: result.rounds ?? undefined,
     reps: result.reps ?? undefined,
     max_value: result.max_value ?? undefined,
+    set_times: result.set_times ?? undefined,
   }));
 }

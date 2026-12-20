@@ -592,9 +592,27 @@
     },
     "notFinished": "Not finished before the cap",
     "rx": "Rx",
-    "scaled": "Scaled"
+    "scaled": "Scaled",
+    "setTimes": {
+      "text": "Enter the time of each set: the app adds them up, the lowest total wins.",
+      "notFinished": "I didn't finish every set in time",
+      "leaveEmpty": "Leave the sets you didn't finish empty.",
+      "set": "Set {{number}}",
+      "minutes": "Set {{number}}: minutes",
+      "seconds": "Set {{number}}: seconds",
+      "unit": { "minutes": "min", "seconds": "s" },
+      "total": "Total",
+      "partialTotal": "Total ({{done}} of {{count}})",
+      "done_one": "{{count}} set finished out of {{sets}}",
+      "done_other": "{{count}} sets finished out of {{sets}}",
+      "behind": "You rank behind those who finished all {{sets}} sets. Then the most sets finished wins, then the lowest total."
+    }
   },
   "wodResult": {
+    "setTime": {
+      "required": "Enter this set's time, or tick “I didn't finish every set in time”.",
+      "range": "Enter a time between 1 s and the start interval, in minutes and seconds (59 s at most)."
+    },
     "max": {
       "load": "Enter a load from 0.5 to 1,000, in steps of 0.5.",
       "height": "Enter a whole height from 1 to 500 cm.",

@@ -179,17 +179,20 @@ describe('holdsEntry', () => {
 });
 
 describe('resultsToKeep', () => {
+  const noValue = { time_seconds: null, rounds: null, reps: null, max_value: null };
   it('keeps every value of a result, a zero too, and leaves out one not entered', () => {
     const kept = resultsToKeep([
       { wod_id: 'cindy', rx: false, time_seconds: null, rounds: 12, reps: 0, max_value: null },
       { wod_id: 'grace', rx: true, time_seconds: 425, rounds: null, reps: null, max_value: null },
       // A Max: its value, no Rx/Scaled.
       { wod_id: 'squat', rx: null, time_seconds: null, rounds: null, reps: null, max_value: 112.5 },
+      { ...noValue, wod_id: 'sets', rx: false, set_times: [138, null] },
     ]);
     expect(JSON.parse(JSON.stringify(kept))).toEqual([
       { wod_id: 'cindy', rx: false, rounds: 12, reps: 0 },
       { wod_id: 'grace', rx: true, time_seconds: 425 },
       { wod_id: 'squat', max_value: 112.5 },
+      { wod_id: 'sets', rx: false, set_times: [138, null] },
     ]);
   });
 });

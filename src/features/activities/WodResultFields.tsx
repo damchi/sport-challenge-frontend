@@ -10,6 +10,7 @@ import { inputClass } from '../challenges/create/fields';
 import type { Division } from '../../domain/schemas/profile';
 import { differsByDivision, exerciseAt } from '../../domain/wodExercises';
 import { WodDetails } from '../challenges/program/WodDetails';
+import { SetTimesFields } from './SetTimesFields';
 
 const LEVELS = ['rx', 'scaled'] as const;
 
@@ -20,8 +21,6 @@ function resultFields(scoring: WOD['scoring'], atCap: boolean): ResultField[] {
   if (scoring === 'max') return ['value'];
   if (scoring === 'rounds_reps') return ['rounds', 'reps'];
   if (scoring === 'reps') return ['reps'];
-  // shortcut: no field per set yet, rather than a total time thrown away; SC-WEB-471.
-  if (scoring === 'set_times') return [];
   return atCap ? ['reps'] : ['minutes', 'seconds'];
 }
 
@@ -85,9 +84,13 @@ export function WodResultFields({
       />
       <p className="mt-4 flex gap-2 rounded-row bg-segment p-3 text-sm">
         <Info aria-hidden="true" size={18} className="mt-0.5 flex-none" />
-        {t(`wodForm.${kind}.text`)}
+        {t(wod.scoring === 'set_times' ? 'sessionWods.setTimes.text' : `wodForm.${kind}.text`)}
       </p>
-      <ResultEntry wod={wod} typeId={typeId} />
+      {wod.scoring === 'set_times' ? (
+        <SetTimesFields wod={wod} />
+      ) : (
+        <ResultEntry wod={wod} typeId={typeId} />
+      )}
     </div>
   );
 }

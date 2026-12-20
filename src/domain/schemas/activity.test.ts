@@ -281,6 +281,8 @@ describe('WOD results', () => {
     duration_seconds: null,
     time_cap_seconds: null,
     max_unit: null,
+    start_interval_seconds: null,
+    parts: [],
     ...typed,
   });
   const forTime = wodOf('grace', { format: 'for_time', scoring: 'time', time_cap_seconds: 600 });
@@ -436,6 +438,34 @@ describe('WOD results', () => {
     });
   });
 
+  it('reads times per set back, a set not finished empty with the box checked', () => {
+    const noValue = { time_seconds: null, rounds: null, reps: null, max_value: null };
+    const spaced = { wod_id: 'grace', scoring: 'set_times', rx: true, ...noValue } as const;
+    const values = (set_times: (number | null)[]) =>
+      activityFormValues(
+        { ...RUN_RECORDED, wod_results: [{ ...spaced, set_times }] },
+        'America/Toronto',
+        'fr',
+      ).wod_results;
+    expect(values([138, 60])).toEqual({
+      grace: {
+        rx: true,
+        not_finished: false,
+        sets: [
+          { minutes: '2', seconds: '18' },
+          { minutes: '1', seconds: '0' },
+        ],
+      },
+    });
+    expect(values([null, 175])?.grace).toMatchObject({
+      not_finished: true,
+      sets: [
+        { minutes: '', seconds: '' },
+        { minutes: '2', seconds: '55' },
+      ],
+    });
+  });
+
   it('finds the form field of a refused result, by the WOD sent at its index', () => {
     const sent = {
       wod_results: [
@@ -460,6 +490,14 @@ describe('WOD results', () => {
     expect(fieldOf('wod_results.1.reps')).toBe('wod_results.cindy.reps');
     expect(fieldOf('wod_results.2.reps')).toBe('wod_results.tabata.reps');
     expect(fieldOf('wod_results.2')).toBe('wod_results.tabata.reps');
+    // Times per set: the first set.
+    const spaced = { ...forTime, scoring: 'set_times' } as const;
+    expect(
+      activityFormFieldOf('wod_results.0.set_times', {
+        wod_results: [{ wod_id: 'grace' }],
+        wods: [spaced],
+      }),
+    ).toBe('wod_results.grace.sets.0.minutes');
   });
 
   it('ignores a refused result of an unknown index, a malformed field or a WOD not chosen', () => {

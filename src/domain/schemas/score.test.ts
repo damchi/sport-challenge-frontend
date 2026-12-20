@@ -1,4 +1,4 @@
-import { wodResultSchema } from './score';
+import { setTimesTotal, wodResultSchema } from './score';
 
 describe('wodResultSchema', () => {
   const wod = {
@@ -7,6 +7,8 @@ describe('wodResultSchema', () => {
     duration_seconds: null,
     time_cap_seconds: null,
     max_unit: null,
+    start_interval_seconds: null,
+    parts: [],
   };
   const forTime = { ...wod, scoring: 'time', time_cap_seconds: 600 } as const;
   const uncapped = { ...forTime, time_cap_seconds: null } as const;
@@ -119,9 +121,110 @@ describe('wodResultSchema', () => {
     expect(wodResultSchema(scored).parse({ value: '' })).toBeUndefined();
   });
 
-  it('gives no result for a WOD timed set by set, not entered yet (SC-WEB-471)', () => {
-    const spaced = { ...wod, scoring: 'set_times' } as const;
-    expect(wodResultSchema(spaced).parse({ minutes: '9', seconds: '59' })).toBeUndefined();
+  describe('a time per set', () => {
+    // 5 sets starting every 3 minutes.
+    const spaced = {
+      ...wod,
+      scoring: 'set_times',
+      start_interval_seconds: 180,
+      parts: [{ rounds: 5 }],
+    } as const;
+    const setsOf = (...times: string[]) =>
+      times.map((time) => {
+        const [minutes = '', seconds = ''] = time.split(':');
+        return { minutes, seconds };
+      });
+    const typed = setsOf('2:18', '2:24', '2:31', '2:40', '2:55');
+
+    it('sends each set in seconds, in order, and adds them up', () => {
+      expect(wodResultSchema(spaced).parse({ sets: typed, rx: true })).toEqual({
+        wod_id: 'wod-1',
+        rx: true,
+        set_times: [138, 144, 151, 160, 175],
+      });
+      expect(setTimesTotal(spaced, typed)).toEqual({ seconds: 768, done: 5, count: 5 });
+      expect(setTimesTotal(spaced, typed.slice(0, 4))).toEqual({ seconds: 593, done: 4, count: 5 });
+    });
+
+    it('refuses an empty set, unless some were not finished: it is then null', () => {
+      const missing = setsOf('2:18', ':', '2:31', '', '2:55');
+      expect(
+        wodResultSchema(spaced)
+          .safeParse({ sets: missing })
+          .error?.issues.map((issue) => [issue.path, issue.message]),
+      ).toEqual([
+        [['sets', 1, 'minutes'], 'wodResult.setTime.required'],
+        [['sets', 3, 'minutes'], 'wodResult.setTime.required'],
+      ]);
+      expect(wodResultSchema(spaced).parse({ sets: missing, not_finished: true })).toEqual({
+        wod_id: 'wod-1',
+        rx: false,
+        set_times: [138, null, 151, null, 175],
+      });
+      // Every set filled in, the box checked: finished all the same.
+      expect(wodResultSchema(spaced).parse({ sets: typed, not_finished: true })).toEqual({
+        wod_id: 'wod-1',
+        rx: false,
+        set_times: [138, 144, 151, 160, 175],
+      });
+    });
+
+    it('takes a set equal to the interval, and refuses one over it on its set', () => {
+      const full = setsOf('3:00', '2:24', '3:01', '0:00', '2:55');
+      expect(
+        wodResultSchema(spaced)
+          .safeParse({ sets: full })
+          .error?.issues.map((issue) => [issue.path, issue.message]),
+      ).toEqual([
+        [['sets', 2, 'minutes'], 'wodResult.setTime.range'],
+        [['sets', 3, 'minutes'], 'wodResult.setTime.range'],
+      ]);
+      expect(
+        wodResultSchema(spaced).parse({ sets: setsOf('3:00', '3', '3:0', '0:59', '0:1') }),
+      ).toBeDefined();
+    });
+
+    it('refuses a set that is not a time, and counts only the sets that read as one', () => {
+      const unreadable = setsOf('ab:10', '1:60', '2:18', '-1:30', '1:5.5');
+      expect(
+        wodResultSchema(spaced)
+          .safeParse({ sets: unreadable, not_finished: true })
+          .error?.issues.map((issue) => [issue.path, issue.message]),
+      ).toEqual([
+        [['sets', 0, 'minutes'], 'wodResult.setTime.range'],
+        [['sets', 1, 'minutes'], 'wodResult.setTime.range'],
+        [['sets', 3, 'minutes'], 'wodResult.setTime.range'],
+        [['sets', 4, 'minutes'], 'wodResult.setTime.range'],
+      ]);
+      expect(setTimesTotal(spaced, unreadable)).toEqual({ seconds: 138, done: 1, count: 5 });
+    });
+
+    it('expects every set: fewer typed sets than the WOD has are empty ones', () => {
+      const firstTwo = setsOf('2:18', '2:24');
+      expect(
+        wodResultSchema(spaced)
+          .safeParse({ sets: firstTwo })
+          .error?.issues.map((issue) => issue.path),
+      ).toEqual([
+        ['sets', 2, 'minutes'],
+        ['sets', 3, 'minutes'],
+        ['sets', 4, 'minutes'],
+      ]);
+      expect(wodResultSchema(spaced).parse({ sets: firstTwo, not_finished: true })).toEqual({
+        wod_id: 'wod-1',
+        rx: false,
+        set_times: [138, 144, null, null, null],
+      });
+    });
+
+    it('gives no result with no set typed, unless the box says none was finished', () => {
+      expect(wodResultSchema(spaced).parse({ minutes: '9', seconds: '59' })).toBeUndefined();
+      expect(wodResultSchema(spaced).parse({ not_finished: true })).toEqual({
+        wod_id: 'wod-1',
+        rx: false,
+        set_times: [null, null, null, null, null],
+      });
+    });
   });
 
   it('is Scaled without a choice', () => {
