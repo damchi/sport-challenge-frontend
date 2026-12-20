@@ -185,7 +185,7 @@ export function WodForm({
       (field) => formFields.includes(field) || (field === 'parts' && inParts.length > 0),
     );
     shown.forEach((field, index) => {
-      // At the opening, the exercises folded: said under them too.
+      // At the opening, without the focus: said under the exercises too.
       if (!formFields.includes(field) && focus) return;
       const first = focus && index === 0 && field !== 'parts';
       setError(field, { message: 'wodForm.serverInvalid' }, { shouldFocus: first });
