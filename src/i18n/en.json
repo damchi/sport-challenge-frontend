@@ -397,6 +397,18 @@
       "choose": "Choose the exercise",
       "maxOne": "A Max has a single exercise: remove the others."
     },
+    "parts": {
+      "title": "Part {{number}}",
+      "upLabel": "Move part {{number}} up",
+      "downLabel": "Move part {{number}} down",
+      "removeLabel": "Remove part {{number}}",
+      "add": "Add a part",
+      "addBefore": "Add a part before the rounds",
+      "example": "E.g. 1 km run, then 3 sets.",
+      "untilEnd": "As many rounds as possible in the time left.",
+      "resultForTime": "One result: the total time of the WOD, all parts included.",
+      "resultAmrap": "One result: the rounds and reps of the last part."
+    },
     "heading": "Add a WOD",
     "editHeading": "Edit the WOD",
     "noDay": "No day left for a new WOD.",

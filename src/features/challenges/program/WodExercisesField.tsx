@@ -51,19 +51,25 @@ type ShownUnit =
  * allows, and its load and height when it takes them (or already has them,
  * an exercise the lists do not know), removed by « Retirer »; and « + Ajouter
  * un exercice », which opens the sheet to pick them (ExercisePicker), added
- * at the end in the order checked, the same one as often as wanted. The rest
- * of each part (its sets) stays as it was. Its title folds a card to what it
+ * at the end in the order checked, the same one as often as wanted. Of the
+ * part `partIndex` (Q-AH), the first by default, the rest of which (its sets)
+ * stays as it was. Its title folds a card to what it
  * holds, open when added, folded when read back; open, it moves up or down,
  * is duplicated after itself or removed. A Max's (Q-AF; maquette « Lundi
  * Max »): « Exercice », one chosen, a line with its name and « Retirer », its
- * reps with the sets (WodSeriesSettings).
+ * reps with the sets (WodSeriesSettings). A refusal's focus goes to
+ * `focusTarget` when given (a part among several), else to the parts' field.
  */
 export function WodExercisesField({
   control,
+  partIndex: shownPart = 0,
   error,
+  focusTarget,
 }: {
   control: Control<WodInput, unknown, WodValues>;
+  partIndex?: number;
   error?: string;
+  focusTarget?: (target: { focus: () => void } | null) => void;
 }) {
   const { t, i18n } = useTranslation();
   const { field } = useController({ control, name: 'parts' });
@@ -107,9 +113,11 @@ export function WodExercisesField({
   const titleId = useId();
   const errorId = `${titleId}-error`;
   const hintId = `${titleId}-hint`;
-  const lines = parts.flatMap((part, partIndex) =>
-    part.exercises.map((exercise, index) => ({ exercise, partIndex, index })),
-  );
+  const lines = (parts[shownPart]?.exercises ?? []).map((exercise, index) => ({
+    exercise,
+    partIndex: shownPart,
+    index,
+  }));
 
   /**
    * The exercises a scaled version can be (Q-AE): « Le même », the user's
@@ -151,12 +159,11 @@ export function WodExercisesField({
     if (!measured) focusFirst(`${titleId}-${lines.length}-remove`);
     const added = picked.map(wodExercise);
     setOpened(new Set([...opened, ...added.map((_, offset) => lines.length + offset)]));
-    const last = parts.length - 1;
     field.onChange(
-      last < 0
+      parts.length === 0
         ? [{ ...ONE_SET, exercises: added }]
         : parts.map((part, partIndex) =>
-            partIndex === last ? { ...part, exercises: [...part.exercises, ...added] } : part,
+            partIndex === shownPart ? { ...part, exercises: [...part.exercises, ...added] } : part,
           ),
     );
     setPicking(false);
@@ -178,18 +185,16 @@ export function WodExercisesField({
   // A refusal focuses the first value refused, the sets' above the
   // exercises (WodSeriesSettings), else the add button.
   const focusRefused = () => {
-    const refusedSets = parts
-      .flatMap((part, partIndex) => [
-        `parts.${partIndex}.sets` as const,
-        // Each set shown, typed or not (WodSeriesSettings).
-        ...Array.from(
-          { length: typedSets(part.sets) ?? 0 },
-          (_, index) => `parts.${partIndex}.reps.${index}` as const,
-        ),
-        // A Max's reps, beside its sets.
-        ...(measured ? [] : [`parts.${partIndex}.exercises.0.quantity.men` as const]),
-      ])
-      .find((path) => control.getFieldState(path).invalid);
+    const refusedSets = [
+      `parts.${shownPart}.sets` as const,
+      // Each set shown, typed or not (WodSeriesSettings).
+      ...Array.from(
+        { length: typedSets(parts[shownPart]?.sets ?? '') ?? 0 },
+        (_, index) => `parts.${shownPart}.reps.${index}` as const,
+      ),
+      // A Max's reps, beside its sets.
+      ...(measured ? [] : [`parts.${shownPart}.exercises.0.quantity.men` as const]),
+    ].find((path) => control.getFieldState(path).invalid);
     if (refusedSets) {
       document.getElementById(setsFieldId(refusedSets))?.focus();
       return;
@@ -219,7 +224,7 @@ export function WodExercisesField({
         ? inputs.current.get(first)
         : (addButton.current ?? document.getElementById(`${titleId}-0-remove`));
   };
-  // Swaps the exercise `number` with its neighbour `by` away, across parts too.
+  // Swaps the exercise `number` with its neighbour `by` away.
   const move = (number: number, by: 1 | -1) => {
     const from = lines[number];
     const to = lines[number + by];
@@ -271,16 +276,13 @@ export function WodExercisesField({
     setOpened(shifted(number, -1));
     // On the next one, which takes its number, else the one before.
     focusFirst(`${titleId}-${number}-title`, `${titleId}-${number - 1}-title`);
+    // A part left without exercises stays, with its sets (not sent without exercises).
     field.onChange(
-      parts
-        .map((part, position) =>
-          position === partIndex
-            ? { ...part, exercises: part.exercises.filter((_, kept) => kept !== index) }
-            : part,
-        )
-        // A part left without exercises goes, but the only one, which keeps
-        // its sets (not sent without exercises).
-        .filter((part, _, keptParts) => part.exercises.length > 0 || keptParts.length === 1),
+      parts.map((part, position) =>
+        position === partIndex
+          ? { ...part, exercises: part.exercises.filter((_, kept) => kept !== index) }
+          : part,
+      ),
     );
   };
   // The four buttons of a card, one handler: closures held in an array
@@ -300,7 +302,7 @@ export function WodExercisesField({
   return (
     <div
       // The field's focus, a refusal's: on the first value refused, else « Ajouter ».
-      ref={(element) => field.ref(element && { focus: focusRefused })}
+      ref={(element) => (focusTarget ?? field.ref)(element && { focus: focusRefused })}
       role="group"
       aria-labelledby={titleId}
       aria-describedby={error ? `${hintId} ${errorId}` : hintId}
