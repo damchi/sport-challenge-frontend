@@ -1305,7 +1305,7 @@ describe('ChallengeCreateWizard', () => {
       const elimination = screen.getByRole('switch', { name: 'Course avec élimination' });
       expect(elimination).toBeChecked();
       expect(elimination).toHaveAccessibleDescription(
-        /En semaine 1, il faut au moins 1\skm, sauf si l'on arrive après le début du défi\. La plus forte progression gagne : chaque semaine, les km au-dessus de ta semaine de départ s'additionnent ; une semaine en dessous ne retire rien\.$/,
+        /En semaine 1, il faut au moins 1\skm, sauf si l'on arrive après le début du défi\. La plus forte progression gagne : chaque semaine, les km au-dessus de la semaine d'avant s'additionnent ; une semaine en dessous ne retire rien\.$/,
       );
       next();
       await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
