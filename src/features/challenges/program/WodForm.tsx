@@ -123,7 +123,7 @@ export function WodForm({
   const [refusal, setRefusal] = useState<string>();
   const [cancelling, setCancelling] = useState(false);
   // As opened, as the server says: once a result of the WOD counts, its day,
-  // format and settings are frozen (README backend §2.5, Q-H).
+  // format, settings and exercises are frozen (README backend §2.5, Q-H, Q-AI).
   // One counting meanwhile is refused by the server (wod_scored), the fields
   // left free to undo the change.
   const [scored] = useState(() => wod?.has_counting_result ?? false);
@@ -246,7 +246,9 @@ export function WodForm({
         locked={scored}
       />
       {/* A Max's exercise first: its units follow it. */}
-      {format === 'max' && <WodExercisesField control={control} error={errors.parts?.message} />}
+      {format === 'max' && (
+        <WodExercisesField control={control} error={errors.parts?.message} locked={scored} />
+      )}
       <WodFormatSettings
         format={format}
         maxUnits={offeredMaxUnits}
@@ -255,7 +257,9 @@ export function WodForm({
         errors={errors}
         locked={scored}
       />
-      {format !== 'max' && <WodPartsField control={control} error={errors.parts?.message} />}
+      {format !== 'max' && (
+        <WodPartsField control={control} error={errors.parts?.message} locked={scored} />
+      )}
       <div>
         <label htmlFor="day" className="block font-semibold">
           {t('wodForm.day.label')}

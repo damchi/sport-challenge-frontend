@@ -382,6 +382,51 @@ describe('WodEdit', () => {
     });
   });
 
+  it('freezes the parts, sets and exercises of a WOD whose result counts, sent as read (Q-AI)', async () => {
+    const parts = [
+      { exercises: [{ code: 'run', unit: 'meters' as const, quantity: { men: 1000 } }] },
+      {
+        rounds: 3,
+        exercises: [
+          {
+            code: 'thruster',
+            unit: 'reps' as const,
+            quantity: { men: 15 },
+            scaled: { name: 'Ring rows' },
+          },
+        ],
+      },
+    ];
+    const course: WOD = { ...wod('6', '2026-12-06', true), parts };
+    const sent = open(`${programPath}/${course.id}/edit`, challenge, [...wods, course]);
+    const second = within(await screen.findByRole('region', { name: 'Partie 2' }));
+    expect(
+      screen.getAllByText('Un résultat de ce WOD compte déjà : ses exercices ne changent plus.'),
+    ).toHaveLength(2);
+    for (const name of [/Ajouter une partie/, /Ajouter un exercice/, /la partie/]) {
+      expect(screen.queryAllByRole('button', { name })).toEqual([]);
+    }
+    expect(second.getByRole('textbox', { name: 'Nombre de séries' })).toBeDisabled();
+    // Still read, unfolded, its scaled version too.
+    fireEvent.click(second.getByRole('button', { name: /^1\. /, expanded: false }));
+    expect(second.getByRole('textbox', { name: 'Reps, hommes, Thrusters' })).toBeDisabled();
+    expect(second.getByRole('textbox', { name: 'Reps, hommes, Thrusters' })).toHaveValue('15');
+    expect(second.getByRole('combobox', { name: 'Exercice en Scaled, Thrusters' })).toBeDisabled();
+    expect(
+      second.queryAllByRole('button', { name: /^(Retirer|Dupliquer|Monter|Descendre)/ }),
+    ).toEqual([]);
+    // Its name still changes.
+    fireEvent.change(screen.getByRole('textbox', { name: /Nom du WOD/ }), {
+      target: { value: 'Course' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent).toHaveBeenCalledWith({
+      wodId: course.id,
+      body: expect.objectContaining({ title: 'Course', parts }),
+    });
+  });
+
   it('locks the time cap of a scored For Time, still sent', async () => {
     const capped: WOD = { ...wod('6', '2026-12-06', true), time_cap_seconds: 600 };
     const sent = open(`${programPath}/${capped.id}/edit`, challenge, [...wods, capped]);
@@ -578,7 +623,10 @@ describe('WodEdit', () => {
   });
 
   it('opens a Max with its unit, greyed with the type once a result counts, and sends it', async () => {
-    const sent = open(`${programPath}/${max.id}/edit`, challenge, [max]);
+    const parts = [
+      { rounds: 5, exercises: [{ code: 'deadlift', unit: 'reps' as const, quantity: { men: 3 } }] },
+    ];
+    const sent = open(`${programPath}/${max.id}/edit`, challenge, [{ ...max, parts }]);
     const unit = await screen.findByRole('group', { name: 'Résultat en' });
     expect(within(unit).getByRole('radio', { name: 'kg' })).toBeChecked();
     const preview = screen.getByRole('region', { name: 'Aperçu dans le programme' });
@@ -587,9 +635,18 @@ describe('WodEdit', () => {
       .getAllByRole('radio')
       .forEach((radio) => expect(radio).toBeDisabled());
     expect(screen.getByRole('radio', { name: 'Max' })).toBeDisabled();
+    // Its exercise, sets and reps too (Q-AI).
+    expect(
+      within(screen.getByRole('group', { name: 'Exercice' })).getByText('Deadlifts'),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Retirer l'exercice/ })).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Séries' })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: /^Reps/ })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(sent).toHaveBeenCalled());
-    expect(sent.mock.calls[0]?.[0]).toMatchObject({ body: { format: 'max', max_unit: 'kg' } });
+    expect(sent.mock.calls[0]?.[0]).toMatchObject({
+      body: { format: 'max', max_unit: 'kg', parts },
+    });
     expect(sent.mock.calls[0]?.[0]).not.toHaveProperty('body.duration_seconds');
   });
 

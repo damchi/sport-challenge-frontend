@@ -115,7 +115,7 @@ export function WodFormatSettings({
           legend={t('wodForm.maxUnit.label')}
           error={errors.max_unit?.message}
         />
-        <WodSeriesSettings control={control} interval={intervalField} />
+        <WodSeriesSettings control={control} interval={intervalField} locked={locked} />
         <TimeField
           {...field}
           name="duration"
@@ -145,6 +145,7 @@ export function WodFormatSettings({
       {parts.length <= 1 && (
         <WodSeriesSettings
           control={control}
+          locked={locked}
           interval={intervalField}
           summary={
             interval

@@ -59,6 +59,7 @@ const timedMax: WOD = {
   duration_seconds: 600,
   max_unit: 'cm',
   scoring: 'max',
+  parts: [{ exercises: [{ code: 'box_jump', unit: 'reps' }] }],
 };
 
 /**
@@ -232,6 +233,10 @@ describe('AdminWodEdit', () => {
     expect(minutes).toBeEnabled();
     expect(within(group).getByRole('textbox', { name: 'Secondes' })).toBeEnabled();
     expect(screen.getByRole('radio', { name: 'AMRAP' })).toBeEnabled();
+    // Its exercise and sets too (Q-AI is the creators').
+    expect(screen.getByRole('button', { name: "Retirer l'exercice 1, Box jumps" })).toBeEnabled();
+    expect(screen.getByRole('textbox', { name: 'Séries' })).toBeEnabled();
+    expect(screen.queryByText(/ses exercices ne changent plus/)).toBeNull();
     fireEvent.change(minutes, { target: { value: '12' } });
     fireEvent.click(previewButton());
     await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });

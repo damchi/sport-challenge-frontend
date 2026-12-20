@@ -405,7 +405,8 @@
       "maxLabel": "Exercice",
       "maxHint": "Un seul pour un Max. Sa charge ou sa hauteur est le résultat que chacun saisit.",
       "choose": "Choisir l'exercice",
-      "maxOne": "Un Max n'a qu'un exercice : retire les autres."
+      "maxOne": "Un Max n'a qu'un exercice : retire les autres.",
+      "scored": "Un résultat de ce WOD compte déjà : ses exercices ne changent plus."
     },
     "parts": {
       "title": "Partie {{number}}",
@@ -541,7 +542,7 @@
     "preview": "Aperçu dans le programme",
     "tips": {
       "visible": "Les participants voient le WOD dès sa publication s'il est de la semaine en cours, sinon au début de sa semaine.",
-      "locked": "Dès qu'un résultat compte, le type du WOD, ses réglages et son jour ne changent plus ; le reste se modifie encore.",
+      "locked": "Dès qu'un résultat compte, le type du WOD, ses réglages, ses exercices et son jour ne changent plus ; le nom et la note se modifient encore.",
       "loads": "Écris les charges hommes et femmes dans la description, par exemple 315/205 lbs."
     },
     "delete": {
