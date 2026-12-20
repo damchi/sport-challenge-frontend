@@ -396,10 +396,7 @@ describe('parts (Q-AB, SC-WEB-479)', () => {
   ];
 
   // A Max's: its one exercise, a start every 3:30.
-  // Its reps for the men only (the women's never shown).
-  const maxParts = [
-    { rounds: 5, exercises: [{ code: 'row', unit: 'meters' as const, quantity: { men: 500 } }] },
-  ];
+  const maxParts = parts.map((part) => ({ ...part, exercises: part.exercises.slice(0, 1) }));
   const maxEntries = entries.map((part) => ({ ...part, exercises: part.exercises.slice(0, 1) }));
   const interval = { interval_minutes: '3', interval_seconds: '30' };
 
@@ -422,7 +419,7 @@ describe('parts (Q-AB, SC-WEB-479)', () => {
       title: 'Fran',
       format: 'max' as const,
       max_unit: 'kg',
-      parts: parts.map((part) => ({ ...part, exercises: part.exercises.slice(0, 1) })),
+      parts: maxParts,
       start_interval_seconds: 210,
     };
     expect(wodInput(published)).toMatchObject({ parts: maxEntries, ...interval });
@@ -778,7 +775,7 @@ describe('sets (Q-AF, SC-WEB-463)', () => {
     ).toEqual([]);
   });
 
-  it("max: its reps for the men only, the women's never shown, sent nor checked", () => {
+  it("max: the women's reps, never shown, never refused, sent back only when valid", () => {
     const max = entry('max', {});
     const [thruster] = max.parts[0]?.exercises ?? [];
     const women = { ...thruster, quantity: { men: '8', women: 'abc' } };
@@ -787,6 +784,12 @@ describe('sets (Q-AF, SC-WEB-463)', () => {
     expect(schema.parse(input).parts?.[0]?.exercises).toEqual([
       { code: 'thruster', unit: 'reps', quantity: { men: 8 } },
     ]);
+    // Read back valid, kept: never erased by a change.
+    const kept = { ...thruster, quantity: { men: '8', women: '6' } };
+    expect(
+      schema.parse({ ...max, parts: [{ ...max.parts[0], exercises: [kept] }] }).parts?.[0]
+        ?.exercises,
+    ).toEqual([{ code: 'thruster', unit: 'reps', quantity: { men: 8, women: 6 } }]);
   });
 
   it('max: a single exercise, its reps optional (Q-AF)', () => {

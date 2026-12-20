@@ -122,7 +122,7 @@ function typedValue(text: string, { min, max, step }: Bounds): number | null | u
     : undefined;
 }
 
-// A Max's reps, the men's only: the form shows no other (WodSeriesSettings).
+// A Max's reps as checked, the men's only: the form shows no other (WodSeriesSettings).
 const menOnly = ({ men }: Typed): Typed => ({ men, women: '' });
 
 // The men's and women's values typed, the women's only when given (Q-AD).
@@ -189,9 +189,8 @@ function wodExercises(exercises: WodExerciseEntry[], format: unknown, repsChange
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   return exercises.map(({ quantity, load, height, asks, scaled, ...exercise }) => {
     const measured = format !== 'max';
-    const typedQuantity = repsChange
-      ? undefined
-      : typedPair(measured ? quantity : menOnly(quantity), QUANTITY[exercise.unit]);
+    // A Max's women's reps, never shown, go back as read when valid.
+    const typedQuantity = repsChange ? undefined : typedPair(quantity, QUANTITY[exercise.unit]);
     const typedLoad = measured ? typedPair(load, LOAD[load.unit]) : undefined;
     const typedHeight = measured ? typedPair(height, HEIGHT[height.unit]) : undefined;
     // None in a Max (Q-AE), its box hidden.

@@ -598,12 +598,15 @@ describe('WodEdit', () => {
     expect(start.getByRole('textbox', { name: 'Minutes' })).toHaveValue('2');
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(sent).toHaveBeenCalled());
-    // The women's reps, never shown for a Max, are not sent.
+    // The women's reps, never shown for a Max, go back as read.
     expect(sent.mock.calls[0]?.[0]).toMatchObject({
       body: {
         max_unit: 'kg',
         parts: [
-          { rounds: 5, exercises: [{ code: 'box_jump', unit: 'reps', quantity: { men: 3 } }] },
+          {
+            rounds: 5,
+            exercises: [{ code: 'box_jump', unit: 'reps', quantity: { men: 3, women: 2 } }],
+          },
         ],
         start_interval_seconds: 120,
       },
