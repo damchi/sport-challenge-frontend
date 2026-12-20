@@ -20,6 +20,41 @@ export interface ResultWod {
   duration_seconds: number | null;
   time_cap_seconds: number | null;
   max_unit: 'kg' | 'lbs' | 'cm' | 'in' | null;
+  /** A set starts every so many seconds: the longest time of a set (Q-AG). */
+  start_interval_seconds: number | null;
+  /** Its parts: the sets of a `set_times` WOD are the rounds of its one part. */
+  parts: readonly { rounds?: number }[];
+}
+
+/** The time of each set of a `set_times` result, as typed. */
+export const typedSets = z.array(
+  z.object({ minutes: z.string(), seconds: z.string() }).partial().optional(),
+);
+
+type TypedSet = NonNullable<z.infer<typeof typedSets>[number]>;
+
+// Each set's time typed for a `set_times` WOD, one per set: null when empty,
+// undefined when it does not read as 1 s to the start interval.
+function setTimes(wod: ResultWod, sets: readonly (TypedSet | undefined)[]) {
+  const interval = wod.start_interval_seconds ?? 0;
+  return Array.from({ length: wod.parts[0]?.rounds ?? 1 }, (_set, index) => {
+    const time = timeSeconds(sets[index]?.minutes ?? '', sets[index]?.seconds ?? '');
+    return time === null || (time !== undefined && time <= interval) ? time : undefined;
+  });
+}
+
+/**
+ * The sets typed so far of a `set_times` WOD (README backend §2.5, Q-AG):
+ * the sum of those that read as a time, and how many they are of its sets.
+ */
+export function setTimesTotal(wod: ResultWod, sets: readonly (TypedSet | undefined)[]) {
+  const times = setTimes(wod, sets);
+  const done = times.filter((time) => typeof time === 'number');
+  return {
+    seconds: done.reduce((sum, time) => sum + time, 0),
+    done: done.length,
+    count: times.length,
+  };
 }
 
 /**
@@ -46,8 +81,11 @@ function maxValue(value: string, unit: ResultWod['max_unit']): number | undefine
  * - `rounds_reps`, rounds and reps, an empty field counting as 0; the
  *   rounds of an EMOM Death by, its minutes done, at most its minutes;
  * - `reps`, reps; 0 is a result;
- * - `max`, a value in the WOD's unit, without Rx/Scaled (Q-T).
- * Nothing typed, the WOD has no result: undefined.
+ * - `max`, a value in the WOD's unit, without Rx/Scaled (Q-T);
+ * - `set_times`, a time per set, 1 s to the start interval (equal to it,
+ *   the set is finished, Q-AG); an empty set is refused, unless
+ *   `not_finished` says some were not finished in time: it is then null.
+ * Nothing typed, the WOD has no result: undefined (but no set finished, the box checked).
  */
 export function wodResultSchema(wod: ResultWod) {
   return z
@@ -59,16 +97,32 @@ export function wodResultSchema(wod: ResultWod) {
       rounds: z.string().default(''),
       reps: z.string().default(''),
       value: z.string().default(''),
+      sets: typedSets.default([]),
       rx: z.boolean().default(false),
     })
-    .transform(({ minutes, seconds, not_finished, rounds, reps, value, rx }, context) => {
+    .transform(({ minutes, seconds, not_finished, rounds, reps, value, sets, rx }, context) => {
       const refuse = (field: 'minutes' | 'rounds' | 'reps' | 'value', message: string) => {
         context.addIssue({ code: 'custom', path: [field], message });
         return z.NEVER;
       };
       const result = <Values extends object>(values: Values) => ({ wod_id: wod.id, rx, ...values });
-      // shortcut: no time per set typed yet, so no result; SC-WEB-471 enters them.
-      if (wod.scoring === 'set_times') return undefined;
+      if (wod.scoring === 'set_times') {
+        const times = setTimes(wod, sets);
+        // No set finished is a result too, once the box says so (Q-AG).
+        if (!not_finished && times.every((time) => time === null)) return undefined;
+        const refused = times.flatMap((time, index) => {
+          if (time === null && not_finished) return [];
+          if (time === null) return [{ index, message: 'wodResult.setTime.required' }];
+          return time === undefined ? [{ index, message: 'wodResult.setTime.range' }] : [];
+        });
+        // Each refused set on its own field.
+        refused.forEach(({ index, message }) =>
+          context.addIssue({ code: 'custom', path: ['sets', index, 'minutes'], message }),
+        );
+        return refused.length > 0
+          ? z.NEVER
+          : result({ set_times: times.map((time) => time ?? null) });
+      }
       if (wod.scoring === 'max') {
         if (value.trim() === '') return undefined;
         const max = maxValue(value, wod.max_unit);

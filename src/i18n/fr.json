@@ -601,9 +601,28 @@
     },
     "notFinished": "Pas fini avant le cap",
     "rx": "Rx",
-    "scaled": "Scaled"
+    "scaled": "Scaled",
+    "setTimes": {
+      "text": "Saisis le temps de chaque série : l'app les additionne, le plus petit total gagne.",
+      "notFinished": "Je n'ai pas fini toutes les séries à temps",
+      "leaveEmpty": "Laisse vides les séries pas finies.",
+      "set": "Série {{number}}",
+      "minutes": "Série {{number}} : minutes",
+      "seconds": "Série {{number}} : secondes",
+      "unit": { "minutes": "min", "seconds": "s" },
+      "total": "Total",
+      "partialTotal": "Total ({{done}} sur {{count}})",
+      "done_one": "{{count}} série finie sur {{sets}}",
+      "done_many": "{{count}} séries finies sur {{sets}}",
+      "done_other": "{{count}} séries finies sur {{sets}}",
+      "behind": "Tu passes derrière ceux qui ont fini les {{sets}} séries. Ensuite, le plus de séries finies gagne, puis le plus petit total."
+    }
   },
   "wodResult": {
+    "setTime": {
+      "required": "Saisis le temps de cette série, ou coche « Je n'ai pas fini toutes les séries à temps ».",
+      "range": "Indique un temps entre 1 s et l'intervalle de départ, en minutes et secondes (59 s au plus)."
+    },
     "max": {
       "load": "Indique une charge de 0,5 à 1 000, au 0,5 près.",
       "height": "Indique une hauteur entière de 1 à 500 cm.",

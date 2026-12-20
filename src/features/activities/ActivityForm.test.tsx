@@ -2116,6 +2116,96 @@ describe('ActivityForm', () => {
         );
       });
 
+      describe('a time per set (SC-WEB-471)', () => {
+        // 5 sets starting every 3 minutes.
+        const spaced = {
+          ...typed,
+          format: 'for_time',
+          scoring: 'set_times',
+          start_interval_seconds: 180,
+          parts: [{ rounds: 5, exercises: [{ name: 'Burpees', unit: 'reps', quantity: 10 }] }],
+        };
+        const setField = (number: number, part = 'minutes') => field(`Série ${number} : ${part}`);
+        const typeSets = (...times: string[]) =>
+          times.forEach((time, index) => {
+            const [minutesValue = '', secondsValue = ''] = time.split(':');
+            type(setField(index + 1), minutesValue);
+            type(setField(index + 1, 'secondes'), secondsValue);
+          });
+        const notAll = () =>
+          screen.getByRole('checkbox', { name: "Je n'ai pas fini toutes les séries à temps" });
+
+        it('adds up the sets and sends them in seconds, in order', async () => {
+          await chooseTyped(spaced);
+          const sent = recordWith(() => recorded());
+          expect(screen.getByText(/l'app les additionne/)).toBeInTheDocument();
+          typeSets('2:18', '2:24', '2:31', '2:40');
+          expect(screen.getByText('Total (4 sur 5)')).toBeInTheDocument();
+          typeSets('2:18', '2:24', '2:31', '2:40', '2:55');
+          expect(screen.getByText('Total')).toBeInTheDocument();
+          expect(screen.getByText('12:48')).toBeInTheDocument();
+          fireEvent.click(save());
+          await waitFor(() => expect(sent).toHaveLength(1));
+          expect(sent[0]?.body.wod_results).toEqual([
+            { wod_id: 'fran', rx: false, set_times: [138, 144, 151, 160, 175] },
+          ]);
+        });
+
+        it('tells the total once a field is left, not at each digit', async () => {
+          await chooseTyped(spaced);
+          fireEvent.change(setField(1), { target: { value: '2' } });
+          expect(screen.queryByText(/Total \(1 sur 5\), 2 minutes/)).not.toBeInTheDocument();
+          fireEvent.blur(setField(1));
+          expect(screen.getByText('Total (1 sur 5), 2 minutes')).toHaveAttribute(
+            'aria-live',
+            'polite',
+          );
+        });
+
+        it('refuses an empty set under its field, or sends it as not finished', async () => {
+          await chooseTyped(spaced);
+          const sent = recordWith(() => recorded());
+          typeSets('2:18', ':', '2:31', ':', '2:55');
+          fireEvent.click(save());
+          await waitFor(() => expect(setField(2)).toHaveFocus());
+          expect(setField(2)).toHaveAccessibleDescription(/^Saisis le temps de cette série/);
+          expect(setField(4)).toBeInvalid();
+          fireEvent.click(notAll());
+          expect(screen.getByText('Laisse vides les séries pas finies.')).toBeInTheDocument();
+          expect(screen.getByText('3 séries finies sur 5')).toBeInTheDocument();
+          expect(
+            screen.getByText(/Tu passes derrière ceux qui ont fini les 5 séries/),
+          ).toBeVisible();
+          fireEvent.click(save());
+          await waitFor(() => expect(sent).toHaveLength(1));
+          expect(sent[0]?.body.wod_results).toEqual([
+            { wod_id: 'fran', rx: false, set_times: [138, null, 151, null, 175] },
+          ]);
+        });
+
+        it('refuses a set over the interval under its field, and takes one equal to it', async () => {
+          await chooseTyped(spaced);
+          const sent = recordWith(() => recorded());
+          typeSets('3:00', '2:24', '3:01', '2:40', '2:55');
+          fireEvent.click(save());
+          await waitFor(() => expect(setField(3)).toHaveFocus());
+          expect(setField(3)).toHaveAccessibleDescription(/l'intervalle de départ/);
+          expect(setField(1)).toBeValid();
+          typeSets('3:00', '2:24', '3:00', '2:40', '2:55');
+          fireEvent.click(save());
+          await waitFor(() => expect(sent).toHaveLength(1));
+        });
+
+        it('marks the first set when the server refuses the times', async () => {
+          await chooseTyped(spaced);
+          refuse('validation_failed', 400, { fields: 'wod_results.0.set_times' });
+          typeSets('2:18', '2:24', '2:31', '2:40', '2:55');
+          fireEvent.click(save());
+          await waitFor(() => expect(setField(1)).toHaveFocus());
+          expect(setField(1)).toHaveAccessibleDescription('Valeur refusée. Vérifie-la.');
+        });
+      });
+
       it('says a value out of bounds under its field, which takes the focus', async () => {
         await chooseTyped(deathBy);
         const sent = recordWith(() => recorded());

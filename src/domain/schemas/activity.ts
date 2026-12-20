@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { RecordedResult } from '../activity';
 import { toZonedDateTime, zonedDateTime } from '../challengeWindow';
-import { wodResultSchema, type ResultWod } from './score';
+import { typedSets, wodResultSchema, type ResultWod } from './score';
 import { characterCount, hasOnlyAllowedCharacters, visibleCount } from './text';
 
 // Activity entry rules of the API contract (ActivityCreate). The form holds
@@ -75,6 +75,8 @@ const typedResult = z
     rounds: z.string(),
     reps: z.string(),
     value: z.string(),
+    // A time per set of a `set_times` WOD (Q-AG).
+    sets: typedSets,
     // None for a Max (Q-T).
     rx: z.boolean(),
   })
@@ -377,9 +379,19 @@ function resultFieldsOf(result: Omit<RecordedWodResult, 'wod_id'>, locale: strin
       return { rx, rounds: text(result.rounds), reps: text(result.reps) };
     case 'reps':
       return { rx, reps: text(result.reps) };
-    // shortcut: its times per set are not read back yet; SC-WEB-471 does.
-    case 'set_times':
-      return { rx };
+    // A set not finished is empty, and says so in its box.
+    case 'set_times': {
+      const times = result.set_times ?? [];
+      return {
+        rx,
+        not_finished: times.includes(null),
+        sets: times.map((time) =>
+          time === null
+            ? { minutes: '', seconds: '' }
+            : { minutes: text(Math.floor(time / 60)), seconds: text(time % 60) },
+        ),
+      };
+    }
   }
 }
 
@@ -438,7 +450,9 @@ const FORM_FIELDS = {
 
 export type ActivityFormField = (typeof FORM_FIELDS)[keyof typeof FORM_FIELDS];
 
-type ResultFormField = `wod_results.${string}.${'minutes' | 'rounds' | 'reps' | 'value'}`;
+type ResultFormField =
+  | `wod_results.${string}.${'minutes' | 'rounds' | 'reps' | 'value'}`
+  | `wod_results.${string}.sets.0.minutes`;
 
 // A typed WOD's result of the request: `wod_results.<index>`, then its field, if named.
 const RESULT_FIELD = /^wod_results\.(\d+)(?:\.(\w+))?$/;
@@ -455,7 +469,7 @@ interface SentActivity {
 
 // The form field of a refused result, `wod_results.<index>.<field>`, by the
 // scoring of its typed WOD: a time shows its minutes and seconds, or, sent
-// without one (not finished at its cap), the reps done.
+// without one (not finished at its cap), the reps done; times per set, the first set.
 function resultFormFieldOf(serverField: string, sent?: SentActivity): ResultFormField | undefined {
   const [, index, field] = RESULT_FIELD.exec(serverField) ?? [];
   const result = index === undefined ? undefined : sent?.wod_results?.[Number(index)];
@@ -471,9 +485,8 @@ function resultFormFieldOf(serverField: string, sent?: SentActivity): ResultForm
       return `${path}.reps`;
     case 'max':
       return `${path}.value`;
-    // shortcut: no field per set yet, the refusal stays in the section; SC-WEB-471.
     case 'set_times':
-      return undefined;
+      return `${path}.sets.0.minutes`;
   }
 }
 
