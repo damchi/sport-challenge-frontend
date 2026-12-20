@@ -594,6 +594,16 @@ describe('WodEdit', () => {
     const sent = open(`${programPath}/${jumps.id}/edit`, challenge, [jumps]);
     expect(await screen.findByRole('textbox', { name: 'Séries' })).toHaveValue('5');
     expect(screen.getByRole('textbox', { name: /^Reps/ })).toHaveValue('3');
+    // Its unit shown, checked, beside those of its exercise once its list is read.
+    const unit = within(screen.getByRole('group', { name: 'Résultat en' }));
+    await waitFor(() =>
+      expect(unit.getAllByRole('radio').map((radio) => radio.getAttribute('value'))).toEqual([
+        'in',
+        'cm',
+        'kg',
+      ]),
+    );
+    expect(unit.getByRole('radio', { name: 'kg' })).toBeChecked();
     const start = within(screen.getByRole('group', { name: 'Départ toutes les (facultatif)' }));
     expect(start.getByRole('textbox', { name: 'Minutes' })).toHaveValue('2');
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));

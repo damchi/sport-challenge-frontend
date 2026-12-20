@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useWatch, type Control, type UseFormSetValue } from 'react-hook-form';
 import { useExercises, useMyExercises } from '../../../api/hooks/useExercises';
-import { maxUnits, type WodInput, type WodValues } from '../../../domain/schemas/wod';
+import { MAX_UNITS, maxUnits, type WodInput, type WodValues } from '../../../domain/schemas/wod';
 
 /**
  * The units a Max offers (maxUnits) for its exercise: what its card asks
  * for, else what its list says (one read back asks for none, Q-AD). Another
  * exercise chosen, a unit it does not offer goes; the unit opened with stays
- * while its exercise does, never rewritten unasked.
+ * while its exercise does, never rewritten unasked, and shows with the others.
  */
 export function useMaxUnits(
   control: Control<WodInput, unknown, WodValues>,
@@ -34,5 +34,6 @@ export function useMaxUnits(
   useEffect(() => {
     if (unfit) setValue('max_unit', null, { shouldDirty: true });
   }, [unfit, setValue]);
-  return offered;
+  const kept = MAX_UNITS.find((known) => known === unit && !offered.includes(known));
+  return kept && !unfit ? [...offered, kept] : offered;
 }
