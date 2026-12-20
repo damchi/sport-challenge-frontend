@@ -536,9 +536,9 @@ export function shownFormat(input: Pick<WodInput, 'format'> & Settings) {
 }
 
 /**
- * A Max's start interval as typed (Q-AF), shown from 2 sets: null without one
- * (or fewer sets, or another format), undefined out of 10 s to 1 h or when the
- * sets times it pass 4 h.
+ * The start interval as typed of a Max (Q-AF) or of a For Time of a single
+ * part (Q-AG), shown from 2 sets: null without one (or fewer sets, or another
+ * format), undefined out of 10 s to 1 h or when the sets times it pass 4 h.
  */
 export function startInterval({
   format,
@@ -547,7 +547,8 @@ export function startInterval({
   interval_seconds: seconds = '',
 }: Pick<WodInput, 'format' | 'parts' | 'interval_minutes' | 'interval_seconds'>) {
   const sets = typedSets(parts.at(-1)?.sets ?? '');
-  if (format !== 'max' || !sets || sets < 2) return null;
+  const spaced = format === 'max' || (format === 'for_time' && parts.length <= 1);
+  if (!spaced || !sets || sets < 2) return null;
   const interval = timeSeconds(minutes, seconds);
   return interval === null ||
     (interval !== undefined &&
@@ -556,6 +557,17 @@ export function startInterval({
       sets * interval <= MAX_TIME_MINUTES * 60)
     ? interval
     : undefined;
+}
+
+/**
+ * A For Time with a start interval, even refused, has no time cap (Q-AG): the
+ * typed one is kept to come back without it, neither checked nor sent.
+ */
+export function uncapped<Input extends Settings>(
+  input: Input,
+  interval: number | null | undefined,
+) {
+  return interval === null ? input : { ...input, cap_minutes: '', cap_seconds: '' };
 }
 
 type WodSchema = ReturnType<typeof wodCreateSchema>;
@@ -581,7 +593,7 @@ export function wodCreateSchema(days: () => readonly string[]) {
       description,
       coach_note: coachNote,
       parts: z.custom<WodPartEntry[]>((value) => Array.isArray(value)),
-      // A Max's start interval in minutes and seconds (startInterval).
+      // A start interval in minutes and seconds (startInterval).
       interval_minutes: z.string().default(''),
       interval_seconds: z.string().default(''),
       ...settings.shape,
@@ -593,10 +605,12 @@ export function wodCreateSchema(days: () => readonly string[]) {
       when: ({ value }) => texts.safeParse(value).success,
     })
     .superRefine((entry, context) => {
-      for (const { field, message } of formatSettings(entry.format, entry).refusals) {
+      const interval = startInterval(entry);
+      for (const { field, message } of formatSettings(entry.format, uncapped(entry, interval))
+        .refusals) {
         context.addIssue({ code: 'custom', path: [field], message });
       }
-      if (startInterval(entry) === undefined) {
+      if (interval === undefined) {
         context.addIssue({
           code: 'custom',
           path: ['interval_minutes'],
@@ -638,7 +652,7 @@ export function wodCreateSchema(days: () => readonly string[]) {
           ...(name === '' ? {} : { title: name }),
           ...(visibleCount(description) === 0 ? {} : { description }),
           ...(note === '' ? {} : { coach_note: note }),
-          ...formatSettings(format, typed).request,
+          ...formatSettings(format, uncapped(typed, interval)).request,
           ...(parts.some(({ exercises }) => exercises.length > 0) && {
             parts: partsRequest(parts, format),
           }),

@@ -538,7 +538,8 @@
     },
     "interval": {
       "label": "Start every",
-      "range": "Enter a start from 10 s to 1 h, 4 h at most for all the sets, or leave it empty."
+      "range": "Enter a start from 10 s to 1 h, 4 h at most for all the sets, or leave it empty.",
+      "forTimeSummary": "{{sets}} sets, {{total}} in all. Participants enter a time for each set and the app adds them up. Anyone who doesn't finish all their sets in time ranks behind."
     }
   },
   "sessionWods": {

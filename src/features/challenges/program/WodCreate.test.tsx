@@ -653,6 +653,85 @@ describe('WodCreate', () => {
         await waitFor(() => expect(sent).toHaveBeenCalled());
         expect(sent.mock.lastCall?.[0].parts[0]).toMatchObject({ rounds: 50 });
       });
+
+      describe('start interval (Q-AG, SC-WEB-465)', () => {
+        const start = () => screen.queryByRole('group', { name: 'Départ toutes les (facultatif)' });
+        const cap = () => screen.queryByRole('group', { name: 'Time cap (facultatif)' });
+        const typeIn = (group: HTMLElement | null, minutes: string, seconds = '') => {
+          if (!group) throw new Error('No time group');
+          fireEvent.change(within(group).getByRole('textbox', { name: 'Minutes' }), {
+            target: { value: minutes },
+          });
+          fireEvent.change(within(group).getByRole('textbox', { name: 'Secondes' }), {
+            target: { value: seconds },
+          });
+        };
+
+        it('publishes the bloc of Monday, the time cap hidden, back without a start', async () => {
+          const sent = await forTime('Thrusters');
+          type('Reps, hommes, Thrusters', '21');
+          typeIn(cap(), '12');
+          expect(start()).toBeNull();
+          type('Nombre de séries', '5');
+          typeIn(start(), '3', '30');
+          expect(cap()).toBeNull();
+          expect(
+            screen.getByText(
+              /^5 séries, 17.min 30.s en tout\. Le participant saisit un temps par série/,
+            ),
+          ).toBeInTheDocument();
+          expect(
+            preview().getByText(/^5 séries · départ toutes les 3.min 30.s$/),
+          ).toBeInTheDocument();
+          publish();
+          await waitFor(() => expect(sent).toHaveBeenCalled());
+          expect(sent.mock.lastCall?.[0]).toMatchObject({
+            start_interval_seconds: 210,
+            parts: [{ rounds: 5 }],
+          });
+          expect(sent.mock.lastCall?.[0]).not.toHaveProperty('time_cap_seconds');
+          // Without a start, the time cap comes back with its value.
+          typeIn(start(), '', '');
+          expect(
+            within(cap() as HTMLElement).getByRole('textbox', { name: 'Minutes' }),
+          ).toHaveValue('12');
+          expect(screen.queryByText(/en tout\./)).toBeNull();
+          publish();
+          await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+          expect(sent.mock.lastCall?.[0]).toMatchObject({ time_cap_seconds: 720 });
+          expect(sent.mock.lastCall?.[0]).not.toHaveProperty('start_interval_seconds');
+        });
+
+        it('leaves the start out of the request back to a single set', async () => {
+          const sent = await forTime('Thrusters');
+          type('Reps, hommes, Thrusters', '21');
+          type('Nombre de séries', '5');
+          typeIn(start(), '3', '30');
+          type('Nombre de séries', '1');
+          expect(start()).toBeNull();
+          expect(cap()).not.toBeNull();
+          publish();
+          await waitFor(() => expect(sent).toHaveBeenCalled());
+          expect(sent.mock.lastCall?.[0]).not.toHaveProperty('start_interval_seconds');
+        });
+
+        it('refuses a start out of bounds, or 4 h passed, under its fields', async () => {
+          const sent = await forTime('Thrusters');
+          type('Reps, hommes, Thrusters', '21');
+          type('Nombre de séries', '49');
+          typeIn(start(), '5');
+          publish();
+          const minutes = within(start() as HTMLElement).getByRole('textbox', { name: 'Minutes' });
+          await waitFor(() => expect(minutes).toHaveFocus());
+          expect(start()).toHaveAccessibleDescription(
+            /^Indique un départ de 10.s à 1.h, 4.h au plus pour toutes les séries/,
+          );
+          typeIn(start(), '', '9');
+          publish();
+          await waitFor(() => expect(minutes).toHaveFocus());
+          expect(sent).not.toHaveBeenCalled();
+        });
+      });
     });
 
     describe('order, copy and fold (SC-WEB-462)', () => {

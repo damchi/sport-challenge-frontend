@@ -623,6 +623,39 @@ describe('WodEdit', () => {
     });
   });
 
+  it('reads back a For Time started every 3 min 30, without its time cap (SC-WEB-465)', async () => {
+    const monday: WOD = {
+      ...wod('7', '2026-12-03'),
+      parts: [
+        { rounds: 5, exercises: [{ code: 'thruster', unit: 'reps', quantity: { men: 21 } }] },
+      ],
+      start_interval_seconds: 210,
+    };
+    const sent = open(`${programPath}/${monday.id}/edit`, challenge, [monday]);
+    expect(await screen.findByRole('textbox', { name: 'Nombre de séries' })).toHaveValue('5');
+    const start = within(screen.getByRole('group', { name: 'Départ toutes les (facultatif)' }));
+    expect(start.getByRole('textbox', { name: 'Minutes' })).toHaveValue('3');
+    expect(start.getByRole('textbox', { name: 'Secondes' })).toHaveValue('30');
+    expect(screen.queryByRole('group', { name: 'Time cap (facultatif)' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    expect(sent.mock.calls[0]?.[0]).toMatchObject({
+      body: { start_interval_seconds: 210, parts: [{ rounds: 5 }] },
+    });
+    expect(sent.mock.calls[0]?.[0]).not.toHaveProperty('body.time_cap_seconds');
+  });
+
+  it('offers no start to a For Time of several parts, its time cap kept (Q-AH)', async () => {
+    const part = {
+      rounds: 5,
+      exercises: [{ code: 'thruster', unit: 'reps' as const, quantity: { men: 21 } }],
+    };
+    const twoParts: WOD = { ...wod('8', '2026-12-03'), parts: [part, part] };
+    open(`${programPath}/${twoParts.id}/edit`, challenge, [twoParts]);
+    expect(await screen.findByRole('group', { name: 'Time cap (facultatif)' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Départ toutes les (facultatif)' })).toBeNull();
+  });
+
   it('opens a Max with its time given, greyed with the unit once a result counts, and sends it', async () => {
     const timed: WOD = { ...max, duration_seconds: 600 };
     const sent = open(`${programPath}/${timed.id}/edit`, challenge, [timed]);

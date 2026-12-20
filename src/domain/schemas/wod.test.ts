@@ -837,9 +837,117 @@ describe('sets (Q-AF, SC-WEB-463)', () => {
     // 1 set sends no interval even typed.
     expect(schema.parse(max('1', '3')).start_interval_seconds).toBeUndefined();
     // Another format sends none.
-    expect(schema.parse({ ...max('5', '2'), format: 'for_time' })).not.toHaveProperty(
+    expect(schema.parse({ ...max('5', '2'), format: 'amrap' })).not.toHaveProperty(
       'start_interval_seconds',
     );
+  });
+
+  describe('for time: a start interval (Q-AG, SC-WEB-465)', () => {
+    const forTime = (sets: string, minutes: string, seconds = '', cap = '12') => ({
+      ...entry('for_time', { sets }),
+      cap_minutes: cap,
+      interval_minutes: minutes,
+      interval_seconds: seconds,
+    });
+    const intervalRefusal = ['interval_minutes: wodForm.interval.range'];
+
+    it('takes the place of the time cap from 2 sets, never with several parts', () => {
+      // The bloc of Monday: 5 sets, one every 3 min 30, its typed cap not sent.
+      const monday = schema.parse(forTime('5', '3', '30'));
+      expect(monday).toMatchObject({ start_interval_seconds: 210, parts: [{ rounds: 5 }] });
+      expect(monday).not.toHaveProperty('time_cap_seconds');
+      // Back to a single set: the interval left, the cap back.
+      const single = schema.parse(forTime('1', '3', '30'));
+      expect(single).toMatchObject({ time_cap_seconds: 720 });
+      expect(single).not.toHaveProperty('start_interval_seconds');
+      // Several parts (Q-AH): neither checked nor sent.
+      const outOfBounds = forTime('5', '60', '1');
+      const twoParts = { ...outOfBounds, parts: [...outOfBounds.parts, ...outOfBounds.parts] };
+      expect(refusals(twoParts)).toEqual([]);
+      expect(schema.parse(twoParts)).not.toHaveProperty('start_interval_seconds');
+    });
+
+    it.each([
+      ['exactly 10 s (lower bound)', '2', '', '10', 10],
+      ['seconds only, 45 s', '2', '', '45', 45],
+      ['seconds only, 59 s', '2', '', '59', 59],
+      ['exactly 60 min (upper bound)', '2', '60', '', 3600],
+      ['exactly 60 min with 0 s typed', '2', '60', '0', 3600],
+      ['sets x interval exactly 4 h (4 x 60 min)', '4', '60', '', 3600],
+      ['sets x interval exactly 4 h (48 x 5 min)', '48', '5', '', 300],
+      ['sets x interval exactly 4 h (24 x 10 min)', '24', '10', '', 600],
+    ])('accepts %s', (_name, sets, minutes, seconds, expected) => {
+      expect(refusals(forTime(sets, minutes, seconds))).toEqual([]);
+      expect(schema.parse(forTime(sets, minutes, seconds)).start_interval_seconds).toBe(expected);
+    });
+
+    it.each([
+      ['9 s, just under the lower bound', '2', '', '9'],
+      ['3601 s typed 60 min 1 s, just over the upper bound', '2', '60', '1'],
+      ['60 s typed in the seconds only', '2', '', '60'],
+      ['61 min', '2', '61', ''],
+      ['5 sets x 60 min 1 s', '5', '60', '1'],
+      ['5 sets x 60 min, 5 h, over 4 h', '5', '60', ''],
+      ['4 sets x 60 min 1 s, one second over 4 h', '4', '60', '1'],
+      ['49 sets x 5 min, over 4 h', '49', '5', ''],
+      ['not a number', '2', 'abc', ''],
+    ])('refuses %s under the interval field', (_name, sets, minutes, seconds) => {
+      expect(refusals(forTime(sets, minutes, seconds))).toEqual(intervalRefusal);
+    });
+
+    it('is not shown, neither checked nor sent, below 2 sets or with an empty interval', () => {
+      for (const sets of ['1', '0', '']) {
+        const single = schema.safeParse(forTime(sets, '60', '1'));
+        expect(single.error?.issues.map(({ path }) => path.join('.')) ?? []).not.toContain(
+          'interval_minutes',
+        );
+        if (single.success) expect(single.data).not.toHaveProperty('start_interval_seconds');
+      }
+      expect(schema.parse(forTime('5', '', '')).start_interval_seconds).toBeUndefined();
+    });
+
+    it('brings the cap refusal back once the interval is cleared', () => {
+      const wrongCap = 'abc';
+      // With an interval, a wrong cap is not read.
+      expect(refusals(forTime('5', '3', '30', wrongCap))).toEqual([]);
+      // Interval cleared, the cap is checked again, on its field.
+      expect(refusals(forTime('5', '', '', wrongCap))).toEqual([
+        'cap_minutes: wodForm.timeCap.range',
+      ]);
+      // A refused interval still hides the cap's refusal, only its own is said.
+      expect(refusals(forTime('5', '', '9', wrongCap))).toEqual(intervalRefusal);
+      // Back to one set, the cap is checked again.
+      expect(refusals(forTime('1', '3', '30', wrongCap))).toEqual([
+        'cap_minutes: wodForm.timeCap.range',
+      ]);
+      // Interval cleared with a valid cap: the cap is sent, the interval not.
+      const cleared = schema.parse(forTime('5', '', '', '12'));
+      expect(cleared.time_cap_seconds).toBe(720);
+      expect(cleared).not.toHaveProperty('start_interval_seconds');
+    });
+
+    it('reads a WOD with both values back, sends the interval only, and keeps it on a copy', () => {
+      const published = {
+        day: '2026-12-03',
+        title: 'Monday bloc',
+        format: 'for_time' as const,
+        time_cap_seconds: 720,
+        start_interval_seconds: 210,
+        parts: [
+          {
+            rounds: 5,
+            exercises: [{ code: 'thruster', unit: 'reps' as const, quantity: { men: 21 } }],
+          },
+        ],
+      };
+      const read = wodInput(published);
+      expect(read).toMatchObject({ interval_minutes: '3', interval_seconds: '30' });
+      const copy = schema.parse(read);
+      expect(copy).toMatchObject({ start_interval_seconds: 210, parts: [{ rounds: 5 }] });
+      expect(copy).not.toHaveProperty('time_cap_seconds');
+      // Reading the copy back again gives the same entry (idempotent).
+      expect(schema.parse(wodInput(copy))).toEqual(copy);
+    });
   });
 
   it('max: reads a Max back into its interval fields and sets (Q-AF)', () => {
