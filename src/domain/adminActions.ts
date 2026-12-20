@@ -79,7 +79,7 @@ export function journalValue(value: unknown): string {
 // As WODScoring and WODVariant of openapi.yaml: to keep aligned with them.
 const SCORINGS = ['time', 'rounds_reps', 'reps', 'max'] as const;
 const VARIANTS = ['max_reps', 'death_by', 'cumulative_time', 'total', 'lowest_interval'] as const;
-const MAX_UNITS = ['kg', 'lbs', 'cm'] as const;
+const MAX_UNITS = ['kg', 'lbs', 'cm', 'in'] as const;
 
 /** A WOD result as the journal keeps it on an activity line (AdminAction). */
 export interface JournalWodResult {

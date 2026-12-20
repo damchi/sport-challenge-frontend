@@ -1,6 +1,7 @@
 import {
   NO_MEASURES,
   NO_SCALED_VALUES,
+  maxUnits,
   newWodInput,
   ONE_SET,
   type WodExerciseEntry,
@@ -394,21 +395,20 @@ describe('parts (Q-AB, SC-WEB-479)', () => {
     },
   ];
 
+  // A Max's: its one exercise, a start every 3:30.
+  const maxParts = parts.map((part) => ({ ...part, exercises: part.exercises.slice(0, 1) }));
+  const maxEntries = entries.map((part) => ({ ...part, exercises: part.exercises.slice(0, 1) }));
+  const interval = { interval_minutes: '3', interval_seconds: '30' };
+
   it('sends the parts held, a Max its start interval, none without an exercise', () => {
     // Its quantities optional.
-    const tabata = { ...valid, format: 'tabata' };
-    expect(schema.parse({ ...tabata, parts: entries, start_interval_seconds: 210 })).toEqual(
+    const tabata = { ...valid, format: 'tabata', ...interval };
+    expect(schema.parse({ ...tabata, parts: entries })).toEqual(
       expect.not.objectContaining({ start_interval_seconds: 210 }),
     );
-    const max = {
-      ...valid,
-      format: 'max',
-      max_unit: 'kg',
-      parts: entries,
-      start_interval_seconds: 210,
-    };
-    expect(schema.parse(max)).toMatchObject({ parts, start_interval_seconds: 210 });
-    const none = schema.parse({ ...valid, start_interval_seconds: null });
+    const max = { ...valid, format: 'max', max_unit: 'kg', parts: maxEntries, ...interval };
+    expect(schema.parse(max)).toMatchObject({ parts: maxParts, start_interval_seconds: 210 });
+    const none = schema.parse(valid);
     expect(none).not.toHaveProperty('parts');
     expect(none).not.toHaveProperty('start_interval_seconds');
   });
@@ -419,11 +419,14 @@ describe('parts (Q-AB, SC-WEB-479)', () => {
       title: 'Fran',
       format: 'max' as const,
       max_unit: 'kg',
-      parts,
+      parts: maxParts,
       start_interval_seconds: 210,
     };
-    expect(wodInput(published)).toMatchObject({ parts: entries, start_interval_seconds: 210 });
-    expect(schema.parse(wodInput(published))).toMatchObject({ parts, start_interval_seconds: 210 });
+    expect(wodInput(published)).toMatchObject({ parts: maxEntries, ...interval });
+    expect(schema.parse(wodInput(published))).toMatchObject({
+      parts: maxParts,
+      start_interval_seconds: 210,
+    });
     expect(wodInput({ day: '2026-12-03', format: 'amrap' }).parts).toEqual([]);
     expect(newWodInput('2026-12-02').parts).toEqual([]);
   });
@@ -723,12 +726,12 @@ describe('sets (Q-AF, SC-WEB-463)', () => {
       { rounds: 3, reps_scheme: [21, 15, 9], exercises: [{ code: 'thruster', unit: 'reps' }] },
     ]);
     expect(schema.parse(entry('for_time', { sets: '1' })).parts?.[0]).not.toHaveProperty('rounds');
-    // A Max sends those read back, never those typed for a For Time (its form shows none).
-    expect(schema.parse(entry('max', { ...ladder, rounds: 4 })).parts?.[0]).toMatchObject({
-      rounds: 4,
+    // A Max sends those typed, not those read back, never a For Time's reps.
+    expect(schema.parse(entry('max', { ...ladder, rounds: 4 })).parts?.[0]).toEqual({
+      rounds: 3,
+      exercises: [{ code: 'thruster', unit: 'reps', quantity: { men: 21 } }],
     });
-    expect(schema.parse(entry('max', ladder)).parts?.[0]).not.toHaveProperty('rounds');
-    expect(schema.parse(entry('max', ladder)).parts?.[0]).not.toHaveProperty('reps_scheme');
+    expect(schema.parse(entry('max', { sets: '1' })).parts?.[0]).not.toHaveProperty('rounds');
     // Never for an EMOM or a Tabata, nor in an AMRAP's last part.
     for (const format of ['emom', 'tabata', 'amrap']) {
       const sent = schema.safeParse({ ...entry(format, ladder), emom_variant: 'max_reps' });
@@ -750,18 +753,115 @@ describe('sets (Q-AF, SC-WEB-463)', () => {
     expect(wodInput({ ...sent, parts: [{ exercises: [] }] }).parts[0]).toMatchObject(ONE_SET);
   });
 
-  it('refuses sets out of 1 to 50 and each missing rep of a For Time, never another format', () => {
-    for (const sets of ['0', '51', '', '2.5', 'abc']) {
-      expect(refusals(entry('for_time', { sets }))).toEqual(['parts.0.sets: wodForm.sets.range']);
+  it('refuses sets out of 1 to 50 of a For Time or a Max, each missing rep of a For Time', () => {
+    for (const format of ['for_time', 'max']) {
+      for (const sets of ['0', '51', '2.5', 'abc']) {
+        expect(refusals(entry(format, { sets })), format).toEqual([
+          'parts.0.sets: wodForm.sets.range',
+        ]);
+      }
+      expect(refusals(entry(format, { sets: '50' }))).toEqual([]);
     }
-    expect(refusals(entry('for_time', { sets: '50' }))).toEqual([]);
-    expect(refusals(entry('max', { sets: '0' }))).toEqual([]);
+    // Required in a For Time; optional in a Max, one set left empty (Q-AF).
+    expect(refusals(entry('for_time', { sets: '' }))).toEqual(['parts.0.sets: wodForm.sets.range']);
+    expect(refusals(entry('max', { sets: '' }))).toEqual([]);
+    expect(schema.parse(entry('max', { sets: '' })).parts?.[0]).not.toHaveProperty('rounds');
+    expect(refusals(entry('amrap', { sets: '0' }))).toEqual([]);
     expect(
       refusals(entry('for_time', { sets: '4', repsChange: true, reps: ['21', '', '0', '9'] })),
     ).toEqual(['parts.0.reps.1: wodForm.sets.repsRange', 'parts.0.reps.2: wodForm.sets.repsRange']);
     expect(
       refusals(entry('for_time', { sets: '2', repsChange: true, reps: ['10000', '1'] })),
     ).toEqual([]);
+  });
+
+  it("max: the women's reps, never shown, never refused, sent back only when valid", () => {
+    const max = entry('max', {});
+    const [thruster] = max.parts[0]?.exercises ?? [];
+    const women = { ...thruster, quantity: { men: '8', women: 'abc' } };
+    const input = { ...max, parts: [{ ...max.parts[0], exercises: [women] }] };
+    expect(refusals(input)).toEqual([]);
+    expect(schema.parse(input).parts?.[0]?.exercises).toEqual([
+      { code: 'thruster', unit: 'reps', quantity: { men: 8 } },
+    ]);
+    // Read back valid, kept: never erased by a change.
+    const kept = { ...thruster, quantity: { men: '8', women: '6' } };
+    expect(
+      schema.parse({ ...max, parts: [{ ...max.parts[0], exercises: [kept] }] }).parts?.[0]
+        ?.exercises,
+    ).toEqual([{ code: 'thruster', unit: 'reps', quantity: { men: 8, women: 6 } }]);
+  });
+
+  it('max: a single exercise, its reps optional (Q-AF)', () => {
+    const max = entry('max', { sets: '4' });
+    const exercises = max.parts[0]?.exercises ?? [];
+    expect(
+      refusals({ ...max, parts: [{ ...max.parts[0], exercises: [...exercises, ...exercises] }] }),
+    ).toEqual(['parts: wodForm.exercises.maxOne']);
+    const noReps = [{ ...exercises[0], quantity: { men: '', women: '' } }];
+    expect(schema.parse({ ...max, parts: [{ ...max.parts[0], exercises: noReps }] }).parts).toEqual(
+      [{ rounds: 4, exercises: [{ code: 'thruster', unit: 'reps' }] }],
+    );
+  });
+
+  it('max: a start interval from 2 sets, 10 s to 1 h, the sets times it 4 h at most', () => {
+    const max = (sets: string, minutes: string, seconds = '') => ({
+      ...entry('max', { sets }),
+      interval_minutes: minutes,
+      interval_seconds: seconds,
+    });
+    expect(schema.parse(max('5', '2')).start_interval_seconds).toBe(120);
+    expect(schema.parse(max('2', '', '10')).start_interval_seconds).toBe(10);
+    expect(schema.parse(max('4', '60')).start_interval_seconds).toBe(3600);
+    expect(schema.parse(max('48', '5')).start_interval_seconds).toBe(300);
+    expect(schema.parse(max('5', '')).start_interval_seconds).toBeUndefined();
+    // Under 2 sets, not shown: neither checked nor sent.
+    expect(schema.parse(max('1', 'abc')).start_interval_seconds).toBeUndefined();
+    for (const [sets, minutes, seconds] of [
+      ['5', '', '9'],
+      ['5', '60', '1'],
+      ['49', '5', ''],
+      ['5', 'abc', ''],
+    ] as const) {
+      expect(refusals(max(sets, minutes, seconds)), `${sets} × ${minutes}:${seconds}`).toEqual([
+        'interval_minutes: wodForm.interval.range',
+      ]);
+    }
+    // Exact bounds: 10 s and 1 h accepted, 3601 s refused, sets × interval = 4 h accepted.
+    expect(schema.parse(max('2', '60', '0')).start_interval_seconds).toBe(3600);
+    // Seconds go to 59 only: 3601 s is typed 60:01.
+    expect(refusals(max('2', '', '60'))).toEqual(['interval_minutes: wodForm.interval.range']);
+    expect(refusals(max('2', '60', '1'))).toEqual(['interval_minutes: wodForm.interval.range']);
+    expect(refusals(max('2', '', '9'))).toEqual(['interval_minutes: wodForm.interval.range']);
+    expect(refusals(max('2', '', '10'))).toEqual([]);
+    // 1 set sends no interval even typed.
+    expect(schema.parse(max('1', '3')).start_interval_seconds).toBeUndefined();
+    // Another format sends none.
+    expect(schema.parse({ ...max('5', '2'), format: 'for_time' })).not.toHaveProperty(
+      'start_interval_seconds',
+    );
+  });
+
+  it('max: reads a Max back into its interval fields and sets (Q-AF)', () => {
+    const published = {
+      day: '2026-12-03',
+      title: 'Fran',
+      format: 'max' as const,
+      max_unit: 'in' as const,
+      parts: [{ rounds: 3, exercises: [{ code: 'thruster', unit: 'reps' as const }] }],
+      start_interval_seconds: 3600,
+    };
+    const read = wodInput(published);
+    expect(read).toMatchObject({ interval_minutes: '60', interval_seconds: '', max_unit: 'in' });
+    expect(read.parts[0]?.sets).toBe('3');
+    expect(schema.parse(read)).toMatchObject({ start_interval_seconds: 3600, max_unit: 'in' });
+  });
+
+  it('max: the units of its exercise (Q-AD)', () => {
+    expect(maxUnits({ load: true, height: false })).toEqual(['lbs', 'kg']);
+    expect(maxUnits({ load: false, height: true })).toEqual(['in', 'cm']);
+    expect(maxUnits({ load: false, height: false })).toEqual(['lbs', 'kg', 'in', 'cm']);
+    expect(schema.parse({ ...entry('max', {}), max_unit: 'in' }).max_unit).toBe('in');
   });
 
   const thruster = (quantity = '') => ({

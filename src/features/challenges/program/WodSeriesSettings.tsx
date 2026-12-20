@@ -1,4 +1,5 @@
-import { useController, useFormState, type Control } from 'react-hook-form';
+import type { ReactNode } from 'react';
+import { useController, useFormState, useWatch, type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import {
   ONE_SET,
@@ -15,11 +16,20 @@ import { setsFieldId } from './setsFieldId';
  * A For Time's sets (Q-AF; maquette « Lundi For Time en séries »): « Nombre
  * de séries », 1 at first, and from 2 sets, whether the reps change at each
  * (21-15-9), then a field for each set; the exercises then hide their
- * quantities, kept to come back once unchecked. Of the part the exercises go
- * to, the last; set before any exercise, it makes it.
+ * quantities, kept to come back once unchecked. A Max's (maquette « Lundi
+ * Max »): « Séries » and its exercise's « Reps », both optional, then from 2
+ * sets its `interval`. Of the part the exercises go to, the last; set before
+ * any exercise, it makes it.
  */
-export function WodSeriesSettings({ control }: { control: Control<WodInput, unknown, WodValues> }) {
+export function WodSeriesSettings({
+  control,
+  interval,
+}: {
+  control: Control<WodInput, unknown, WodValues>;
+  interval?: ReactNode;
+}) {
   const { t } = useTranslation();
+  const format = useWatch({ control, name: 'format' });
   // A second controller of the parts: its ref stays the exercises field's,
   // whose focus of a refusal covers these fields too.
   const { field } = useController({ control, name: 'parts' });
@@ -41,26 +51,82 @@ export function WodSeriesSettings({ control }: { control: Control<WodInput, unkn
   const setsId = setsFieldId(`parts.${partIndex}.sets`);
   const repsErrorId = setsFieldId(`parts.${partIndex}.reps-error`);
   const repsError = refused?.reps?.find?.((error) => error?.message)?.message;
+  // Half of the Max's row, a For Time's narrow.
+  const setsField = (label: string, width = 'md:w-28') => (
+    <div>
+      <label htmlFor={setsId} className="block font-semibold">
+        {label}
+      </label>
+      <input
+        id={setsId}
+        inputMode="numeric"
+        autoComplete="off"
+        value={part.sets}
+        onChange={(event) => change({ sets: event.target.value })}
+        onBlur={field.onBlur}
+        aria-invalid={refused?.sets ? true : undefined}
+        aria-describedby={refused?.sets ? `${setsId}-error` : undefined}
+        className={`${inputClass} h-11 w-full ${width}`}
+      />
+      <FieldError id={`${setsId}-error`} message={refused?.sets?.message} />
+    </div>
+  );
+
+  if (format === 'max') {
+    // Its one exercise's reps (Q-AF), for the men: none to type before it is chosen.
+    const [exercise, ...others] = part.exercises;
+    const maxRepsId = setsFieldId(`parts.${partIndex}.exercises.0.quantity.men`);
+    const maxRepsError = refused?.exercises?.[0]?.quantity?.men?.message;
+    const maxRepsHintId = `${maxRepsId}-hint`;
+    return (
+      <>
+        <div className="grid grid-cols-2 gap-3 md:max-w-90">
+          {setsField(t('wodForm.sets.maxLabel'), '')}
+          <div>
+            <label htmlFor={maxRepsId} className="block font-semibold">
+              {t('wodForm.sets.maxReps')}{' '}
+              <span className="font-normal text-muted">{t('wodForm.title.optional')}</span>
+            </label>
+            <input
+              id={maxRepsId}
+              inputMode="numeric"
+              autoComplete="off"
+              disabled={!exercise}
+              value={exercise?.quantity.men ?? ''}
+              onChange={(event) =>
+                exercise &&
+                change({
+                  exercises: [
+                    { ...exercise, quantity: { ...exercise.quantity, men: event.target.value } },
+                    ...others,
+                  ],
+                })
+              }
+              onBlur={field.onBlur}
+              aria-invalid={maxRepsError ? true : undefined}
+              aria-describedby={
+                exercise ? (maxRepsError ? `${maxRepsId}-error` : undefined) : maxRepsHintId
+              }
+              className={`${inputClass} h-11 w-full disabled:opacity-60`}
+            />
+            {!exercise && (
+              <p id={maxRepsHintId} className="mt-2 text-sm text-muted">
+                {t('wodForm.sets.maxRepsHint')}
+              </p>
+            )}
+          </div>
+          <div className="col-span-2 empty:hidden">
+            <FieldError id={`${maxRepsId}-error`} message={maxRepsError} />
+          </div>
+        </div>
+        {count >= 2 && interval}
+      </>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-3">
-      <div>
-        <label htmlFor={setsId} className="block font-semibold">
-          {t('wodForm.sets.label')}
-        </label>
-        <input
-          id={setsId}
-          inputMode="numeric"
-          autoComplete="off"
-          value={part.sets}
-          onChange={(event) => change({ sets: event.target.value })}
-          onBlur={field.onBlur}
-          aria-invalid={refused?.sets ? true : undefined}
-          aria-describedby={refused?.sets ? `${setsId}-error` : undefined}
-          className={`${inputClass} h-11 w-full md:w-28`}
-        />
-        <FieldError id={`${setsId}-error`} message={refused?.sets?.message} />
-      </div>
+      {setsField(t('wodForm.sets.label'))}
       {count >= 2 && (
         <div>
           <label className="flex min-h-11 cursor-pointer items-center gap-3">

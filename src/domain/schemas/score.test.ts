@@ -16,6 +16,7 @@ describe('wodResultSchema', () => {
   const tabata = { ...wod, scoring: 'reps', variant: 'total' } as const;
   const load = { ...wod, scoring: 'max', max_unit: 'lbs' } as const;
   const height = { ...wod, scoring: 'max', max_unit: 'cm' } as const;
+  const inches = { ...wod, scoring: 'max', max_unit: 'in' } as const;
 
   it.each([
     [forTime, { minutes: '9', seconds: '59' }, { time_seconds: 599 }],
@@ -79,6 +80,11 @@ describe('wodResultSchema', () => {
     [load, { value: '-5' }, 'value', 'wodResult.max.load'],
     [load, { value: '1,000' }, 'value', 'wodResult.max.load'],
     [height, { value: '1.0e2' }, 'value', 'wodResult.max.height'],
+    [inches, { value: '36,3' }, 'value', 'wodResult.max.inches'],
+    [inches, { value: '200,5' }, 'value', 'wodResult.max.inches'],
+    [inches, { value: '0' }, 'value', 'wodResult.max.inches'],
+    [inches, { value: '200.5' }, 'value', 'wodResult.max.inches'],
+    [inches, { value: '0.3' }, 'value', 'wodResult.max.inches'],
   ])('refuses %o %j on %s', (scored, typed, field, message) => {
     const result = wodResultSchema(scored).safeParse(typed);
     expect(result.error?.issues.map((issue) => [issue.path, issue.message])).toEqual([
@@ -102,6 +108,9 @@ describe('wodResultSchema', () => {
     [load, '1000', 1000],
     [height, '1', 1],
     [height, '500', 500],
+    [inches, '36,5', 36.5],
+    [inches, '0.5', 0.5],
+    [inches, '200', 200],
   ])('reads the Max %o %j, without Rx', (scored, typed, value) => {
     expect(wodResultSchema(scored).parse({ value: typed, rx: true })).toEqual({
       wod_id: 'wod-1',
