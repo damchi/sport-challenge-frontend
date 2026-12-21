@@ -176,22 +176,78 @@ function mockScoringOf(format: Wod['format'], variant: Wod['variant']): Wod['sco
   return format === 'for_time' ? 'time' : format === 'amrap' ? 'rounds_reps' : 'reps';
 }
 
-/** The program of the CrossFit challenge: a WOD on the Tuesday of the current week. */
+// A WOD of the program, its settings those of its type.
+const NEW_WOD = {
+  coach_note: null,
+  variant: null,
+  duration_seconds: null,
+  time_cap_seconds: null,
+  max_unit: null,
+  editable: true,
+  has_counting_result: false,
+  my_result_activity_id: null,
+  start_interval_seconds: null,
+};
+
+/**
+ * The program of the CrossFit challenge, in its current week, by day: the four
+ * WODs of a gym's Monday and Tuesday posters, and Fran on the Tuesday.
+ */
 export const mockWods: Wod[] = [
   {
+    ...NEW_WOD,
+    id: '00000000-0000-4000-8000-0000000000c4',
+    day: '2026-11-16',
+    title: 'Box jump · hauteur max',
+    format: 'max',
+    duration_seconds: 600,
+    max_unit: 'in',
+    scoring: 'max',
+    parts: [{ exercises: [{ code: 'box_jump', unit: 'reps' }] }],
+  },
+  {
+    ...NEW_WOD,
+    id: '00000000-0000-4000-8000-0000000000c5',
+    day: '2026-11-16',
+    title: '5 séries for time',
+    format: 'for_time',
+    scoring: 'set_times',
+    start_interval_seconds: 210,
+    parts: [
+      {
+        rounds: 5,
+        exercises: [
+          {
+            code: 'double_under',
+            unit: 'reps',
+            quantity: { men: 60 },
+            scaled: { name: 'Single unders', quantity: { men: 120 } },
+          },
+          {
+            code: 'toes_to_bar',
+            unit: 'reps',
+            quantity: { men: 20 },
+            scaled: { name: 'Hanging knee raises' },
+          },
+          {
+            code: 'box_jump',
+            unit: 'reps',
+            quantity: { men: 10 },
+            height: { men: 30, women: 24, unit: 'in' },
+            scaled: { height: { men: 24, women: 20, unit: 'in' } },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    ...NEW_WOD,
     id: '00000000-0000-4000-8000-0000000000c1',
     day: '2026-11-17',
     title: 'Fran',
-    coach_note: null,
     format: 'for_time',
-    variant: null,
-    duration_seconds: null,
     time_cap_seconds: 600,
-    max_unit: null,
     scoring: 'time',
-    editable: true,
-    has_counting_result: false,
-    my_result_activity_id: null,
     parts: [
       {
         rounds: 3,
@@ -202,7 +258,57 @@ export const mockWods: Wod[] = [
         ],
       },
     ],
-    start_interval_seconds: null,
+  },
+  {
+    ...NEW_WOD,
+    id: '00000000-0000-4000-8000-0000000000c6',
+    day: '2026-11-17',
+    title: '100 back squats',
+    format: 'for_time',
+    time_cap_seconds: 480,
+    scoring: 'time',
+    parts: [
+      {
+        exercises: [
+          {
+            code: 'back_squat',
+            unit: 'reps',
+            quantity: { men: 100 },
+            load: { men: 135, women: 95, unit: 'lbs' },
+            scaled: { load: { men: 95, women: 65, unit: 'lbs' } },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    ...NEW_WOD,
+    id: '00000000-0000-4000-8000-0000000000c7',
+    day: '2026-11-17',
+    title: null,
+    format: 'amrap',
+    duration_seconds: 900,
+    scoring: 'rounds_reps',
+    parts: [
+      {
+        exercises: [
+          {
+            code: 'strict_pull_up',
+            unit: 'reps',
+            quantity: { men: 6 },
+            scaled: { name: 'Ring rows' },
+          },
+          {
+            code: 'dumbbell_bench_press',
+            unit: 'reps',
+            quantity: { men: 8 },
+            load: { men: 50, women: 35, unit: 'lbs' },
+            scaled: { load: { men: 35, women: 20, unit: 'lbs' } },
+          },
+          { code: 'air_bike', unit: 'calories', quantity: { men: 12, women: 10 } },
+        ],
+      },
+    ],
   },
 ];
 

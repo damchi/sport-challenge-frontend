@@ -15,7 +15,7 @@ import { failure } from '../../test/refresh';
 import { WodValidation } from './WodValidation';
 
 const summary = mockChallenges.find(({ id }) => id === mockCrossfitChallengeId);
-const fran = mockWods[0];
+const fran = mockWods.find(({ title }) => title === 'Fran');
 if (!summary || !fran) throw new Error('No mock CrossFit challenge');
 const challenge = mockChallengeDetail(summary);
 
