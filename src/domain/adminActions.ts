@@ -210,7 +210,7 @@ const isExercise = (item: unknown) =>
   isExerciseValues(item) &&
   isOptional(item.scaled, (scaled) => isRecord(scaled) && isExerciseValues(scaled));
 
-const isPart = (item: unknown) =>
+const isPart = (item: unknown): item is JournalPart =>
   isRecord(item) &&
   Array.isArray(item.exercises) &&
   item.exercises.every(isExercise) &&
@@ -223,5 +223,5 @@ const isPart = (item: unknown) =>
  * shape this app does not know), shown as is.
  */
 export function journalParts(value: unknown): JournalPart[] | undefined {
-  return Array.isArray(value) && value.every(isPart) ? (value as JournalPart[]) : undefined;
+  return Array.isArray(value) && value.every(isPart) ? value : undefined;
 }
