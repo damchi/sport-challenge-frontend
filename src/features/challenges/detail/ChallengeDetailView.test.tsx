@@ -1004,6 +1004,65 @@ describe('ChallengeDetailView', () => {
       );
     });
 
+    describe('result of a WOD', () => {
+      const grace = { ...wod, id: 'w2', title: 'Grace', my_result_activity_id: 'a1' };
+      const openAt = async (now: string, detail: Partial<ChallengeDetail> = {}) => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date(now));
+        open({ ...threeWeeks, ...detail }, HttpResponse.json({ wods: [wod, grace] }));
+        fireEvent.click((await weekChoices())[1] as HTMLElement);
+      };
+      const resultLinks = () =>
+        screen
+          .queryAllByRole('link', { name: /^(Valider ce WOD|Modifier mon résultat)/ })
+          .map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')]);
+      const bothLinks = [
+        ['Valider ce WOD\u00a0: Fran', `/activities/new?from=${id}&wod=w1`],
+        ['Modifier mon résultat du WOD Grace', '/activities/a1/edit'],
+      ];
+
+      it.each([
+        ['during the week', '2026-10-27T12:00:00Z', {}],
+        ['once the week is over, not locked', '2026-11-02T11:59:59Z', { current_week: 3 }],
+        [
+          'once the challenge is finished, not locked',
+          '2026-11-02T11:59:59Z',
+          { status: 'finished', current_week: null, weeks: threeWeeks.weeks.slice(0, 2) },
+        ],
+        ['to a creator who takes part', '2026-10-27T12:00:00Z', { my_role: 'creator' }],
+      ] as const)('is entered or changed from its card %s', async (_when, now, detail) => {
+        await openAt(now, detail);
+        expect(resultLinks()).toEqual(bothLinks);
+        expect(screen.getByText('Valider ce WOD')).toBeInTheDocument();
+        expect(screen.getByText('Modifier mon résultat')).toBeInTheDocument();
+      });
+
+      it.each([
+        ['from the lock of the week', '2026-11-02T12:00:00Z', { current_week: 3 }],
+        [
+          'by a creator not taking part',
+          '2026-10-27T12:00:00Z',
+          { my_role: 'creator', my_status: null },
+        ],
+        ['by one who abandoned', '2026-10-27T12:00:00Z', { my_status: 'abandoned' }],
+      ] as const)('is neither entered nor changed %s', async (_when, now, detail) => {
+        await openAt(now, detail);
+        expect(resultLinks()).toEqual([]);
+        // The ranking stays.
+        expect(screen.getAllByRole('link', { name: /^Classement du WOD / })).toHaveLength(2);
+      });
+
+      it('is not entered for a week to come', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-10-27T12:00:00Z'));
+        const coming = { ...wod, day: '2026-11-03' };
+        open({ ...threeWeeks, my_role: 'creator' }, HttpResponse.json({ wods: [coming] }));
+        fireEvent.click((await weekChoices())[2] as HTMLElement);
+        expect(screen.getByText('Fran')).toBeInTheDocument();
+        expect(resultLinks()).toEqual([]);
+      });
+    });
+
     it('links a creator who abandoned to the page to add a WOD', async () => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date('2026-10-27T12:00:00Z'));

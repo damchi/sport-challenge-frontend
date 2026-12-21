@@ -125,9 +125,25 @@ export function weekOfDay(
 }
 
 /**
- * The week of a WOD whose result the reader may enter at `now`, from the
- * server's fields (README §2, Activités): an active participant, the week
- * started and not locked yet, no result entered. Undefined otherwise.
+ * Whether the reader may enter or change WOD results of this week at `now`,
+ * from the server's fields (README §2, Activités): an active participant, the
+ * week started and not locked yet.
+ */
+export function wodResultsOpen(
+  challenge: { my_status: string | null },
+  week: { starts_at: string; locks_at: string },
+  now: Date,
+): boolean {
+  return (
+    challenge.my_status === 'active' &&
+    new Date(week.starts_at) <= now &&
+    now < new Date(week.locks_at)
+  );
+}
+
+/**
+ * The week of a WOD whose result the reader may enter at `now`: open to them
+ * (wodResultsOpen), no result entered. Undefined otherwise.
  */
 export function weekToValidate<
   Week extends { starts_at: string; ends_at: string; locks_at: string },
@@ -136,10 +152,9 @@ export function weekToValidate<
   wod: { day: string; my_result_activity_id: string | null },
   now: Date,
 ): Week | undefined {
-  if (challenge.my_status !== 'active' || wod.my_result_activity_id !== null) return undefined;
+  if (wod.my_result_activity_id !== null) return undefined;
   const week = weekContaining(challenge, wod.day);
-  const open = week && new Date(week.starts_at) <= now && now < new Date(week.locks_at);
-  return open ? week : undefined;
+  return week && wodResultsOpen(challenge, week, now) ? week : undefined;
 }
 
 type ChallengeDays = { weeks: { starts_at: string; ends_at: string }[]; timezone: string };
