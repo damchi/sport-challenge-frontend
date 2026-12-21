@@ -105,7 +105,8 @@ test('a user records an activity with the keyboard only', async ({ page, isMobil
 
 test('a creator builds a WOD in two parts with the keyboard only', async ({ page }) => {
   await signInAt(page, `/challenges/${mockCrossfitChallengeId}/program/new`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Ajouter un WOD' })).toBeVisible();
+  // The title also shows while the WODs load: only the form can be tabbed through.
+  await expect(page.getByRole('radio', { name: 'AMRAP' })).toBeVisible();
   await tabTo(page, 'AMRAP');
   await page.keyboard.press('Space');
   await tabTo(page, 'Ajouter une partie avant les tours');
