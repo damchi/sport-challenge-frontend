@@ -7,6 +7,7 @@ import {
   readProgramWeek,
   readWodName,
   weekOfDay,
+  weekToValidate,
   wodDays,
   everyWodDay,
   challengeActions,
@@ -123,6 +124,35 @@ describe('weekOfDay', () => {
     expect(weekOfDay(challenge, '2026-11-01')).toBe(1);
     expect(weekOfDay(challenge, '2026-11-02')).toBe(2);
     expect(weekOfDay(challenge, '2026-11-09')).toBeUndefined();
+  });
+});
+
+describe('weekToValidate', () => {
+  // Tuesday 27 October in Montréal; its week locks on Monday at 7 am.
+  const week = {
+    starts_at: '2026-10-26T04:00:00Z',
+    ends_at: '2026-11-02T05:00:00Z',
+    locks_at: '2026-11-02T12:00:00Z',
+  };
+  const challenge = { my_status: 'active', weeks: [week], timezone: 'America/Montreal' };
+  const wod = { day: '2026-10-27', my_result_activity_id: null };
+
+  it.each([
+    ['before its week', '2026-10-26T03:59:59Z', undefined],
+    ['from the start of its week, before its day', '2026-10-26T04:00:00Z', week],
+    ['once its week is over, not locked', '2026-11-02T11:59:59Z', week],
+    ['from the lock', '2026-11-02T12:00:00Z', undefined],
+  ])('%s', (_when, now, expected) => {
+    expect(weekToValidate(challenge, wod, new Date(now))).toBe(expected);
+  });
+
+  it('refuses a reader not taking part, a WOD already entered, a day of no week', () => {
+    const now = new Date('2026-10-28T12:00:00Z');
+    for (const my_status of ['abandoned', null]) {
+      expect(weekToValidate({ ...challenge, my_status }, wod, now)).toBeUndefined();
+    }
+    expect(weekToValidate(challenge, { ...wod, my_result_activity_id: 'a1' }, now)).toBeUndefined();
+    expect(weekToValidate(challenge, { ...wod, day: '2026-11-02' }, now)).toBeUndefined();
   });
 });
 

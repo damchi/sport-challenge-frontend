@@ -5,7 +5,9 @@ import {
   activityFormValues,
   cleanSportLabel,
   clockTime,
+  startBeforeNow,
   takesElevation,
+  wodEntryValues,
   type ActivityCreateInput,
   type ActivitySport,
   type ChosenWod,
@@ -681,5 +683,72 @@ describe('activityDraft', () => {
     expect(activityDraft({ ...valid, hours: '25', distance_km: '0' }, 'America/Toronto')).toEqual({
       start: new Date(STARTED_AT),
     });
+  });
+});
+
+describe('wodEntryValues and startBeforeNow (README §2, Valider ce WOD)', () => {
+  const wod = { id: 'w1', day: '2026-11-16' } as ChosenWod;
+  // Week of Monday 16 November in Montréal, over at the Monday 23rd midnight.
+  const entry = { challenge: { id: 'c1' }, wod, week: { ends_at: '2026-11-23T05:00:00Z' } };
+  const typed = { ...valid, hours: '1', minutes: '', seconds: '' };
+  const startIn = (at: string, zone: string, input = typed) =>
+    startBeforeNow(input, new Date(at), zone);
+
+  it.each([
+    [
+      'opened the last millisecond of the week: now',
+      '2026-11-23T04:59:59.999Z',
+      ['2026-11-22', '23', '59'],
+    ],
+    [
+      'opened at the end of the week: last day, time to type',
+      '2026-11-23T05:00:00Z',
+      ['2026-11-22', undefined, undefined],
+    ],
+  ])('%s', (_when, at, [day, hour, minute]) => {
+    const values = wodEntryValues(entry, new Date(at), 'America/Montreal');
+    expect([
+      values.start_date,
+      values.start_hour || undefined,
+      values.start_minute || undefined,
+    ]).toEqual([day, hour, minute]);
+    expect(values.wod_choices).toEqual({ c1: [wod] });
+  });
+
+  it('starts one duration before now, past midnight', () => {
+    expect(startIn('2026-11-21T05:30:00Z', 'America/Montreal')).toEqual({
+      start_date: '2026-11-20',
+      start_hour: '23',
+      start_minute: '30',
+    });
+  });
+
+  it('reads the start back in the zone of the device, not the challenge', () => {
+    expect(startIn('2026-11-20T23:00:00Z', 'Asia/Tokyo')).toEqual({
+      start_date: '2026-11-21',
+      start_hour: '07',
+      start_minute: '00',
+    });
+  });
+
+  it('subtracts the duration from the instant, across the spring clock change', () => {
+    // 3:30 EDT is 7:30Z; one hour before is 1:30 EST, not the missing 2:30.
+    expect(startIn('2026-03-08T07:30:00Z', 'America/Toronto')).toEqual({
+      start_date: '2026-03-08',
+      start_hour: '01',
+      start_minute: '30',
+    });
+  });
+
+  it.each([
+    ['no duration', { hours: '', minutes: '', seconds: '' }],
+    ['a zero duration', { hours: '0', minutes: '0', seconds: '0' }],
+    ['over 24 hours', { hours: '24', minutes: '1', seconds: '' }],
+    ['not a number', { hours: 'x', minutes: '', seconds: '' }],
+    ['no start to read', { start_date: '', hours: '1' }],
+  ])('proposes nothing for %s', (_case, change) => {
+    expect(
+      startIn('2026-11-20T23:00:00Z', 'America/Montreal', { ...typed, ...change }),
+    ).toBeUndefined();
   });
 });

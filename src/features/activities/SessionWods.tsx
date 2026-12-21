@@ -49,7 +49,7 @@ export function SessionWods({
   start: Date | undefined;
   timeZone: string;
   now: () => Date;
-  refusal?: { key: string; values: Record<string, string> };
+  refusal?: WodRefusal;
   edited?: EditedSession;
   chosenWods?: ChosenWods;
   forAdmin?: boolean;
@@ -74,16 +74,7 @@ export function SessionWods({
         {t('sessionWods.title')}
       </h2>
       <p className="mt-1 mb-4 text-sm text-muted">{t('sessionWods.hint')}</p>
-      {refusal && (
-        <p
-          ref={focusOnMount}
-          tabIndex={-1}
-          role="alert"
-          className="mb-4 font-semibold text-risk-fg"
-        >
-          {t(refusal.key, refusal.values)}
-        </p>
-      )}
+      <Refusal refusal={refusal} />
       {challenges.length > 0 && (
         <ul className="flex flex-col gap-6">
           {challenges.map((challenge) => (
@@ -115,6 +106,66 @@ export function SessionWods({
   );
 }
 
+/** A WOD to validate from its challenge's program, and the week that holds it. */
+export type WodEntry = {
+  challenge: Pick<WodChallenge, 'id' | 'title' | 'timezone'>;
+  wod: WOD;
+  week: { number: number; starts_at: string; ends_at: string };
+};
+
+/**
+ * « Ton résultat » of the page « Valider un WOD »: the WOD of `entry` alone,
+ * the others of its week at hand. It keeps that week whatever the start
+ * typed: a session of another week is refused by the server, said here.
+ */
+export function WodResultSection({
+  source,
+  entry,
+  timeZone,
+  now,
+  refusal,
+}: {
+  source: WodSource;
+  entry: WodEntry;
+  timeZone: string;
+  now: () => Date;
+  refusal?: WodRefusal;
+}) {
+  const { t } = useTranslation();
+  return (
+    <section aria-labelledby="wod-result-title">
+      <h2 id="wod-result-title" className="mb-2 font-display text-lg font-bold">
+        {t('wodValidation.result')}
+      </h2>
+      <Refusal refusal={refusal} />
+      <ul>
+        <SessionChallenge
+          source={source}
+          challenge={entry.challenge}
+          start={new Date(entry.week.starts_at)}
+          timeZone={timeZone}
+          now={now}
+          mainWod={entry.wod.id}
+          forAdmin={false}
+        />
+      </ul>
+    </section>
+  );
+}
+
+/** The server's refusal of the WODs sent, as a translation key and its values. */
+type WodRefusal = { key: string; values: Record<string, string> };
+
+function Refusal({ refusal }: { refusal: WodRefusal | undefined }) {
+  const { t } = useTranslation();
+  if (!refusal) return null;
+  return (
+    <p ref={focusOnMount} tabIndex={-1} role="alert" className="mb-4 font-semibold text-risk-fg">
+      {t(refusal.key, refusal.values)}
+    </p>
+  );
+}
+
 // Stable: the message takes the focus once shown, not at each render.
 const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
@@ -137,7 +188,7 @@ const sessionsKey = (key: string, forAdmin: boolean) =>
  * than the `edited` one already carries closed, as many as the session
  * takes (README backend §2.5, Q-S). Once the week is locked
  * at `now`, said in place of the WODs, except to an admin, who corrects it
- * (README backend §2.12).
+ * (README backend §2.12). `mainWod` shows first, the others on demand.
  */
 function SessionChallenge({
   source,
@@ -147,15 +198,17 @@ function SessionChallenge({
   now,
   edited,
   chosenWods,
+  mainWod,
   forAdmin,
 }: {
   source: WodSource;
-  challenge: WodChallenge;
+  challenge: WodEntry['challenge'];
   start: Date;
   timeZone: string;
   now: () => Date;
   edited?: EditedSession;
   chosenWods?: ChosenWods;
+  mainWod?: string;
   forAdmin: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -218,6 +271,7 @@ function SessionChallenge({
           }
           timeZone={challenge.timezone}
           division={division}
+          mainWod={mainWod}
           forAdmin={forAdmin}
         />
       )}
@@ -230,7 +284,8 @@ function SessionChallenge({
  * §2.5, Q-S); those `carried` closed with the start of their session in
  * `timeZone`; at first the `recorded` ones still there. Each checked one, a
  * field of the form, shows the fields of its result, its exercises with the
- * values of `division`.
+ * values of `division`. With `mainWod`, this one comes first, and a button
+ * shows the others, those checked staying shown.
  */
 function WodChecks({
   challengeId,
@@ -240,6 +295,7 @@ function WodChecks({
   recorded,
   timeZone,
   division,
+  mainWod,
   forAdmin,
 }: {
   challengeId: string;
@@ -249,6 +305,7 @@ function WodChecks({
   recorded: readonly string[];
   timeZone: string;
   division: Division | null | undefined;
+  mainWod: string | undefined;
   forAdmin: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -256,6 +313,7 @@ function WodChecks({
   const wodName = useWodName();
   const summary = useWodSummary();
   const name = useId();
+  const [showsOthers, setShowsOthers] = useState(false);
   const open = (wod: EnterableWod) => !carried.has(wod.id);
   const choice = useWodChoice(
     challengeId,
@@ -290,61 +348,78 @@ function WodChecks({
         candidate === wod ? !checked.includes(wod) : checked.includes(candidate),
       ),
     );
+  const others = wods.filter(({ id }) => id !== mainWod);
+  const box = (wod: EnterableWod) => {
+    // The WOD's name alone names its box and the group of its fields;
+    // the rest describes it (design.md, card « affiche », Accessibilité).
+    const nameId = `${name}-${wod.id}-name`;
+    const textId = `${name}-${wod.id}-text`;
+    const text = carriedIn(wod.id) ?? summary(wod);
+    const first = wod.id === checked[0]?.id;
+    const Row = open(wod) ? 'label' : 'div';
+    return (
+      <div
+        key={wod.id}
+        role="group"
+        aria-labelledby={nameId}
+        className={open(wod) ? choiceFrameClass : 'rounded-row bg-segment'}
+      >
+        <Row className="flex min-h-11 items-start gap-3 p-4 has-[input]:cursor-pointer">
+          {open(wod) ? (
+            <input
+              type="checkbox"
+              checked={checked.includes(wod)}
+              onChange={() => toggle(wod)}
+              aria-labelledby={nameId}
+              aria-describedby={first && error ? `${textId} ${name}-error` : textId}
+              // A WOD checked without a result: the first one checked takes the focus.
+              ref={first ? choice.field.ref : undefined}
+              className="mt-0.5 size-5 flex-none accent-accent"
+            />
+          ) : (
+            <Lock aria-hidden="true" className="mt-0.5 size-5 flex-none text-muted" />
+          )}
+          {/* A closed one says its session whole. */}
+          <span className={`min-w-0 [overflow-wrap:anywhere] ${open(wod) ? 'line-clamp-2' : ''}`}>
+            <span id={nameId} className="font-bold">
+              {wodName(wod)}
+            </span>
+            <span id={textId} className="text-muted">
+              {text && <> · {text}</>}
+            </span>
+          </span>
+        </Row>
+        {/* Unchecked, these fields go, and what they held. */}
+        {checked.includes(wod) && (
+          <WodResultFields wod={wod} division={division} forAdmin={forAdmin} />
+        )}
+      </div>
+    );
+  };
   return (
     <fieldset
       aria-labelledby={labelledBy}
       aria-describedby={error ? `${name}-error` : undefined}
       className="mt-3 flex min-w-0 flex-col gap-3"
     >
-      {wods.map((wod) => {
-        // The WOD's name alone names its box and the group of its fields;
-        // the rest describes it (design.md, card « affiche », Accessibilité).
-        const nameId = `${name}-${wod.id}-name`;
-        const textId = `${name}-${wod.id}-text`;
-        const text = carriedIn(wod.id) ?? summary(wod);
-        const first = wod.id === checked[0]?.id;
-        const Row = open(wod) ? 'label' : 'div';
-        return (
-          <div
-            key={wod.id}
-            role="group"
-            aria-labelledby={nameId}
-            className={open(wod) ? choiceFrameClass : 'rounded-row bg-segment'}
-          >
-            <Row className="flex min-h-11 items-start gap-3 p-4 has-[input]:cursor-pointer">
-              {open(wod) ? (
-                <input
-                  type="checkbox"
-                  checked={checked.includes(wod)}
-                  onChange={() => toggle(wod)}
-                  aria-labelledby={nameId}
-                  aria-describedby={first && error ? `${textId} ${name}-error` : textId}
-                  // A WOD checked without a result: the first one checked takes the focus.
-                  ref={first ? choice.field.ref : undefined}
-                  className="mt-0.5 size-5 flex-none accent-accent"
-                />
-              ) : (
-                <Lock aria-hidden="true" className="mt-0.5 size-5 flex-none text-muted" />
-              )}
-              {/* A closed one says its session whole. */}
-              <span
-                className={`min-w-0 [overflow-wrap:anywhere] ${open(wod) ? 'line-clamp-2' : ''}`}
-              >
-                <span id={nameId} className="font-bold">
-                  {wodName(wod)}
-                </span>
-                <span id={textId} className="text-muted">
-                  {text && <> · {text}</>}
-                </span>
-              </span>
-            </Row>
-            {/* Unchecked, these fields go, and what they held. */}
-            {checked.includes(wod) && (
-              <WodResultFields wod={wod} division={division} forAdmin={forAdmin} />
-            )}
-          </div>
-        );
-      })}
+      {mainWod === undefined ? (
+        wods.map(box)
+      ) : (
+        <>
+          {wods.filter(({ id }) => id === mainWod).map(box)}
+          {others.length > 0 && (
+            <button
+              type="button"
+              aria-expanded={showsOthers}
+              onClick={() => setShowsOthers(!showsOthers)}
+              className="min-h-11 self-start text-left font-semibold text-accent underline underline-offset-4 hover-link"
+            >
+              {t('wodValidation.others')}
+            </button>
+          )}
+          {others.filter((wod) => showsOthers || checked.includes(wod)).map(box)}
+        </>
+      )}
       <FieldError id={`${name}-error`} message={error?.message} />
     </fieldset>
   );

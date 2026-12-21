@@ -29,6 +29,11 @@ describe('ActivityCreatePage', () => {
     );
   });
 
+  it('opens the entry of a WOD for an address with one', async () => {
+    renderAt(`/activities/new?from=${CHALLENGE_ID}&wod=nope`);
+    expect(await screen.findByText(/^Ce WOD ne peut pas être validé/)).toBeInTheDocument();
+  });
+
   it('goes back to the challenge it was opened from', () => {
     renderAt(`/activities/new?from=${CHALLENGE_ID}`);
     expect(screen.getByRole('link', { name: 'Retour au défi' })).toHaveAttribute(

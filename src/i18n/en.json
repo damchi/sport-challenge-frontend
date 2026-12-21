@@ -753,6 +753,18 @@
     "back": "Back to my activities",
     "backToChallenge": "Back to the challenge"
   },
+  "wodValidation": {
+    "title": "Log a WOD",
+    "result": "Your result",
+    "noResult": "Enter the result of at least one WOD to log it.",
+    "startHint": "The start moves back by the duration you enter, unless you change it.",
+    "others": "Log another WOD of the week too",
+    "unavailable": "This WOD can't be logged: it is no longer in the program, its week isn't open for results, you have already entered it, or you aren't taking part in the challenge. You can still add an activity.",
+    "submit": {
+      "label": "Log the WOD",
+      "busy": "Saving…"
+    }
+  },
   "activityEdit": {
     "title": "Edit activity",
     "submit": {

@@ -771,6 +771,18 @@
     "back": "Retour à mes activités",
     "backToChallenge": "Retour au défi"
   },
+  "wodValidation": {
+    "title": "Valider un WOD",
+    "result": "Ton résultat",
+    "noResult": "Saisis le résultat d'au moins un WOD pour valider.",
+    "startHint": "Le début recule de la durée que tu saisis, sauf si tu le changes.",
+    "others": "Valider aussi un autre WOD de la semaine",
+    "unavailable": "Ce WOD ne peut pas être validé : il n'est plus au programme, sa semaine n'est pas ouverte à la saisie, tu l'as déjà saisi ou tu ne participes pas au défi. Tu peux quand même ajouter une activité.",
+    "submit": {
+      "label": "Valider le WOD",
+      "busy": "Enregistrement…"
+    }
+  },
   "activityEdit": {
     "title": "Modifier l'activité",
     "submit": {

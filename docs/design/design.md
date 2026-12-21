@@ -738,7 +738,7 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      jour l'un sous l'autre, dans l'ordre de création, sous un seul titre de
      jour (✅ Q-M, décision du 2026-12-13, SC-WEB-415) ; chaque WOD, la carte
      « affiche » (SC-WEB-417).
-     « Valider ce WOD » (SC-WEB-474) : lien en bouton bordé sur la carte, avant
+     « Valider ce WOD » (SC-WEB-483) : lien en bouton bordé sur la carte, avant
      « Classement », quand le participant peut saisir ce WOD (README §2,
      Activités) ; déjà saisi : « Modifier mon résultat ».
      Choix de la semaine (SC-WEB-180) : puces S1…Sn (44 px, rayon 10 px,
@@ -1025,7 +1025,8 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
      `· séries pas toutes finies.png`, `· For Time en plusieurs parties.png`,
      `· AMRAP en plusieurs parties.png`) : « ‹ Retour au défi » ; « Ton
      résultat » avec ce WOD seul, déjà coché, puis « Valider aussi un autre
-     WOD de la semaine », qui montre les autres ; ensuite « Début » et « Durée
+     WOD de la semaine », qui montre les autres ; ensuite « Début » (il recule
+     de la durée saisie, README §2, Activités) et « Durée
      de la séance », sans choix du sport ; bouton « Valider le WOD », puis
      retour au Programme.
    - Carte « Résumé » (sport, début avec le jour, durée, distance), remplie

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { RecordedResult } from '../activity';
+import { CROSSFIT } from '../challengeCreate';
 import { toZonedDateTime, zonedDateTime } from '../challengeWindow';
 import { typedSets, wodResultSchema, type ResultWod } from './score';
 import { characterCount, hasOnlyAllowedCharacters, visibleCount } from './text';
@@ -312,6 +313,51 @@ export const EMPTY_ACTIVITY_INPUT: ActivityCreateInput = {
   elevation_m: '',
 };
 
+/** The start's fields for `instant`, in `timeZone`. */
+function startFields(instant: Date, timeZone: string) {
+  const [start_date = '', time = ''] = toZonedDateTime(instant, timeZone).split('T');
+  const [start_hour = '', start_minute = ''] = time.split(':');
+  return { start_date, start_hour, start_minute };
+}
+
+/**
+ * The entry that validates `wod`, opened at `now`: CrossFit, this WOD
+ * checked, started now. Its `week` over but not locked yet: the last day of
+ * that week, the time left to type (owner's decision of 2026-12-20).
+ */
+export function wodEntryValues(
+  {
+    challenge,
+    wod,
+    week,
+  }: { challenge: { id: string }; wod: ChosenWod; week: { ends_at: string } },
+  now: Date,
+  timeZone: string,
+): ActivityCreateInput {
+  const weekEnd = Date.parse(week.ends_at);
+  const start =
+    now.getTime() < weekEnd
+      ? startFields(now, timeZone)
+      : { start_date: startFields(new Date(weekEnd - 1), timeZone).start_date };
+  return {
+    ...EMPTY_ACTIVITY_INPUT,
+    ...start,
+    sport_code: CROSSFIT,
+    wod_choices: { [challenge.id]: [wod] },
+  };
+}
+
+/**
+ * The start of a session that ends at `now`, for the duration typed: once
+ * recorded, it is over (owner's decision of 2026-12-20). Undefined while the
+ * duration or the start does not read as one.
+ */
+export function startBeforeNow(input: ActivityCreateInput, now: Date, timeZone: string) {
+  const { start, durationSeconds: duration } = activityDraft(input, timeZone);
+  if (!start || duration === undefined) return undefined;
+  return startFields(new Date(now.getTime() - duration * 1000), timeZone);
+}
+
 /** What is entered so far that reads as a value, for a summary of the entry. */
 interface ActivityDraft {
   start?: Date;
@@ -412,17 +458,10 @@ export function activityFormValues(
     elevation_gain_meters: elevation,
   } = activity;
   const part = (value: number) => (value === 0 ? '' : String(value));
-  const [startDate = '', startTime = ''] = toZonedDateTime(
-    new Date(activity.started_at),
-    timeZone,
-  ).split('T');
-  const [startHour = '', startMinute = ''] = startTime.split(':');
   return {
     sport_code: activity.sport_code,
     sport_label: activity.sport_label ?? '',
-    start_date: startDate,
-    start_hour: startHour,
-    start_minute: startMinute,
+    ...startFields(new Date(activity.started_at), timeZone),
     hours: part(Math.floor(duration / 3600)),
     minutes: part(Math.floor(duration / 60) % 60),
     seconds: part(duration % 60),
