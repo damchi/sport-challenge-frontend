@@ -19,7 +19,7 @@ type ResultValue = { written: string; spoken?: string };
  * the others null.
  */
 export function wodResultValue(
-  // `set_times` optional: the admin journal does not read them yet (SC-WEB-475).
+  // `set_times` optional: the admin journal keeps them for a `set_times` result alone.
   result: Pick<
     WodResult,
     'scoring' | 'variant' | 'time_seconds' | 'rounds' | 'reps' | 'max_value' | 'max_unit'
@@ -76,8 +76,7 @@ export function wodResultValue(
 /**
  * A time per set (Q-AG): all finished, their total, « 12:48 »; some, how many
  * and their total, « 3 séries sur 5 · 7:13 »; none, « 0 série sur 5 ».
- * Without its times (a line of the journal written before them), nothing
- * rather than a guessed « 0:00 ».
+ * Without its times, nothing rather than a guessed « 0:00 ».
  */
 function setTimesValue(times: readonly (number | null)[], t: TFunction): ResultValue {
   if (times.length === 0) return { written: '' };

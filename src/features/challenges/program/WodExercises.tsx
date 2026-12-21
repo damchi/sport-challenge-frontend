@@ -60,7 +60,10 @@ export function WodExercises({ wod, level }: { wod: ShownExercises; level: numbe
   // A heading level computed from the card's, at most h6.
   const Heading = `h${Math.min(level, 6)}` as 'h6';
   return parts.map((part, index) => {
-    const heading = partHeading(wod.format, part.rounds, index === parts.length - 1);
+    const isLast = index === parts.length - 1;
+    const heading = partHeading(wod.format, part.rounds, isLast);
+    // Without the type (a journal line), the last part may be done once or until the end.
+    const unknown = !wod.format && isLast && heading.kind === 'once';
     const what =
       heading.kind === 'rounds'
         ? t('challengeProgram.card.rounds', { count: heading.count })
@@ -68,7 +71,9 @@ export function WodExercises({ wod, level }: { wod: ShownExercises; level: numbe
     return (
       <div key={index}>
         <Heading className="mb-1 text-xs font-bold tracking-[0.6px] text-muted uppercase">
-          {t('challengeProgram.card.part', { index: index + 1, what })}
+          {unknown
+            ? t('wodForm.parts.title', { number: index + 1 })
+            : t('challengeProgram.card.part', { index: index + 1, what })}
         </Heading>
         <PartExercises format={wod.format} part={part} />
       </div>
