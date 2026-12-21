@@ -183,11 +183,23 @@ function ActionRow({ action, at }: { action: AdminAction; at: (instant: string) 
                   <dt className="font-mono text-xs text-muted">{field}</dt>
                   <dd className="break-words">
                     {t('admin.journal.values.before')}{' '}
-                    {before !== undefined ? <JournalValue field={field} value={before} /> : none}
+                    {before !== undefined ? (
+                      <JournalValue
+                        field={field}
+                        value={before}
+                        format={action.old_value?.format}
+                      />
+                    ) : (
+                      none
+                    )}
                   </dd>
                   <dd className="break-words">
                     {t('admin.journal.values.after')}{' '}
-                    {after !== undefined ? <JournalValue field={field} value={after} /> : none}
+                    {after !== undefined ? (
+                      <JournalValue field={field} value={after} format={action.new_value?.format} />
+                    ) : (
+                      none
+                    )}
                   </dd>
                 </div>
               ))}

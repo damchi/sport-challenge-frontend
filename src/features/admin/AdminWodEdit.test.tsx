@@ -111,6 +111,33 @@ describe('AdminWodEdit', () => {
       .getAllByRole('option')
       .map((option) => option.getAttribute('value'));
 
+  it('adds a part to a scored WOD of a locked week', async () => {
+    const { sent } = open();
+    await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD Fran' });
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie' }));
+    const second = within(screen.getByRole('region', { name: 'Partie 2' }));
+    fireEvent.change(second.getByRole('textbox', { name: 'Nombre de séries' }), {
+      target: { value: '3' },
+    });
+    fireEvent.click(second.getByRole('button', { name: '+ Ajouter un exercice' }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Box jumps' }));
+    fireEvent.click(screen.getByRole('button', { name: "Ajouter l'exercice" }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Reps, hommes, Box jumps' }), {
+      target: { value: '15' },
+    });
+    fireEvent.click(previewButton());
+
+    await waitFor(() =>
+      expect(sent[0]).toMatchObject({
+        dry_run: true,
+        parts: [
+          fran.parts[0],
+          { rounds: 3, exercises: [{ code: 'box_jump', quantity: { men: 15 } }] },
+        ],
+      }),
+    );
+  });
+
   it('opens an editable WOD on every day of the challenge, past included', async () => {
     open(cindy.id);
     expect(

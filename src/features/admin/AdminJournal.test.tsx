@@ -176,6 +176,98 @@ describe('AdminJournal', () => {
     expect(erased.queryByText('Voir les valeurs')).not.toBeInTheDocument();
   });
 
+  it('writes the exercises of a WOD as its card, and the time of each set', async () => {
+    const line = (id: string, oldValue: object, newValue: object) => ({
+      ...mockAdminActions[0],
+      ...{ id, action: 'wod.update', target_type: 'wod', target_id: id },
+      ...{ old_value: oldValue, new_value: newValue },
+    });
+    const thrusters = { code: 'thruster', unit: 'reps', quantity: { men: 21 } };
+    const sets = { scoring: 'set_times', variant: null, rx: true, time_seconds: null };
+    server.use(
+      http.get('*/api/v1/admin/actions', () =>
+        HttpResponse.json({
+          items: [
+            line(
+              '60000000-0000-4000-8000-000000000011',
+              { parts: [{ exercises: [thrusters] }], start_interval_seconds: null },
+              {
+                parts: [
+                  { exercises: [{ ...thrusters, scaled: { quantity: { men: 15 } } }], rounds: 5 },
+                ],
+                start_interval_seconds: 210,
+              },
+            ),
+            // Written before the exercises: shown as is.
+            line('60000000-0000-4000-8000-000000000012', { description: '21-15-9' }, { parts: 3 }),
+            {
+              ...line('60000000-0000-4000-8000-000000000013', {}, {}),
+              ...{ action: 'activity.update', target_type: 'activity' },
+              new_value: {
+                wod_results: [{ ...sets, rounds: null, reps: null, set_times: [122, null] }],
+              },
+            },
+          ],
+          next_cursor: null,
+        }),
+      ),
+    );
+    renderJournal();
+
+    const changed = await row(0);
+    fireEvent.click(changed.getByText('Voir les valeurs'));
+    expect(changed.getByText('parts').closest('div')).toHaveTextContent(
+      /^partsAvant : 21 ThrustersAprès : 5 séries21 ThrustersVersion assouplie \(Scaled\)15 Thrusters$/,
+    );
+    expect(changed.getByText('start_interval_seconds').closest('div')).toHaveTextContent(
+      /^start_interval_secondsAvant : nullAprès : 3.min 30.s$/,
+    );
+
+    const older = await row(1);
+    fireEvent.click(older.getByText('Voir les valeurs'));
+    expect(older.getByText('description').closest('div')).toHaveTextContent('Avant : 21-15-9');
+    expect(older.getByText('parts').closest('div')).toHaveTextContent('Après : 3');
+
+    const activity = await row(2);
+    fireEvent.click(activity.getByText('Voir les valeurs'));
+    const results = activity.getByText('wod_results').closest('div');
+    expect(results).toHaveTextContent(/1 série sur 2 · 2:02/);
+    expect(results).toHaveTextContent(/2:02 · –.*Série 2 pas finie/);
+  });
+
+  it('does not guess how the last part of a WOD goes when the line lacks its type', async () => {
+    const parts = [
+      { exercises: [{ code: 'thruster', unit: 'reps', quantity: { men: 21 } }] },
+      { exercises: [{ name: 'Wall walk', unit: 'reps', quantity: { men: 5 } }] },
+    ];
+    server.use(
+      http.get('*/api/v1/admin/actions', () =>
+        HttpResponse.json({
+          items: [
+            {
+              ...mockAdminActions[0],
+              ...{ action: 'wod.update', target_type: 'wod' },
+              ...{ old_value: { parts }, new_value: { format: 'amrap', parts } },
+            },
+          ],
+          next_cursor: null,
+        }),
+      ),
+    );
+    renderJournal();
+
+    const changed = await row(0);
+    fireEvent.click(changed.getByText('Voir les valeurs'));
+    expect(
+      changed.getAllByRole('heading', { name: /^Partie/ }).map((heading) => heading.textContent),
+    ).toEqual([
+      'Partie 1 · une fois',
+      'Partie 2',
+      'Partie 1 · une fois',
+      "Partie 2 · tours jusqu'à la fin",
+    ]);
+  });
+
   it('keeps one kind of target, in the address', async () => {
     const queries = recordQueries();
     const router = renderJournal();

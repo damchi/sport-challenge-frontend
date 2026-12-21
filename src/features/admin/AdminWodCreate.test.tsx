@@ -124,6 +124,31 @@ describe('AdminWodCreate', () => {
     expect(sent[1]).toMatchObject({ dry_run: false, reason: 'WOD oublié', day: '2026-11-02' });
   });
 
+  it('adds a For Time in sets with its start in a locked week (Q-AG)', async () => {
+    const { sent } = open();
+    const type = (name: string, value: string, scope: HTMLElement = document.body) =>
+      fireEvent.change(within(scope).getByRole('textbox', { name }), { target: { value } });
+    fireEvent.change(await screen.findByLabelText('Jour'), { target: { value: '2026-11-02' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'For Time' }));
+    fireEvent.click(screen.getByRole('button', { name: '+ Ajouter un exercice' }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Thrusters' }));
+    fireEvent.click(screen.getByRole('button', { name: "Ajouter l'exercice" }));
+    type('Reps, hommes, Thrusters', '21');
+    type('Nombre de séries', '5');
+    const start = screen.getByRole('group', { name: 'Départ toutes les (facultatif)' });
+    type('Minutes', '3', start);
+    type('Secondes', '30', start);
+    fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+
+    await waitFor(() =>
+      expect(sent[0]).toMatchObject({
+        dry_run: true,
+        start_interval_seconds: 210,
+        parts: [{ rounds: 5, exercises: [{ code: 'thruster', quantity: { men: 21 } }] }],
+      }),
+    );
+  });
+
   it('opens the form again with the entry sent, back from the preview', async () => {
     open();
     await fillAndPreview();

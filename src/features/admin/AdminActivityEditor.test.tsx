@@ -505,6 +505,29 @@ describe('AdminActivityEditor', () => {
       ]);
     });
 
+    it('sends the time of each set of a WOD in sets, in a locked week', async () => {
+      const sets = { format: 'for_time', variant: null, scoring: 'set_times' };
+      const parts = [{ rounds: 2, exercises: [{ name: 'Burpees', unit: 'reps' }] }];
+      const wod = { ...wods[1], ...sets, start_interval_seconds: 180, parts };
+      server.use(
+        http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods: [wod] })),
+      );
+      const sent = serve();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fillSession();
+      fireEvent.click(await screen.findByRole('checkbox', { name: /Murph/ }));
+      type(textbox('Série 1 : minutes'), '2');
+      type(textbox('Série 1 : secondes'), '18');
+      type(textbox('Série 2 : minutes'), '2');
+      type(textbox('Série 2 : secondes'), '24');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+
+      await waitFor(() => expect(sent).toHaveLength(1));
+      expect(sent[0]?.body.wod_results).toEqual([
+        { wod_id: 'murph', rx: false, set_times: [138, 144] },
+      ]);
+    });
+
     it('keeps the WOD chosen and its scores when back from the preview', async () => {
       const sent = serve();
       renderEditor(`/admin/users/${marie.id}/activities/new`);

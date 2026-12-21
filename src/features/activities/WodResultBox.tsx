@@ -54,7 +54,7 @@ export function WodResultBox({
 }
 
 /** « 2:02 · 2:26 · – », each set read out: « Série 3 pas finie ». */
-function SetTimes({ times }: { times: readonly (number | null)[] }) {
+export function SetTimes({ times }: { times: readonly (number | null)[] }) {
   const { t } = useTranslation();
   return (
     <>
