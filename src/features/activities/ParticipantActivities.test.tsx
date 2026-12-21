@@ -33,6 +33,7 @@ const run: ParticipantActivity = {
   pace_seconds_per_km: 333,
   contributions: [],
   locked: false,
+  wod_results: [],
   week: 3,
 };
 
@@ -208,6 +209,53 @@ describe('ParticipantActivities', () => {
     expect(
       screen.getAllByRole('link', { name: /^Participants \d+$/, current: 'page' }),
     ).toHaveLength(2);
+  });
+
+  it('shows the result of the WOD of an activity, as in « Mes activités »', async () => {
+    answer();
+    listing([
+      {
+        ...run,
+        sport_code: 'crossfit',
+        wod_results: [
+          {
+            challenge_id: id,
+            wod_id: '00000000-0000-4000-8000-0000000006a3',
+            wod_title: 'Fran',
+            day: '2026-12-01',
+            format: 'for_time',
+            variant: null,
+            scoring: 'time',
+            duration_seconds: null,
+            rx: true,
+            time_seconds: 342,
+            rounds: null,
+            reps: null,
+            max_value: null,
+            set_times: null,
+            max_unit: null,
+          },
+          {
+            ...{ challenge_id: id, wod_id: '00000000-0000-4000-8000-0000000006a4' },
+            ...{ wod_title: 'Intervalles', day: '2026-12-02', format: 'for_time', variant: null },
+            ...{ scoring: 'set_times', duration_seconds: null, rx: true, time_seconds: null },
+            ...{ rounds: null, reps: null, max_value: null, max_unit: null },
+            set_times: [122, 146, 165, null, null],
+          },
+        ],
+      },
+    ]);
+    renderAt(path);
+
+    const activity = within(await list()).getByRole('article');
+    expect(within(activity).getByRole('heading', { level: 3, name: 'Fran' })).toBeInTheDocument();
+    expect(within(activity).getByText('mardi 1 déc.')).toBeInTheDocument();
+    expect(within(activity).getAllByText('For Time')).toHaveLength(2);
+    expect(within(activity).getByText('5:42')).toBeInTheDocument();
+    expect(within(activity).getAllByText('Rx')).toHaveLength(2);
+    expect(within(activity).getByText('3 séries sur 5 · 7:13')).toBeInTheDocument();
+    expect(within(activity).getByText('2:02 · 2:26 · 2:45 · – · –')).toBeInTheDocument();
+    expect(within(activity).getByText('Série 4 pas finie')).toBeInTheDocument();
   });
 
   it('opens for a creator too', async () => {

@@ -10,7 +10,7 @@ export type AdminActivityFields = Omit<
 
 /** What an admin does to an account's activity, in any week. */
 export type AdminActivityChange =
-  | { kind: 'add'; userId: string; activity: AdminActivityFields }
+  | { kind: 'add'; userId: string; activity: AdminActivityFields; idempotencyKey: string }
   | { kind: 'edit'; activityId: string; activity: AdminActivityFields }
   | { kind: 'delete'; activityId: string };
 
@@ -18,7 +18,8 @@ export type AdminActivityChange =
  * Makes a change to an account's activity, as `RecomputeFlow` sends it:
  * previewed (`dry_run`), then made with the reason. Locked weeks and finished
  * challenges refuse nothing; the server judges again every challenge where
- * the activity counts, and says which.
+ * the activity counts, and says which. An addition carries its idempotency
+ * key, the preview included: a `dry_run` leaves it free.
  */
 export async function sendAdminActivityChange(
   client: ApiClient,
@@ -28,7 +29,10 @@ export async function sendAdminActivityChange(
   switch (change.kind) {
     case 'add': {
       const { data } = await client.POST('/api/v1/admin/users/{userId}/activities', {
-        params: { path: { userId: change.userId } },
+        params: {
+          path: { userId: change.userId },
+          header: { 'Idempotency-Key': change.idempotencyKey },
+        },
         body: { ...change.activity, ...body },
       });
       return data;

@@ -5,7 +5,7 @@ type CategoryRanking = Leaderboard['categories'][number];
 type OverallEntry = components['schemas']['OverallEntry'];
 
 /** A category's whole ranking, as the mocks and tests write it. */
-export type FullRanking = Pick<CategoryRanking, 'type' | 'ranked_count' | 'entries'>;
+export type FullRanking = Pick<CategoryRanking, 'type' | 'division' | 'ranked_count' | 'entries'>;
 
 type CutLine = { rank: number | null; user: { id: string }; abandoned: boolean };
 
@@ -32,11 +32,14 @@ const medalCount = (entry: OverallEntry) => entry.gold + entry.silver + entry.br
 function overallOf(categories: readonly FullRanking[]): OverallEntry[] {
   const lines = (categories[0]?.entries ?? []).map((participant) => {
     // In category order: each medal with the category of its podium.
-    const won = categories.flatMap((category) =>
-      category.entries
-        .filter((entry) => entry.user.id === participant.user.id && onCategoryPodium(entry))
-        // shortcut: the final podiums only (week null), the mocks have no weekly rankings.
-        .map((entry) => ({ category: category.type, week: null, place: placeOf(entry.rank) })),
+    const won = categories.flatMap(({ type, entries }) =>
+      // The WOD gives no medal: its CrossFit challenge has no overall ranking.
+      type === 'wod'
+        ? []
+        : entries
+            .filter((entry) => entry.user.id === participant.user.id && onCategoryPodium(entry))
+            // shortcut: the final podiums only (week null), the mocks have no weekly rankings.
+            .map((entry) => ({ category: type, week: null, place: placeOf(entry.rank) })),
     );
     const wonAt = (place: Place) => won.filter((medal) => medal.place === place);
     return {
@@ -94,10 +97,12 @@ function cut<Entry extends CutLine>(
 
 /**
  * The leaderboard as the API answers `query` (openapi.yaml): every category,
- * or the one of `category` alone, and the overall ranking by medals, given
- * with every category or alone with `category=overall` (null with another
- * category). Each ranking is cut (see `cut`); the overall podium holds the
- * ranks 1 to 3 with a medal.
+ * or the one of `category` (and `division`) alone, and the overall ranking by
+ * medals, given with every category or alone with `category=overall` (null
+ * with another category, and in a CrossFit challenge: WOD).
+ * Each ranking is cut (see `cut`); the overall podium holds the ranks 1 to 3
+ * with a medal. `week` is given back, locked before week 3 (the current one
+ * of the mocks).
  */
 export function answerLeaderboard(
   computedAt: string,
@@ -106,17 +111,25 @@ export function answerLeaderboard(
   myId: string,
 ): Leaderboard {
   const asked = query.get('category');
-  const shown = asked ? categories.filter((category) => category.type === asked) : categories;
-  const overall = overallOf(categories);
+  const division = query.get('division');
+  const week = query.get('week');
+  const shown = categories.filter(
+    (category) =>
+      (!asked || category.type === asked) && (!division || category.division === division),
+  );
+  // A CrossFit challenge (WOD) has no overall ranking.
+  const crossfit = categories.some(({ type }) => type === 'wod');
+  const overall = crossfit ? null : overallOf(categories);
   return {
     computed_at: computedAt,
-    week: null,
+    wod: null,
+    week: week === null ? null : { number: Number(week), locked: Number(week) < 3 },
     categories: shown.map((category) => ({
       ...category,
       ...cut(category.entries, onCategoryPodium, query, myId),
     })),
     overall:
-      asked === null || asked === 'overall'
+      overall && (asked === null || asked === 'overall')
         ? {
             ranked_count: overall.filter((line) => !line.abandoned).length,
             ...cut(

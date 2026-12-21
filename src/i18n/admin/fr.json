@@ -38,7 +38,8 @@
       "tasks": {
         "close-weeks": "Clôture des semaines",
         "finalize-challenges": "Fin des défis",
-        "retry-auth0-deletions": "Suppressions Auth0"
+        "retry-auth0-deletions": "Suppressions Auth0",
+        "purge-deleted-subjects": "Purge des comptes supprimés"
       }
     },
     "version": "Version de l'API : {{version}} ({{commit}})"
@@ -147,12 +148,18 @@
     "participant": {
       "add": "Participant ajouté",
       "exclude": "Participant exclu",
-      "reinstate": "Participant réintégré"
+      "reinstate": "Participant réintégré",
+      "division": "Division d'un participant changée"
     },
     "activity": {
       "create": "Activité ajoutée",
       "update": "Activité corrigée",
       "delete": "Activité supprimée"
+    },
+    "wod": {
+      "create": "WOD ajouté",
+      "update": "WOD modifié",
+      "delete": "WOD supprimé"
     }
   },
   "users": {
@@ -191,6 +198,8 @@
       "firstName": "Prénom",
       "lastName": "Nom",
       "email": "E-mail",
+      "division": "Division",
+      "noDivision": "Aucune",
       "missing": "Non renseigné",
       "createdAt": "Inscrit le",
       "deletedAt": "Supprimé le",
@@ -251,7 +260,8 @@
       "challenge": "Défi",
       "participant": "Participant",
       "activity": "Activité",
-      "user": "Compte"
+      "user": "Compte",
+      "wod": "WOD"
     },
     "target": {
       "sheet": {
@@ -299,6 +309,9 @@
     "to": "à",
     "nothing": "Aucun rang ni aucune valeur ne change.",
     "others": "Les autres rangs ne bougent pas.",
+    "points": "Points par semaine",
+    "week": "Semaine",
+    "provisional": "Provisoire",
     "elimination": {
       "removed": "Élimination : {{name}} n'est plus éliminé en semaine {{week}}.",
       "given": "Élimination : {{name}} est éliminé en semaine {{week}}.",
@@ -364,7 +377,14 @@
     "minSession": "Durée minimale d'une séance",
     "serverInvalid": "Valeur refusée. Vérifie-la, puis relance l'aperçu.",
     "bounds": "Les bornes ne changent pas : {{minWeeks}} à {{maxWeeks}} semaines.",
-    "invalid": "Un champ est refusé : corrige-le, puis relance l'aperçu."
+    "invalid": "Un champ est refusé : corrige-le, puis relance l'aperçu.",
+    "fixedTimeZone": "Le fuseau d'un défi CrossFit ne se change pas.",
+    "fixedCategories": "Le sport de référence et les catégories d'un défi CrossFit ne se changent pas.",
+    "errors": {
+      "wod_outside_challenge": "Un WOD se retrouverait hors du défi avec cette durée ou ce premier jour : supprime-le ou déplace-le d'abord, puis relance l'aperçu.",
+      "wod_session_separated": "Avec ce premier jour, une séance ne serait plus dans la même semaine que le WOD dont elle porte un score : choisis un autre premier jour, puis relance l'aperçu.",
+      "no_creator": "Avec ces réglages, ce défi serait à venir ou en cours sans aucun créateur : nomme d'abord un créateur depuis la fiche du défi, puis refais ces changements."
+    }
   },
   "participants": {
     "title": "Participants",
@@ -390,7 +410,8 @@
     "help": {
       "exclude": "Exclu, il est éliminé de toutes les catégories et affiché « a abandonné ». Tu pourras le réintégrer.",
       "excludeCreator": "Exclu, il est éliminé de toutes les catégories et affiché « a abandonné », mais garde son rôle de créateur : retire-le à part. Tu pourras le réintégrer.",
-      "reinstate": "Réintégré, il redevient actif : les semaines déjà verrouillées sont jugées de nouveau avec lui."
+      "reinstate": "Réintégré, il redevient actif : les semaines déjà verrouillées sont jugées de nouveau avec lui.",
+      "division": "La division sert aux classements du WOD de ce défi. L'actuelle n'est pas affichée ici, et celle du profil du compte ne change pas."
     },
     "search": {
       "label": "Rechercher le compte à ajouter par pseudo, nom ou e-mail",
@@ -434,6 +455,20 @@
         "reasonTitle": "Confirmer le retrait du rôle",
         "confirm": "Retirer le rôle",
         "made": "{{name}} n'est plus créateur du défi."
+      },
+      "divisionMen": {
+        "button": "Mettre en division Hommes",
+        "title": "Mettre {{name}} en division Hommes",
+        "reasonTitle": "Confirmer la division",
+        "confirm": "Mettre en division Hommes",
+        "made": "{{name}} est maintenant en division Hommes dans ce défi."
+      },
+      "divisionWomen": {
+        "button": "Mettre en division Femmes",
+        "title": "Mettre {{name}} en division Femmes",
+        "reasonTitle": "Confirmer la division",
+        "confirm": "Mettre en division Femmes",
+        "made": "{{name}} est maintenant en division Femmes dans ce défi."
       }
     },
     "errors": {
@@ -445,6 +480,7 @@
       "not_active_participant": "Ce compte ne participe pas à ce défi.",
       "last_creator": "C'est le dernier créateur du défi : nomme d'abord un autre créateur.",
       "not_found": "Ce compte ne participe plus à ce défi.",
+      "not_crossfit_challenge": "Ce défi n'est pas un défi CrossFit : il n'a pas de divisions.",
       "challenge_not_found": "Ce défi n'existe plus ou a été supprimé."
     }
   },
@@ -472,11 +508,42 @@
     },
     "errors": {
       "activity_overlap": "Cette activité chevauche une autre activité de ce compte. Vérifie le début et la durée.",
-      "profile_incomplete": "Ce compte n'a pas encore indiqué son prénom et son nom : on ne peut pas lui ajouter d'activité.",
+      "profile_incomplete": "Ce compte n'a pas encore complété son profil (prénom, nom et division) : on ne peut pas lui ajouter d'activité.",
       "user_not_found": "Ce compte n'existe plus.",
-      "activity_not_found": "Cette activité n'existe plus : elle a peut-être été supprimée entre-temps."
+      "activity_not_found": "Cette activité n'existe plus : elle a peut-être été supprimée entre-temps.",
+      "wod_already_entered": "Ce compte a déjà saisi ce WOD dans une autre activité : il se saisit une seule fois."
     },
-    "zoned": "{{start}} ({{zone}})"
+    "zoned": "{{start}} ({{zone}})",
+    "sessionWods": {
+      "empty": "Pas de WOD cette semaine.",
+      "carried": "déjà saisi dans sa séance du {{start}}"
+    },
+    "removeWod": {
+      "title_one": "Retirer le WOD ?",
+      "title_many": "Retirer les WOD ?",
+      "title_other": "Retirer les WOD ?",
+      "scores_not_allowed_one": "Cette activité n'est plus du CrossFit : elle ne peut plus garder les scores de son WOD.",
+      "scores_not_allowed_many": "Cette activité n'est plus du CrossFit : elle ne peut plus garder les scores de ses WOD.",
+      "scores_not_allowed_other": "Cette activité n'est plus du CrossFit : elle ne peut plus garder les scores de ses WOD.",
+      "wod_other_week_one": "La nouvelle date de début n'est plus dans la semaine de ce WOD.",
+      "wod_other_week_many": "La nouvelle date de début n'est plus dans la semaine de ces WOD.",
+      "wod_other_week_other": "La nouvelle date de début n'est plus dans la semaine de ces WOD.",
+      "wod_part_unavailable_one": "Ce WOD ne compte plus à cette date, ou ce compte ne fait plus partie de son défi.",
+      "wod_part_unavailable_many": "Ces WOD ne comptent plus à cette date, ou ce compte ne fait plus partie de leur défi.",
+      "wod_part_unavailable_other": "Ces WOD ne comptent plus à cette date, ou ce compte ne fait plus partie de leur défi.",
+      "details_one": "À l'enregistrement de la modification, les scores de ce WOD seront supprimés ; l'activité reste. Garde le WOD pour corriger la saisie.",
+      "details_many": "À l'enregistrement de la modification, seuls les scores de ces WOD seront supprimés ; l'activité reste. Garde les WOD pour corriger la saisie.",
+      "details_other": "À l'enregistrement de la modification, seuls les scores de ces WOD seront supprimés ; l'activité reste. Garde les WOD pour corriger la saisie.",
+      "confirm_one": "Retirer le WOD et voir l'aperçu",
+      "confirm_many": "Retirer les WOD et voir l'aperçu",
+      "confirm_other": "Retirer les WOD et voir l'aperçu",
+      "cancel_one": "Garder le WOD",
+      "cancel_many": "Garder les WOD",
+      "cancel_other": "Garder les WOD"
+    },
+    "summary": {
+      "note": "L'allure et la vitesse sont calculées à partir de la durée et de la distance. L'aperçu montre ce que l'activité apporte à chacun des défis du compte."
+    }
   },
   "lifecycle": {
     "delete": {
@@ -505,11 +572,51 @@
       "made": "« {{title}} » est restauré et ses classements sont recalculés."
     }
   },
+  "wods": {
+    "title": "Programme",
+    "empty": "Aucun WOD n'est publié dans ce défi.",
+    "delete": {
+      "button": "Supprimer",
+      "label": "Supprimer le WOD {{name}}",
+      "title": "Supprimer le WOD {{name}}",
+      "reasonTitle": "Supprimer le WOD ?",
+      "confirm": "Supprimer le WOD",
+      "made": "Le WOD {{name}} est supprimé et les classements sont recalculés."
+    },
+    "create": {
+      "title": "Ajouter un WOD",
+      "note": "<b>Mode admin.</b> Le WOD s'ajoute sur n'importe quel jour du défi, jours passés, semaines verrouillées et jours qui ont déjà un WOD compris. Les classements des semaines touchées sont recalculés.",
+      "change": "Ajouter le WOD {{name}}",
+      "reasonTitle": "Ajouter le WOD ?",
+      "confirm": "Ajouter le WOD",
+      "made": "Le WOD {{name}} est ajouté et les classements sont recalculés."
+    },
+    "edit": {
+      "button": "Modifier",
+      "label": "Modifier le WOD {{name}}",
+      "made": "Le WOD {{name}} est modifié et les classements sont recalculés.",
+      "title": "Modifier le WOD {{name}}",
+      "note": "<b>Mode admin.</b> Le WOD se modifie même déjà saisi ou dans une semaine verrouillée, et va sur n'importe quel jour du défi, passé compris ; hors de sa semaine, le déplacement est refusé s'il garde des scores qui comptent. Changer le type, la variante, la durée ou le time cap supprime les scores qui ne comptent pas et ne sont plus valides. Dès qu'un score compte, le type et la variante ne changent plus, ni une durée ou un time cap qui le rendrait invalide.",
+      "dayScored": "Un résultat de ce WOD compte déjà : hors de sa semaine, le déplacement est refusé.",
+      "deleted": "Ce défi est supprimé : restaure-le avant de changer ses WOD.",
+      "preview": "Voir l'aperçu",
+      "previewing": "Calcul de l'aperçu…",
+      "reasonTitle": "Modifier le WOD ?",
+      "confirm": "Enregistrer la modification"
+    },
+    "errors": {
+      "not_crossfit_challenge": "Ce défi n'est pas un défi CrossFit : il n'a pas de WOD.",
+      "wod_session_separated": "Ce WOD garde des scores qui comptent : il ne change de jour que dans la semaine de ces scores. Choisis un jour de cette semaine.",
+      "wod_scored": "Un résultat de ce WOD compte déjà : son type et sa variante ne changent plus, ni une durée ou un time cap qui le rendrait invalide. Corrige ou retire d'abord ce résultat, puis relance l'aperçu.",
+      "challenge_not_found": "Ce défi n'existe plus ou a été supprimé."
+    }
+  },
   "account": {
     "update": {
       "button": "Modifier le profil",
       "save": "Enregistrer",
       "pseudoHint": "3 à 20 caractères : lettres, chiffres, _, . ou -. Vide, le pseudo est retiré.",
+      "divisionHint": "Dans les défis CrossFit déjà rejoints, la division reste la même.",
       "field": "{{label}} : {{before}} → {{after}}",
       "reasonTitle": "Modifier le profil ?",
       "summary": "Le profil de {{name}} change ainsi :",

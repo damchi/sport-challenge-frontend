@@ -10,6 +10,7 @@ import {
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { isChallengeId } from '../../domain/challenge';
+import { CROSSFIT } from '../../domain/challengeCreate';
 import { displayName } from '../../domain/displayName';
 import { otherTimeZoneName } from '../../domain/format/challengeDates';
 import { dateTime } from '../../domain/format/instant';
@@ -24,6 +25,7 @@ import {
   AdminChallengeInvitations,
   AdminChallengeWeeks,
 } from './AdminChallengeTables';
+import { AdminChallengeProgram } from './AdminChallengeProgram';
 import { SheetPart } from './SheetPart';
 import { deviceTimeZone } from '../../domain/timeZones';
 
@@ -46,7 +48,7 @@ function BackToList() {
 
 /**
  * The admin's sheet of a challenge, deleted or not: who made it and when,
- * its participants and their changes, its settings, its weeks and how each
+ * its participants and their changes, its settings, its program, its weeks and how each
  * was judged, its eliminations, its frozen results, its invitation links and
  * the last admin changes. The
  * instants are the challenge's, in its time zone (named when it is not the
@@ -96,17 +98,36 @@ function LoadedSheet({ challenge }: { challenge: AdminChallengeDetail }) {
     <AdminChallengeLifecycle challenge={challenge} at={at}>
       {(lifecycle) =>
         challenge.deleted_at !== null ? (
-          <Sheet challenge={challenge} at={at} participants={null} lifecycle={lifecycle} />
+          <Sheet
+            challenge={challenge}
+            at={at}
+            participants={null}
+            program={null}
+            lifecycle={lifecycle}
+          />
         ) : (
-          <AdminParticipantChanges challengeId={id} timeZone={timezone}>
-            {(participants) => (
-              <Sheet
-                challenge={challenge}
-                at={at}
-                participants={participants}
-                lifecycle={lifecycle}
-              />
-            )}
+          <AdminParticipantChanges
+            challengeId={id}
+            timeZone={timezone}
+            referenceSport={challenge.reference_sport}
+          >
+            {(participants) => {
+              const sheet = (program: ReactNode) => (
+                <Sheet
+                  challenge={challenge}
+                  at={at}
+                  participants={participants}
+                  program={program}
+                  lifecycle={lifecycle}
+                />
+              );
+              // The server reads no program of a deleted challenge (404).
+              return challenge.reference_sport === CROSSFIT ? (
+                <AdminChallengeProgram challenge={challenge}>{sheet}</AdminChallengeProgram>
+              ) : (
+                sheet(null)
+              );
+            }}
           </AdminParticipantChanges>
         )
       }
@@ -118,12 +139,15 @@ function Sheet({
   challenge,
   at,
   participants,
+  program,
   lifecycle,
 }: {
   challenge: AdminChallengeDetail;
   at: (instant: string) => string;
   /** The participants and their changes; none for a deleted challenge. */
   participants: ReactNode;
+  /** The program of a CrossFit challenge and its deletions; none otherwise. */
+  program: ReactNode;
   /** The notice of its deletion and its restore, or the card to delete it. */
   lifecycle: ReactNode;
 }) {
@@ -219,6 +243,7 @@ function Sheet({
         </ul>
       </SheetPart>
 
+      {program}
       <AdminChallengeWeeks weeks={challenge.weeks} at={at} zone={zone} locale={locale} />
       {challenge.categories.some((category) => category.type === 'elimination') && (
         <AdminChallengeEliminations eliminations={challenge.eliminations} locale={locale} />

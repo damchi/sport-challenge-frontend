@@ -50,6 +50,7 @@ function entry(pseudo: string, userId: string, rank: number | null, seconds: num
     abandoned: rank === null,
     elimination: null,
     provisional_points: null,
+    score: null,
   };
   return line;
 }

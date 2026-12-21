@@ -3,6 +3,13 @@ import {
   challengeIdList,
   isChallengeId,
   isUserId,
+  programWeeks,
+  readProgramWeek,
+  readWodName,
+  weekOfDay,
+  weekToValidate,
+  wodDays,
+  everyWodDay,
   challengeActions,
 } from './challenge';
 
@@ -54,6 +61,149 @@ describe('canSeeParticipantActivities', () => {
   it('keeps the others out', () => {
     expect(canSeeParticipantActivities('invited')).toBe(false);
     expect(canSeeParticipantActivities('outsider')).toBe(false);
+  });
+});
+
+describe('programWeeks', () => {
+  const weeks = [1, 2, 3].map((number) => ({ number }));
+
+  it.each([
+    ['participant', 'ongoing', 2, [1, 2]],
+    ['abandoned', 'ongoing', 2, [1, 2]],
+    ['creator', 'ongoing', 2, [1, 2, 3]],
+    ['participant', 'finished', null, [1, 2, 3]],
+    ['participant', 'upcoming', null, []],
+    ['creator', 'upcoming', null, [1, 2, 3]],
+  ] as const)(
+    'gives a %s, %s in week %s, the weeks %o',
+    (my_role, status, current_week, expected) => {
+      const given = programWeeks({ my_role, status, current_week, weeks });
+      expect(given.map(({ number }) => number)).toEqual(expected);
+    },
+  );
+});
+
+describe('readWodName', () => {
+  it('reads the name of the WOD changed or added, a short text only', () => {
+    expect(readWodName({ changedWod: 'Fran' }, 'changedWod')).toBe('Fran');
+    expect(readWodName({ changedWod: 'Fran', week: 2 }, 'changedWod')).toBe('Fran');
+    expect(readWodName({ changedWod: 'x'.repeat(200) }, 'changedWod')).toHaveLength(200);
+    expect(readWodName({ addedWod: 'For Time du mardi 3 nov.' }, 'addedWod')).toBe(
+      'For Time du mardi 3 nov.',
+    );
+    // Each reads its own key only.
+    expect(readWodName({ addedWod: 'Fran' }, 'changedWod')).toBeUndefined();
+    expect(readWodName({ changedWod: 'Fran' }, 'addedWod')).toBeUndefined();
+    const states = [null, undefined, 'Fran', [], {}, { week: 2 }, { changedWod: 2 }];
+    const names = [null, '', 'x'.repeat(201)];
+    for (const state of [...states, ...names.map((changedWod) => ({ changedWod }))]) {
+      expect(readWodName(state, 'changedWod')).toBeUndefined();
+    }
+  });
+});
+
+describe('readProgramWeek', () => {
+  it('reads a week of the history entry, nothing else', () => {
+    expect(readProgramWeek({ week: 2 })).toBe(2);
+    for (const state of [null, undefined, 'week', {}, { week: '2' }, { week: undefined }]) {
+      expect(readProgramWeek(state)).toBeUndefined();
+    }
+  });
+});
+
+describe('weekOfDay', () => {
+  it('finds the week by the calendar days of the challenge, clock change included', () => {
+    const challenge = {
+      timezone: 'America/Montreal',
+      weeks: [
+        { number: 1, starts_at: '2026-10-26T04:00:00Z', ends_at: '2026-11-02T05:00:00Z' },
+        { number: 2, starts_at: '2026-11-02T05:00:00Z', ends_at: '2026-11-09T05:00:00Z' },
+      ],
+    };
+    expect(weekOfDay(challenge, '2026-10-26')).toBe(1);
+    expect(weekOfDay(challenge, '2026-11-01')).toBe(1);
+    expect(weekOfDay(challenge, '2026-11-02')).toBe(2);
+    expect(weekOfDay(challenge, '2026-11-09')).toBeUndefined();
+  });
+});
+
+describe('weekToValidate', () => {
+  // Tuesday 27 October in Montréal; its week locks on Monday at 7 am.
+  const week = {
+    starts_at: '2026-10-26T04:00:00Z',
+    ends_at: '2026-11-02T05:00:00Z',
+    locks_at: '2026-11-02T12:00:00Z',
+  };
+  const challenge = { my_status: 'active', weeks: [week], timezone: 'America/Montreal' };
+  const wod = { day: '2026-10-27', my_result_activity_id: null };
+
+  it.each([
+    ['before its week', '2026-10-26T03:59:59Z', undefined],
+    ['from the start of its week, before its day', '2026-10-26T04:00:00Z', week],
+    ['once its week is over, not locked', '2026-11-02T11:59:59Z', week],
+    ['from the lock', '2026-11-02T12:00:00Z', undefined],
+  ])('%s', (_when, now, expected) => {
+    expect(weekToValidate(challenge, wod, new Date(now))).toBe(expected);
+  });
+
+  it('refuses a reader not taking part, a WOD already entered, a day of no week', () => {
+    const now = new Date('2026-10-28T12:00:00Z');
+    for (const my_status of ['abandoned', null]) {
+      expect(weekToValidate({ ...challenge, my_status }, wod, now)).toBeUndefined();
+    }
+    expect(weekToValidate(challenge, { ...wod, my_result_activity_id: 'a1' }, now)).toBeUndefined();
+    expect(weekToValidate(challenge, { ...wod, day: '2026-11-02' }, now)).toBeUndefined();
+  });
+});
+
+describe('wodDays', () => {
+  // Montréal, Monday October 26 to Sunday November 8: the clocks change on November 1.
+  const challenge = {
+    timezone: 'America/Montreal',
+    weeks: [
+      { starts_at: '2026-10-26T04:00:00Z', ends_at: '2026-11-02T05:00:00Z' },
+      { starts_at: '2026-11-02T05:00:00Z', ends_at: '2026-11-09T05:00:00Z' },
+    ],
+  };
+  const daysAt = (now: string) => wodDays(challenge, new Date(now));
+
+  it('gives every day before the start, each once', () => {
+    const days = daysAt('2026-10-01T12:00:00Z');
+    expect(days).toHaveLength(14);
+    expect(new Set(days).size).toBe(14);
+  });
+
+  it('keeps today, in the zone of the challenge, and drops the past days', () => {
+    // Still Friday November 6 in Montréal.
+    expect(daysAt('2026-11-07T04:59:00Z')).toEqual(['2026-11-06', '2026-11-07', '2026-11-08']);
+    expect(daysAt('2026-11-07T05:00:00Z')).toEqual(['2026-11-07', '2026-11-08']);
+    expect(daysAt('2026-11-09T04:59:00Z')).toEqual(['2026-11-08']); // last minute
+  });
+
+  it('gives none once finished', () => {
+    expect(daysAt('2026-11-09T05:00:00Z')).toEqual([]);
+  });
+});
+
+describe('everyWodDay', () => {
+  // Montréal, Monday October 26 to Sunday November 8: the clocks change on November 1.
+  const challenge = {
+    timezone: 'America/Montreal',
+    weeks: [
+      { starts_at: '2026-10-26T04:00:00Z', ends_at: '2026-11-02T05:00:00Z' },
+      { starts_at: '2026-11-02T05:00:00Z', ends_at: '2026-11-09T05:00:00Z' },
+    ],
+  };
+
+  it('gives the 14 days once each, the day of the clock change included', () => {
+    const days = everyWodDay(challenge);
+    expect(new Set(days).size).toBe(14);
+    expect([days[0], days.at(-1)]).toEqual(['2026-10-26', '2026-11-08']);
+    expect(days).toContain('2026-11-01');
+  });
+
+  it('gives none without weeks', () => {
+    expect(everyWodDay({ ...challenge, weeks: [] })).toEqual([]);
   });
 });
 

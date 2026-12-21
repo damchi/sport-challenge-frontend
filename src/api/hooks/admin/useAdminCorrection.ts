@@ -6,6 +6,7 @@ import type { components } from '../../generated/schema';
 export type AdminCorrection = components['schemas']['AdminCorrection'];
 export type AdminChallengePreview = components['schemas']['AdminChallengePreview'];
 export type AdminEliminationChange = components['schemas']['AdminEliminationChange'];
+export type AdminPointsChange = components['schemas']['AdminPointsChange'];
 
 /**
  * What every admin change that judges a challenge again sends, besides its

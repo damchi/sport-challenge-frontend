@@ -50,7 +50,7 @@
   "categories": {
     "eyebrow": "How you win",
     "title": "A podium per category",
-    "lede": "Total time is always there. Add the other categories to suit your crew: each has its podium, so a challenge has several winners.",
+    "lede": "Total time is always there, except in a CrossFit challenge. Add the other categories to suit your crew: each has its podium, so a challenge has several winners.",
     "always": "Always included",
     "optional": "Optional",
     "time": {
@@ -73,8 +73,20 @@
       "text": "The elevation gain of all your outings that have one (running, cycling, hiking…), in meters.",
       "win": "Most elevation gain wins."
     },
-    "reference": "The reference sport is running by default. The creator can pick cycling, swimming, rowing… Settings are locked at creation: creators don't change the rules midway.",
-    "fairness": "Everyone is ranked in every category of the challenge, with no handicap or level category. In case of a tie: tied ranks."
+    "reference": "The reference sport is running by default. The creator can pick cycling, swimming, rowing… or CrossFit. Settings are locked at creation: creators don't change the rules midway.",
+    "fairness": "Everyone is ranked in every category of the challenge, with no handicap or level category. The only exception is the WOD of a CrossFit challenge: men and women each have their ranking next to the scratch one, and each score is Rx or Scaled. In case of a tie: tied ranks."
+  },
+  "crossfit": {
+    "eyebrow": "CrossFit as reference sport",
+    "title": "The CrossFit challenge",
+    "text": "Pick CrossFit as the reference sport: the challenge then has its own category, the WOD, instead of the others. No total time, no distance.",
+    "wod": {
+      "text": "Creators publish the WODs as the challenge goes, as many as they like each day, each with its type: For Time, AMRAP, EMOM, Tabata or Max. You enter each one once, any day of its week. The top 10 of each WOD scores from 25 down to 1 point, and Rx ranks ahead of Scaled (except for a Max).",
+      "win": "Most points wins, in three rankings:",
+      "division": "your division",
+      "scratch": "Scratch",
+      "everyone": "everyone"
+    }
   },
   "sports": {
     "eyebrow": "Every sport",
@@ -83,7 +95,9 @@
     "listLabel": "What each sport counts",
     "km": "km",
     "timeOnly": "time",
+    "crossfitCounts": "time · WOD",
     "note": "Your sport isn't listed? Choose “Other” and name it.",
+    "crossfitNote": "A CrossFit session counts toward the time of your other challenges, and its WOD results count in a CrossFit challenge.",
     "manualTitle": "You log your sessions by hand, once.",
     "manualText": "Each one counts in every challenge you take part in."
   },

@@ -15,22 +15,27 @@ import {
 } from '../../api/hooks/admin/useAdminUsers';
 import type { ApiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
+import { REFUSED_FOR_GOOD } from '../../api/hooks/useActivities';
 import { useSports, type Sport } from '../../api/hooks/useSports';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { isActivityId } from '../../domain/activity';
+import { isActivityId, resultsToKeep } from '../../domain/activity';
 import { isUserId } from '../../domain/challenge';
 import { displayName } from '../../domain/displayName';
 import {
   activityFormValues,
   EMPTY_ACTIVITY_INPUT,
+  type ActivityCreateInput,
   type ActivityCreateValues,
   type RecordedActivity,
 } from '../../domain/schemas/activity';
 import { ActivityFormFields } from '../activities/ActivityForm';
+import type { ChosenWods } from '../activities/SessionWods';
+import { useWodRemoval } from '../activities/useWodRemoval';
 import { useActivityLine } from './activityLine';
 import { RecomputeFlow } from './RecomputeFlow';
 import { useAccountTimeZone } from './useAccountTimeZone';
+import { useAccountWodSource } from './useAccountWodSource';
 
 const CARD = 'rounded-card border border-border bg-surface p-4 lg:p-5';
 const accountPath = (userId: string) => `/admin/users/${encodeURIComponent(userId)}`;
@@ -48,19 +53,34 @@ function recorded(values: ActivityCreateValues): RecordedActivity {
 }
 
 /**
+ * The entry typed, its WODs chosen apart: chosen at first once their
+ * challenge shows, not form values before. Another sport chosen meanwhile
+ * sends none of their results.
+ */
+function typedEntry({ wod_choices: choices = {}, ...input }: ActivityCreateInput) {
+  const wods: ChosenWods = Object.fromEntries(
+    Object.entries(choices).map(([challengeId, wods]) => [challengeId, wods.map(({ id }) => id)]),
+  );
+  return { input, wods };
+}
+
+/**
  * An admin adds an activity to an account, or changes one of its activities
  * (mockup « Ajouter une activité »): the entry form of the activities, in any
  * week, locked ones and those of a finished challenge included (only the
- * server refuses, with the rules of any entry). Then the preview of every
- * challenge it touches, and the reason. Tests give `now` and the device's
- * time zone.
+ * server refuses, with the rules of any entry); a CrossFit session takes the
+ * WOD results of the account's challenges. Then the preview of every
+ * challenge it touches, and the reason. Tests give `now`, the device's time
+ * zone and the maker of idempotency keys.
  */
 export function AdminActivityEditor({
   now,
   deviceTimeZone,
+  newIdempotencyKey,
 }: {
   now?: () => Date;
   deviceTimeZone?: string;
+  newIdempotencyKey?: () => string;
 }) {
   const { t } = useTranslation();
   const { userId, activityId } = useParams();
@@ -89,6 +109,7 @@ export function AdminActivityEditor({
         activityId={activityId}
         now={now ?? (() => new Date())}
         deviceTimeZone={deviceTimeZone}
+        newIdempotencyKey={newIdempotencyKey ?? (() => crypto.randomUUID())}
       />
     );
   }
@@ -117,11 +138,13 @@ function Entry({
   activityId,
   now,
   deviceTimeZone,
+  newIdempotencyKey,
 }: {
   user: AdminUser;
   activityId: string | undefined;
   now: () => Date;
   deviceTimeZone: string | undefined;
+  newIdempotencyKey: () => string;
 }) {
   const { t } = useTranslation();
   const sports = useSports();
@@ -161,7 +184,14 @@ function Entry({
     );
   }
   return (
-    <Flow user={user} activity={activity} sports={sports.data} timeZone={zone.timeZone} now={now} />
+    <Flow
+      user={user}
+      activity={activity}
+      sports={sports.data}
+      timeZone={zone.timeZone}
+      now={now}
+      newIdempotencyKey={newIdempotencyKey}
+    />
   );
 }
 
@@ -171,12 +201,14 @@ function Flow({
   sports,
   timeZone,
   now,
+  newIdempotencyKey,
 }: {
   user: AdminUser;
   activity: AdminActivity | undefined;
   sports: readonly Sport[];
   timeZone: string;
   now: () => Date;
+  newIdempotencyKey: () => string;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -184,24 +216,49 @@ function Flow({
   const line = useActivityLine();
   const name = displayName(user) ?? t('admin.users.noName');
   const kind = activity ? 'edit' : 'add';
+  const wodSource = useAccountWodSource(user.id, user.division);
+  const { sendKeepingWod, dialog } = useWodRemoval('admin.activityForm.removeWod');
   // The entry sent for the preview: read by `send` at once, shown by the
-  // preview, and the form's content when it comes back to the fields.
+  // preview, and the form's content when it comes back to the fields, its
+  // WODs chosen at first where they are still offered.
   const asked = useRef<AdminActivityFields | null>(null);
   const [entry, setEntry] = useState<RecordedActivity | null>(null);
+  const [typed, setTyped] = useState<{ input: ActivityCreateInput; wods: ChosenWods } | null>(null);
   const [initial] = useState(() =>
     activity ? activityFormValues(activity, timeZone, locale) : EMPTY_ACTIVITY_INPUT,
   );
 
-  const send = (client: ApiClient, body: CorrectionBody) => {
+  // Chosen once per entry added, as `ActivityForm` does: the preview leaves
+  // it free, and it goes with every addition sent that may have been recorded.
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
+  // A change sent with this key got no clear answer: it may have been recorded.
+  const uncertain = useRef(false);
+
+  const send = async (client: ApiClient, body: CorrectionBody) => {
     const fields = asked.current;
-    if (!fields) return Promise.resolve(undefined);
-    return sendAdminActivityChange(
-      client,
-      activity
-        ? { kind: 'edit', activityId: activity.id, activity: fields }
-        : { kind: 'add', userId: user.id, activity: fields },
-      body,
-    );
+    if (!fields) return undefined;
+    if (activity) {
+      const change = { kind: 'edit', activityId: activity.id, activity: fields } as const;
+      return sendAdminActivityChange(client, change, body);
+    }
+    try {
+      return await sendAdminActivityChange(
+        client,
+        { kind: 'add', userId: user.id, activity: fields, idempotencyKey },
+        body,
+      );
+    } catch (error) {
+      // As for an entry: refused for good, nothing was recorded and the
+      // corrected entry takes a new key, unless an uncertain change came
+      // first: only its key gives it back. A preview records nothing.
+      if (!(error instanceof ApiError && REFUSED_FOR_GOOD.has(error.status))) {
+        if (!body.dry_run) uncertain.current = true;
+      } else if (!uncertain.current || error.code === 'activity_not_found') {
+        setIdempotencyKey(newIdempotencyKey());
+        uncertain.current = false;
+      }
+      throw error;
+    }
   };
 
   return (
@@ -236,19 +293,44 @@ function Flow({
             timeZone={timeZone}
             now={now}
             // Back from the preview, the form opens with the entry sent.
-            initialValues={entry ? activityFormValues(entry, timeZone, locale) : initial}
+            initialValues={typed?.input ?? initial}
             submitKey="admin.activityForm.preview"
             busy={pending}
             errorScope="admin.activityForm.errors"
             cancelTo={accountPath(user.id)}
-            save={(values) =>
-              new Promise<void>((resolve, reject) => {
-                asked.current = values;
-                setEntry(recorded(values));
-                showPreview({ onShown: resolve, onRefused: reject });
-              })
-            }
+            forAdmin
+            wodSource={wodSource}
+            edited={activity}
+            chosenWods={typed?.wods}
+            save={async (fields, wodChallenges, input) => {
+              setEntry(recorded(fields));
+              setTyped(typedEntry(input));
+              // As the participant's change: the results of a challenge whose
+              // WOD is not shown (another sport, another window) go back as
+              // recorded, the API judges; refused, « Retirer le WOD ? ».
+              const kept = (activity?.wod_results ?? []).filter(
+                ({ challenge_id }) => !wodChallenges.includes(challenge_id),
+              );
+              const keptResults = resultsToKeep(kept);
+              await sendKeepingWod(
+                (removed) =>
+                  new Promise<void>((resolve, reject) => {
+                    const results = [
+                      ...(fields.wod_results ?? []),
+                      ...keptResults.filter(({ wod_id: wodId }) => !removed.has(wodId)),
+                    ];
+                    asked.current = {
+                      ...fields,
+                      ...(results.length > 0 && { wod_results: results }),
+                    };
+                    showPreview({ onShown: resolve, onRefused: reject });
+                  }),
+                kept,
+                activity?.contributions ?? [],
+              );
+            }}
           />
+          {dialog}
         </div>
       )}
     </RecomputeFlow>

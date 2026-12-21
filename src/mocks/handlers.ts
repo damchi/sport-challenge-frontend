@@ -11,6 +11,10 @@ import { answerLeaderboard, type FullRanking } from './leaderboard';
 // that test).
 
 type SportList = components['schemas']['SportList'];
+type ExerciseList = components['schemas']['ExerciseList'];
+type MyExerciseList = components['schemas']['MyExerciseList'];
+type MyExercise = components['schemas']['MyExercise'];
+type MyExerciseCreate = components['schemas']['MyExerciseCreate'];
 type Challenge = components['schemas']['Challenge'];
 type ChallengeCreate = components['schemas']['ChallengeCreate'];
 type Me = components['schemas']['Me'];
@@ -44,6 +48,9 @@ type AdminActionPage = components['schemas']['AdminActionPage'];
 type AdminCorrection = components['schemas']['AdminCorrection'];
 type InvitationPreview = components['schemas']['InvitationPreview'];
 type InvitationTokenRequest = components['schemas']['InvitationTokenRequest'];
+type Wod = components['schemas']['WOD'];
+type WodCreate = components['schemas']['WODCreate'];
+type WodList = components['schemas']['WODList'];
 
 /** Profile of the mocks: complete, as for most screens; onboarding tests override it. */
 export const mockMe: Me = {
@@ -105,7 +112,7 @@ function mockRole(index: number): Role {
 }
 
 /** Challenges of the mocks: a few of each kind, enough for two pages. */
-export const mockChallenges: ChallengeSummary[] = Array.from({ length: 24 }, (_, index) => {
+const generatedChallenges: ChallengeSummary[] = Array.from({ length: 24 }, (_, index) => {
   const role = mockRole(index);
   const status = index % 3 === 0 ? 'upcoming' : index % 3 === 1 ? 'ongoing' : 'finished';
   return {
@@ -134,6 +141,213 @@ export const mockChallenges: ChallengeSummary[] = Array.from({ length: 24 }, (_,
   };
 });
 
+/** The CrossFit challenge of the mocks: created by the user, ongoing (week 3). */
+export const mockCrossfitChallengeId = '00000000-0000-4000-8000-000000000025';
+/** The generated challenges, then the CrossFit one. */
+export const mockChallenges: ChallengeSummary[] = [
+  ...generatedChallenges,
+  {
+    id: mockCrossfitChallengeId,
+    title: 'Hiver à la box',
+    visibility: 'private',
+    timezone: 'America/Montreal',
+    reference_sport: 'crossfit',
+    starts_at: '2026-11-02T05:00:00Z',
+    ends_at: '2026-11-30T05:00:00Z',
+    participant_count: 6,
+    my_role: 'creator',
+    my_status: 'active',
+    status: 'ongoing',
+    current_week: 3,
+    week_ends_at: '2026-11-23T05:00:00Z',
+    my_week: null,
+    week_count: 4,
+    best_result: null,
+  },
+];
+
+/** The scoring of a WOD (README backend §2.3, Q-C): by its format, an EMOM's by its variant. */
+function mockScoringOf(format: Wod['format'], variant: Wod['variant']): Wod['scoring'] {
+  if (format === 'emom') {
+    if (variant === 'death_by') return 'rounds_reps';
+    return variant === 'cumulative_time' ? 'time' : 'reps';
+  }
+  if (format === 'max') return 'max';
+  return format === 'for_time' ? 'time' : format === 'amrap' ? 'rounds_reps' : 'reps';
+}
+
+// A WOD of the program, its settings those of its type.
+const NEW_WOD = {
+  coach_note: null,
+  variant: null,
+  duration_seconds: null,
+  time_cap_seconds: null,
+  max_unit: null,
+  editable: true,
+  has_counting_result: false,
+  my_result_activity_id: null,
+  start_interval_seconds: null,
+};
+
+/**
+ * The program of the CrossFit challenge, in its current week, by day: the four
+ * WODs of a gym's Monday and Tuesday posters, and Fran on the Tuesday.
+ */
+export const mockWods: Wod[] = [
+  {
+    ...NEW_WOD,
+    id: '00000000-0000-4000-8000-0000000000c4',
+    day: '2026-11-16',
+    title: 'Box jump · hauteur max',
+    format: 'max',
+    duration_seconds: 600,
+    max_unit: 'in',
+    scoring: 'max',
+    parts: [{ exercises: [{ code: 'box_jump', unit: 'reps' }] }],
+  },
+  {
+    ...NEW_WOD,
+    id: '00000000-0000-4000-8000-0000000000c5',
+    day: '2026-11-16',
+    title: '5 séries for time',
+    format: 'for_time',
+    scoring: 'set_times',
+    start_interval_seconds: 210,
+    parts: [
+      {
+        rounds: 5,
+        exercises: [
+          {
+            code: 'double_under',
+            unit: 'reps',
+            quantity: { men: 60 },
+            scaled: { name: 'Single unders', quantity: { men: 120 } },
+          },
+          {
+            code: 'toes_to_bar',
+            unit: 'reps',
+            quantity: { men: 20 },
+            scaled: { name: 'Hanging knee raises' },
+          },
+          {
+            code: 'box_jump',
+            unit: 'reps',
+            quantity: { men: 10 },
+            height: { men: 30, women: 24, unit: 'in' },
+            scaled: { height: { men: 24, women: 20, unit: 'in' } },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    ...NEW_WOD,
+    id: '00000000-0000-4000-8000-0000000000c1',
+    day: '2026-11-17',
+    title: 'Fran',
+    format: 'for_time',
+    time_cap_seconds: 600,
+    scoring: 'time',
+    parts: [
+      {
+        rounds: 3,
+        reps_scheme: [21, 15, 9],
+        exercises: [
+          { code: 'thruster', unit: 'reps', load: { men: 95, women: 65, unit: 'lbs' } },
+          { code: 'strict_pull_up', unit: 'reps' },
+        ],
+      },
+    ],
+  },
+  {
+    ...NEW_WOD,
+    id: '00000000-0000-4000-8000-0000000000c6',
+    day: '2026-11-17',
+    title: '100 back squats',
+    format: 'for_time',
+    time_cap_seconds: 480,
+    scoring: 'time',
+    parts: [
+      {
+        exercises: [
+          {
+            code: 'back_squat',
+            unit: 'reps',
+            quantity: { men: 100 },
+            load: { men: 135, women: 95, unit: 'lbs' },
+            scaled: { load: { men: 95, women: 65, unit: 'lbs' } },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    ...NEW_WOD,
+    id: '00000000-0000-4000-8000-0000000000c7',
+    day: '2026-11-17',
+    title: null,
+    format: 'amrap',
+    duration_seconds: 900,
+    scoring: 'rounds_reps',
+    parts: [
+      {
+        exercises: [
+          {
+            code: 'strict_pull_up',
+            unit: 'reps',
+            quantity: { men: 6 },
+            scaled: { name: 'Ring rows' },
+          },
+          {
+            code: 'dumbbell_bench_press',
+            unit: 'reps',
+            quantity: { men: 8 },
+            load: { men: 50, women: 35, unit: 'lbs' },
+            scaled: { load: { men: 35, women: 20, unit: 'lbs' } },
+          },
+          { code: 'air_bike', unit: 'calories', quantity: { men: 12, women: 10 } },
+        ],
+      },
+    ],
+  },
+];
+
+// The base catalogue of the backend (internal/exercise/catalogue.go), by code.
+export const mockExercises: ExerciseList['exercises'] = [
+  { code: 'air_bike', units: ['calories', 'meters'], takes_load: false, takes_height: false },
+  { code: 'back_squat', units: ['reps'], takes_load: true, takes_height: false },
+  { code: 'bar_muscle_up', units: ['reps'], takes_load: false, takes_height: false },
+  { code: 'box_jump', units: ['reps'], takes_load: false, takes_height: true },
+  { code: 'deadlift', units: ['reps'], takes_load: true, takes_height: false },
+  { code: 'double_under', units: ['reps'], takes_load: false, takes_height: false },
+  { code: 'dumbbell_bench_press', units: ['reps'], takes_load: true, takes_height: false },
+  { code: 'ghd_sit_up', units: ['reps'], takes_load: false, takes_height: false },
+  { code: 'hang_power_clean', units: ['reps'], takes_load: true, takes_height: false },
+  { code: 'row', units: ['meters', 'calories'], takes_load: false, takes_height: false },
+  { code: 'run', units: ['meters'], takes_load: false, takes_height: false },
+  { code: 'shoulder_press', units: ['reps'], takes_load: true, takes_height: false },
+  { code: 'shoulder_to_overhead', units: ['reps'], takes_load: true, takes_height: false },
+  { code: 'strict_pull_up', units: ['reps'], takes_load: false, takes_height: false },
+  { code: 'thruster', units: ['reps'], takes_load: true, takes_height: false },
+  { code: 'toes_to_bar', units: ['reps'], takes_load: false, takes_height: false },
+];
+
+// The user's own exercises, the most recent first.
+export const mockMyExercises: MyExerciseList['exercises'] = (
+  [
+    ['Hanging knee raises', '0001'],
+    ['Ring rows', '0002'],
+    ['Single unders', '0003'],
+  ] as const
+).map(([name, id]) => ({
+  id: `00000000-0000-4000-8000-00000000${id}`,
+  name,
+  unit: 'reps',
+  takes_load: false,
+  takes_height: false,
+  created_at: '2026-12-10T12:00:00Z',
+}));
+
 /** A challenge of the mocks run in cycling: distances brought back to the ride. */
 export const mockRideChallengeId = '00000000-0000-4000-8000-000000000005';
 /** A challenge of the mocks with the cumulative time only. */
@@ -147,16 +361,18 @@ function mockCategories(
   const time: Category = { type: 'cumulative_time', position: 1, params: {} };
   if (challengeId === mockTimeOnlyChallengeId)
     return { reference_sport: 'run', categories: [time] };
+  if (challengeId === mockCrossfitChallengeId) {
+    return {
+      reference_sport: 'crossfit',
+      categories: [{ type: 'wod', position: 7, params: {} }],
+    };
+  }
   if (challengeId === mockRideChallengeId) {
     return {
       reference_sport: 'ride',
       categories: [
         time,
-        {
-          type: 'cumulative_distance',
-          position: 2,
-          params: {},
-        },
+        { type: 'cumulative_distance', position: 2, params: {} },
         { type: 'elimination', position: 3, params: { sport: 'ride', step_meters: 10_000 } },
       ],
     };
@@ -165,11 +381,7 @@ function mockCategories(
     reference_sport: 'run',
     categories: [
       time,
-      {
-        type: 'cumulative_distance',
-        position: 2,
-        params: {},
-      },
+      { type: 'cumulative_distance', position: 2, params: {} },
       { type: 'elimination', position: 3, params: { sport: 'run', step_meters: 2000 } },
     ],
   };
@@ -184,8 +396,8 @@ const mockAdminUser = (index: number): AdminUserRef => ({
   last_name: String(index),
 });
 
-/** Every challenge of the mocks as an admin lists it; the last one is deleted. */
-export const mockAdminChallenges: AdminChallengeSummary[] = mockChallenges.map(
+/** The generated challenges as an admin lists them; the last one is deleted. */
+export const mockAdminChallenges: AdminChallengeSummary[] = generatedChallenges.map(
   (challenge, index) => ({
     id: challenge.id,
     title: challenge.title,
@@ -195,7 +407,7 @@ export const mockAdminChallenges: AdminChallengeSummary[] = mockChallenges.map(
     starts_at: challenge.starts_at,
     ends_at: challenge.ends_at,
     created_at: '2026-10-20T14:00:00Z',
-    deleted_at: index === mockChallenges.length - 1 ? '2026-11-20T15:00:00Z' : null,
+    deleted_at: index === generatedChallenges.length - 1 ? '2026-11-20T15:00:00Z' : null,
     participant_count: challenge.participant_count,
     creators: index % 5 === 0 ? [mockAdminUser(1), mockAdminUser(2)] : [mockAdminUser(1)],
   }),
@@ -300,8 +512,8 @@ export function mockChallengeDetail(summary: ChallengeSummary): ChallengeDetail 
     elimination_first_week_minimum_meters: 1000,
     elimination_ranking: 'total_progress',
     ...mockCategories(summary.id),
-    // No CrossFit challenge in these mocks.
-    has_overall: true,
+    // A CrossFit challenge has no overall ranking.
+    has_overall: summary.reference_sport !== 'crossfit',
     participant_count: summary.participant_count,
     my_role: summary.my_role,
     my_status: summary.my_status,
@@ -316,9 +528,9 @@ export function mockChallengeDetail(summary: ChallengeSummary): ChallengeDetail 
       number: index + 1,
       starts_at: new Date(Date.parse(summary.starts_at) + index * WEEK_MS).toISOString(),
       ends_at: new Date(Date.parse(summary.starts_at) + (index + 1) * WEEK_MS).toISOString(),
-      // 7 am, the first day of the next week.
+      // 7 am the first day of the next week (no time change in them).
       locks_at: new Date(
-        Date.parse(summary.starts_at) + (index + 1) * WEEK_MS + 7 * 3_600_000,
+        Date.parse(summary.starts_at) + (index + 1) * WEEK_MS + 7 * 60 * 60 * 1000,
       ).toISOString(),
     })),
   };
@@ -379,6 +591,7 @@ function mockRanking(type: FullRanking['type'], value: (index: number) => number
         : null,
     // In the points category only.
     provisional_points: null,
+    score: null,
   }));
   for (const participant of mockParticipants.filter((p) => p.status === 'abandoned')) {
     entries.push({
@@ -388,6 +601,7 @@ function mockRanking(type: FullRanking['type'], value: (index: number) => number
       abandoned: true,
       elimination: null,
       provisional_points: null,
+      score: null,
     });
   }
   return { type, ranked_count: ranked.length, entries };
@@ -766,6 +980,7 @@ export const handlers = [
       created_at: activity.started_at,
       contributions: activity.contributions,
       locked: activity.locked,
+      wod_results: activity.wod_results ?? [],
       admin_change: null,
     }));
     return HttpResponse.json<AdminActivityPage>(
@@ -871,9 +1086,11 @@ export const handlers = [
       const query = new URL(request.url).searchParams;
       const from = Number(query.get('cursor') ?? 0);
       const size = Number(query.get('limit') ?? PAGE_SIZE);
-      const items = mockActivities
-        .slice(from, from + size)
-        .map((activity, index) => ({ ...activity, week: mockActivityWeek(from + index) }));
+      const items = mockActivities.slice(from, from + size).map((activity, index) => ({
+        ...activity,
+        wod_results: activity.wod_results ?? [],
+        week: mockActivityWeek(from + index),
+      }));
       const next = from + size < mockActivities.length ? String(from + size) : null;
       return HttpResponse.json<ParticipantActivityPage>({ items, next_cursor: next });
     },
@@ -896,10 +1113,57 @@ export const handlers = [
       if (!author) throw new Error('No mock participant');
       const { user_id: id, pseudo, first_name, last_name } = author;
       const week = mockActivityWeek(from + index);
-      return { ...activity, week, user: { id, pseudo, first_name, last_name, avatar: null } };
+      return {
+        ...activity,
+        wod_results: activity.wod_results ?? [],
+        week,
+        user: { id, pseudo, first_name, last_name, avatar: null },
+      };
     });
     const next = from + size < mockActivities.length ? String(from + size) : null;
     return HttpResponse.json<ChallengeActivityPage>({ items, next_cursor: next });
+  }),
+  // The program of the CrossFit challenge; the other challenges have none.
+  http.get('*/api/v1/challenges/:challengeId/wods', ({ params }) => {
+    if (!mockChallenges.some((challenge) => challenge.id === params.challengeId)) {
+      const body: ApiErrorBody = {
+        error: { code: 'challenge_not_found', message: 'Challenge not found' },
+      };
+      return HttpResponse.json(body, { status: 404 });
+    }
+    const crossfit = params.challengeId === mockCrossfitChallengeId;
+    return HttpResponse.json<WodList>({ wods: crossfit ? mockWods : [] });
+  }),
+  // The published WOD as the server answers it, from the request; the
+  // program stays as it was.
+  http.post('*/api/v1/challenges/:challengeId/wods', async ({ request }) => {
+    const body = (await request.json()) as WodCreate;
+    return HttpResponse.json<Wod>(
+      {
+        id: '00000000-0000-4000-8000-0000000000c3',
+        day: body.day,
+        title: body.title ?? null,
+        coach_note: body.coach_note ?? null,
+        format: body.format,
+        variant: body.variant ?? null,
+        duration_seconds: body.duration_seconds ?? null,
+        time_cap_seconds: body.time_cap_seconds ?? null,
+        max_unit: body.max_unit ?? null,
+        // As the server judges it: by its format, an EMOM's by its variant, a
+        // For Time started at an interval set by set (Q-AG).
+        scoring:
+          body.format === 'for_time' && body.start_interval_seconds
+            ? 'set_times'
+            : mockScoringOf(body.format, body.variant ?? null),
+        editable: true,
+        // Always false for a WOD just created.
+        has_counting_result: false,
+        my_result_activity_id: null,
+        parts: body.parts ?? [],
+        start_interval_seconds: body.start_interval_seconds ?? null,
+      },
+      { status: 201 },
+    );
   }),
   // The challenge with its new title and description; an empty description
   // removes it.
@@ -1032,6 +1296,38 @@ export const handlers = [
     );
   }),
   // Any API address: the tests and the development server use different ones.
+  http.get('*/api/v1/exercises', () =>
+    HttpResponse.json<ExerciseList>({ exercises: mockExercises }),
+  ),
+  http.get('*/api/v1/me/exercises', () =>
+    HttpResponse.json<MyExerciseList>({ exercises: mockMyExercises }),
+  ),
+  http.post<never, MyExerciseCreate, MyExercise | ApiErrorBody>(
+    '*/api/v1/me/exercises',
+    async ({ request }) => {
+      const exercise = await request.json();
+      const taken = mockMyExercises.some(
+        ({ name }) => name.toLowerCase() === exercise.name.toLowerCase(),
+      );
+      if (taken) {
+        return HttpResponse.json(
+          { error: { code: 'exercise_already_exists', message: 'Exercise already exists' } },
+          { status: 409 },
+        );
+      }
+      return HttpResponse.json(
+        {
+          id: crypto.randomUUID(),
+          name: exercise.name,
+          unit: exercise.unit,
+          takes_load: exercise.takes_load ?? false,
+          takes_height: exercise.takes_height ?? false,
+          created_at: '2026-12-01T12:00:00Z',
+        },
+        { status: 201 },
+      );
+    },
+  ),
   http.get('*/api/v1/sports', () =>
     HttpResponse.json<SportList>({
       sports: [
@@ -1114,6 +1410,8 @@ export const handlers = [
     const next = from + size < kept.length ? String(from + size) : null;
     return HttpResponse.json<ActivityPage>({ items, next_cursor: next });
   }),
+  // A session that counts in no challenge: no lock.
+  http.get('*/api/v1/me/activities/lock', () => new HttpResponse(null, { status: 204 })),
   // The current week of the real clock (the mock activities may be older).
   http.get('*/api/v1/me/activities/summary', ({ request }) => {
     const timeZone = new URL(request.url).searchParams.get('tz') ?? 'UTC';
@@ -1193,6 +1491,9 @@ export const handlers = [
     if (!Number.isInteger(body.weeks) || body.weeks < 1 || body.weeks > 52) {
       return validationFailed('weeks');
     }
+    // WODs come with a CrossFit challenge only.
+    if (body.wods?.length && body.reference_sport !== 'crossfit') return validationFailed('wods');
+    if ((body.wods?.length ?? 0) > 50) return validationFailed('wods');
     const { startsAt, endsAt } = challengeWindow(body.start_date, body.weeks, body.timezone);
     return HttpResponse.json<Challenge>(
       {
@@ -1211,13 +1512,7 @@ export const handlers = [
         categories: [
           { type: 'cumulative_time', position: 1, params: {} },
           ...(body.categories?.cumulative_distance
-            ? [
-                {
-                  type: 'cumulative_distance' as const,
-                  position: 2,
-                  params: {},
-                },
-              ]
+            ? [{ type: 'cumulative_distance' as const, position: 2, params: {} }]
             : []),
           ...(body.categories?.elimination
             ? [
@@ -1232,6 +1527,10 @@ export const handlers = [
               ]
             : []),
         ],
+        // A CrossFit challenge: the one of the mocks, with its own categories.
+        ...(body.reference_sport === 'crossfit'
+          ? { id: mockCrossfitChallengeId, ...mockCategories(mockCrossfitChallengeId) }
+          : {}),
       },
       { status: 201 },
     );

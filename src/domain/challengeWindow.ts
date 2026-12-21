@@ -150,6 +150,15 @@ export function zonedDateTime(value: string, timeZone: string): Date | undefined
   return toZonedDateTime(date, timeZone) === value ? date : undefined;
 }
 
+/** The calendar days of a week of the API, whose end is excluded, in `timeZone`. */
+export function weekDays(week: { starts_at: string; ends_at: string }, timeZone: string): string[] {
+  const end = localDate(new Date(week.ends_at), timeZone);
+  const days: string[] = [];
+  let day = localDate(new Date(week.starts_at), timeZone);
+  for (; day < end; day = addToDate(day, { days: 1 })) days.push(day);
+  return days;
+}
+
 /** Start (included) and end (excluded) instants of a challenge window. */
 export function challengeWindow(
   startDate: string,

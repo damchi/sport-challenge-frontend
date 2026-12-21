@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { AdminCorrection } from '../../api/hooks/admin/useAdminCorrection';
@@ -60,6 +61,10 @@ async function stepField() {
 }
 
 describe('AdminChallengeSettings', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
   it('fills every section with the settings of the challenge', async () => {
     renderSettings(first.id);
 
@@ -83,6 +88,7 @@ describe('AdminChallengeSettings', () => {
       `Montreal — ${timeZoneName('America/Montreal', 'fr')} · Canada`,
     );
     expect(screen.getByRole('combobox', { name: 'Sport de référence' })).toHaveValue('run');
+    expect(screen.queryByRole('option', { name: 'CrossFit' })).not.toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Distance cumulée' })).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Course avec élimination' })).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Grand prix' })).not.toBeChecked();
@@ -307,25 +313,6 @@ describe('AdminChallengeSettings', () => {
     expect(bodies).toEqual([]);
   });
 
-  it('shows the CrossFit reference a challenge already has', async () => {
-    const detail = mockAdminChallengeDetail(first);
-    server.use(
-      http.get('*/api/v1/admin/challenges/:challengeId', () =>
-        HttpResponse.json({
-          ...detail,
-          reference_sport: 'crossfit',
-          categories: [{ type: 'cumulative_time', position: 1, params: {} }],
-        }),
-      ),
-    );
-    renderSettings(first.id);
-
-    // Not offered for a new reference, but shown as the one the challenge has.
-    expect(await screen.findByRole('combobox', { name: 'Sport de référence' })).toHaveValue(
-      'crossfit',
-    );
-  });
-
   it('shows the field the server refuses', async () => {
     servePatch(() =>
       HttpResponse.json(
@@ -429,6 +416,89 @@ describe('AdminChallengeSettings', () => {
 
     expect(await screen.findByText(/introuvable|n'existe/)).toBeInTheDocument();
   });
+
+  describe('CrossFit challenge', () => {
+    beforeEach(() => {
+      server.use(
+        http.get('*/api/v1/admin/challenges/:challengeId', () =>
+          HttpResponse.json({
+            ...mockAdminChallengeDetail(first),
+            reference_sport: 'crossfit',
+            categories: [{ type: 'wod', position: 7, params: {} }],
+          }),
+        ),
+      );
+    });
+
+    it('keeps the reference sport, the categories and the time zone, and says so', async () => {
+      const bodies = servePatch();
+      renderSettings(first.id);
+
+      const sport = await screen.findByRole('combobox', { name: 'Sport de référence' });
+      expect(sport).toHaveValue('crossfit');
+      expect(sport).toBeDisabled();
+      expect(screen.queryByRole('switch', { name: 'Grand prix' })).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: 'WOD' })).toBeInTheDocument();
+      const zone = screen.getByRole('combobox', { name: /Fuseau/ });
+      expect(zone).toBeDisabled();
+      expect(zone).toHaveDisplayValue(/^Montreal — /);
+      expect(
+        screen.getByText("Le fuseau d'un défi CrossFit ne se change pas."),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/^Le sport de référence et les catégories/)).toBeInTheDocument();
+
+      // The fixed fields keep their values: only the title is sent.
+      fireEvent.change(screen.getByRole('textbox', { name: 'Titre' }), {
+        target: { value: 'Hiver à la box' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      await waitFor(() => expect(bodies).toEqual([{ title: 'Hiver à la box', dry_run: true }]));
+    });
+
+    it.each([
+      ['wod_outside_challenge', 'fr', 'Durée', '2', /supprime-le ou déplace-le d'abord/],
+      ['wod_outside_challenge', 'en', 'Duration', '2', /delete or move it first/],
+      [
+        'wod_session_separated',
+        'fr',
+        'Premier jour',
+        '2026-12-07',
+        /choisis un autre premier jour/,
+      ],
+      ['wod_session_separated', 'en', 'First day', '2026-12-07', /choose another first day/],
+    ])('says what to do when refused: %s (%s)', async (code, language, field, value, words) => {
+      await i18n.changeLanguage(language);
+      servePatch(() => HttpResponse.json({ error: { code, message: 'refused' } }, { status: 422 }));
+      renderSettings(first.id);
+
+      fireEvent.change(await screen.findByLabelText(field), { target: { value } });
+      fireEvent.click(screen.getByRole('button', { name: /Voir l'aperçu|See the preview/ }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(words);
+    });
+  });
+
+  it.each([
+    ['fr', 'Durée', /nomme d'abord un créateur depuis la fiche du défi/],
+    ['en', 'Duration', /make someone a creator from the challenge sheet first/],
+  ])(
+    'asks for a creator before a finished challenge goes on (%s)',
+    async (language, weeks, words) => {
+      await i18n.changeLanguage(language);
+      server.use(
+        http.get('*/api/v1/admin/challenges/:challengeId', () =>
+          HttpResponse.json({ ...mockAdminChallengeDetail(first), status: 'finished' }),
+        ),
+      );
+      servePatch(() =>
+        HttpResponse.json({ error: { code: 'no_creator', message: 'refused' } }, { status: 422 }),
+      );
+      renderSettings(first.id);
+
+      fireEvent.change(await screen.findByLabelText(weeks), { target: { value: '8' } });
+      fireEvent.click(screen.getByRole('button', { name: /Voir l'aperçu|See the preview/ }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(words);
+    },
+  );
 
   it('offers to retry when the challenge cannot be read', async () => {
     let calls = 0;

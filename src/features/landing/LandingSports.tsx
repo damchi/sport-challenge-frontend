@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { EYEBROW, LANDING_CONTAINER, SECTION, SECTION_TITLE } from './styles';
 
 // Whether the catalogue's sport takes a distance, each km counting as one km;
-// without one, a sport counts in time only. The page is static: it calls no
-// API, every route of which needs a signed-in user.
+// without one, a sport counts in time only (and, for CrossFit, in the
+// categories of a CrossFit challenge). The page is static: it calls no API,
+// every route of which needs a signed-in user.
 const SPORTS = [
   { code: 'run', distance: true },
   { code: 'ride', distance: true },
@@ -44,19 +45,32 @@ export function LandingSports() {
         </div>
         <div className="min-w-0 flex-[999_1_480px]">
           <ul aria-label={t('landing.sports.listLabel')} className="flex flex-wrap gap-2">
-            {SPORTS.map(({ code, distance }) => (
-              <li key={code} className={`${CHIP} border border-border bg-bg`}>
-                {t(`sports.${code}`)}
-                <span className={distance ? 'text-accent' : 'font-normal text-muted'}>
-                  {t(distance ? 'landing.sports.km' : 'landing.sports.timeOnly')}
-                </span>
-              </li>
-            ))}
+            {SPORTS.map(({ code, distance }) => {
+              const isCrossfit = code === 'crossfit';
+              return (
+                <li
+                  key={code}
+                  className={`${CHIP} bg-bg ${isCrossfit ? 'border-2 border-accent' : 'border border-border'}`}
+                >
+                  {t(`sports.${code}`)}
+                  <span className={distance ? 'text-accent' : 'font-normal text-muted'}>
+                    {t(
+                      distance
+                        ? 'landing.sports.km'
+                        : isCrossfit
+                          ? 'landing.sports.crossfitCounts'
+                          : 'landing.sports.timeOnly',
+                    )}
+                  </span>
+                </li>
+              );
+            })}
             <li className={`${CHIP} border border-dashed border-border-dashed`}>
               {t('sports.other')}
             </li>
           </ul>
           <p className="mt-4 text-sm text-muted">{t('landing.sports.note')}</p>
+          <p className="mt-2 text-sm text-muted">{t('landing.sports.crossfitNote')}</p>
           <p className="mt-4 flex items-start gap-3 rounded-row bg-surface-raised p-4 text-sm text-on-raised-soft">
             <PencilLine
               aria-hidden="true"

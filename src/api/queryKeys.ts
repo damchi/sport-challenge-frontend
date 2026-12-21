@@ -8,6 +8,12 @@ import type { AdminChallengeFilters } from '../domain/adminChallenges';
 export const queryKeys = {
   me: ['me'] as const,
   sports: ['sports'] as const,
+  exercises: {
+    // The base catalogue, the same for everyone.
+    base: ['exercises', 'base'] as const,
+    // The user's own exercises.
+    mine: ['exercises', 'mine'] as const,
+  },
   activities: {
     // Reloaded once an activity is recorded, changed or deleted.
     all: ['activities'] as const,
@@ -22,6 +28,10 @@ export const queryKeys = {
     summary: (timeZone: string) => ['activities', 'summary', timeZone] as const,
     weeks: (timeZone: string, sport?: string) =>
       ['activities', 'weeks', timeZone, sport ?? 'all'] as const,
+    // Started in `[from, to)`.
+    between: (from: string, to: string) => ['activities', 'between', from, to] as const,
+    // Until when a session starting at `start` (ISO) may change.
+    lock: (start: string) => ['activities', 'lock', start] as const,
   },
   invitations: {
     // The preview of a link; the token stays in memory only (gcTime 0).
@@ -36,14 +46,24 @@ export const queryKeys = {
     // One cache per page size; an object, so that it never reads as a user id.
     participants: (challengeId: string, size: string) =>
       ['challenges', challengeId, 'participants', { size }] as const,
+    wods: (challengeId: string) => ['challenges', challengeId, 'wods'] as const,
     leaderboard: (challengeId: string) => ['challenges', challengeId, 'leaderboard'] as const,
-    // One category, one cache per page size, under the leaderboard: invalidating
-    // the leaderboard reloads them too. Their data is paged (infinite query),
-    // not a whole Leaderboard: never read them by the leaderboard's prefix.
+    // One category (one division of the WOD), one cache per page size, under the
+    // leaderboard: invalidating it reloads them too. Their data is paged (infinite
+    // query), not a whole Leaderboard: never read them by the leaderboard's prefix.
     // The overall ranking is one of them (category "overall"); a week of a
     // category has its own cache too.
-    leaderboardCategory: (challengeId: string, category: string, size: string, week?: number) =>
-      ['challenges', challengeId, 'leaderboard', category, { size, week }] as const,
+    leaderboardCategory: (
+      challengeId: string,
+      category: string,
+      size: string,
+      division?: string,
+      week?: number,
+    ) => ['challenges', challengeId, 'leaderboard', category, { size, division, week }] as const,
+    // Each ranking of a WOD, by division and page size, under the leaderboard: they
+    // reload with it. Not a category: never read them by the leaderboard's prefix.
+    wodLeaderboard: (challengeId: string, wodId: string, division: string, size: string) =>
+      ['challenges', challengeId, 'leaderboard', 'wod-ranking', wodId, { division, size }] as const,
     // Where the grand prix points of a participant come from, under the
     // leaderboard: it reloads with it, so that both always add up. Not a
     // category either: never read it by the leaderboard's prefix.

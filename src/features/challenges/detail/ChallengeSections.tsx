@@ -1,8 +1,8 @@
-import { Activity, ChevronRight, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { Activity, CalendarDays, ChevronRight, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
-import { canSeeParticipantActivities } from '../../../domain/challenge';
+import { canSeeParticipantActivities, hasProgram } from '../../../domain/challenge';
 import { hasStandings } from '../../leaderboard/shownCategory';
 
 const BUTTON =
@@ -15,8 +15,8 @@ const BUTTON_OFF = 'border border-border bg-surface hover-border';
  * marked (aria-current, accent border), Participants also on a
  * participant's page. The « Où tu en es » cards lead back to the
  * leaderboard; without them (a visitor, one who abandoned), a Leaderboard
- * button comes first. No Activities for a visitor, who may not read them
- * (SC-WEB-432). Shown twice, one at a time: under the title on
+ * button comes first. Program for a CrossFit challenge only. No Activities
+ * nor Program for a visitor, who may not read them (SC-WEB-432). Shown twice, one at a time: under the title on
  * a phone, at the top of « Détails » from `md` (`className`).
  */
 export function ChallengeSections({
@@ -33,6 +33,13 @@ export function ChallengeSections({
       <ul className="flex flex-wrap gap-2 md:flex-col">
         {!hasStandings(challenge) && (
           <Section to={path} Icon={Trophy} label={t('challengeDetail.sections.leaderboard')} />
+        )}
+        {hasProgram(challenge) && (
+          <Section
+            to={`${path}/program`}
+            Icon={CalendarDays}
+            label={t('challengeDetail.sections.program')}
+          />
         )}
         {canSeeParticipantActivities(challenge.my_role) && (
           <Section

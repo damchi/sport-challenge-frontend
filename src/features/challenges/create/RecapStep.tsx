@@ -1,16 +1,21 @@
 import { TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useFormContext } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { useSports } from '../../../api/hooks/useSports';
+import { addToDate } from '../../../domain/challengeWindow';
 import {
+  CROSSFIT,
   ELIMINATION_FIRST_WEEK_MINIMUM_METERS,
   referenceHasDistance,
+  weekRanges,
+  type CreationWod,
 } from '../../../domain/challengeCreate';
-import { timeZoneName } from '../../../domain/format/challengeDates';
+import { challengeStartDay, timeZoneName } from '../../../domain/format/challengeDates';
 import { formatKm } from '../../../domain/format/distance';
 import type { ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { timeZoneCity } from '../../../domain/timeZones';
+import { useWodName } from '../program/useWodName';
 import { useSportName } from './useSportName';
 import { windowPreview } from './windowPreview';
 
@@ -78,18 +83,97 @@ function Section({
 const INFO_STEP = 0;
 const DATES_STEP = 1;
 const CATEGORIES_STEP = 2;
+const WODS_STEP = 3;
 
 /**
- * Step 4 of the creation: everything entered, by part, each with a way back
- * to its step, then the warning that the categories are final. `error` is
- * the sending's, if any; `goTo` opens a step.
+ * The WODs of a CrossFit challenge being created (Q-AA): a line per week that
+ * has some, each day's in the order added, then the weeks without, together.
+ */
+function WodsRecap({ wods }: { wods: readonly CreationWod[] }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? 'fr';
+  const name = useWodName();
+  const { start_date: startDate, weeks } = useFormContext<ChallengeCreateInput>().getValues();
+  const weekNumbers = Array.from({ length: weeks }, (_, index) => index + 1);
+  const weekLabel = (numbers: readonly number[]) =>
+    t('challengeCreate.recap.weeks', {
+      count: numbers.length,
+      weeks: weekRanges(numbers)
+        .map(([first, last]) =>
+          first === last ? first : t('challengeCreate.recap.weekRange', { first, last }),
+        )
+        .join(', '),
+    });
+  const weekWods = (week: number) => wods.filter(({ rank }) => Math.floor(rank / 7) + 1 === week);
+  const empty = weekNumbers.filter((week) => weekWods(week).length === 0);
+  return (
+    <>
+      {weekNumbers
+        .filter((week) => weekWods(week).length > 0)
+        .map((week) => {
+          const ranks = [...new Set(weekWods(week).map(({ rank }) => rank))].sort(
+            (first, second) => first - second,
+          );
+          return (
+            <Row
+              key={week}
+              label={weekLabel([week])}
+              value={t('challengeCreate.wods.count', { count: weekWods(week).length })}
+              detail={ranks.map((rank) => {
+                const day = addToDate(startDate, { days: rank });
+                const refused = wods.filter(
+                  (creation) => creation.rank === rank && creation.refused,
+                );
+                return (
+                  <span key={rank} className="block">
+                    <Trans
+                      i18nKey="challengeCreate.recap.wodDay"
+                      values={{
+                        day: challengeStartDay(day, 'UTC', locale),
+                        wods: wods
+                          .filter((creation) => creation.rank === rank)
+                          .map(({ wod }) => name({ ...wod, day }))
+                          .join(', '),
+                      }}
+                      components={{ b: <strong className="text-fg" /> }}
+                    />
+                    {refused.map(({ wod }, index) => (
+                      <span key={index} className="mt-1 flex gap-2 text-risk-fg">
+                        <TriangleAlert aria-hidden="true" size={18} className="mt-0.5 flex-none" />
+                        {t('challengeCreate.wods.refused', { name: name({ ...wod, day }) })}
+                      </span>
+                    ))}
+                  </span>
+                );
+              })}
+            />
+          );
+        })}
+      {empty.length > 0 && (
+        <Row
+          label={weekLabel(empty)}
+          value={t('challengeCreate.recap.noWod')}
+          detail={t('challengeCreate.recap.noWodDetail')}
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * The last step of the creation: everything entered, by part, each with a way
+ * back to its step, the WODs of a CrossFit challenge too, then the warning
+ * that the categories are final. `error` is the sending's, if any; `goTo`
+ * opens a step.
  */
 export function RecapStep({
   now,
+  wods,
   error,
   goTo,
 }: {
   now: Date;
+  wods: readonly CreationWod[];
   error: string | undefined;
   goTo: (step: number) => void;
 }) {
@@ -101,6 +185,7 @@ export function RecapStep({
   const values = useFormContext<ChallengeCreateInput>().getValues();
   const period = windowPreview(values.start_date, values.weeks, values.timezone, now, locale);
   const reference = values.reference_sport;
+  const crossfit = reference === CROSSFIT;
   const withDistance = referenceHasDistance(sports.data ?? [], reference);
   const eliminationStep =
     values.elimination_step_km !== undefined && formatKm(values.elimination_step_km, locale);
@@ -184,7 +269,14 @@ export function RecapStep({
           value={sportName(reference)}
         />
         <Row
+          label={t('challengeDetail.categories.wod.name')}
+          offered={crossfit}
+          value={t('challengeCreate.recap.included')}
+          detail={t('challengeDetail.categories.wod.explanation')}
+        />
+        <Row
           label={t('challengeCreate.categories.time.name')}
+          offered={!crossfit}
           value={t('challengeCreate.recap.included')}
           detail={t('challengeCreate.recap.timeDetail')}
         />
@@ -216,6 +308,7 @@ export function RecapStep({
         />
         <Row
           label={t('challengeDetail.categories.points')}
+          offered={!crossfit}
           value={
             values.points && values.points_podium
               ? t(`challengeCreate.recap.podium_${values.points_podium}`)
@@ -248,12 +341,25 @@ export function RecapStep({
         />
       </Section>
 
+      {crossfit && (
+        <Section
+          id="recap-wods"
+          title={t('challengeCreate.steps.wods')}
+          onEdit={() => goTo(WODS_STEP)}
+        >
+          <WodsRecap wods={wods} />
+        </Section>
+      )}
+
       <p
         role="note"
         className="flex gap-3 rounded-row border border-risk-border bg-risk-bg p-4 text-risk-fg"
       >
         <TriangleAlert aria-hidden="true" size={20} className="mt-0.5 flex-none" />
-        {t('challengeCreate.recap.final')}
+        <span>
+          {t('challengeCreate.recap.final')}
+          {crossfit && ` ${t('challengeCreate.recap.finalWods')}`}
+        </span>
       </p>
 
       {error && (

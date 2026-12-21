@@ -14,16 +14,19 @@ import { windowPreview } from './windowPreview';
  * zone of the place it is run from (the first day's bounds depend on it),
  * with the challenge's calendar in that time zone: its days and its weeks.
  * `now` dates "today"; `timeZones` are the ones the picker offers. With
- * `pastStart` (an admin changing a challenge), the first day may be past.
+ * `pastStart` (an admin changing a challenge), the first day may be past; with
+ * `timeZoneFixed`, a sentence that says so, the time zone cannot be changed.
  */
 export function DurationStep({
   now,
   timeZones,
   pastStart = false,
+  timeZoneFixed,
 }: {
   now: Date;
   timeZones: readonly string[];
   pastStart?: boolean;
+  timeZoneFixed?: string;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -142,7 +145,16 @@ export function DurationStep({
         </div>
       </div>
 
-      <TimeZoneField timeZones={timeZones} />
+      {timeZoneFixed ? (
+        <fieldset disabled aria-labelledby="timezone-fixed" className="min-w-0">
+          <TimeZoneField timeZones={timeZones} />
+          <p id="timezone-fixed" className="mt-2 text-sm font-semibold">
+            {timeZoneFixed}
+          </p>
+        </fieldset>
+      ) : (
+        <TimeZoneField timeZones={timeZones} />
+      )}
 
       <section aria-labelledby="calendar-title" className="rounded-card bg-bg p-4 md:p-6">
         <h3 id="calendar-title" className="font-display text-lg font-bold">

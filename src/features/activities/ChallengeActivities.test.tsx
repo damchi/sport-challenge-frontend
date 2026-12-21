@@ -33,6 +33,7 @@ const run: ChallengeActivity = {
   pace_seconds_per_km: 333,
   contributions: [],
   locked: false,
+  wod_results: [],
   week: 3,
   user: {
     id: '10000000-0000-4000-8000-000000000001',
@@ -168,6 +169,92 @@ describe('ChallengeActivities', () => {
       'aria-current',
       'page',
     );
+  });
+
+  it("shows the result of each WOD of an activity in its type's format", async () => {
+    // A For Time not finished at the cap, titled, Scaled; then an untitled AMRAP
+    // and an untitled EMOM, named with their duration.
+    const forTime: ChallengeActivity['wod_results'][number] = {
+      challenge_id: id,
+      wod_id: '00000000-0000-4000-8000-0000000006a3',
+      wod_title: 'Grace',
+      day: '2026-12-01',
+      format: 'for_time',
+      variant: null,
+      scoring: 'time',
+      duration_seconds: null,
+      rx: false,
+      time_seconds: null,
+      rounds: null,
+      reps: 143,
+      max_value: null,
+      set_times: null,
+      max_unit: null,
+    };
+    const amrap: ChallengeActivity['wod_results'][number] = {
+      ...forTime,
+      wod_id: '00000000-0000-4000-8000-0000000006a4',
+      wod_title: null,
+      day: '2026-12-02',
+      format: 'amrap',
+      duration_seconds: 900,
+      scoring: 'rounds_reps',
+      rx: true,
+      rounds: 5,
+      reps: 25,
+    };
+    const emom: ChallengeActivity['wod_results'][number] = {
+      ...amrap,
+      wod_id: '00000000-0000-4000-8000-0000000006a5',
+      format: 'emom',
+      variant: 'max_reps',
+      duration_seconds: 600,
+      scoring: 'reps',
+      rounds: null,
+      reps: 86,
+    };
+    // A For Time per set, two of three finished.
+    const sets = {
+      ...forTime,
+      wod_title: 'Intervalles',
+      scoring: 'set_times',
+      reps: null,
+    } as const;
+    const perSet = {
+      ...sets,
+      wod_id: '00000000-0000-4000-8000-0000000006a6',
+      set_times: [60, null, 75],
+    };
+    answer();
+    listing([
+      { ...run, sport_code: 'crossfit', wod_results: [forTime, amrap, emom, perSet] },
+      padel,
+    ]);
+    renderAt(path);
+
+    const [crossfit, other] = within(await list()).getAllByRole('article');
+    // Each box: its heading, then its lines; the value written, then heard, then Rx or Scaled.
+    const boxes = within(crossfit as HTMLElement)
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) =>
+        [...(heading.parentElement as HTMLElement).children].map((line) =>
+          line.textContent?.replace(/\s+/g, ' '),
+        ),
+      );
+    expect(boxes).toEqual([
+      ['Grace', 'mardi 1 déc.', 'For Time', 'Pas fini · 143 repsPas fini au cap, 143 repsScaled'],
+      ['AMRAP 15 min du mercredi 2 déc.', 'AMRAP 15 min', '5 + 255 tours et 25 repsRx'],
+      ['EMOM 10 min du mercredi 2 déc.', 'EMOM 10 min · Max reps', '86 repsRx'],
+      [
+        'Intervalles',
+        'mardi 1 déc.',
+        'For Time',
+        '2 séries sur 3 · 2:152 séries finies sur 3, 2 minutes 15 secondesScaled',
+        '1:00 · – · 1:15',
+        'Série 1 : 1 minuteSérie 2 pas finieSérie 3 : 1 minute 15 secondes',
+      ],
+    ]);
+    expect(within(other as HTMLElement).queryByRole('heading', { level: 3 })).toBeNull();
   });
 
   it('shows the elevation gain as a stat of its own, 0 included, nothing when not entered', async () => {

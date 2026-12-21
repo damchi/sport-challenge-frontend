@@ -22,6 +22,13 @@ export const pages = {
     import('../features/leaderboard/ChallengeLeaderboard').then((m) => ({
       Component: m.ChallengeLeaderboard,
     })),
+  program: () =>
+    import('../features/challenges/program/ChallengeProgram').then((m) => ({
+      Component: m.ChallengeProgram,
+    })),
+  wodCreate: () => import('../pages/WodCreatePage').then((m) => ({ Component: m.WodCreatePage })),
+  wodRanking: () =>
+    import('../pages/WodRankingPage').then((m) => ({ Component: m.WodRankingPage })),
   participants: () =>
     import('../features/challenges/detail/ChallengeParticipants').then((m) => ({
       Component: m.ChallengeParticipants,

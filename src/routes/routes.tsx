@@ -71,10 +71,26 @@ export const routes: RouteObject[] = [
                         handle: sectioned('challengeDetail.title'),
                         children: [
                           { index: true, lazy: pages.leaderboard },
+                          { path: 'program', lazy: pages.program },
                           { path: 'participants', lazy: pages.participants },
                           { path: 'participants/:userId', lazy: pages.participantActivities },
                           { path: 'activities', lazy: pages.challengeActivities },
                         ],
+                      },
+                      {
+                        path: '/challenges/:challengeId/program/new',
+                        lazy: pages.wodCreate,
+                        handle: title('wodForm.heading'),
+                      },
+                      {
+                        path: '/challenges/:challengeId/program/:wodId/edit',
+                        lazy: pages.wodCreate,
+                        handle: title('wodForm.editHeading'),
+                      },
+                      {
+                        path: '/challenges/:challengeId/program/:wodId/ranking',
+                        lazy: pages.wodRanking,
+                        handle: title('wodRanking.title'),
                       },
                       {
                         path: '/activities',
@@ -123,6 +139,16 @@ export const routes: RouteObject[] = [
                           {
                             path: 'challenges/:challengeId/settings',
                             element: <AdminPart name="challengeSettings" />,
+                            handle: title('admin.nav.challenges'),
+                          },
+                          {
+                            path: 'challenges/:challengeId/wods/new',
+                            element: <AdminPart name="wodCreate" />,
+                            handle: title('admin.nav.challenges'),
+                          },
+                          {
+                            path: 'challenges/:challengeId/wods/:wodId/edit',
+                            element: <AdminPart name="wodEdit" />,
                             handle: title('admin.nav.challenges'),
                           },
                           {

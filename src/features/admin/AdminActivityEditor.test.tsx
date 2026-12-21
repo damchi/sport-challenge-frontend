@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { AdminCorrection } from '../../api/hooks/admin/useAdminCorrection';
@@ -16,7 +17,7 @@ import { createTestQueryClient } from '../../test/render';
 import { AdminActivityEditor } from './AdminActivityEditor';
 
 const [marie, , deleted] = mockAdminUsers;
-const [first, second] = mockAdminChallenges;
+const [first, second, third, fourth] = mockAdminChallenges;
 // Ten days back: its week is locked in the account's challenges.
 const locked = mockActivities[10];
 if (!marie || !deleted || !first || !second || !locked) throw new Error('No mocks');
@@ -34,6 +35,7 @@ interface Sent {
 function correction(dryRun: boolean): AdminCorrection {
   const ranking = {
     computed_at: '2026-11-24T12:00:00Z',
+    wod: null,
     week: null,
     categories: [],
     overall: null,
@@ -76,7 +78,14 @@ function serve(answer?: (sent: Sent) => Response | undefined) {
 
 function renderEditor(path: string, queryClient = createTestQueryClient()) {
   const auth = createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } });
-  const editor = <AdminActivityEditor now={() => NOW} deviceTimeZone="Asia/Tokyo" />;
+  let keys = 0;
+  const editor = (
+    <AdminActivityEditor
+      now={() => NOW}
+      deviceTimeZone="Asia/Tokyo"
+      newIdempotencyKey={() => `key-${++keys}`}
+    />
+  );
   const router = createMemoryRouter(
     [
       { path: '/admin/users/:userId/activities/new', element: editor },
@@ -215,6 +224,39 @@ describe('AdminActivityEditor', () => {
       duration_seconds: 3000,
       reason: 'Oubli de saisie',
     });
+    expect(sent[1]?.body).not.toHaveProperty('wod_results');
+  });
+
+  describe('a CrossFit session of a locked week', () => {
+    const crossfit = {
+      ...locked,
+      sport_code: 'crossfit',
+      distance_meters: null,
+      elevation_gain_meters: null,
+      created_at: locked.started_at,
+      admin_change: null,
+      wod_results: [],
+    };
+    beforeEach(() => {
+      server.use(
+        http.get('*/api/v1/admin/users/:userId/activities', () =>
+          HttpResponse.json({ items: [crossfit], next_cursor: null }),
+        ),
+      );
+    });
+
+    it('says why the server refuses its WOD (wod_already_entered)', async () => {
+      serve(() =>
+        HttpResponse.json(
+          { error: { code: 'wod_already_entered', message: 'Refused' } },
+          { status: 422 },
+        ),
+      );
+      renderEditor(`/admin/users/${marie.id}/activities/${crossfit.id}`);
+      fireEvent.click(await screen.findByRole('button', { name: "Voir l'aperçu" }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Ce compte a déjà saisi ce WOD');
+    });
   });
 
   describe('without repetitions', () => {
@@ -249,6 +291,8 @@ describe('AdminActivityEditor', () => {
       type(textbox('Heures'), '1');
 
       expect(screen.queryByText(/répétitions/i)).not.toBeInTheDocument();
+      // Not « tes défis »: the session is someone else's.
+      expect(screen.getByText('Obligatoire, 24 h au plus.')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
       await waitFor(() => expect(sent).toHaveLength(1));
       expect(sent[0]?.body).not.toHaveProperty('repetitions');
@@ -274,6 +318,571 @@ describe('AdminActivityEditor', () => {
     });
   });
 
+  describe('a CrossFit session', () => {
+    // CrossFit challenges of the account, by Montréal weeks from 2 November:
+    // active in the first, left in the second, creator only of the third,
+    // active in the fourth, deleted.
+    const challenge = (
+      { id, title, visibility, timezone, created_at }: typeof first,
+      participant_status: 'active' | 'abandoned' | null,
+      deleted_at: string | null = null,
+    ) => ({
+      ...{ id, title, visibility, timezone, created_at, reference_sport: 'crossfit' },
+      ...{ status: 'ongoing', starts_at: '2026-11-02T05:00:00Z', ends_at: '2026-11-30T05:00:00Z' },
+      ...{ deleted_at, is_creator: participant_status === null, participant_status },
+      joined_at: '2026-10-22T14:00:00Z',
+      abandoned_at: participant_status === 'abandoned' ? '2026-11-03T14:00:00Z' : null,
+    });
+    // The WODs of the week of 9 November, locked since the 16th, Tabatas: a total of reps.
+    const tabata = { format: 'tabata', variant: 'total', scoring: 'reps' } as const;
+    const typed = { ...tabata, duration_seconds: null, time_cap_seconds: null, parts: [] };
+    const wods = [
+      { id: 'fran', day: '2026-11-09', title: 'Fran', ...typed },
+      { id: 'murph', day: '2026-11-10', title: 'Murph', ...typed },
+    ];
+    const total = () => textbox('Total des 8 intervalles');
+    /** The result field of the WOD named `label`, under its box. */
+    const totalOf = (label: RegExp) => {
+      const frame = screen.getByRole('checkbox', { name: label }).closest('label')?.parentElement;
+      if (!frame) throw new Error(`No WOD ${String(label)}`);
+      return within(frame).getByRole('textbox', { name: 'Total des 8 intervalles' });
+    };
+    // Its session of Monday 9 November, 7:30, already carries Fran.
+    const session = {
+      ...locked,
+      ...{ sport_code: 'crossfit', distance_meters: null, elevation_gain_meters: null },
+      ...{ created_at: locked.started_at, admin_change: null },
+      wod_results: [
+        {
+          ...{ challenge_id: first.id, wod_id: 'fran', wod_title: 'Fran', day: '2026-11-09' },
+          ...{ ...tabata, rx: false, time_seconds: null, rounds: null, reps: 40 },
+        },
+      ],
+    };
+    // One of the week before carries Murph: it closes nothing this week.
+    const before = {
+      ...session,
+      id: 'before',
+      started_at: '2026-11-03T12:30:00Z',
+      wod_results: session.wod_results.map((result) => ({ ...result, wod_id: 'murph' })),
+    };
+    beforeEach(() => {
+      if (!third || !fourth) throw new Error('No mocks');
+      server.use(
+        http.get('*/api/v1/admin/users/:userId/challenges', () =>
+          HttpResponse.json({
+            items: [
+              challenge(first, 'active'),
+              challenge(second, 'abandoned'),
+              challenge(third, null),
+              challenge(fourth, 'active', '2026-11-20T14:00:00Z'),
+            ],
+            next_cursor: null,
+          }),
+        ),
+        http.get('*/api/v1/admin/users/:userId/activities', () =>
+          HttpResponse.json({ items: [session, before], next_cursor: null }),
+        ),
+        http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods })),
+      );
+    });
+
+    /** A CrossFit session of an hour, on `day` (Wednesday 11 November) at `hour` (7:00). */
+    async function fillSession(day = '2026-11-11', hour = '7') {
+      fireEvent.click(await screen.findByRole('radio', { name: 'CrossFit' }));
+      type(screen.getByLabelText('Date'), day);
+      type(textbox('Heure de début'), hour);
+      type(textbox('Heures'), '1');
+    }
+
+    it('offers the WODs of its active challenges, the one its sessions carry closed', async () => {
+      serve();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fillSession();
+
+      const choices = await screen.findByRole('group', { name: 'Défi 1' });
+      expect(screen.getAllByRole('group', { name: /^Défi \d$/ })).toEqual([choices]);
+      expect(
+        within(choices)
+          .getAllByRole('checkbox')
+          .map((box) => box.closest('label')?.textContent),
+      ).toEqual(['Murph']);
+      expect(choices).toHaveTextContent(/Fran · déjà saisi dans sa séance du/);
+    });
+
+    it.each([
+      ['men', /^Box jumps · 24.in$/, "Valeurs hommes, d'après le profil du compte."],
+      [null, /^Box jumps · 24\/20.in/, null],
+    ] as const)(
+      "shows the exercises with the values of the account's division (%s), not the admin's (SC-WEB-470)",
+      async (division, height, said) => {
+        const boxJumps = {
+          name: 'Box jumps',
+          unit: 'reps',
+          height: { men: 24, women: 20, unit: 'in' },
+        };
+        server.use(
+          http.get('*/api/v1/admin/users/:userId', () => HttpResponse.json({ ...marie, division })),
+          http.get('*/api/v1/challenges/:challengeId/wods', () =>
+            HttpResponse.json({
+              wods: wods.map((wod) => ({ ...wod, parts: [{ exercises: [boxJumps] }] })),
+            }),
+          ),
+        );
+        serve();
+        renderEditor(`/admin/users/${marie.id}/activities/new`);
+        await fillSession();
+        fireEvent.click(await screen.findByRole('checkbox', { name: /Murph/ }));
+        // The same in Rx and in Scaled: no scaled version.
+        const line = screen
+          .getAllByRole('listitem')
+          .map((item) => item.textContent)
+          .filter((text) => text.includes('Box jumps'))
+          .at(-1);
+        expect(line).toMatch(height);
+        if (said) expect(screen.getByText(said)).toBeVisible();
+        else expect(screen.queryByText(/d'après le profil/)).not.toBeInTheDocument();
+      },
+    );
+
+    it('still offers the WODs to its second session of a day', async () => {
+      serve();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      // Monday 9 November, the day of its session that carries Fran.
+      await fillSession('2026-11-09', '18');
+
+      const choices = await screen.findByRole('group', { name: 'Défi 1' });
+      expect(within(choices).getByRole('checkbox', { name: /Murph/ })).not.toBeChecked();
+      expect(choices).toHaveTextContent(/Fran · déjà saisi dans sa séance du/);
+    });
+
+    it('says a week without WOD', async () => {
+      server.use(
+        http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods: [] })),
+      );
+      serve();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fillSession();
+
+      expect(await screen.findByText('Pas de WOD cette semaine.')).toBeInTheDocument();
+    });
+
+    it('sums up the WOD chosen without the deadline of its scores', async () => {
+      // A lock the admin's own account would have: never asked for.
+      const asked = vi.fn(() =>
+        HttpResponse.json({ locks_at: '2099-01-05T12:00:00Z', timezone: 'America/Montreal' }),
+      );
+      server.use(http.get('*/api/v1/me/activities/lock', asked));
+      serve();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fillSession();
+      fireEvent.click(await screen.findByRole('checkbox', { name: /Murph/ }));
+      type(total(), '50');
+
+      const summary = screen.getByRole('region', { name: 'Résumé' });
+      expect(within(summary).getByRole('heading', { level: 3 })).toHaveTextContent('Murph');
+      // A WOD checked: no note of the pace.
+      expect(summary).not.toHaveTextContent(/L'allure et la vitesse/);
+      expect(summary).not.toHaveTextContent(/Scores modifiables/);
+      expect(asked).not.toHaveBeenCalled();
+    });
+
+    it('sends the scores with the preview and the change, in a locked week', async () => {
+      const sent = serve();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fillSession();
+      fireEvent.click(await screen.findByRole('checkbox', { name: /Murph/ }));
+      type(total(), '50');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+
+      expect(await screen.findByRole('heading', { level: 3, name: 'Défi 1' })).toBeInTheDocument();
+      await confirm("Confirmer l'ajout de l'activité", "Ajouter l'activité");
+      expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+      const results = [{ wod_id: 'murph', rx: false, reps: 50 }];
+      expect(sent.map(({ body }) => [body.dry_run, body.wod_results])).toEqual([
+        [true, results],
+        [false, results],
+      ]);
+    });
+
+    it('sends the time of each set of a WOD in sets, in a locked week', async () => {
+      const sets = { format: 'for_time', variant: null, scoring: 'set_times' };
+      const parts = [{ rounds: 2, exercises: [{ name: 'Burpees', unit: 'reps' }] }];
+      const wod = { ...wods[1], ...sets, start_interval_seconds: 180, parts };
+      server.use(
+        http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods: [wod] })),
+      );
+      const sent = serve();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fillSession();
+      fireEvent.click(await screen.findByRole('checkbox', { name: /Murph/ }));
+      type(textbox('Série 1 : minutes'), '2');
+      type(textbox('Série 1 : secondes'), '18');
+      type(textbox('Série 2 : minutes'), '2');
+      type(textbox('Série 2 : secondes'), '24');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+
+      await waitFor(() => expect(sent).toHaveLength(1));
+      expect(sent[0]?.body.wod_results).toEqual([
+        { wod_id: 'murph', rx: false, set_times: [138, 144] },
+      ]);
+    });
+
+    it('keeps the WOD chosen and its scores when back from the preview', async () => {
+      const sent = serve();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fillSession();
+      fireEvent.click(await screen.findByRole('checkbox', { name: /Murph/ }));
+      type(total(), '50');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
+
+      expect(await screen.findByRole('checkbox', { name: /Murph/ })).toBeChecked();
+      expect(total()).toHaveValue('50');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      await waitFor(() => expect(sent).toHaveLength(2));
+      const results = [{ wod_id: 'murph', rx: false, reps: 50 }];
+      expect(sent.map(({ body }) => body.wod_results)).toEqual([results, results]);
+    });
+
+    it('sends no WOD score once another sport is chosen back from the preview', async () => {
+      const sent = serve();
+      const queryClient = createTestQueryClient();
+      renderEditor(`/admin/users/${marie.id}/activities/new`, queryClient);
+      await fillSession();
+      fireEvent.click(await screen.findByRole('checkbox', { name: /Murph/ }));
+      type(total(), '50');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      // Back to the fields while the WODs load again.
+      server.use(http.get('*/api/v1/challenges/:challengeId/wods', () => new Promise(() => {})));
+      queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey.includes('wods') });
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
+      fireEvent.click(await screen.findByRole('radio', { name: 'Course' }));
+      type(textbox('Distance en kilomètres'), '8,2');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+
+      await waitFor(() => expect(sent).toHaveLength(2));
+      expect(sent.map(({ body }) => 'wod_results' in body)).toEqual([true, false]);
+    });
+
+    it('keeps no WOD checked in a changed one when back from the preview', async () => {
+      const sent = serve();
+      renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
+      fireEvent.click(await screen.findByRole('checkbox', { name: /Fran/ }));
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
+
+      expect(await screen.findByRole('checkbox', { name: /Fran/ })).not.toBeChecked();
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      await waitFor(() => expect(sent).toHaveLength(2));
+      expect(sent.map(({ body }) => 'wod_results' in body)).toEqual([false, false]);
+    });
+
+    it('keeps the corrected scores of a changed one when back from the preview', async () => {
+      const sent = serve();
+      renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
+      expect(await screen.findByRole('checkbox', { name: /Fran/ })).toBeChecked();
+      type(total(), '45');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
+
+      expect(await screen.findByRole('checkbox', { name: /Fran/ })).toBeChecked();
+      expect(total()).toHaveValue('45');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      await waitFor(() => expect(sent).toHaveLength(2));
+      const results = [{ wod_id: 'fran', rx: false, reps: 45 }];
+      expect(sent.map(({ body }) => body.wod_results)).toEqual([results, results]);
+    });
+
+    it('opens a changed one with its WOD and scores, corrected in a locked week', async () => {
+      const sent = serve();
+      renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
+
+      expect(await screen.findByRole('checkbox', { name: /Fran/ })).toBeChecked();
+      expect(total()).toHaveValue('40');
+      type(total(), '45');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+
+      expect(await screen.findByRole('heading', { level: 3, name: 'Défi 1' })).toBeInTheDocument();
+      await confirm("Confirmer la modification de l'activité", 'Enregistrer la modification');
+      expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+      const results = [{ wod_id: 'fran', rx: false, reps: 45 }];
+      expect(sent.map(({ method, body }) => [method, body.dry_run, body.wod_results])).toEqual([
+        ['PATCH', true, results],
+        ['PATCH', false, results],
+      ]);
+    });
+
+    it('sends no result once its WOD is taken away', async () => {
+      const sent = serve();
+      renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
+      fireEvent.click(await screen.findByRole('checkbox', { name: /Fran/ }));
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+
+      await confirm("Confirmer la modification de l'activité", 'Enregistrer la modification');
+      expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+      expect(sent.map(({ body }) => [body.dry_run, 'wod_results' in body])).toEqual([
+        [true, false],
+        [false, false],
+      ]);
+    });
+
+    it('checks several WODs, kept back from the preview and sent with the change', async () => {
+      const sent = serve();
+      renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
+      expect(await screen.findByRole('checkbox', { name: /Fran/ })).toBeChecked();
+      fireEvent.click(screen.getByRole('checkbox', { name: /Murph/ }));
+      type(totalOf(/Murph/), '50');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
+
+      expect(await screen.findByRole('checkbox', { name: /Murph/ })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: /Fran/ })).toBeChecked();
+      expect(totalOf(/Fran/)).toHaveValue('40');
+      expect(totalOf(/Murph/)).toHaveValue('50');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      await confirm("Confirmer la modification de l'activité", 'Enregistrer la modification');
+      expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+      const results = [
+        { wod_id: 'fran', rx: false, reps: 40 },
+        { wod_id: 'murph', rx: false, reps: 50 },
+      ];
+      expect(sent.map(({ body }) => [body.dry_run, body.wod_results])).toEqual([
+        [true, results],
+        [true, results],
+        [false, results],
+      ]);
+    });
+
+    describe('changed into another sport, its WOD no longer shown', () => {
+      // Its recorded result goes back as it is: the server refuses it for a run.
+      const refusing = () =>
+        serve(({ body }) =>
+          body.wod_results
+            ? HttpResponse.json(
+                { error: { code: 'scores_not_allowed', message: 'Refused' } },
+                { status: 422 },
+              )
+            : undefined,
+        );
+      const runInstead = async () => {
+        renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
+        expect(await screen.findByRole('checkbox', { name: /Fran/ })).toBeChecked();
+        fireEvent.click(screen.getByRole('radio', { name: 'Course' }));
+        type(textbox('Distance en kilomètres'), '8,2');
+        fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+        const dialog = await screen.findByRole('dialog', { name: 'Retirer le WOD ?' });
+        expect(dialog).toHaveTextContent("Cette activité n'est plus du CrossFit");
+        return dialog;
+      };
+
+      it('sends its result back, then the preview and the change without it once removed', async () => {
+        const sent = refusing();
+        const dialog = await runInstead();
+        fireEvent.click(
+          within(dialog).getByRole('button', { name: "Retirer le WOD et voir l'aperçu" }),
+        );
+
+        await confirm("Confirmer la modification de l'activité", 'Enregistrer la modification');
+        expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+        expect(sent.map(({ body }) => [body.dry_run, body.wod_results])).toEqual([
+          [true, [{ wod_id: 'fran', rx: false, reps: 40 }]],
+          [true, undefined],
+          [false, undefined],
+        ]);
+      });
+
+      it('says the refusal, the entry kept, when the WOD is kept', async () => {
+        const sent = refusing();
+        const dialog = await runInstead();
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Garder le WOD' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          'son sport doit rester CrossFit',
+        );
+        expect(screen.getByRole('radio', { name: 'Course' })).toBeChecked();
+        expect(sent).toHaveLength(1);
+      });
+
+      it('removes only the WOD the refusal names, the other sent back again', async () => {
+        // It also carries Murph, of the challenge the account left.
+        const murph = {
+          ...session.wod_results[0],
+          challenge_id: second.id,
+          wod_id: 'murph',
+          wod_title: 'Murph',
+        };
+        // Fran's challenge is known, Murph's left.
+        const both = {
+          ...session,
+          contributions: [
+            {
+              ...{ challenge_id: first.id, challenge_title: first.title },
+              ...{ distance_meters: null, duration_seconds: 0 },
+            },
+          ],
+          wod_results: [...session.wod_results, murph],
+        };
+        server.use(
+          http.get('*/api/v1/admin/users/:userId/activities', () =>
+            HttpResponse.json({ items: [both, before], next_cursor: null }),
+          ),
+        );
+        const sent = serve(({ body }) =>
+          Array.isArray(body.wod_results) && body.wod_results.length === 2
+            ? HttpResponse.json(
+                {
+                  error: {
+                    code: 'wod_part_unavailable',
+                    message: 'Refused',
+                    params: { wods: 'fran' },
+                  },
+                },
+                { status: 422 },
+              )
+            : undefined,
+        );
+        renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
+        expect(await screen.findByRole('checkbox', { name: /Fran/ })).toBeChecked();
+        fireEvent.click(screen.getByRole('radio', { name: 'Course' }));
+        type(textbox('Distance en kilomètres'), '8,2');
+        fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+        const dialog = await screen.findByRole('dialog', { name: 'Retirer le WOD ?' });
+        expect(dialog).toHaveTextContent('Ce WOD ne compte plus à cette date');
+        // Fran only, with its challenge: Murph, of the challenge left, stays.
+        expect(dialog).toHaveAccessibleDescription(new RegExp(`Fran, ${first.title}\\.\\s*À l'`));
+        expect(within(dialog).getAllByRole('listitem')).toHaveLength(1);
+        fireEvent.click(
+          within(dialog).getByRole('button', { name: "Retirer le WOD et voir l'aperçu" }),
+        );
+
+        await confirm("Confirmer la modification de l'activité", 'Enregistrer la modification');
+        expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+        const murphOnly = [{ wod_id: 'murph', rx: false, reps: 40 }];
+        expect(sent.map(({ body }) => [body.dry_run, body.wod_results])).toEqual([
+          [true, [{ wod_id: 'fran', rx: false, reps: 40 }, ...murphOnly]],
+          [true, murphOnly],
+          [false, murphOnly],
+        ]);
+      });
+    });
+
+    it('opens a changed one with its WOD and scores in English', async () => {
+      await i18n.changeLanguage('en');
+      try {
+        serve();
+        renderEditor(`/admin/users/${marie.id}/activities/${session.id}`);
+
+        expect(await screen.findByRole('checkbox', { name: /Fran/ })).toBeChecked();
+        expect(textbox('Total over the 8 intervals')).toHaveValue('40');
+        expect(screen.getByRole('checkbox', { name: /Murph/ })).not.toBeChecked();
+      } finally {
+        await i18n.changeLanguage('fr');
+      }
+    });
+
+    it('speaks of its sessions in English', async () => {
+      await i18n.changeLanguage('en');
+      try {
+        serve();
+        renderEditor(`/admin/users/${marie.id}/activities/new`);
+        fireEvent.click(await screen.findByRole('radio', { name: 'CrossFit' }));
+        type(screen.getByLabelText('Date'), '2026-11-11');
+        type(textbox('Start hour'), '7');
+        type(textbox('Hours'), '1');
+
+        const choices = await screen.findByRole('group', { name: 'Défi 1' });
+        expect(choices).toHaveTextContent(/Fran · already entered in its session on/);
+      } finally {
+        await i18n.changeLanguage('fr');
+      }
+    });
+  });
+
+  it("speaks of the account's challenges in the summary note, without a WOD", async () => {
+    serve();
+    renderEditor(`/admin/users/${marie.id}/activities/new`);
+    await fill();
+    const summary = screen.getByRole('region', { name: 'Résumé' });
+    expect(summary).toHaveTextContent(
+      "L'aperçu montre ce que l'activité apporte à chacun des défis du compte.",
+    );
+    expect(summary).not.toHaveTextContent(/tes défis/);
+
+    await i18n.changeLanguage('en');
+    try {
+      expect(
+        await within(summary).findByText(
+          "Pace and speed are computed from the duration and the distance. The preview shows what the activity brings to each of the account's challenges.",
+        ),
+      ).toBeInTheDocument();
+    } finally {
+      await i18n.changeLanguage('fr');
+    }
+  });
+
+  describe('the idempotency key of an addition', () => {
+    /** The key of each change sent to the admin's activity routes. */
+    function keysSent() {
+      const keys: (string | null)[] = [];
+      server.events.on('request:start', ({ request }) => {
+        if (request.method !== 'GET' && new URL(request.url).pathname.includes('/activities')) {
+          keys.push(request.headers.get('Idempotency-Key'));
+        }
+      });
+      return keys;
+    }
+
+    it('goes with the preview and the addition of the same entry', async () => {
+      serve();
+      const keys = keysSent();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fill();
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      // Back to the entry and previewed again: still the same entry.
+      fireEvent.click(await screen.findByRole('button', { name: 'Modifier la saisie' }));
+      fireEvent.click(await screen.findByRole('button', { name: "Voir l'aperçu" }));
+      await confirm("Confirmer l'ajout de l'activité", "Ajouter l'activité");
+
+      expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+      expect(keys).toEqual(['key-1', 'key-1', 'key-1']);
+    });
+
+    it('is not sent to change an activity', async () => {
+      serve();
+      const keys = keysSent();
+      renderEditor(`/admin/users/${marie.id}/activities/${locked.id}`);
+      fireEvent.click(await screen.findByRole('button', { name: "Voir l'aperçu" }));
+      await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
+
+      expect(keys).toEqual([null]);
+    });
+
+    it('is new after a refusal, the same after no clear answer', async () => {
+      const answers = [
+        HttpResponse.json(
+          { error: { code: 'activity_overlap', message: 'Overlap' } },
+          { status: 422 },
+        ),
+        undefined,
+        HttpResponse.json({ error: { code: 'internal_error', message: 'Boom' } }, { status: 500 }),
+      ];
+      serve(() => answers.shift());
+      const keys = keysSent();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fill();
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      await screen.findByRole('alert');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      const dialog = await confirm("Confirmer l'ajout de l'activité", "Ajouter l'activité");
+      await within(dialog).findByRole('alert');
+      fireEvent.click(within(dialog).getByRole('button', { name: "Ajouter l'activité" }));
+
+      expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+      expect(keys).toEqual(['key-1', 'key-2', 'key-2', 'key-2']);
+    });
+  });
+
   it('says the refusal of the preview in the admin words, the entry kept', async () => {
     serve(() =>
       HttpResponse.json(
@@ -289,6 +898,21 @@ describe('AdminActivityEditor', () => {
       'Cette activité chevauche une autre activité de ce compte.',
     );
     expect(textbox('Minutes')).toHaveValue('46');
+  });
+
+  it('says a refused WOD without offering to remove it', async () => {
+    serve(() =>
+      HttpResponse.json(
+        { error: { code: 'scores_not_allowed', message: 'Refused' } },
+        { status: 422 },
+      ),
+    );
+    renderEditor(`/admin/users/${marie.id}/activities/new`);
+    await fill();
+    fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('son sport doit rester CrossFit');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('comes back from the preview to the entry sent', async () => {
@@ -380,7 +1004,7 @@ describe('AdminActivityEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      "Ce compte n'a pas encore indiqué son prénom et son nom",
+      "Ce compte n'a pas encore complété son profil (prénom, nom et division)",
     );
   });
 

@@ -1,31 +1,47 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import { ApiError, errorMessage } from '../../api/errors';
-import { useCreateActivity, useUpdateActivity, type Activity } from '../../api/hooks/useActivities';
+import {
+  REFUSED_FOR_GOOD,
+  useCreateActivity,
+  useUpdateActivity,
+  type Activity,
+} from '../../api/hooks/useActivities';
 import type { Sport } from '../../api/hooks/useSports';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { holdsEntry, sortSportsForEntry } from '../../domain/activity';
+import { CROSSFIT } from '../../domain/challengeCreate';
 import { toZonedDateTime } from '../../domain/challengeWindow';
 import { activityStart, timeZoneName } from '../../domain/format/challengeDates';
 import {
   activityCreateSchema,
   activityFormFieldOf,
   EMPTY_ACTIVITY_INPUT,
+  startBeforeNow,
   startOf,
   takesElevation,
+  wodEntryValues,
   type ActivityCreateInput,
   type ActivityCreateValues,
 } from '../../domain/schemas/activity';
 import { FieldError } from '../challenges/create/FieldError';
-import { describedBy, inputClass } from '../challenges/create/fields';
+import { describedBy, inputClass, unitClass } from '../challenges/create/fields';
 import { useLeaveWarning } from '../challenges/create/useLeaveWarning';
 import { useSportName } from '../challenges/create/useSportName';
 import { ActivitySaved } from './ActivitySaved';
 import { ActivitySummary } from './ActivitySummary';
+import {
+  SessionWods,
+  WodResultSection,
+  type ChosenWods,
+  type EditedSession,
+  type WodEntry,
+} from './SessionWods';
 import { useActivityFormData } from './useActivityFormData';
+import { myWodSource, type WodSource } from './wodSource';
 import type { BackLink } from './useEntryOrigin';
 
 const DURATION_PARTS = ['hours', 'minutes', 'seconds'] as const;
@@ -35,6 +51,9 @@ const CLOCK_LABELS = {
   start_hour: 'activityForm.fields.startedAt.hour',
   start_minute: 'activityForm.fields.startedAt.minute',
 } as const;
+// The keys that type a day in the date field: the others (Enter that sends,
+// Space or Alt that open the calendar, a shortcut) let the WODs follow it.
+const DAY_TYPING_KEY = /^(\d|Arrow\w+|Backspace|Delete)$/;
 const CLOCK_UNITS = {
   start_hour: 'activityForm.fields.duration.unitHours',
   start_minute: 'activityForm.fields.duration.unitMinutes',
@@ -44,18 +63,14 @@ const DURATION_UNITS = {
   minutes: 'activityForm.fields.duration.unitMinutes',
   seconds: 'activityForm.fields.duration.unitSeconds',
 } as const;
-// Statuses of POST /activities that record nothing.
-const REFUSED_FOR_GOOD = new Set([400, 404, 422]);
-
+// Refusals of the WODs a session carries: said in « Scores de WOD ».
+const WOD_REFUSALS = new Set(['wod_already_entered', 'wod_other_week', 'wod_part_unavailable']);
 // A section's title: "Sport", "Début", "Durée", "Distance".
 const legendClass = 'font-display text-lg font-bold';
 // A sport to pick: accent once chosen, the ring adding the second pixel
 // without moving the text (the state is not given by the colour alone).
 const sportChipClass =
   'flex min-h-13 cursor-pointer items-center justify-center rounded-row border border-border bg-surface px-2 py-2 hover-choice text-center text-sm font-bold break-words hyphens-auto md:text-base has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent';
-// The unit written inside a field, at its end.
-const unitClass =
-  'pointer-events-none absolute inset-y-0 right-4 flex items-center font-semibold text-muted';
 
 /**
  * Entry of an activity, once the catalogue of sports and the user's ongoing
@@ -63,18 +78,22 @@ const unitClass =
  * its equivalent in the one they share when it differs. Tests give `now`, the device's time
  * zone and the maker of idempotency keys. Once recorded, the outcome stays
  * whatever the queries reloading afterwards do. Cancelling and the outcome
- * lead to `back` when given (the challenge it was opened from).
+ * lead to `back` when given (the challenge it was opened from). With
+ * `wodEntry`, it opens to validate that WOD, and recording it leads back to
+ * its week of the program.
  */
 export function ActivityForm({
   now,
   deviceTimeZone,
   newIdempotencyKey,
   back,
+  wodEntry,
 }: {
   now?: () => Date;
   deviceTimeZone?: string;
   newIdempotencyKey?: () => string;
   back?: BackLink | undefined;
+  wodEntry?: WodEntry;
 }) {
   const { t, i18n } = useTranslation();
   const makeKey = newIdempotencyKey ?? (() => crypto.randomUUID());
@@ -85,10 +104,21 @@ export function ActivityForm({
   const [idempotencyKey, setIdempotencyKey] = useState(makeKey);
   // An attempt with this key got no clear answer: it may have been recorded.
   const uncertain = useRef(false);
+  // One of those attempts carried WOD results, which no answer shows.
+  const uncertainResults = useRef(false);
   const [saved, setSaved] = useState<Activity>();
   // Why the entry corrected after an uncertain attempt was not applied.
   const [correctionRefused, setCorrectionRefused] = useState<string>();
   const loaded = useActivityFormData(deviceTimeZone, saved !== undefined);
+  if (saved && wodEntry && !correctionRefused) {
+    return (
+      <Navigate
+        replace
+        to={`/challenges/${wodEntry.challenge.id}/program`}
+        state={{ week: wodEntry.week.number }}
+      />
+    );
+  }
   if (saved) {
     return (
       <ActivitySaved
@@ -106,10 +136,14 @@ export function ActivityForm({
 
   const record = async (activity: ActivityCreateValues) => {
     let created: Activity;
+    let replayed: boolean;
     try {
-      created = await createActivity.mutateAsync({ activity, idempotencyKey });
+      ({ activity: created, replayed } = await createActivity.mutateAsync({
+        activity,
+        idempotencyKey,
+      }));
     } catch (error) {
-      // Refused for good by the contract (400, 404, 422): this attempt
+      // Refused for good by the contract (400, 404, 409, 422): this attempt
       // recorded nothing, the corrected entry goes with a new key, unless an
       // uncertain attempt came first: it may have been recorded, and only
       // its key gives it back, so the key stays until the server says it is
@@ -117,13 +151,18 @@ export function ActivityForm({
       // been: the same key comes again, so nothing is recorded twice.
       if (!(error instanceof ApiError && REFUSED_FOR_GOOD.has(error.status))) {
         uncertain.current = true;
+        uncertainResults.current ||= activity.wod_results !== undefined;
       } else if (!uncertain.current || error.code === 'activity_not_found') {
         setIdempotencyKey(makeKey());
         uncertain.current = false;
+        uncertainResults.current = false;
       }
       throw error;
     }
-    if (!uncertain.current || holdsEntry(created, activity)) {
+    // Given back, an attempt recorded before: its WOD results, never shown,
+    // may not be this entry's once some were sent.
+    const resultsSent = activity.wod_results !== undefined || uncertainResults.current;
+    if (!uncertain.current || !replayed || (!resultsSent && holdsEntry(created, activity))) {
       setSaved(created);
       return;
     }
@@ -144,16 +183,21 @@ export function ActivityForm({
     }
   };
 
+  const currentTime = now ?? (() => new Date());
   return (
     <ActivityFormFields
       sports={loaded.sports}
       timeZone={loaded.timeZone}
       challengeTimeZone={loaded.challengeTimeZone}
-      now={now ?? (() => new Date())}
-      initialValues={EMPTY_ACTIVITY_INPUT}
-      submitKey="activityForm.submit"
+      now={currentTime}
+      initialValues={
+        wodEntry ? wodEntryValues(wodEntry, currentTime(), loaded.timeZone) : EMPTY_ACTIVITY_INPUT
+      }
+      submitKey={wodEntry ? 'wodValidation.submit' : 'activityForm.submit'}
       busy={createActivity.isPending || updateActivity.isPending}
       save={record}
+      wodSource={myWodSource}
+      wodEntry={wodEntry}
       cancelTo={back?.to}
     />
   );
@@ -172,7 +216,14 @@ export function ActivityForm({
  * shown here: on the refused fields, or above the button (`weekLockedKey`
  * words a week that has ended; `errorScope` holds the caller's own words for
  * the API's codes). `submitKey` holds the button's label and busy label;
- * "Annuler" goes to `cancelTo`. Leaving with a changed entry asks first.
+ * "Annuler" goes to `cancelTo`. `forAdmin` words the hints for an admin entering
+ * someone else's session. With `wodSource`, a CrossFit session shows the
+ * challenges it counts in, read from that source (SessionWods), the `edited`
+ * one's WODs chosen at first, or the `chosenWods`; `save` gets those shown
+ * too, and a copy of the entry as typed, WODs chosen included. With
+ * `wodEntry`, that WOD comes first in place of the sport, and the start goes
+ * back by the duration typed until the user changes it. Leaving with
+ * a changed entry asks first.
  */
 export function ActivityFormFields({
   sports,
@@ -186,22 +237,42 @@ export function ActivityFormFields({
   weekLockedKey,
   errorScope,
   cancelTo = '/activities',
+  wodSource,
+  forAdmin = false,
+  edited,
+  chosenWods,
+  wodEntry,
 }: {
   sports: readonly Sport[];
   timeZone: string;
   challengeTimeZone?: string;
   now: () => Date;
   initialValues: ActivityCreateInput;
-  submitKey: 'activityForm.submit' | 'activityEdit.submit' | 'admin.activityForm.preview';
+  submitKey:
+    | 'activityForm.submit'
+    | 'activityEdit.submit'
+    | 'admin.activityForm.preview'
+    | 'wodValidation.submit';
   busy: boolean;
-  save: (activity: ActivityCreateValues) => Promise<void>;
+  save: (
+    activity: ActivityCreateValues,
+    wodChallenges: readonly string[],
+    entry: ActivityCreateInput,
+  ) => Promise<void>;
   weekLockedKey?: 'activityEdit.weekLocked';
   errorScope?: string;
   cancelTo?: string;
+  wodSource?: WodSource;
+  forAdmin?: boolean;
+  edited?: EditedSession;
+  chosenWods?: ChosenWods;
+  wodEntry?: WodEntry;
 }) {
   const { t, i18n } = useTranslation();
   const sportName = useSportName();
   const [submitError, setSubmitError] = useState<string>();
+  // A refusal of the WODs, as a translation key and its values: shown in their section.
+  const [wodRefusal, setWodRefusal] = useState<{ key: string; values: Record<string, string> }>();
   // Set at once, unlike the mutation's state: a second click in the same
   // instant sends nothing.
   const sending = useRef(false);
@@ -228,6 +299,31 @@ export function ActivityFormFields({
     control: form.control,
     name: ['start_date', 'start_hour', 'start_minute'],
   });
+  const wodChoices = useWatch({ control: form.control, name: 'wod_choices' });
+  // A refusal of the WODs goes once the sport, the start or a WOD checked changes.
+  const refusedEntry = [sportCode, startDate, startHour, startMinute]
+    .concat(Object.values(wodChoices ?? {}).map((wods) => wods.map(({ id }) => id).join()))
+    .join('|');
+  const [refusalFor, setRefusalFor] = useState(refusedEntry);
+  if (refusedEntry !== refusalFor) {
+    setRefusalFor(refusedEntry);
+    setWodRefusal(undefined);
+  }
+  // Typed at the keyboard, the day passes through others (12, 1, 13): the
+  // WODs keep their week until the field is left or clicked, or another key.
+  const [dayTyped, setDayTyped] = useState(false);
+  // The start typed by the user: the duration no longer moves it.
+  const [startTyped, setStartTyped] = useState(false);
+  const keepStart = () => setStartTyped(true);
+  const moveStart = () => {
+    if (!wodEntry || startTyped) return;
+    const moved = startBeforeNow(form.getValues(), now(), timeZone);
+    if (!moved) return;
+    form.setValue('start_date', moved.start_date);
+    form.setValue('start_hour', moved.start_hour);
+    form.setValue('start_minute', moved.start_minute);
+  };
+  const startDateField = register('start_date', { deps: [...CLOCK_PARTS], onChange: keepStart });
   const entryStart = startOf(
     { start_date: startDate, start_hour: startHour, start_minute: startMinute },
     timeZone,
@@ -246,12 +342,16 @@ export function ActivityFormFields({
   }, [hasElevation, form]);
 
   // validation_failed names the refused fields: each shows an error where it
-  // is entered. Other codes are said above the button.
-  const showError = (error: unknown) => {
+  // is entered, a WOD result's found by the `activity` sent. A refusal of its WODs
+  // is said in their section, other codes above the button.
+  const showError = (error: unknown, activity: ActivityCreateValues) => {
+    const wods = Object.values(form.getValues('wod_choices') ?? {}).flat();
     if (error instanceof ApiError && error.code === 'validation_failed') {
       const fields = (error.params.fields ?? '')
         .split(',')
-        .map((field) => activityFormFieldOf(field.trim()))
+        .map((field) =>
+          activityFormFieldOf(field.trim(), { wod_results: activity.wod_results, wods }),
+        )
         .filter((field) => field !== undefined);
       // The first refused field takes the focus.
       fields.forEach((field, index) =>
@@ -272,6 +372,11 @@ export function ActivityFormFields({
           ? { key: weekLockedKey, values: {} }
           : errorMessage(error, (candidate) => i18n.exists(candidate), errorScope)
         : { key: 'errors.unknown', values: {} };
+    // Without results sent, no WOD section to say it in: above the button.
+    if (error instanceof ApiError && WOD_REFUSALS.has(error.code) && activity.wod_results) {
+      setWodRefusal({ key, values });
+      return;
+    }
     setSubmitError(t(key, values));
     // Said where the eye is: the message may be off screen on a phone.
     focusError.current = true;
@@ -279,12 +384,21 @@ export function ActivityFormFields({
 
   const submit = async (activity: ActivityCreateValues) => {
     if (sending.current) return;
+    // Its WODs still loading, failed, locked meanwhile or all unchecked: a
+    // session without any result would validate nothing.
+    if (wodEntry && !activity.wod_results) {
+      setWodRefusal({ key: 'wodValidation.noResult', values: {} });
+      return;
+    }
     sending.current = true;
     setSubmitError(undefined);
+    setWodRefusal(undefined);
     try {
-      await save(activity);
+      // A copy: the form unregisters the WOD fields in place once unmounted.
+      const entry = structuredClone(form.getValues());
+      await save(activity, Object.keys(entry.wod_choices ?? {}), entry);
     } catch (error) {
-      showError(error);
+      showError(error, activity);
       sending.current = false;
     }
   };
@@ -310,27 +424,39 @@ export function ActivityFormFields({
         className="mt-4 flex flex-col gap-8 md:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-6 lg:gap-y-0"
       >
         <div className="flex flex-col gap-8 lg:col-start-1 lg:row-start-1 lg:rounded-t-card lg:border-x lg:border-t lg:border-border lg:bg-surface lg:px-8 lg:pt-8">
-          <fieldset
-            className="min-w-0"
-            aria-describedby={sportError ? 'sport_code-error' : undefined}
-          >
-            <legend className={legendClass}>{t('activityForm.fields.sport.label')}</legend>
-            <div className="mt-3 grid grid-cols-3 gap-2 lg:grid-cols-5">
-              {sorted.map(({ code }) => (
-                <label key={code} className={sportChipClass}>
-                  <input
-                    type="radio"
-                    value={code}
-                    aria-invalid={sportError ? true : undefined}
-                    className="sr-only"
-                    {...register('sport_code')}
-                  />
-                  {sportName(code)}
-                </label>
-              ))}
-            </div>
-            <FieldError id="sport_code-error" message={sportError} />
-          </fieldset>
+          {wodSource && wodEntry ? (
+            <FormProvider {...form}>
+              <WodResultSection
+                source={wodSource}
+                entry={wodEntry}
+                timeZone={timeZone}
+                now={now}
+                refusal={wodRefusal}
+              />
+            </FormProvider>
+          ) : (
+            <fieldset
+              className="min-w-0"
+              aria-describedby={sportError ? 'sport_code-error' : undefined}
+            >
+              <legend className={legendClass}>{t('activityForm.fields.sport.label')}</legend>
+              <div className="mt-3 grid grid-cols-3 gap-2 lg:grid-cols-5">
+                {sorted.map(({ code }) => (
+                  <label key={code} className={sportChipClass}>
+                    <input
+                      type="radio"
+                      value={code}
+                      aria-invalid={sportError ? true : undefined}
+                      className="sr-only"
+                      {...register('sport_code')}
+                    />
+                    {sportName(code)}
+                  </label>
+                ))}
+              </div>
+              <FieldError id="sport_code-error" message={sportError} />
+            </fieldset>
+          )}
 
           {sportCode === 'other' && (
             <div className="-mt-4">
@@ -370,7 +496,20 @@ export function ActivityFormFields({
                   aria-invalid={startError ? true : undefined}
                   aria-describedby={startDescribedBy}
                   className={`${inputClass} h-13 w-full`}
-                  {...register('start_date', { deps: [...CLOCK_PARTS] })}
+                  {...startDateField}
+                  onKeyDown={(event) =>
+                    setDayTyped(
+                      !event.altKey &&
+                        !event.ctrlKey &&
+                        !event.metaKey &&
+                        DAY_TYPING_KEY.test(event.key),
+                    )
+                  }
+                  onPointerDown={() => setDayTyped(false)}
+                  onBlur={(event) => {
+                    setDayTyped(false);
+                    return startDateField.onBlur(event);
+                  }}
                 />
               </div>
               {/* Wider than the date: on a phone it goes under it, and it
@@ -404,6 +543,7 @@ export function ActivityFormFields({
                         {...register(part, {
                           // One error for the day and the time: each change checks it again.
                           deps: ['start_date', ...CLOCK_PARTS.filter((other) => other !== part)],
+                          onChange: keepStart,
                         })}
                       />
                       <span aria-hidden="true" className={unitClass}>
@@ -416,6 +556,9 @@ export function ActivityFormFields({
             </div>
             <p id="start-hint" className="mt-2 text-sm text-muted">
               {t('activityForm.fields.startedAt.hint', { zone: timeZoneName(timeZone, locale) })}
+              {wodEntry && entryStart && !startTyped && (
+                <span className="block">{t('wodValidation.startHint')}</span>
+              )}
             </p>
             {showsChallengeTime && (
               <p id="start-challenge-time" className="mt-1 text-sm text-muted">
@@ -429,7 +572,9 @@ export function ActivityFormFields({
           </fieldset>
 
           <fieldset className="min-w-0" aria-describedby={describedBy('duration', durationError)}>
-            <legend className={legendClass}>{t('activityForm.fields.duration.label')}</legend>
+            <legend className={legendClass}>
+              {t(`activityForm.fields.duration.${sportCode === CROSSFIT ? 'session' : 'label'}`)}
+            </legend>
             {/* Side by side, one under the other when the text is enlarged. */}
             <div className="mt-3 flex flex-wrap gap-3">
               {DURATION_PARTS.map((part) => (
@@ -447,6 +592,7 @@ export function ActivityFormFields({
                     {...register(part, {
                       // One error for the three parts: each change checks it again.
                       deps: DURATION_PARTS.filter((other) => other !== part),
+                      onChange: moveStart,
                     })}
                   />
                   <span aria-hidden="true" className={unitClass}>
@@ -456,10 +602,29 @@ export function ActivityFormFields({
               ))}
             </div>
             <p id="duration-hint" className="mt-2 text-sm text-muted">
-              {t('activityForm.fields.duration.hint')}
+              {t(
+                `activityForm.fields.duration.${sportCode === CROSSFIT && !forAdmin ? 'sessionHint' : 'hint'}`,
+              )}
             </p>
             <FieldError id="duration-error" message={durationError} />
           </fieldset>
+
+          {wodSource && !wodEntry && sportCode === CROSSFIT && (
+            // Its score fields are fields of this form.
+            <FormProvider {...form}>
+              <SessionWods
+                source={wodSource}
+                start={entryStart}
+                timeZone={timeZone}
+                now={now}
+                refusal={wodRefusal}
+                edited={edited}
+                chosenWods={chosenWods}
+                forAdmin={forAdmin}
+                held={dayTyped}
+              />
+            </FormProvider>
+          )}
 
           {hasDistance && (
             <div>
@@ -537,7 +702,13 @@ export function ActivityFormFields({
         </div>
 
         <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
-          <ActivitySummary control={form.control} timeZone={timeZone} hasDistance={hasDistance} />
+          <ActivitySummary
+            control={form.control}
+            timeZone={timeZone}
+            hasDistance={hasDistance}
+            now={now}
+            forAdmin={forAdmin}
+          />
         </div>
 
         {/* Held above the phone's navigation bar; in the card from lg. */}

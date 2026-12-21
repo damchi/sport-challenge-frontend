@@ -29,17 +29,26 @@
     "last_creator": "Tu es le dernier créateur d'un défi en cours. Ajoute un autre créateur ou supprime ce défi.",
     "network_error": "Connexion impossible. Vérifie ta connexion internet, puis réessaie.",
     "not_active_participant": "Seul un participant actif peut devenir créateur.",
+    "not_crossfit_challenge": "Ce défi n'est pas un défi CrossFit : il n'a pas de WOD.",
     "not_found": "Cet élément n'existe pas ou plus.",
     "participation_abandoned": "Tu as abandonné ce défi : tu ne peux plus le rejoindre.",
-    "profile_incomplete": "Indique d'abord ton prénom et ton nom dans ton profil.",
+    "profile_incomplete": "Complète d'abord ton profil : prénom, nom et division.",
     "rate_limited": "Trop de requêtes. Réessaie dans un instant.",
     "rate_limited_delay": "Trop de requêtes. Réessaie dans {{retry_after}} s.",
     "registration_closed": "Les inscriptions à ce défi sont closes depuis la fin de la semaine 1.",
+    "scores_not_allowed": "Cette activité contient les scores d'un WOD : son sport doit rester CrossFit.",
     "token_expired": "Ta session a pris fin. Reconnecte-toi.",
     "unauthenticated": "Ta session a pris fin. Reconnecte-toi.",
     "unknown": "Une erreur est survenue. Réessaie.",
     "validation_failed": "Certaines informations sont invalides. Vérifie-les, puis réessaie.",
-    "week_locked": "La semaine de cette activité est terminée dans un de tes défis : elle ne peut plus être ajoutée. Vérifie la date de début."
+    "week_locked": "La semaine de cette activité est terminée dans un de tes défis : elle ne peut plus être ajoutée. Vérifie la date de début.",
+    "wod_already_entered": "Tu as déjà saisi ce WOD dans une autre activité : il se saisit une seule fois.",
+    "wod_not_found": "Ce WOD n'existe plus.",
+    "wod_other_week": "Le WOD de cette activité est dans une autre semaine que sa date de début. Vérifie-la.",
+    "wod_part_unavailable": "Le WOD de cette activité n'est plus disponible, ou elle ne compte pas dans son défi à cette date.",
+    "wod_scored": "Un résultat de ce WOD compte déjà : il ne change plus de semaine, ni de type, ni de réglages.",
+    "exercise_already_exists": "Tu as déjà un exercice à ce nom.",
+    "too_many_exercises": "Tu as atteint le nombre maximal d'exercices créés."
   },
   "errorPage": {
     "title": "Oups, cette page n'a pas pu s'afficher",
@@ -251,7 +260,10 @@
       "hours_other": "{{count}} heures",
       "minutes_one": "{{count}} minute",
       "minutes_many": "{{count}} minutes",
-      "minutes_other": "{{count}} minutes"
+      "minutes_other": "{{count}} minutes",
+      "seconds_one": "{{count}} seconde",
+      "seconds_many": "{{count}} secondes",
+      "seconds_other": "{{count}} secondes"
     }
   },
   "participantActivities": {
@@ -261,6 +273,410 @@
     "toParticipants": "Voir les participants",
     "title": "Activités de {{name}}",
     "mine": "Tes activités"
+  },
+  "challengeProgram": {
+    "edit": "Modifier",
+    "editLabel": "Modifier le WOD {{name}}",
+    "duplicate": "Dupliquer",
+    "duplicateLabel": "Dupliquer le WOD {{name}}",
+    "validate": "Valider ce WOD",
+    "validateLabel": "Valider ce WOD : {{name}}",
+    "editResult": "Modifier mon résultat",
+    "editResultLabel": "Modifier mon résultat du WOD {{name}}",
+    "ranking": "Classement",
+    "rankingLabel": "Classement du WOD {{name}}",
+    "title": "Programme · Semaine {{week}}",
+    "dates": "Du {{start}} au {{end}} · Chaque WOD se fait n'importe quel jour de la semaine.",
+    "noWod": "Pas de WOD",
+    "today": "Aujourd'hui",
+    "coming": "{{label}} (à venir)",
+    "notFound": "Ce programme n'est pas disponible.",
+    "format": {
+      "duration": "{{format}} {{duration}}",
+      "cap": "{{format}} · cap {{cap}}",
+      "variant": "{{format}} · {{variant}}",
+      "unit": "{{format}} · {{unit}}"
+    },
+    "card": {
+      "coach": "Coach",
+      "scaled": "Version assouplie (Scaled)",
+      "cap": "Time cap {{cap}}",
+      "tabata": "{{variant}} · 8 × 20 s / 10 s",
+      "rounds_one": "{{count}} série",
+      "rounds_many": "{{count}} séries",
+      "rounds_other": "{{count}} séries",
+      "roundsOfReps": "{{rounds}} de {{reps}}",
+      "reps_one": "{{value}} rep",
+      "reps_many": "{{value}} reps",
+      "reps_other": "{{value}} reps",
+      "interval": "{{rounds}} · départ toutes les {{interval}}",
+      "part": "Partie {{index}} · {{what}}",
+      "once": "une fois",
+      "untilEnd": "tours jusqu'à la fin",
+      "scheme": "{{scheme}} reps",
+      "eachExercise": "de chaque exercice",
+      "maxReps": "Max reps",
+      "menWomen": "hommes {{men}}, femmes {{women}}"
+    },
+    "summary": {
+      "max": "{{name}}, {{sets}}",
+      "part": "{{what}} : {{list}}",
+      "then": "{{first}}, puis {{next}}"
+    },
+    "unit": {
+      "reps": "{{value}}",
+      "meters": "{{value}} m",
+      "calories": "{{value}} cal",
+      "lbs": "{{value}} lbs",
+      "kg": "{{value}} kg",
+      "in": "{{value}} in",
+      "cm": "{{value}} cm"
+    }
+  },
+  "wodRanking": {
+    "title": "Classement du WOD",
+    "rx": "Rx passe devant Scaled.",
+    "score": "Résultat :",
+    "empty": "Personne n'a encore de résultat dans ce classement.",
+    "provisional": "points provisoires",
+    "finalAt": "Les points deviennent définitifs {{date}}.",
+    "unscored": "Pas encore de résultat",
+    "until": "jusqu'au {{date}}"
+  },
+  "wodForm": {
+    "scaled": {
+      "add": "Ajouter une version assouplie (Scaled)",
+      "addFor": "de {{name}}",
+      "title": "Version assouplie (Scaled)",
+      "removeLabel": "Retirer la version assouplie de {{name}}",
+      "exercise": "Exercice",
+      "exerciseLabel": "Exercice en Scaled, {{name}}",
+      "same": "Le même",
+      "create": "Créer un exercice…",
+      "fieldLabel": "{{what}} en Scaled, {{who}}, {{name}}"
+    },
+    "sets": {
+      "label": "Nombre de séries",
+      "range": "Indique un nombre de séries de 1 à 50.",
+      "repsChange": "Les reps changent à chaque série",
+      "repsExample": "(ex. 21-15-9)",
+      "reps": "Reps de chaque série",
+      "set": "Série {{number}}",
+      "repsRange": "Indique les reps de chaque série, de 1 à 10 000.",
+      "maxLabel": "Séries",
+      "maxReps": "Reps",
+      "maxRepsHint": "Après le choix de l'exercice."
+    },
+    "load": {
+      "label": "Charge",
+      "unitLabel": "Unité de la charge, {{name}}",
+      "range": "Indique une charge de 0,5 à 1 000, au 0,5 près."
+    },
+    "height": {
+      "label": "Hauteur",
+      "unitLabel": "Unité de la hauteur, {{name}}",
+      "rangeIn": "Indique une hauteur de 0,5 à 200 in, au 0,5 près.",
+      "rangeCm": "Indique une hauteur de 1 à 500 cm, en nombre entier."
+    },
+    "units": {
+      "reps": "reps",
+      "meters": "m",
+      "calories": "cal",
+      "lbs": "lbs",
+      "kg": "kg",
+      "in": "in",
+      "cm": "cm"
+    },
+    "quantity": {
+      "men": "hommes",
+      "women": "femmes",
+      "same": "idem",
+      "fieldLabel": "{{what}}, {{who}}, {{name}}",
+      "unitLabel": "Unité, {{name}}",
+      "label": { "reps": "Reps", "meters": "Distance", "calories": "Calories" },
+      "range": "Indique une quantité de 1 à 10 000.",
+      "rangeMeters": "Indique une distance de 1 à 100 000 m."
+    },
+    "exercises": {
+      "hint": "Dans l'ordre du WOD. « idem » : la même valeur que les hommes, ou que la version Rx.",
+      "label": "Exercices",
+      "add": "+ Ajouter un exercice",
+      "required": "Ajoute au moins un exercice.",
+      "removeLabel": "Retirer l'exercice {{number}}, {{name}}",
+      "upLabel": "Monter l'exercice {{number}}, {{name}}",
+      "downLabel": "Descendre l'exercice {{number}}, {{name}}",
+      "duplicateLabel": "Dupliquer l'exercice {{number}}, {{name}}",
+      "scaled": "Scaled :",
+      "maxLabel": "Exercice",
+      "maxHint": "Un seul pour un Max. Sa charge ou sa hauteur est le résultat que chacun saisit.",
+      "choose": "Choisir l'exercice",
+      "maxOne": "Un Max n'a qu'un exercice : retire les autres.",
+      "scored": "Un résultat de ce WOD compte déjà : ses exercices ne changent plus."
+    },
+    "parts": {
+      "title": "Partie {{number}}",
+      "upLabel": "Monter la partie {{number}}",
+      "downLabel": "Descendre la partie {{number}}",
+      "removeLabel": "Retirer la partie {{number}}",
+      "add": "Ajouter une partie",
+      "addBefore": "Ajouter une partie avant les tours",
+      "example": "Ex. 1 km de course, puis 3 séries.",
+      "untilEnd": "Le plus de tours possible dans le temps qui reste.",
+      "resultForTime": "Un seul résultat : le temps total du WOD, toutes parties comprises.",
+      "resultAmrap": "Un seul résultat : les tours et les reps de la dernière partie."
+    },
+    "heading": "Ajouter un WOD",
+    "editHeading": "Modifier le WOD",
+    "noDay": "Plus aucun jour pour un nouveau WOD.",
+    "notFound": "Ce WOD n'existe plus.",
+    "locked": "Ce WOD ne peut plus être modifié : sa semaine est terminée.",
+    "cancel": "Annuler",
+    "duration": {
+      "amrap": "Temps imparti",
+      "required": "Indique le temps imparti.",
+      "amrapRange": "Indique un temps imparti de 1 min à 4 h, secondes de 0 à 59.",
+      "maxHint": "Le temps donné pour atteindre son max. Il s'affiche avec le WOD et ne change pas le classement.",
+      "maxRange": "Indique un temps imparti de 1 min à 4 h, secondes de 0 à 59, ou laisse-le vide.",
+      "emom": "Durée",
+      "emomRequired": "Indique la durée.",
+      "emomRange": "Indique une durée de 1 à 240 minutes entières."
+    },
+    "variant": {
+      "label": "Variante",
+      "required": "Choisis la variante.",
+      "max_reps": {
+        "name": "Max reps",
+        "text": "Au début de chaque minute, fais le travail imposé, puis un max de reps du second mouvement jusqu'à la minute suivante. Saisis le total de reps du second mouvement. Le plus gagne."
+      },
+      "death_by": {
+        "name": "Death by",
+        "text": "Minute 1 : 1 rep, minute 2 : 2 reps, et ainsi de suite, jusqu'à ne plus finir dans la minute. Saisis tes minutes réussies, puis les reps de la minute ratée. Le plus de minutes gagne, puis le plus de reps."
+      },
+      "cumulative_time": {
+        "name": "Temps cumulé",
+        "text": "Chaque minute, chronomètre ton travail. Saisis le total de tes temps de travail. Le plus petit total gagne."
+      },
+      "total": {
+        "name": "Total",
+        "text": "8 intervalles de 20 s d'effort et 10 s de repos. Saisis le total de tes reps sur les 8 intervalles. Le plus gagne."
+      },
+      "lowest_interval": {
+        "name": "Pire intervalle",
+        "text": "8 intervalles de 20 s d'effort et 10 s de repos. Saisis les reps de ta plus petite série. Le plus gagne : garde un rythme régulier."
+      }
+    },
+    "maxUnit": {
+      "label": "Résultat en",
+      "required": "Choisis l'unité du Max.",
+      "kg": {
+        "name": "kg",
+        "text": "Une charge, en kilogrammes."
+      },
+      "lbs": {
+        "name": "lbs",
+        "text": "Une charge, en livres."
+      },
+      "cm": {
+        "name": "cm",
+        "text": "Une hauteur, en centimètres."
+      },
+      "in": {
+        "name": "in",
+        "text": "Une hauteur, en pouces."
+      }
+    },
+    "timeCap": {
+      "label": "Time cap",
+      "range": "Indique un time cap de 1 s à 4 h, secondes de 0 à 59, ou laisse-le vide."
+    },
+    "day": {
+      "label": "Jour",
+      "choose": "Choisis un jour",
+      "hint": "Chaque WOD se fait n'importe quel jour de sa semaine. Un jour peut avoir plusieurs WODs.",
+      "required": "Choisis un jour, aujourd'hui ou plus tard.",
+      "locked": "La semaine de ce jour est terminée. Choisis un autre jour.",
+      "scored": "Un résultat de ce WOD compte déjà : le jour ne change plus."
+    },
+    "title": {
+      "label": "Nom du WOD",
+      "optional": "(facultatif)",
+      "hint": "Sans nom, le WOD s'appelle par son type et son jour.",
+      "length": "Écris un nom de 80 caractères au plus, ou laisse-le vide.",
+      "characters": "Le nom contient un caractère non autorisé (retour à la ligne, tabulation ou caractère invisible)."
+    },
+    "coachNote": {
+      "label": "Note du coach",
+      "length": "Écris une note de 500 caractères au plus, ou laisse-la vide.",
+      "characters": "La note contient un caractère invisible non autorisé."
+    },
+    "format": {
+      "label": "Type du WOD",
+      "required": "Choisis le type du WOD.",
+      "rx": "Rx passe toujours devant Scaled.",
+      "scored": "Un résultat de ce WOD compte déjà : son type ne change plus.",
+      "amrap": {
+        "name": "AMRAP",
+        "text": "Le plus de tours possible dans le temps imparti. Saisis tes tours complets, puis les reps du tour entamé (ex. 5 + 25). Le plus de tours gagne, puis le plus de reps."
+      },
+      "for_time": {
+        "name": "For Time",
+        "text": "Termine tout le WOD le plus vite possible. Saisis ton temps. Pas fini avant le time cap ? Saisis tes reps : tu passes derrière ceux qui ont fini."
+      },
+      "emom": {
+        "name": "EMOM",
+        "text": "Au début de chaque minute, un travail imposé, pendant toute la durée du WOD."
+      },
+      "tabata": {
+        "name": "Tabata",
+        "text": "8 intervalles de 20 s d'effort et 10 s de repos."
+      },
+      "max": {
+        "name": "Max",
+        "text": "Ta meilleure charge, ou ta meilleure hauteur, dans le temps imparti s'il y en a un. Saisis-la dans l'unité du WOD. La plus haute gagne."
+      }
+    },
+    "serverInvalid": "Valeur refusée. Vérifie-la, puis réessaie.",
+    "submit": "Publier le WOD",
+    "submitting": "Publication…",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "preview": "Aperçu dans le programme",
+    "tips": {
+      "visible": "Les participants voient le WOD dès sa publication s'il est de la semaine en cours, sinon au début de sa semaine.",
+      "locked": "Dès qu'un résultat compte, le type du WOD, ses réglages, ses exercices et son jour ne changent plus ; le nom et la note se modifient encore."
+    },
+    "delete": {
+      "button": "Supprimer le WOD",
+      "title": "Supprimer ce WOD ?",
+      "message": "Il disparaît du programme de tous les participants. C'est définitif.",
+      "scored": "Un résultat de ce WOD compte déjà : le WOD ne se supprime plus.",
+      "wod_scored": "Un résultat de ce WOD compte déjà : il ne se supprime plus.",
+      "week_locked": "La semaine de ce WOD est terminée : il ne se supprime plus."
+    },
+    "leave": {
+      "title": "Quitter la saisie du WOD ?",
+      "message": "Ta saisie n'est pas enregistrée : elle sera perdue.",
+      "confirm": "Quitter",
+      "cancel": "Continuer la saisie"
+    },
+    "interval": {
+      "label": "Départ toutes les",
+      "range": "Indique un départ de 10 s à 1 h, 4 h au plus pour toutes les séries, ou laisse-le vide.",
+      "forTimeSummary": "{{sets}} séries, {{total}} en tout. Le participant saisit un temps par série et l'app les additionne. Qui ne finit pas toutes ses séries à temps passe derrière."
+    }
+  },
+  "sessionWods": {
+    "divisionValues": {
+      "mine": {
+        "men": "Valeurs hommes, d'après ton profil.",
+        "women": "Valeurs femmes, d'après ton profil."
+      },
+      "account": {
+        "men": "Valeurs hommes, d'après le profil du compte.",
+        "women": "Valeurs femmes, d'après le profil du compte."
+      }
+    },
+    "title": "Scores de WOD",
+    "hint": "Coche les WODs faits pendant cette séance, autant que tu veux dans chaque défi CrossFit.",
+    "empty": "Pas de WOD cette semaine.",
+    "noScore": "Saisis le résultat de chaque WOD coché, ou décoche-le.",
+    "carried": "déjà saisi dans ta séance du {{start}}",
+    "weekLocked": "La semaine de cette date est terminée dans ce défi : la séance ne peut plus y être enregistrée. Vérifie la date de début.",
+    "resultLevel": "Rx ou Scaled",
+    "result": {
+      "max": { "value": "Valeur" },
+      "amrap": { "rounds": "Tours", "reps": "Reps du tour entamé", "maxReps": "Reps" },
+      "for_time": {
+        "minutes": "Temps : minutes",
+        "seconds": "Temps : secondes",
+        "reps": "Reps faites au cap"
+      },
+      "cumulative_time": {
+        "minutes": "Temps cumulé : minutes",
+        "seconds": "Temps cumulé : secondes"
+      },
+      "death_by": { "rounds": "Minutes réussies", "reps": "Reps de la minute ratée" },
+      "max_reps": { "reps": "Reps du second mouvement" },
+      "total": { "reps": "Total des 8 intervalles" },
+      "lowest_interval": { "reps": "Ta plus petite série" }
+    },
+    "notFinished": "Pas fini avant le cap",
+    "count": {
+      "part": "Compte les tours de la partie {{number}} seulement.",
+      "round_one": "Un tour fait {{reps}} rep.",
+      "round_many": "Un tour fait {{reps}} reps.",
+      "round_other": "Un tour fait {{reps}} reps.",
+      "roundCalories_one": "Un tour fait {{reps}} rep, les calories comptées comme des reps.",
+      "roundCalories_many": "Un tour fait {{reps}} reps, les calories comptées comme des reps.",
+      "roundCalories_other": "Un tour fait {{reps}} reps, les calories comptées comme des reps.",
+      "outOf": "sur {{total}}"
+    },
+    "rx": "Rx",
+    "scaled": "Scaled",
+    "setTimes": {
+      "text": "Saisis le temps de chaque série : l'app les additionne, le plus petit total gagne.",
+      "notFinished": "Je n'ai pas fini toutes les séries à temps",
+      "leaveEmpty": "Laisse vides les séries pas finies.",
+      "set": "Série {{number}}",
+      "minutes": "Série {{number}} : minutes",
+      "seconds": "Série {{number}} : secondes",
+      "unit": { "minutes": "min", "seconds": "s" },
+      "total": "Total",
+      "partialTotal": "Total ({{done}} sur {{count}})",
+      "done_one": "{{count}} série finie sur {{sets}}",
+      "done_many": "{{count}} séries finies sur {{sets}}",
+      "done_other": "{{count}} séries finies sur {{sets}}",
+      "behind": "Tu passes derrière ceux qui ont fini les {{sets}} séries. Ensuite, le plus de séries finies gagne, puis le plus petit total."
+    }
+  },
+  "wodResult": {
+    "setTime": {
+      "required": "Saisis le temps de cette série, ou coche « Je n'ai pas fini toutes les séries à temps ».",
+      "range": "Indique un temps entre 1 s et l'intervalle de départ, en minutes et secondes (59 s au plus)."
+    },
+    "max": {
+      "load": "Indique une charge de 0,5 à 1 000, au 0,5 près.",
+      "height": "Indique une hauteur entière de 1 à 500 cm.",
+      "inches": "Indique une hauteur de 0,5 à 200 pouces, au 0,5 près."
+    },
+    "reps": "Indique un nombre entier de reps, de 0 à 10 000.",
+    "rounds": "Indique un nombre entier de tours, de 0 à 10 000.",
+    "minutes": "Indique un nombre entier de minutes réussies, au plus la durée de l'EMOM.",
+    "time": {
+      "range": "Indique un temps de 1 s à 240 min, en minutes et secondes (59 s au plus).",
+      "cap": "Indique un temps entre 1 s et le time cap, en minutes et secondes (59 s au plus).",
+      "duration": "Indique un temps entre 1 s et la durée de l'EMOM, en minutes et secondes (59 s au plus)."
+    },
+    "value": {
+      "max": "{{value, number}} {{symbol}}",
+      "notFinished": "Pas fini · {{reps}}",
+      "spokenNotFinished": "Pas fini au cap, {{reps}}",
+      "roundsReps": "{{rounds, number}} + {{reps, number}}",
+      "minutesReps": "{{minutes, number}} min + {{reps}}",
+      "workTime": "{{time}} de travail",
+      "spokenAnd": "{{first}} et {{second}}",
+      "rounds_one": "{{count, number}} tour",
+      "rounds_many": "{{count, number}} tours",
+      "rounds_other": "{{count, number}} tours",
+      "reps_one": "{{count, number}} rep",
+      "reps_many": "{{count, number}} reps",
+      "reps_other": "{{count, number}} reps",
+      "sets_one": "{{count, number}} série sur {{sets, number}}",
+      "sets_many": "{{count, number}} séries sur {{sets, number}}",
+      "sets_other": "{{count, number}} séries sur {{sets, number}}",
+      "spokenSets_one": "{{count, number}} série finie sur {{sets, number}}",
+      "spokenSets_many": "{{count, number}} séries finies sur {{sets, number}}",
+      "spokenSets_other": "{{count, number}} séries finies sur {{sets, number}}",
+      "setsTime": "{{sets}} · {{time}}",
+      "spokenSetsTime": "{{sets}}, {{time}}",
+      "setTime": "Série {{number}} : {{time}}",
+      "setNotFinished": "Série {{number}} pas finie"
+    }
+  },
+  "wodScores": {
+    "untitled": "{{format}} du {{day}}",
+    "rx": "Rx",
+    "scaled": "Scaled"
   },
   "challengeActivities": {
     "label": "Activités du défi",
@@ -303,7 +719,9 @@
         "future": "L'activité doit être terminée : son début plus sa durée dépasse l'heure actuelle.",
         "unitHours": "h",
         "unitMinutes": "min",
-        "unitSeconds": "s"
+        "unitSeconds": "s",
+        "session": "Durée de la séance",
+        "sessionHint": "Tout le temps passé à la box, échauffement compris. La séance compte pour le temps cumulé de tes autres défis."
       },
       "distance": {
         "label": "Distance",
@@ -336,7 +754,8 @@
       "duration": "Durée",
       "distance": "Distance",
       "empty": "Il se remplit au fil de ta saisie.",
-      "note": "L'allure et la vitesse sont calculées à partir de la durée et de la distance. Après l'enregistrement, tu verras ce que l'activité apporte à chacun de tes défis."
+      "note": "L'allure et la vitesse sont calculées à partir de la durée et de la distance. Après l'enregistrement, tu verras ce que l'activité apporte à chacun de tes défis.",
+      "scoresUntil": "Scores modifiables jusqu'à {{deadline}}."
     },
     "leave": {
       "title": "Quitter la saisie ?",
@@ -356,6 +775,18 @@
     "back": "Retour à mes activités",
     "backToChallenge": "Retour au défi"
   },
+  "wodValidation": {
+    "title": "Valider un WOD",
+    "result": "Ton résultat",
+    "noResult": "Saisis le résultat d'au moins un WOD pour valider.",
+    "startHint": "Le début recule de la durée que tu saisis, sauf si tu le changes.",
+    "others": "Valider aussi un autre WOD de la semaine",
+    "unavailable": "Ce WOD ne peut pas être validé : il n'est plus au programme, sa semaine n'est pas ouverte à la saisie, tu l'as déjà saisi ou tu ne participes pas au défi. Tu peux quand même ajouter une activité.",
+    "submit": {
+      "label": "Valider le WOD",
+      "busy": "Enregistrement…"
+    }
+  },
   "activityEdit": {
     "title": "Modifier l'activité",
     "submit": {
@@ -363,7 +794,30 @@
       "busy": "Enregistrement…"
     },
     "saved": "Activité modifiée.",
-    "weekLocked": "Une semaine terminée dans un de tes défis bloque ce changement : la nouvelle date est dans une semaine terminée, ou la semaine de cette activité vient de se terminer. Vérifie la date de début."
+    "weekLocked": "Une semaine terminée dans un de tes défis bloque ce changement : la nouvelle date est dans une semaine terminée, ou la semaine de cette activité vient de se terminer. Vérifie la date de début.",
+    "removeWod": {
+      "title_one": "Retirer le WOD ?",
+      "title_many": "Retirer les WOD ?",
+      "title_other": "Retirer les WOD ?",
+      "scores_not_allowed_one": "Cette activité n'est plus du CrossFit : elle ne peut plus garder les scores de son WOD.",
+      "scores_not_allowed_many": "Cette activité n'est plus du CrossFit : elle ne peut plus garder les scores de ses WOD.",
+      "scores_not_allowed_other": "Cette activité n'est plus du CrossFit : elle ne peut plus garder les scores de ses WOD.",
+      "wod_other_week_one": "La nouvelle date de début n'est plus dans la semaine de ce WOD.",
+      "wod_other_week_many": "La nouvelle date de début n'est plus dans la semaine de ces WOD.",
+      "wod_other_week_other": "La nouvelle date de début n'est plus dans la semaine de ces WOD.",
+      "wod_part_unavailable_one": "Ce WOD ne compte plus à cette date, ou tu ne fais plus partie de son défi.",
+      "wod_part_unavailable_many": "Ces WOD ne comptent plus à cette date, ou tu ne fais plus partie de leur défi.",
+      "wod_part_unavailable_other": "Ces WOD ne comptent plus à cette date, ou tu ne fais plus partie de leur défi.",
+      "details_one": "Pour enregistrer la modification, les scores de ce WOD seront supprimés ; l'activité reste. Garde le WOD pour corriger ta saisie.",
+      "details_many": "Pour enregistrer la modification, seuls les scores de ces WOD seront supprimés ; l'activité reste. Garde les WOD pour corriger ta saisie.",
+      "details_other": "Pour enregistrer la modification, seuls les scores de ces WOD seront supprimés ; l'activité reste. Garde les WOD pour corriger ta saisie.",
+      "confirm_one": "Retirer le WOD et enregistrer",
+      "confirm_many": "Retirer les WOD et enregistrer",
+      "confirm_other": "Retirer les WOD et enregistrer",
+      "cancel_one": "Garder le WOD",
+      "cancel_many": "Garder les WOD",
+      "cancel_other": "Garder les WOD"
+    }
   },
   "settings": {
     "theme": {
@@ -456,6 +910,7 @@
       "info": "Infos",
       "duration": "Dates",
       "categories": "Catégories",
+      "wods": "WODs",
       "recap": "Vérifier"
     },
     "fields": {
@@ -528,6 +983,7 @@
         "label": "Sport de référence",
         "hint": "L'élimination se joue dans ce sport.",
         "required": "Choisis le sport de référence.",
+        "crossfit": "Un défi CrossFit a sa propre catégorie, le WOD. Elle est toujours incluse.",
         "withoutDistance": "Sport sans distance : pas de distance cumulée, de D+ cumulé ni d'élimination, et pas de critère de distance, de D+ ou de sortie course au Grand prix."
       },
       "eliminationStep": {
@@ -601,6 +1057,14 @@
       "period": "Période",
       "step": "Incrément X : {{step}}",
       "final": "Après la création, seuls le titre et la description pourront être modifiés : catégories, sport de référence, réglages, dates et visibilité seront figés.",
+      "finalWods": "Les WODs, eux, s'ajoutent et se modifient ensuite depuis le Programme.",
+      "weeks_one": "Semaine {{weeks}}",
+      "weeks_many": "Semaines {{weeks}}",
+      "weeks_other": "Semaines {{weeks}}",
+      "weekRange": "{{first}} à {{last}}",
+      "wodDay": "<b>{{day}}</b> : {{wods}}",
+      "noWod": "Pas encore de WOD",
+      "noWodDetail": "À ajouter quand tu veux, depuis le Programme",
       "sections": {
         "info": "Infos",
         "dates": "Dates",
@@ -651,6 +1115,7 @@
       "info": "Le défi",
       "duration": "Quand ça se passe",
       "categories": "Comment on gagne",
+      "wods": "Les WODs",
       "recap": "Tout vérifier"
     },
     "back": "Défis",
@@ -665,12 +1130,41 @@
       "weekDates": "{{start}} – {{end}}",
       "empty": "Le calendrier s'affiche une fois la durée, le premier jour et le fuseau choisis."
     },
+    "wods": {
+      "intro": "Ajoute les WODs que tu connais déjà. C'est facultatif : tu pourras en ajouter tout au long du défi, depuis le Programme.",
+      "week": "Semaine {{week}} du {{start}} au {{end}}",
+      "empty": "Pas encore de WOD en semaine {{week}}.",
+      "count_one": "{{count}} WOD",
+      "count_many": "{{count}} WODs",
+      "count_other": "{{count}} WODs",
+      "add": "+ Ajouter un WOD",
+      "remove": "Retirer",
+      "removeLabel": "Retirer le WOD {{name}}",
+      "removed": "WOD « {{name}} » retiré.",
+      "back": "WODs",
+      "submit": "Ajouter au défi",
+      "refused": "Le WOD « {{name}} » a été refusé. Corrige-le, puis réessaie.",
+      "full_one": "Tu as ajouté {{count}} WOD, le maximum à la création. Ajoute les suivants depuis le Programme.",
+      "full_many": "Tu as ajouté {{count}} WODs, le maximum à la création. Ajoute les suivants depuis le Programme.",
+      "full_other": "Tu as ajouté {{count}} WODs, le maximum à la création. Ajoute les suivants depuis le Programme.",
+      "tooLong": "Les WODs sont trop longs pour partir en une fois. Retires-en, puis ajoute-les depuis le Programme.",
+      "out": {
+        "heading_one": "{{count}} WOD hors des dates du défi",
+        "heading_many": "{{count}} WODs hors des dates du défi",
+        "heading_other": "{{count}} WODs hors des dates du défi",
+        "text": "Les dates du défi ont changé ou le jour est passé. Change leur jour ou retire-les pour continuer.",
+        "refused": "Des WODs sont hors des dates du défi. Change leur jour ou retire-les à l'étape « WODs », puis crée le défi."
+      }
+    },
     "tips": {
       "title": "Bon à savoir",
       "info": "Un défi privé n'apparaît que pour les personnes invitées. Tu pourras inviter dès qu'il est créé.",
       "duration": "Chaque semaine est jugée le lendemain de sa fin, à 7 h, heure du défi. Jusque-là, chacun peut encore ajouter ou corriger ses activités.",
       "categories": "Pense à ajouter une catégorie en plus du temps : la distance récompense le volume, l'élimination la progression, le Grand prix les meilleures semaines, le D+ cumulé les grimpeurs.",
-      "recap": "Tout est figé à la création, sauf le titre et la description : ils se modifient depuis la page du défi."
+      "crossfit": "Tu ajoutes les WODs à l'étape suivante, ou plus tard, au fil du défi, depuis sa page.\nChaque participant est classé dans la division de son profil au moment où il rejoint le défi, hommes ou femmes, et au scratch, avec tout le monde. Sans division, au scratch seulement.",
+      "wods": "Les participants voient les WODs de la semaine en cours. Ceux des semaines suivantes apparaissent au début de leur semaine.\nRien n'est figé ici : tu pourras ajouter, modifier ou retirer des WODs après la création.",
+      "recap": "Tout est figé à la création, sauf le titre et la description : ils se modifient depuis la page du défi.",
+      "recapCrossfit": "Tout est figé à la création, sauf le titre, la description et les WODs : ils se modifient depuis la page du défi."
     }
   },
   "challengeDetail": {
@@ -690,9 +1184,6 @@
     "categories": {
       "elimination": "{{sport}} avec élimination",
       "points": "Grand prix",
-      "attendance": {
-        "name": "Présence"
-      },
       "eliminationGeneric": "Élimination",
       "pointsParams": {
         "criteria": {
@@ -708,11 +1199,19 @@
         "weeklyElevation": "Le D+ de la semaine se cumule sur tous les sports qui en ont un, en mètres réels",
         "fastestRun": "La sortie course la plus rapide retient la meilleure allure d'une seule séance de course, en distance réelle, quel que soit le sport de référence"
       },
-      "elevationInSentence": "D+ cumulé"
+      "elevationInSentence": "D+ cumulé",
+      "wod": {
+        "name": "WOD",
+        "explanation": "Chaque WOD a trois classements : hommes, femmes et scratch (tout le monde). Rx passe devant Scaled (sauf pour un Max), et le top 10 de chacun marque des points. À la semaine et au général, le total des points acquis fait le rang. Le type du WOD (AMRAP, For Time, EMOM, Tabata ou Max) dit ce que tu saisis et qui gagne : son texte s'affiche à la saisie du score.",
+        "scale": "Top 10 de chaque WOD : 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point. La semaine additionne ses WODs.",
+        "week": "Un WOD se fait n'importe quel jour de sa semaine, une fois par personne ; une séance peut en porter plusieurs",
+        "provisional": "Les points restent provisoires jusqu'au lendemain de la fin de la semaine, à 7 h, heure du défi"
+      }
     },
     "sections": {
       "label": "Sections du défi",
       "leaderboard": "Classement",
+      "program": "Programme",
       "participants": "Participants",
       "activities": "Activités"
     },
@@ -840,7 +1339,8 @@
           "elimination": "La plus forte progression totale, parmi ceux encore en lice, gagne",
           "eliminationCumulative": "Le plus de km cumulés, parmi ceux encore en lice, gagne",
           "points": "Le plus de points gagne",
-          "cumulative_elevation": "Le plus de mètres de dénivelé positif gagne"
+          "cumulative_elevation": "Le plus de mètres de dénivelé positif gagne",
+          "wod": "Le plus de points gagne, dans chaque classement"
         }
       },
       "details": {
@@ -893,6 +1393,15 @@
     "provisional_other": "+ {{count}} pts provisoires",
     "pointsRule": "Les points d'une semaine sont acquis à 7 h le premier jour de la semaine suivante, heure du défi ({{zone}}). D'ici là, ils sont provisoires et ne comptent pas dans le rang.",
     "empty": "Personne n'est encore classé dans ce défi.",
+    "divisions": "Division du classement",
+    "scratch": "Scratch",
+    "period": "Période du classement",
+    "general": "Général",
+    "byWod": "Par WOD",
+    "wodWeekProvisional": "Ici, le rang porte sur les points de la semaine {{week}} seulement. Ils sont provisoires jusqu'à 7 h le premier jour de la semaine suivante, heure du défi ({{zone}}).",
+    "wodWeekLocked": "Ici, le rang porte sur les points de la semaine {{week}} seulement. Ils sont acquis.",
+    "emptyDivision": "Personne n'est encore dans ce classement.",
+    "noWod": "Pas de WOD en semaine {{week}}.",
     "final": "Résultats définitifs : le défi s'est terminé le {{date}}",
     "final_zone": "Résultats définitifs : le défi s'est terminé le {{date}}, {{zone}}",
     "updated": "Classements mis à jour : {{date}}",
@@ -1053,5 +1562,73 @@
       "users": "Comptes",
       "journal": "Journal"
     }
+  },
+  "exercisePicker": {
+    "title": "Ajouter des exercices",
+    "search": "Chercher un exercice",
+    "mine": "Mes exercices",
+    "all": "Tous les exercices",
+    "noneMine": "Tu n'as pas encore créé d'exercice.",
+    "noMatch": "Aucun exercice ne correspond.",
+    "asks": {
+      "reps": "reps",
+      "meters": "mètres",
+      "calories": "calories",
+      "load": "charge",
+      "height": "hauteur"
+    },
+    "add_one": "Ajouter l'exercice",
+    "add_many": "Ajouter {{count}} exercices",
+    "add_other": "Ajouter {{count}} exercices",
+    "noneFound": "Aucun exercice à ce nom dans la liste.",
+    "create": {
+      "hint": "Il manque dans la liste ? Ajoute-le.",
+      "named": "Créer « {{name}} »",
+      "namedHint": "Tu le retrouveras dans tous tes défis."
+    }
+  },
+  "exerciseCreate": {
+    "title": "Créer un exercice",
+    "back": "La liste",
+    "name": {
+      "label": "Nom de l'exercice",
+      "length": "Écris un nom de 2 à 60 caractères.",
+      "invalid": "Ce nom n'est pas accepté : 2 à 60 caractères, sans retour à la ligne, tabulation ni caractère invisible.",
+      "characters": "Le nom contient un caractère non autorisé (retour à la ligne, tabulation ou caractère invisible)."
+    },
+    "unit": "Il se compte en",
+    "units": {
+      "reps": "Reps",
+      "meters": "Mètres",
+      "calories": "Calories"
+    },
+    "measure": {
+      "label": "Il demande aussi",
+      "optional": "(facultatif)",
+      "none": "Rien de plus",
+      "load": "Une charge, en lbs ou en kg",
+      "height": "Une hauteur, en pouces ou en cm"
+    },
+    "hint": "Tu le retrouveras dans la liste de tous les défis que tu crées.",
+    "submit": "Créer l'exercice",
+    "submitting": "Création…"
+  },
+  "exercises": {
+    "air_bike": "Air bike",
+    "back_squat": "Back squats",
+    "bar_muscle_up": "Bar muscle-ups",
+    "box_jump": "Box jumps",
+    "deadlift": "Deadlifts",
+    "double_under": "Double unders",
+    "dumbbell_bench_press": "Dumbbell bench press",
+    "ghd_sit_up": "GHD sit-ups",
+    "hang_power_clean": "Hang power cleans",
+    "row": "Row",
+    "run": "Run",
+    "shoulder_press": "Shoulder press",
+    "shoulder_to_overhead": "Shoulder-to-overheads",
+    "strict_pull_up": "Strict pull-ups",
+    "thruster": "Thrusters",
+    "toes_to_bar": "Toes-to-bar"
   }
 }

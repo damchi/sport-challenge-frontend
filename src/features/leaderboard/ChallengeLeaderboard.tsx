@@ -9,15 +9,17 @@ import {
   type CategoryType,
   type ChallengeDetail,
   type LeaderboardEntry,
+  type WodDivision,
 } from '../../api/hooks/useChallenges';
 import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
 import { useMe } from '../../api/hooks/useMe';
 import { LoadMore } from '../../components/LoadMore';
 import { PageSizeChoice } from '../../components/PageSizeChoice';
+import { Segmented } from '../../components/Segmented';
 import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { canSeeParticipantActivities } from '../../domain/challenge';
+import { canSeeParticipantActivities, hasProgram, startedWeeks } from '../../domain/challenge';
 import {
   challengeInstant,
   challengePeriod,
@@ -29,11 +31,22 @@ import { usePageSize } from '../../lib/pageSize';
 import { inputClass } from '../challenges/create/fields';
 import { useCategoryExplanation, useCategoryName } from '../challenges/detail/categoryNames';
 import { isOut } from '../../domain/rankingChanges';
+import { WeekPicker } from '../challenges/program/WeekPicker';
 import { EliminationContext } from './EliminationProgress';
 import { LeaderboardRow, MY_ROW, OFFSCREEN_ROW, OutRow, PodiumCard } from './LeaderboardEntries';
 import { PointsBreakdownSheet, type PointsParticipant } from './PointsBreakdown';
 import { OverallLeaderboard } from './OverallLeaderboard';
-import { hasStandings, myLines, shownRanking } from './shownCategory';
+import {
+  askedDivision,
+  hasStandings,
+  myLines,
+  shownDivision,
+  shownRanking,
+  shownWeek,
+  WOD_DIVISIONS,
+} from './shownCategory';
+import { useDivisionName } from './useDivisionName';
+import { WeekWods } from './WeekWods';
 import { WeeksBreakdownSheet } from './WeeksBreakdown';
 import { hasWeeks } from './weeksCategory';
 
@@ -51,12 +64,16 @@ const SEGMENT_OFF = 'text-muted hover-ink';
  * to 3, ties included, always whole), then the rest of its ranking, 10, 50 or
  * every line after the podium (one choice for every category, kept on the
  * device), and, apart, the participants who abandoned or, in the
- * elimination, were eliminated. Ranks, order and statuses are the server's.
+ * elimination, were eliminated. The WOD has three rankings, men, women and
+ * scratch (?division=, else the user's), overall or of a started week
+ * (?week=, set by the week chips); its members may instead list the WODs of a
+ * started week (?view=wods), each opening its ranking. Ranks, order and
+ * statuses are the server's.
  * The user's row stands out and stays on screen, even before the page that
  * holds it is loaded. No live update in V1: the page's banner says when the
  * server computed it, or that the results are final.
- * A category also ranks by week (?week=, its total without), except a week to
- * come, which the API refuses.
+ * The other categories also rank by week (?week=, their total without), except
+ * a week to come, which the API refuses.
  * Rendered under the challenge page, which has already loaded the challenge.
  */
 export function ChallengeLeaderboard() {
@@ -72,18 +89,16 @@ export function ChallengeLeaderboard() {
   // challenge has loaded, so the fallback never shows.
   const categoryName = useCategoryName(challenge.data?.reference_sport ?? 'run');
   const explanation = useCategoryExplanation();
+  const divisionName = useDivisionName();
 
   if (!challenge.data) return null;
-  // Whether the challenge has an overall ranking (not in CrossFit) is the whole
-  // leaderboard's: the default ranking waits for it.
+  // The cards of « Où tu en es » and the user's division of the WOD are the
+  // whole leaderboard's: the ranking shown waits for it.
   if (leaderboard.isPending) return <LoadingState />;
-  const { categories } = challenge.data;
-  const hasOverall = Boolean(leaderboard.data?.overall);
+  const { categories, has_overall: hasOverall } = challenge.data;
   // The cards of « Où tu en es », when the page shows them, choose the ranking.
-  // While they load, no selector: it would show, then give way to them.
   const cardsChoose =
-    hasStandings(challenge.data) &&
-    (me.isPending || myLines(leaderboard.data?.categories ?? [], me.data?.id).length > 0);
+    hasStandings(challenge.data) && myLines(leaderboard.data?.categories ?? []).length > 0;
   // The overall ranking opens by default (decision of 2026-12-07).
   const shown = shownRanking(categories, params.get('category'), hasOverall);
   if (!shown) return <EmptyState message={t('leaderboard.empty')} />;
@@ -93,19 +108,41 @@ export function ChallengeLeaderboard() {
     ...categories.map((item) => item.type),
   ];
 
-  // A week of the challenge, else its total (a missing or wrong ?week=).
-  const asked = Number(params.get('week'));
-  const week =
-    Number.isInteger(asked) && asked >= 1 && asked <= challenge.data.week_count ? asked : null;
-  // A week to come, by the challenge's current week (the server's), not the device's clock.
+  const weeks = type === 'wod' ? startedWeeks(challenge.data) : [];
+  // The WOD ranks its started weeks only; another category says of a week to
+  // come, by the challenge's current week (the server's), that it has not started.
+  const week = shownWeek(type === 'wod' ? weeks : challenge.data.weeks, params.get('week'));
   const { status, current_week: currentWeek } = challenge.data;
   const upcoming =
-    week !== null && status !== 'finished' && (currentWeek === null || week > currentWeek);
+    week !== undefined && status !== 'finished' && (currentWeek === null || week > currentWeek);
+  // The one « Semaine » opens: the current week, the last once finished.
+  const lastWeek = weeks.at(-1)?.number;
+  // « Par WOD » reads the program: its members only (backend README §2.5, Q8).
+  const byWod = type === 'wod' && hasProgram(challenge.data);
+  const wodsWeek = byWod && params.get('view') === 'wods' ? (week ?? lastWeek) : undefined;
+  const chosenWeek = wodsWeek ?? week;
+  const period = wodsWeek !== undefined ? 'wods' : week === undefined ? 'general' : 'week';
 
-  const choose = (key: 'category' | 'week', choice: string | null) => {
+  // Without a choice in the address, the whole leaderboard (loaded above) says
+  // which ranking of the WOD is the user's; when it failed, an error, never a
+  // wrong division (decision of 2026-12-08).
+  // « Par WOD » shows no division.
+  const divisionUnknown =
+    type === 'wod' &&
+    wodsWeek === undefined &&
+    askedDivision(params.get('division')) === undefined &&
+    leaderboard.data === undefined;
+  const division =
+    type === 'wod' && !divisionUnknown
+      ? shownDivision(leaderboard.data?.categories ?? [], params.get('division'))
+      : undefined;
+
+  const choose = (changes: Partial<Record<'category' | 'division' | 'week' | 'view', string>>) => {
     const next = new URLSearchParams(params);
-    if (choice === null) next.delete(key);
-    else next.set(key, choice);
+    for (const [param, value] of Object.entries(changes)) {
+      if (value === undefined) next.delete(param);
+      else next.set(param, value);
+    }
     setParams(next, { replace: true });
   };
 
@@ -126,7 +163,7 @@ export function ChallengeLeaderboard() {
               key={choice}
               type="button"
               aria-pressed={choice === type}
-              onClick={() => choose('category', choice)}
+              onClick={() => choose({ category: choice })}
               className={`${SEGMENT} ${choice === type ? SEGMENT_ON : SEGMENT_OFF}`}
             >
               {choice === 'overall' ? t('leaderboard.overall.name') : categoryName(choice)}
@@ -150,7 +187,57 @@ export function ChallengeLeaderboard() {
             )}
       </p>
 
-      {type === 'overall' ? (
+      {division && (
+        // Side by side on the web, the weeks under the period they belong to.
+        <div className="mt-4 grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+          {lastWeek !== undefined && (
+            <div className="grid grid-cols-1 gap-3">
+              <Segmented
+                legend={t('leaderboard.period')}
+                hideLegend
+                options={byWod ? ['general', 'week', 'wods'] : ['general', 'week']}
+                selected={period}
+                // A week chosen stays from « Semaine » to « Par WOD » and back.
+                onSelect={(value) =>
+                  choose({
+                    week: value === 'general' ? undefined : String(chosenWeek ?? lastWeek),
+                    view: value === 'wods' ? 'wods' : undefined,
+                  })
+                }
+                label={(value) =>
+                  value === 'week'
+                    ? t('pointsBreakdown.week', { week: chosenWeek ?? lastWeek })
+                    : t(value === 'wods' ? 'leaderboard.byWod' : 'leaderboard.general')
+                }
+              />
+              {chosenWeek !== undefined && weeks.length > 1 && (
+                <WeekPicker
+                  weeks={weeks}
+                  currentWeek={challenge.data.current_week}
+                  selected={chosenWeek}
+                  onSelect={(number) => choose({ week: String(number) })}
+                />
+              )}
+            </div>
+          )}
+          {/* Each WOD's ranking has its own choice of division. */}
+          {wodsWeek === undefined && (
+            <Segmented
+              legend={t('leaderboard.divisions')}
+              hideLegend
+              options={WOD_DIVISIONS}
+              selected={division}
+              onSelect={(value) => choose({ division: value })}
+              label={divisionName}
+            />
+          )}
+        </div>
+      )}
+      {divisionUnknown ? (
+        <div className="mt-4">
+          <ErrorState error={leaderboard.error} onRetry={() => void leaderboard.refetch()} />
+        </div>
+      ) : type === 'overall' ? (
         <OverallLeaderboard
           challengeId={challenge.data.id}
           referenceSport={challenge.data.reference_sport}
@@ -161,24 +248,31 @@ export function ChallengeLeaderboard() {
           size={size}
           onSize={setSize}
         />
+      ) : wodsWeek !== undefined ? (
+        <WeekWods challenge={challenge.data} week={wodsWeek} />
       ) : (
         <>
-          <WeekChoice
-            challenge={challenge.data}
-            week={week}
-            onWeek={(choice) => choose('week', choice === null ? null : String(choice))}
-          />
+          {type !== 'wod' && (
+            <WeekChoice
+              challenge={challenge.data}
+              week={week}
+              onWeek={(choice) =>
+                choose({ week: choice === undefined ? undefined : String(choice) })
+              }
+            />
+          )}
           {upcoming ? (
             <div className="mt-4">
               <EmptyState message={t('leaderboard.weekUpcoming')} />
             </div>
           ) : (
             <CategoryLeaderboard
-              // Its own state (the participant detailed) belongs to one category.
-              key={type}
+              // Its own state (the participant detailed) belongs to one ranking.
+              key={division ?? type}
               challenge={challenge.data}
               type={type}
-              week={week ?? undefined}
+              division={division}
+              week={week}
               myId={me.data?.id}
               size={size}
               onSize={setSize}
@@ -201,16 +295,16 @@ function WeekChoice({
   onWeek,
 }: {
   challenge: ChallengeDetail;
-  week: number | null;
-  onWeek: (week: number | null) => void;
+  week: number | undefined;
+  onWeek: (week: number | undefined) => void;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const firstWeek =
     challenge.current_week ?? (challenge.status === 'finished' ? challenge.week_count : 1);
   const views = [
-    { label: t('leaderboard.total'), week: null, on: week === null },
-    { label: t('leaderboard.byWeek'), week: firstWeek, on: week !== null },
+    { label: t('leaderboard.total'), week: undefined, on: week === undefined },
+    { label: t('leaderboard.byWeek'), week: firstWeek, on: week !== undefined },
   ];
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -231,7 +325,7 @@ function WeekChoice({
           </button>
         ))}
       </div>
-      {week !== null && (
+      {week !== undefined && (
         <label className="flex items-center gap-2 text-sm font-semibold">
           {t('leaderboard.week')}
           <select
@@ -255,13 +349,15 @@ function WeekChoice({
 }
 
 /**
- * The ranking of one category: its podium, whole on every page, the lines
- * after it page by page, and the user's line, from `me`, while the page that
+ * The ranking of one category, or of one division of the WOD, in total or of a
+ * week: its podium, whole on every page, the lines after it page by page, and
+ * the user's line, from `me`, while the page that
  * holds it is not loaded yet (never twice).
  */
 function CategoryLeaderboard({
   challenge,
   type,
+  division,
   week,
   myId,
   size,
@@ -269,6 +365,7 @@ function CategoryLeaderboard({
 }: {
   challenge: ChallengeDetail;
   type: CategoryType;
+  division: WodDivision | undefined;
   /** A week of the challenge, else its total. */
   week: number | undefined;
   myId: string | undefined;
@@ -276,7 +373,7 @@ function CategoryLeaderboard({
   onSize: (size: PageSize) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const ranking = useCategoryLeaderboard(challenge.id, type, size, week);
+  const ranking = useCategoryLeaderboard(challenge.id, type, size, division, week);
   useFetchAllPages(ranking, size === 'all');
 
   const pages = ranking.data?.pages;
@@ -334,6 +431,7 @@ function CategoryLeaderboard({
     };
   };
   const locale = i18n.resolvedLanguage ?? 'fr';
+  const zone = timeZoneName(challenge.timezone, locale);
   const lockedAt = challenge.weeks.find((item) => item.number === week)?.locks_at;
   const rankedRow = (entry: LeaderboardEntry) => {
     const props = rowProps(entry);
@@ -346,7 +444,15 @@ function CategoryLeaderboard({
 
   return (
     <>
-      {first?.week?.locked === false && lockedAt && (
+      {type === 'wod' && first?.week && (
+        <p className="mt-4 text-sm text-muted">
+          {t(first.week.locked ? 'leaderboard.wodWeekLocked' : 'leaderboard.wodWeekProvisional', {
+            week: first.week.number,
+            zone,
+          })}
+        </p>
+      )}
+      {type !== 'wod' && first?.week?.locked === false && lockedAt && (
         <p className="mt-4 text-sm text-muted">
           {t('leaderboard.weekProvisional', {
             date: challengeInstant(lockedAt, challenge.timezone, locale),
@@ -356,11 +462,9 @@ function CategoryLeaderboard({
 
       {/* While the server still gives provisional points: until the last
           week locks, after the challenge's end too. */}
-      {type === 'points' &&
+      {(type === 'points' || type === 'wod') &&
         [...loaded, ...(mine ? [mine] : [])].some((entry) => entry.provisional_points !== null) && (
-          <p className="mt-4 text-sm text-muted">
-            {t('leaderboard.pointsRule', { zone: timeZoneName(challenge.timezone, locale) })}
-          </p>
+          <p className="mt-4 text-sm text-muted">{t('leaderboard.pointsRule', { zone })}</p>
         )}
 
       {/* Only during the weeks of the challenge: the minimum then applies. */}
@@ -385,7 +489,15 @@ function CategoryLeaderboard({
         </div>
       ) : empty ? (
         <div className="mt-4">
-          <EmptyState message={t(week ? 'leaderboard.weekEmpty' : 'leaderboard.empty')} />
+          <EmptyState
+            message={t(
+              division
+                ? 'leaderboard.emptyDivision'
+                : week
+                  ? 'leaderboard.weekEmpty'
+                  : 'leaderboard.empty',
+            )}
+          />
         </div>
       ) : (
         <>

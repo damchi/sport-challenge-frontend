@@ -22,3 +22,29 @@ export function useFetchAllPages(query: PagedQuery, enabled: boolean) {
     if (enabled && hasNextPage && !isFetching && !isError) void fetchNextPage();
   }, [enabled, hasNextPage, isFetching, isError, fetchNextPage, pages]);
 }
+
+interface PagedList<Item> extends PagedQuery {
+  data?: { pages: readonly { items: readonly Item[] }[] };
+  isPending: boolean;
+  error: unknown;
+  refetch: () => Promise<unknown>;
+}
+
+/**
+ * Every page of a list, read one after the other while `enabled`: the items
+ * already read, and whether the list is whole. A failed refresh keeps them:
+ * it fails only with nothing loaded, or a page still missing.
+ */
+export function useAllPages<Item>(query: PagedList<Item>, enabled: boolean) {
+  useFetchAllPages(query, enabled);
+  const { hasNextPage, isError } = query;
+  const isPending = query.isPending || (hasNextPage && !isError);
+  return {
+    isPending,
+    isError: !isPending && (!query.data || (isError && hasNextPage)),
+    error: query.error,
+    refetch: () => void query.refetch(),
+    items: query.data?.pages.flatMap((page) => page.items) ?? [],
+    whole: query.data !== undefined && !hasNextPage,
+  };
+}

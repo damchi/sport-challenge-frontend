@@ -1,4 +1,6 @@
+import { addToDate } from './challengeWindow';
 import type { ChallengeCreateValues } from './schemas/challenge';
+import type { WodValues } from './schemas/wod';
 
 // From the creation form to the request, and back for the fields the server
 // refuses. Pure functions, free of the API types.
@@ -26,18 +28,14 @@ export const ELIMINATION_FIRST_WEEK_MINIMUM_METERS = 1000;
 /** The reference sport, by default. */
 export const DEFAULT_REFERENCE_SPORT = 'run';
 
-/**
- * Sports the server refuses as the reference for now, though in the
- * catalogue: CrossFit, until its new challenge (decision of 2026-11-30, API
- * contract, `reference_sport`).
- */
-const UNOFFERED_REFERENCE_SPORTS: readonly string[] = ['crossfit'];
+/** The reference of a challenge with the WOD alone (README §2, Q-U). */
+export const CROSSFIT = 'crossfit';
 
 /**
  * Sports the challenge may be run in: those whose distance is required or
- * none, never the free "other" nor one of `UNOFFERED_REFERENCE_SPORTS` (API
+ * none, never the free "other" nor CrossFit (API
  * contract, `reference_sport`), but for `kept`, the reference the challenge
- * already has (admin settings), so the selector shows it. Catalogue order.
+ * already has (admin settings) or CrossFit at creation. Catalogue order.
  */
 export function referenceSports<S extends CatalogueSport>(
   sports: readonly S[],
@@ -45,8 +43,7 @@ export function referenceSports<S extends CatalogueSport>(
 ): S[] {
   return sports.filter(
     (sport) =>
-      sport.distance_mode !== 'optional' &&
-      (sport.code === kept || !UNOFFERED_REFERENCE_SPORTS.includes(sport.code)),
+      sport.distance_mode !== 'optional' && (sport.code === kept || sport.code !== CROSSFIT),
   );
 }
 
@@ -149,13 +146,83 @@ export function challengeCategories(values: CategoryChoices, withElimination: bo
 }
 
 /**
+ * A WOD added while creating: the rank of its day in the challenge (0, its
+ * first day), not its date, so it follows a change of dates (SC-WEB-450).
+ */
+export interface CreationWod {
+  rank: number;
+  wod: Omit<WodValues, 'day'>;
+  /** Its fields the server refused, as the request names them, until it changes. */
+  refused?: string[];
+}
+
+/** The WODs a challenge takes at its creation, at most (contract, SC-API-749). */
+export const CREATION_WODS_MAX = 50;
+
+/**
+ * The WODs a validation_failed refused, by their place in the request, each
+ * with its fields: `wods.1.duration_seconds` gives 1 → duration_seconds.
+ */
+export function refusedWodFields(serverFields: readonly string[]): Map<number, string[]> {
+  const refused = new Map<number, string[]>();
+  for (const serverField of serverFields) {
+    const [, place, field] = /^wods\.(\d+)\.(.+)$/.exec(serverField) ?? [];
+    if (place === undefined || field === undefined) continue;
+    refused.set(Number(place), [...(refused.get(Number(place)) ?? []), field]);
+  }
+  return refused;
+}
+
+/** Week numbers in order, as ranges of weeks in a row: 2, 4, 5, 6 → [2, 2], [4, 6]. */
+export function weekRanges(weeks: readonly number[]): [number, number][] {
+  const ranges: [number, number][] = [];
+  for (const week of weeks) {
+    const last = ranges.at(-1);
+    if (last && last[1] === week - 1) last[1] = week;
+    else ranges.push([week, week]);
+  }
+  return ranges;
+}
+
+/**
+ * Whether a WOD of a challenge being created no longer fits it (Q-AA): past
+ * its last week once shortened, or before `today` (in its time zone) once
+ * midnight passed. Its rank keeps it in its week and its day when the first
+ * day moves.
+ */
+export function wodOutOfChallenge(
+  { rank }: CreationWod,
+  startDate: string,
+  weeks: number,
+  today: string,
+): boolean {
+  return rank >= weeks * 7 || addToDate(startDate, { days: rank }) < today;
+}
+
+/**
+ * `wods` with the one at `index` changed: in its place among its day's, or
+ * last of its new day once moved.
+ */
+export function changedCreationWods(
+  wods: readonly CreationWod[],
+  index: number,
+  changed: CreationWod,
+): CreationWod[] {
+  return wods[index]?.rank === changed.rank
+    ? wods.map((wod, position) => (position === index ? changed : wod))
+    : [...wods.filter((_, position) => position !== index), changed];
+}
+
+/**
  * The creation request. The cumulative time is always there: only the
  * categories chosen are sent (`challengeCategories`); every km counts as
- * one, whatever the sport (README §2).
+ * one, whatever the sport (README §2). The WODs go with a CrossFit challenge
+ * only, in the order added, each on the first day plus its rank (Q-AA).
  */
 export function challengeCreateRequest(
   values: ChallengeCreateValues,
   sports: readonly CatalogueSport[],
+  wods: readonly CreationWod[] = [],
 ) {
   const categories = challengeCategories(
     values,
@@ -171,6 +238,13 @@ export function challengeCreateRequest(
     weeks: values.weeks,
     reference_sport: values.reference_sport,
     ...(Object.keys(categories).length > 0 && { categories }),
+    ...(values.reference_sport === CROSSFIT &&
+      wods.length > 0 && {
+        wods: wods.map(({ rank, wod }) => ({
+          ...wod,
+          day: addToDate(values.start_date, { days: rank }),
+        })),
+      }),
   };
 }
 

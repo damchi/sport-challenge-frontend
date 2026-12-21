@@ -13,11 +13,11 @@ export type AdminAccountChange =
   | { kind: 'delete' };
 
 /**
- * Changes an account for the admin: its pseudo and names, blocked or not,
- * or deleted (with the effect of deleting one's own account). None judges a
- * challenge again, hence no preview. Once made, every cached answer is read
- * again: a deletion takes the account out of its challenges. Its errors are
- * shown where the change was asked, not by the global banner.
+ * Changes an account for the admin: its pseudo, names and division, blocked
+ * or not, or deleted (with the effect of deleting one's own account). None
+ * judges a challenge again, hence no preview. Once made, every cached answer
+ * is read again: a deletion takes the account out of its challenges. Its
+ * errors are shown where the change was asked, not by the global banner.
  */
 export function useAdminAccountChange(userId: string) {
   const client = useApiClient();

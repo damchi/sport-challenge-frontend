@@ -20,6 +20,7 @@ import { formatKm, formatMeters } from '../../domain/format/distance';
 import { formatDuration } from '../../domain/format/duration';
 import type { PageSize } from '../../domain/pageSize';
 import { usePageSize } from '../../lib/pageSize';
+import { useNow } from '../../lib/useNow';
 import { ActivityItem } from './ActivityItem';
 import { ElevationGain } from './ElevationGain';
 import { SportFilter } from './SportFilter';
@@ -44,16 +45,7 @@ export function ActivityList({
   now?: Date;
 }) {
   const { t } = useTranslation();
-  const [now, setNow] = useState(() => givenNow ?? new Date());
-  // "Today" and "this week" read again when the user comes back to the page.
-  useEffect(() => {
-    if (givenNow) return;
-    const reread = () => {
-      if (document.visibilityState === 'visible') setNow(new Date());
-    };
-    document.addEventListener('visibilitychange', reread);
-    return () => document.removeEventListener('visibilitychange', reread);
-  }, [givenNow]);
+  const now = useNow(givenNow);
   const [params, setParams] = useSearchParams();
   const sportParam = params.get('sport');
   const timeZone = givenTimeZone ?? deviceTimeZone();

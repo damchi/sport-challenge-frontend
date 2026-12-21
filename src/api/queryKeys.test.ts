@@ -26,7 +26,7 @@ describe('queryKeys', () => {
   it('caches each week of a category apart, reloaded with the leaderboard', async () => {
     const client = new QueryClient();
     const total = queryKeys.challenges.leaderboardCategory('c1', 'points', '10');
-    const week = queryKeys.challenges.leaderboardCategory('c1', 'points', '10', 2);
+    const week = queryKeys.challenges.leaderboardCategory('c1', 'points', '10', undefined, 2);
     client.setQueryData(total, 'total');
     client.setQueryData(week, 'week 2');
 

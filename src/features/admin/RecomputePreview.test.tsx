@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import type {
   AdminChallengePreview,
@@ -39,17 +40,22 @@ function entry(
     abandoned: rank === null,
     elimination: null,
     provisional_points: null,
+    score: null,
     ...more,
   };
 }
 
-function ranking(entries: LeaderboardEntry[]) {
+function ranking(
+  entries: LeaderboardEntry[],
+  type: 'cumulative_time' | 'wod' | 'points' = 'cumulative_time',
+) {
   return {
     computed_at: '2026-11-24T12:00:00Z',
+    wod: null,
     week: null,
     categories: [
       {
-        type: 'cumulative_time' as const,
+        type,
         ranked_count: entries.filter((line) => !line.abandoned).length,
         podium: null,
         entries,
@@ -89,6 +95,10 @@ function row(card: HTMLElement, name: string) {
 }
 
 describe('RecomputePreview', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('fr');
+  });
+
   it('shows the ranks that move, said in words, ties at the same rank', async () => {
     renderPreview([
       {
@@ -129,6 +139,140 @@ describe('RecomputePreview', () => {
     );
     expect(within(card).queryByRole('rowheader', { name: 'ami_9' })).not.toBeInTheDocument();
     expect(within(card).getByText('Les autres rangs ne bougent pas.')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['fr', 'Hommes', 'Femmes', 'pts', 'Sort du classement', 'Entre dans le classement'],
+    ['en', 'Men', 'Women', 'pts', 'Leaves the ranking', 'Enters the ranking'],
+  ])(
+    'compares each WOD ranking with the one of its division (%s)',
+    async (language, men, women, points, leaves, enters) => {
+      await i18n.changeLanguage(language);
+      const wod = (division: 'men' | 'women' | 'scratch', entries: LeaderboardEntry[]) =>
+        ranking(entries, 'wod').categories.map((category) => ({ ...category, division }));
+      const board = (...rankings: ReturnType<typeof wod>[]) => ({
+        ...ranking([]),
+        categories: rankings.flat(),
+      });
+      const everyone = wod('scratch', [
+        entry('ami_1', 1, 40),
+        entry('ami_2', 2, 30),
+        entry('ami_3', 3, 20),
+      ]);
+      // ami_2 goes from the men to the women.
+      renderPreview([
+        {
+          challenge_id: challenge.id,
+          ...unchanged,
+          before: board(
+            wod('men', [entry('ami_1', 1, 50), entry('ami_2', 2, 40)]),
+            wod('women', [entry('ami_3', 1, 25)]),
+            everyone,
+          ),
+          after: board(
+            wod('men', [entry('ami_1', 1, 50)]),
+            wod('women', [entry('ami_2', 1, 50), entry('ami_3', 2, 18)]),
+            everyone,
+          ),
+          eliminations: [],
+        },
+      ]);
+
+      const menTable = await screen.findByRole('region', { name: `WOD · ${men}` });
+      const womenTable = screen.getByRole('region', { name: `WOD · ${women}` });
+      expect(row(menTable, 'ami_2')).toEqual([
+        expect.stringContaining(leaves),
+        `40 ${points}`,
+        '—',
+      ]);
+      expect(within(menTable).queryByRole('rowheader', { name: 'ami_1' })).not.toBeInTheDocument();
+      expect(row(womenTable, 'ami_2')).toEqual([
+        expect.stringContaining(enters),
+        '—',
+        `50 ${points}`,
+      ]);
+      expect(row(womenTable, 'ami_3')).toEqual([
+        expect.stringMatching(/^(Descend|Down)/),
+        `25 ${points}`,
+        `18 ${points}`,
+      ]);
+      // Nothing moves in the scratch: no table.
+      expect(screen.getByRole('heading', { level: 4, name: 'WOD · Scratch' })).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'WOD · Scratch' })).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ['fr', 'Hommes', 'Points par semaine', 'Semaine', 'Provisoire', '0 pt', /^Aucun rang/u],
+    ['en', 'Men', 'Points by week', 'Week', 'Provisional', '0 pts', /^No rank/u],
+  ])(
+    'shows the WOD points a change moves, in their ranking (%s)',
+    async (language, men, title, week, provisional, zero, nothing) => {
+      await i18n.changeLanguage(language);
+      const line = entry('ami_1', 1, 50);
+      const board = {
+        ...ranking([]),
+        categories: (['men', 'women', 'scratch'] as const).flatMap((division) =>
+          ranking([line], 'wod').categories.map((category) => ({ ...category, division })),
+        ),
+      };
+      const inMen = { user: line.user, division: 'men' as const };
+      renderPreview([
+        {
+          challenge_id: challenge.id,
+          ...unchanged,
+          before: board,
+          after: board,
+          points: [
+            { ...inMen, week_number: 1, before: 50, after: 40, provisional: false },
+            { ...inMen, week_number: 2, before: 0, after: 1, provisional: true },
+            {
+              ...inMen,
+              division: 'scratch',
+              week_number: 1,
+              before: 45,
+              after: 35,
+              provisional: false,
+            },
+          ],
+          eliminations: [],
+        },
+      ]);
+
+      const table = await screen.findByRole('region', { name: `WOD · ${men} ${title}` });
+      const [, ...lines] = within(table).getAllByRole('row');
+      expect(lines.map((shown) => shown.textContent?.replace(/\s/gu, ' '))).toEqual([
+        `ami_1${week} 150 pts40 pts`,
+        `ami_1${week} 2 ${provisional}${zero}1 pt`,
+      ]);
+      const scratch = screen.getByRole('region', { name: `WOD · Scratch ${title}` });
+      expect(row(scratch, 'ami_1')).toEqual([`${week} 1`, '45 pts', '35 pts']);
+      // Only the women's, where no points change, says that nothing does.
+      expect(screen.getAllByRole('region', { name: new RegExp(title, 'u') })).toHaveLength(2);
+      expect(screen.getAllByText(nothing)).toHaveLength(1);
+    },
+  );
+
+  it('shows the Grand prix points a change moves, not in the other categories', async () => {
+    const line = entry('ami_1', 1, 50);
+    const board = {
+      ...ranking([]),
+      categories: [...ranking([line]).categories, ...ranking([line], 'points').categories],
+    };
+    renderPreview([
+      {
+        challenge_id: challenge.id,
+        ...unchanged,
+        before: board,
+        after: board,
+        points: [{ user: line.user, week_number: 3, before: 12, after: 15, provisional: true }],
+        eliminations: [],
+      },
+    ]);
+
+    const table = await screen.findByRole('region', { name: 'Grand prix Points par semaine' });
+    expect(row(table, 'ami_1')).toEqual(['Semaine 3 Provisoire', '12 pts', '15 pts']);
+    expect(screen.getAllByRole('region', { name: /Points par semaine/u })).toHaveLength(1);
   });
 
   it('says who leaves the ranking, and a category where nothing changes', async () => {

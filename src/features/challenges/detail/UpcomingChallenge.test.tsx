@@ -1,9 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, RouterProvider, type InitialEntry } from 'react-router';
 import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
-import { mockChallengeDetail, mockChallenges } from '../../../mocks/handlers';
+import { mockChallengeDetail, mockChallenges, mockMe } from '../../../mocks/handlers';
 import { server } from '../../../mocks/server';
 import { routes } from '../../../routes/routes';
 import { AppProviders } from '../../../test/AppProviders';
@@ -32,11 +32,7 @@ const upcoming: ChallengeDetail = {
   reference_sport: 'run',
   categories: [
     { type: 'cumulative_time', position: 1, params: {} },
-    {
-      type: 'cumulative_distance',
-      position: 2,
-      params: {},
-    },
+    { type: 'cumulative_distance', position: 2, params: {} },
     { type: 'elimination', position: 3, params: { sport: 'run', step_meters: 2000 } },
     { type: 'points', position: 4, params: { criteria: ['longest_duration'], podium: 10 } },
   ],
@@ -50,7 +46,7 @@ function answer(detail: Partial<ChallengeDetail> = {}) {
   );
 }
 
-function renderAt(path: string, deviceTimeZone = 'America/Montreal') {
+function renderAt(path: InitialEntry, deviceTimeZone = 'America/Montreal') {
   const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
   vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
     this: Intl.DateTimeFormat,
@@ -215,6 +211,81 @@ describe('UpcomingChallenge', () => {
     },
   );
 
+  describe('program of a CrossFit challenge', () => {
+    const crossfit: Partial<ChallengeDetail> = {
+      reference_sport: 'crossfit',
+      weeks: [
+        {
+          number: 1,
+          starts_at: '2026-11-29T05:00:00Z',
+          ends_at: '2026-12-06T05:00:00Z',
+          locks_at: '2026-12-06T12:00:00Z',
+        },
+        {
+          number: 2,
+          starts_at: '2026-12-06T05:00:00Z',
+          ends_at: '2026-12-13T05:00:00Z',
+          locks_at: '2026-12-13T12:00:00Z',
+        },
+      ],
+    };
+    const open = (section: string, detail: Partial<ChallengeDetail>, state?: unknown) => {
+      const list = vi.fn(() => HttpResponse.json({ wods: [] }));
+      server.use(http.get('*/api/v1/challenges/:challengeId/wods', list));
+      answer({ ...crossfit, ...detail });
+      renderAt({ pathname: `/challenges/${id}${section}`, state });
+      return list;
+    };
+
+    it.each(['', '/program'])('opens to a creator at its first week (%s)', async (section) => {
+      open(section, { my_role: 'creator' });
+
+      const program = await screen.findByRole('region', { name: 'Programme · Semaine 1' });
+      expect(within(program).getByRole('button', { name: 'S1 (à venir)' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(within(program).getByRole('link', { name: 'Ajouter un WOD' })).toHaveAttribute(
+        'href',
+        `/challenges/${id}/program/new`,
+      );
+      expect(
+        screen.queryByRole('navigation', { name: 'Sections du défi' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('opens at the week of the WOD just published, for a creator who abandoned too', async () => {
+      open('/program', { my_role: 'creator', my_status: 'abandoned' }, { week: 2 });
+
+      expect(
+        await screen.findByRole('region', { name: 'Programme · Semaine 2' }),
+      ).toBeInTheDocument();
+    });
+
+    it('is in English too', async () => {
+      server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
+      open('/program', { my_role: 'creator' });
+
+      const program = await screen.findByRole('region', { name: 'Program · Week 1' });
+      expect(within(program).getByRole('link', { name: 'Add a WOD' })).toBeInTheDocument();
+    });
+
+    it.each([
+      { my_role: 'participant' },
+      { my_role: 'abandoned' },
+      { my_role: 'invited' },
+      { my_role: 'outsider' },
+      { my_role: 'creator', reference_sport: 'run' },
+    ] as const)('is neither shown nor asked for with %o, even at its address', async (detail) => {
+      const list = open('/program', detail);
+
+      expect(await screen.findByRole('heading', { name: 'Comment on gagne' })).toBeInTheDocument();
+      expect(screen.queryByText(/Programme/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Ajouter un WOD' })).not.toBeInTheDocument();
+      expect(list).not.toHaveBeenCalled();
+    });
+  });
+
   it('lists the participants, without links to activities not done yet', async () => {
     answer();
     renderAt(`/challenges/${id}`);
@@ -290,6 +361,49 @@ describe('UpcomingChallenge', () => {
     expect(card).toHaveTextContent(
       'D+ cumuléLe dénivelé positif de toutes les activités qui en ont un, tous sports confondus, en mètres réels.Le plus de mètres de dénivelé positif gagne',
     );
+  });
+
+  it.each([
+    {
+      language: 'fr',
+      title: 'Comment on gagne',
+      names: ['WOD'],
+      texts: [
+        /^Chaque WOD a trois classements.*hommes, femmes et scratch.*Rx passe devant Scaled \(sauf pour un Max\).*AMRAP, For Time, EMOM, Tabata ou Max/,
+        /^Top 10 de chaque WOD.* 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point\. La semaine additionne ses WODs\.$/,
+        /une fois par personne ; une séance peut en porter plusieurs/,
+        /provisoires jusqu'au lendemain de la fin de la semaine, à 7.h, heure du défi$/,
+        'Le plus de points gagne, dans chaque classement',
+      ],
+    },
+    {
+      language: 'en',
+      title: 'How to win',
+      names: ['WOD'],
+      texts: [
+        /^Each WOD has three rankings: men, women and scratch.*Rx ranks ahead of Scaled \(except for a Max\).*AMRAP, For Time, EMOM, Tabata or Max/,
+        /^Top 10 of each WOD: 25, 18, 15, 12, 10, 8, 6, 4, 2 and 1 point\. The week adds up its WODs\.$/,
+        /once per person; a session can carry several/,
+        /provisional until the day after the week ends, at 7 a.m., challenge time$/,
+      ],
+    },
+  ])('explains the WOD category of a CrossFit challenge ($language)', async (expected) => {
+    const me = { ...mockMe, language: expected.language };
+    server.use(http.get('*/api/v1/me', () => HttpResponse.json(me)));
+    answer({
+      reference_sport: 'crossfit',
+      categories: [{ type: 'wod', position: 7, params: {} }],
+      has_overall: false,
+    });
+    renderAt(`/challenges/${id}`);
+
+    const howToWin = within(
+      (await screen.findByRole('heading', { name: expected.title })).parentElement as HTMLElement,
+    );
+    expect(
+      howToWin.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
+    ).toEqual(expected.names);
+    for (const text of expected.texts) expect(howToWin.getByText(text)).toBeInTheDocument();
   });
 
   it('gives the frozen settings of the categories, without distance factors', async () => {

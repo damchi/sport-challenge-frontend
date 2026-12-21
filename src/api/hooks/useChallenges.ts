@@ -1,4 +1,14 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  hashKey,
+  type InfiniteData,
+  type QueryClient,
+  type QueryKey,
+  useInfiniteQuery,
+  type UseInfiniteQueryResult,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 import type { ChallengeScope, ChallengeStatus } from '../../domain/challenge';
 import { pageLimit, type PageSize } from '../../domain/pageSize';
@@ -17,8 +27,12 @@ export type Leaderboard = components['schemas']['Leaderboard'];
 export type LeaderboardEntry = components['schemas']['LeaderboardEntry'];
 export type CategoryRanking = components['schemas']['CategoryRanking'];
 export type CategoryType = CategoryRanking['type'];
+/** The rankings of the WOD: a division, or everyone. */
+export type WodDivision = NonNullable<CategoryRanking['division']>;
 export type OverallEntry = components['schemas']['OverallEntry'];
 export type PointsBreakdown = components['schemas']['PointsBreakdown'];
+export type WOD = components['schemas']['WOD'];
+export type WODCreate = components['schemas']['WODCreate'];
 export type PointsWeek = components['schemas']['PointsWeek'];
 export type PointsCriterion = components['schemas']['PointsCriterion'];
 export type ParticipantWeeks = components['schemas']['ParticipantWeeks'];
@@ -67,6 +81,107 @@ export function useChallenge(challengeId: string) {
       if (!data) throw new Error('Empty challenge response');
       return data;
     },
+  });
+}
+
+/** The WODs of a CrossFit challenge the server lets the user see, by day. */
+export function useWods(challengeId: string) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.challenges.wods(challengeId),
+    queryFn: async ({ signal }) => {
+      const { data } = await client.GET('/api/v1/challenges/{challengeId}/wods', {
+        params: { path: { challengeId } },
+        signal,
+      });
+      if (!data) throw new Error('Empty WOD list');
+      return data.wods;
+    },
+  });
+}
+
+// Refusals meaning the program shown is out of date: a WOD scored, a week
+// locked, a WOD deleted.
+const STALE_PROGRAM = new Set(['wod_scored', 'week_locked', 'wod_not_found']);
+
+// A week locked meanwhile: the challenge (its weeks, its current one) may have
+// moved on, so it reloads too (alone), before its program.
+async function reloadChallengeIfLocked(
+  queryClient: QueryClient,
+  challengeId: string,
+  error: Error,
+): Promise<void> {
+  if (!(error instanceof ApiError) || error.code !== 'week_locked') return;
+  await queryClient.invalidateQueries({
+    queryKey: queryKeys.challenges.detail(challengeId),
+    exact: true,
+  });
+}
+
+/**
+ * Adds a WOD to a CrossFit challenge, or changes the one of `wodId` (creators
+ * only; every field replaced): its program reloads, as it does when a refusal
+ * says it is out of date. A change also reloads the challenge and the
+ * activities, which show its title. Its errors are shown by the form
+ * (by field), not the global banner.
+ */
+export function useSaveWod(challengeId: string, wodId?: string) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const reload = () =>
+    queryClient.invalidateQueries({ queryKey: queryKeys.challenges.wods(challengeId) });
+  // The challenge's key holds its program, its activities and its participants' ones.
+  const reloadChanged = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.challenges.detail(challengeId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.activities.all }),
+    ]);
+  return useMutation({
+    meta: { handlesError: true },
+    // A creation and a change send the same body (WODCreate).
+    mutationFn: async (wod: WODCreate) => {
+      if (wodId) {
+        await client.PATCH('/api/v1/challenges/{challengeId}/wods/{wodId}', {
+          params: { path: { challengeId, wodId } },
+          body: wod,
+        });
+        return;
+      }
+      await client.POST('/api/v1/challenges/{challengeId}/wods', {
+        params: { path: { challengeId } },
+        body: wod,
+      });
+    },
+    onSuccess: () => (wodId ? reloadChanged() : reload()),
+    onError: async (error) => {
+      await reloadChallengeIfLocked(queryClient, challengeId, error);
+      if (error instanceof ApiError && STALE_PROGRAM.has(error.code)) void reload();
+    },
+  });
+}
+
+/**
+ * Deletes a WOD (creators only): it leaves the program at once, which then
+ * reloads, after a refusal too. Its errors are shown by the form.
+ */
+export function useDeleteWod(challengeId: string) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const key = queryKeys.challenges.wods(challengeId);
+  return useMutation({
+    meta: { handlesError: true },
+    mutationFn: async (wod: WOD) => {
+      await client.DELETE('/api/v1/challenges/{challengeId}/wods/{wodId}', {
+        params: { path: { challengeId, wodId: wod.id } },
+      });
+    },
+    onSuccess: async (_data, deleted) => {
+      await queryClient.cancelQueries({ queryKey: key }); // A load sent before would bring it back.
+      queryClient.setQueryData<WOD[]>(key, (wods) => wods?.filter(({ id }) => id !== deleted.id));
+    },
+    // Awaited: the program reloads once the challenge is back.
+    onError: (error) => reloadChallengeIfLocked(queryClient, challengeId, error),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
   });
 }
 
@@ -141,6 +256,48 @@ export function useParticipantPoints(challengeId: string, userId: string | null)
 }
 
 /**
+ * The ranking of a WOD in one `division`, page by page (cursor) of `size`
+ * after its podium, with the user's line (`me`) wherever it is: rank, points
+ * and, for the members and the admins, the result (Q-J). Each page carries
+ * how the WOD counts (`wod`) and when it was computed. A participant without
+ * a result is not listed, but is in `unscored` until the week locks. Each
+ * size is cached on its own, under the leaderboard; a stale cursor starts it
+ * again, as `useCategoryLeaderboard`.
+ */
+export function useWodLeaderboard(
+  challengeId: string,
+  wodId: string,
+  division: WodDivision,
+  size: PageSize,
+) {
+  const client = useApiClient();
+  const queryKey = queryKeys.challenges.wodLeaderboard(challengeId, wodId, division, size);
+  const query = useInfiniteQuery({
+    queryKey,
+    staleTime: staleTimes.leaderboard,
+    meta: { restartsOnInvalidCursor: true },
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam, signal }) => {
+      const { data } = await client.GET(
+        '/api/v1/challenges/{challengeId}/wods/{wodId}/leaderboard',
+        {
+          params: {
+            path: { challengeId, wodId },
+            query: { division, limit: pageLimit(size), cursor: pageParam },
+          },
+          signal,
+        },
+      );
+      const ranking = data?.categories[0];
+      if (!ranking || !data.wod) throw new Error('Empty WOD leaderboard page');
+      return { ...ranking, computed_at: data.computed_at, wod: data.wod };
+    },
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
+  });
+  return useRestartOnStaleCursor(query, queryKey);
+}
+
+/**
  * The value of a participant in each week of a category (time, distance, D+
  * or elimination), as the server computes them with the leaderboard (the
  * frozen ones once the results are final).
@@ -168,25 +325,21 @@ export function useParticipantWeeks(
 /**
  * The ranking of one category, page by page (cursor) of `size` after its
  * podium, which every page gives whole (ties included), with the user's line
- * (`me`) wherever it is. Each size of each category is cached on its own,
- * under the leaderboard (reloaded with it). The ranking changed since a
- * cursor was given (`cursor_invalid`): it starts again from the first page,
- * without the error banner. With `week`, the ranking of that week, each page
- * with the week ranked (`locked`: no longer provisional).
+ * (`me`) wherever it is; the WOD has a ranking per `division`, always given
+ * with it. With `week`, the ranking of that week, each page with the week
+ * ranked (`locked`: no longer provisional). Each size of each ranking is
+ * cached on its own, under the leaderboard (reloaded with it). The ranking
+ * changed since a cursor was given (`cursor_invalid`): it starts again from
+ * the first page, without a banner.
  */
 export function useCategoryLeaderboard(
   challengeId: string,
   category: CategoryType,
   size: PageSize,
+  division?: WodDivision,
   week?: number,
 ) {
-  return usePagedRanking(
-    challengeId,
-    category,
-    size,
-    (data) => data.categories[0] && { ...data.categories[0], week: data.week },
-    week,
-  );
+  return usePagedRanking(challengeId, category, size, (data) => data.categories[0], division, week);
 }
 
 /**
@@ -208,12 +361,19 @@ function usePagedRanking<Page extends { next_cursor: string | null }>(
   category: CategoryType | 'overall',
   size: PageSize,
   pageOf: (data: Leaderboard) => Page | null | undefined,
+  division?: WodDivision,
   week?: number,
 ) {
   const client = useApiClient();
-  const queryClient = useQueryClient();
+  const queryKey = queryKeys.challenges.leaderboardCategory(
+    challengeId,
+    category,
+    size,
+    division,
+    week,
+  );
   const query = useInfiniteQuery({
-    queryKey: queryKeys.challenges.leaderboardCategory(challengeId, category, size, week),
+    queryKey,
     staleTime: staleTimes.leaderboard,
     meta: { restartsOnInvalidCursor: true },
     initialPageParam: undefined as string | undefined,
@@ -221,23 +381,34 @@ function usePagedRanking<Page extends { next_cursor: string | null }>(
       const { data } = await client.GET('/api/v1/challenges/{challengeId}/leaderboard', {
         params: {
           path: { challengeId },
-          query: { category, week, limit: pageLimit(size), cursor: pageParam },
+          query: { category, division, week, limit: pageLimit(size), cursor: pageParam },
         },
         signal,
       });
       const ranking = data && pageOf(data);
       if (!ranking) throw new Error('Empty leaderboard page');
-      return ranking;
+      return { ...ranking, week: data.week };
     },
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   });
+  return useRestartOnStaleCursor(query, queryKey);
+}
+
+/**
+ * A paged ranking (`queryKey`) changed since a cursor was given
+ * (`cursor_invalid`): it starts again from the first page, without a banner.
+ */
+function useRestartOnStaleCursor<Query extends UseInfiniteQueryResult<InfiniteData<unknown>>>(
+  query: Query,
+  queryKey: QueryKey,
+): Omit<Query, 'fetchNextPage'> & { fetchNextPage: () => Promise<unknown> } {
+  const queryClient = useQueryClient();
+  // The key is rebuilt on each render: its content says when it changes.
+  const hash = hashKey(queryKey);
   const reset = useCallback(
-    () =>
-      queryClient.resetQueries({
-        queryKey: queryKeys.challenges.leaderboardCategory(challengeId, category, size, week),
-        exact: true,
-      }),
-    [queryClient, challengeId, category, size, week],
+    () => queryClient.resetQueries({ queryKey, exact: true }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `hash` stands for `queryKey`.
+    [queryClient, hash],
   );
   // Restarts in a row, without a next page read in between: a ranking that
   // keeps moving (or a server that keeps refusing) stops them, the list then

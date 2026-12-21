@@ -7,6 +7,7 @@ import { queryKeys } from '../queryKeys';
 export type ActivityCreate = components['schemas']['ActivityCreate'];
 export type Activity = components['schemas']['Activity'];
 export type ActivityContribution = components['schemas']['ActivityContribution'];
+export type ActivityLock = components['schemas']['ActivityLock'];
 export type ActivitySummary = components['schemas']['ActivitySummary'];
 export type ActivityWeekTotals = components['schemas']['ActivityWeek'];
 export type ChallengeActivity = components['schemas']['ChallengeActivity'];
@@ -30,6 +31,53 @@ export function useMyActivities(sport: string | undefined, size: PageSize) {
       return data;
     },
     getNextPageParam: (page) => page.next_cursor ?? undefined,
+  });
+}
+
+/**
+ * The user's activities started in `[from, to)`, every page, each with its
+ * WOD results. Waits while a bound is not known.
+ */
+export function useMyActivitiesBetween(from: string | undefined, to: string | undefined) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.activities.between(from ?? '', to ?? ''),
+    enabled: from !== undefined && to !== undefined,
+    queryFn: async ({ signal }) => {
+      const activities: Activity[] = [];
+      let cursor: string | undefined;
+      do {
+        const { data } = await client.GET('/api/v1/me/activities', {
+          params: { query: { from, to, cursor, limit: 100 } }, // the largest page
+          signal,
+        });
+        if (!data) throw new Error('Empty activity page');
+        activities.push(...data.items);
+        cursor = data.next_cursor ?? undefined;
+      } while (cursor);
+      return activities;
+    },
+  });
+}
+
+/**
+ * Until when a session of the user starting at `start` (ISO) may change: the
+ * earliest lock of its week among the challenges where it counts, with that
+ * challenge's time zone; null when it counts in none (204).
+ */
+export function useMyActivityLock(start: string) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.activities.lock(start),
+    queryFn: async ({ signal }): Promise<ActivityLock | null> => {
+      const { data, response } = await client.GET('/api/v1/me/activities/lock', {
+        params: { query: { start } },
+        signal,
+      });
+      if (response.status === 204) return null;
+      if (!data) throw new Error('Empty activity lock');
+      return data;
+    },
   });
 }
 
@@ -130,10 +178,19 @@ export function useChallengeActivities(challengeId: string, size: PageSize) {
 }
 
 /**
+ * Statuses of an activity creation (`POST /activities`, or by an admin) that
+ * record nothing: the next attempt may take a new idempotency key.
+ */
+export const REFUSED_FOR_GOOD: ReadonlySet<number> = new Set([400, 404, 409, 422]);
+
+/**
  * Records an activity. The idempotency key, chosen once per entry, goes
  * with every attempt: a request sent again records nothing more. Once
  * recorded, the activities, the challenges and their leaderboards reload with
  * it. Its errors are shown by the entry form, not the global banner.
+ * `replayed`: the activity recorded first with this key, given back (200),
+ * not this request's body. After any failure too, like a change: a WOD
+ * entered elsewhere or a week locked meanwhile shows as it now is.
  */
 export function useCreateActivity() {
   const client = useApiClient();
@@ -147,15 +204,15 @@ export function useCreateActivity() {
       activity: ActivityCreate;
       idempotencyKey: string;
     }) => {
-      const { data } = await client.POST('/api/v1/activities', {
+      const { data, response } = await client.POST('/api/v1/activities', {
         params: { header: { 'Idempotency-Key': idempotencyKey } },
         body: activity,
       });
       if (!data) throw new Error('Empty activity response');
-      return data;
+      return { activity: data, replayed: response.status === 200 };
     },
     // Not awaited: the outcome shows at once, however slow the reloads.
-    onSuccess: () => {
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.activities.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.challenges.all });
     },

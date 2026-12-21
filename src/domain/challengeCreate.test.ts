@@ -1,10 +1,14 @@
 import {
+  changedCreationWods,
   challengeCreateRequest,
   formFieldOf,
+  refusedWodFields,
   referenceHasDistance,
   referenceSports,
   sortSportsByName,
+  weekRanges,
   withoutDistanceChoices,
+  wodOutOfChallenge,
 } from './challengeCreate';
 
 const SPORTS = [
@@ -94,6 +98,129 @@ describe('sortSportsByName', () => {
     );
     // "É" sorts with "E", before "N", in French.
     expect(sorted.map(({ code }) => code)).toEqual(['hike', 'swim', 'xc_ski', 'ride', 'other']);
+  });
+});
+
+describe('weekRanges', () => {
+  it('joins the weeks in a row, apart or not', () => {
+    expect(weekRanges([])).toEqual([]);
+    expect(weekRanges([3])).toEqual([[3, 3]]);
+    expect(weekRanges([1, 3, 4, 5, 7])).toEqual([
+      [1, 1],
+      [3, 5],
+      [7, 7],
+    ]);
+  });
+});
+
+describe('refusedWodFields', () => {
+  it('gives the fields of each WOD refused, by its place, the others left out', () => {
+    expect(
+      refusedWodFields(['title', 'wods.1.duration_seconds', 'wods.0.day', 'wods.1.title', 'wods']),
+    ).toEqual(
+      new Map([
+        [1, ['duration_seconds', 'title']],
+        [0, ['day']],
+      ]),
+    );
+    expect(refusedWodFields([''])).toEqual(new Map());
+  });
+
+  it('keeps the whole field after the place, dots included', () => {
+    expect(refusedWodFields(['wods.2.parts.0.title'])).toEqual(new Map([[2, ['parts.0.title']]]));
+  });
+
+  it('reads a place of several digits as one number (the 50th WOD is place 49)', () => {
+    expect(refusedWodFields(['wods.49.title', 'wods.10.day'])).toEqual(
+      new Map([
+        [49, ['title']],
+        [10, ['day']],
+      ]),
+    );
+  });
+
+  it('leaves out malformed names: no field, non-numeric place, prefix only', () => {
+    expect(
+      refusedWodFields(['wods.1', 'wods.1.', 'wods.x.title', 'wods..title', 'xwods.1.title']),
+    ).toEqual(new Map());
+  });
+});
+
+describe('wodOutOfChallenge', () => {
+  const wod = (rank: number) => ({
+    rank,
+    wod: { format: 'for_time' as const, title: 'Fran', parts: [] },
+  });
+
+  it('keeps a WOD within the weeks, from today on', () => {
+    expect(wodOutOfChallenge(wod(0), '2026-11-23', 2, '2026-11-23')).toBe(false);
+    expect(wodOutOfChallenge(wod(13), '2026-11-23', 2, '2026-11-23')).toBe(false);
+  });
+
+  it('leaves out a WOD past the last week, back in once the weeks are back', () => {
+    expect(wodOutOfChallenge(wod(14), '2026-11-23', 2, '2026-11-23')).toBe(true);
+    expect(wodOutOfChallenge(wod(14), '2026-11-23', 3, '2026-11-23')).toBe(false);
+  });
+
+  it('leaves out a WOD whose day passed', () => {
+    expect(wodOutOfChallenge(wod(0), '2026-11-23', 2, '2026-11-24')).toBe(true);
+    expect(wodOutOfChallenge(wod(1), '2026-11-23', 2, '2026-11-24')).toBe(false);
+  });
+
+  it('moves a WOD with the first day, by calendar days across a time change', () => {
+    // 2026-11-01: end of summer time in America/Toronto, within the week moved to.
+    expect(wodOutOfChallenge(wod(6), '2026-10-26', 1, '2026-11-01')).toBe(false);
+    expect(wodOutOfChallenge(wod(6), '2026-10-19', 1, '2026-11-01')).toBe(true);
+  });
+
+  it('keeps the last day of a 1-week challenge and leaves out the day after', () => {
+    expect(wodOutOfChallenge(wod(6), '2026-11-23', 1, '2026-11-23')).toBe(false);
+    expect(wodOutOfChallenge(wod(7), '2026-11-23', 1, '2026-11-23')).toBe(true);
+  });
+
+  it('leaves out a WOD on its last day once that day passed', () => {
+    expect(wodOutOfChallenge(wod(6), '2026-11-23', 1, '2026-11-29')).toBe(false);
+    expect(wodOutOfChallenge(wod(6), '2026-11-23', 1, '2026-11-30')).toBe(true);
+  });
+
+  it('counts calendar days across the spring time change', () => {
+    // 2027-03-14: start of summer time in America/Toronto (a 23-hour day).
+    expect(wodOutOfChallenge(wod(1), '2027-03-13', 1, '2027-03-14')).toBe(false);
+    expect(wodOutOfChallenge(wod(1), '2027-03-13', 1, '2027-03-15')).toBe(true);
+    expect(wodOutOfChallenge(wod(2), '2027-03-13', 1, '2027-03-15')).toBe(false);
+  });
+});
+
+describe('changedCreationWods', () => {
+  const wod = (title: string) => ({ format: 'for_time' as const, title, parts: [] });
+  const wods = [
+    { rank: 0, wod: wod('Fran') },
+    { rank: 0, wod: wod('Cindy') },
+    { rank: 1, wod: wod('Grace') },
+  ];
+
+  it('keeps a WOD changed on its day in its place', () => {
+    expect(changedCreationWods(wods, 0, { rank: 0, wod: wod('Fran 2') })).toEqual([
+      { rank: 0, wod: wod('Fran 2') },
+      wods[1],
+      wods[2],
+    ]);
+  });
+
+  it('puts a WOD moved to another day last of that day', () => {
+    expect(changedCreationWods(wods, 0, { rank: 1, wod: wod('Fran') })).toEqual([
+      wods[1],
+      wods[2],
+      { rank: 1, wod: wod('Fran') },
+    ]);
+  });
+
+  it('puts a WOD moved to an earlier day last of that day, the original place left', () => {
+    expect(changedCreationWods(wods, 2, { rank: 0, wod: wod('Grace') })).toEqual([
+      wods[0],
+      wods[1],
+      { rank: 0, wod: wod('Grace') },
+    ]);
   });
 });
 
@@ -246,6 +373,47 @@ describe('challengeCreateRequest', () => {
       challengeCreateRequest({ ...VALUES, elimination_step_km: 0.1 + 0.2 }, SPORTS).categories
         ?.elimination?.step_meters,
     ).toBe(300);
+  });
+
+  describe('wods', () => {
+    const CROSSFIT_VALUES = { ...VALUES, reference_sport: 'crossfit' };
+    const amrap = { format: 'amrap' as const, duration_seconds: 720, title: 'Cindy', parts: [] };
+    const forTime = { format: 'for_time' as const, parts: [] };
+
+    it('sends none without a WOD', () => {
+      expect(challengeCreateRequest(CROSSFIT_VALUES, SPORTS, [])).not.toHaveProperty('wods');
+    });
+
+    it('dates each WOD by the rank of its day, in the order added', () => {
+      expect(
+        challengeCreateRequest(CROSSFIT_VALUES, SPORTS, [
+          { rank: 7, wod: amrap },
+          { rank: 0, wod: forTime },
+          { rank: 7, wod: forTime },
+        ]).wods,
+      ).toEqual([
+        { ...amrap, day: '2026-10-12' },
+        { ...forTime, day: '2026-10-05' },
+        { ...forTime, day: '2026-10-12' },
+      ]);
+    });
+
+    it.each([
+      ['crosses the November time change', '2026-10-05', 28, '2026-11-02'],
+      ['crosses the March time change', '2026-03-02', 13, '2026-03-15'],
+      ['is the last day of a challenge over a new year', '2026-12-28', 13, '2027-01-10'],
+    ])('rank %s', (_name, start_date, rank, day) => {
+      expect(
+        challengeCreateRequest({ ...CROSSFIT_VALUES, start_date }, SPORTS, [{ rank, wod: amrap }])
+          .wods,
+      ).toEqual([{ ...amrap, day }]);
+    });
+
+    it('sends none under another reference sport', () => {
+      expect(challengeCreateRequest(VALUES, SPORTS, [{ rank: 0, wod: amrap }])).not.toHaveProperty(
+        'wods',
+      );
+    });
   });
 });
 

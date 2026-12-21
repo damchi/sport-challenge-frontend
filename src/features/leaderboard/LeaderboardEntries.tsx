@@ -32,6 +32,8 @@ interface EntryProps {
 interface RankedProps extends EntryProps {
   /** Another participant holds the same rank. */
   tied: boolean;
+  /** What the participant did, before the points (the result of a WOD). */
+  score?: ReactNode;
 }
 
 // A long ranking (no cap on participants) stays fast: the browser skips the
@@ -40,7 +42,7 @@ interface RankedProps extends EntryProps {
 // keep the focus ring (2 px, 2 px away) whole.
 export const OFFSCREEN_ROW =
   '-m-1 p-1 [content-visibility:auto] [contain-intrinsic-size:auto_4rem]';
-// The user's row stays on screen, above the phone's bottom bar.
+/** The user's row stays on screen, above the phone's bottom bar. */
 export const MY_ROW =
   'sticky top-2 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[1] md:bottom-4';
 
@@ -50,6 +52,9 @@ const BOX_OFF = 'border-border bg-surface';
 // Only a plain entry that opens something shows the hover: mine and one at risk keep their border.
 const boxOff = (active: boolean) => (active ? `${BOX_OFF} hover-border` : BOX_OFF);
 const BOX_RISK = 'border-2 border-risk-border bg-surface';
+// Out of the ranking, or not in it yet: dashed.
+const BOX_DASHED =
+  'flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-row border border-dashed border-border-dashed px-3 py-2 text-left';
 
 /**
  * The entry as a button that opens the participant's points, a link to their
@@ -88,10 +93,10 @@ function EntryBox({
 }
 
 /** Name shown: "Toi" for the user, else the participant's, else a neutral one. */
-function useEntryName(entry: Pick<LeaderboardEntry, 'user'>, me: boolean): string {
+function useEntryName(user: LeaderboardEntry['user'], me: boolean): string {
   const { t } = useTranslation();
   if (me) return t('leaderboard.you');
-  return displayName(entry.user) ?? t('challengeDetail.participants.unnamed');
+  return displayName(user) ?? t('challengeDetail.participants.unnamed');
 }
 
 /**
@@ -111,7 +116,7 @@ function PodiumBox({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  const name = useEntryName(entry, me);
+  const name = useEntryName(entry.user, me);
   return (
     <EntryBox
       href={href}
@@ -160,10 +165,11 @@ export function EmptyPodium() {
  * A card of a category's podium, with the participant's value, and in the
  * elimination their week (status, minimum, bar) and the detail under it.
  */
-export function PodiumCard({ entry, type, weekly, ...props }: RankedProps) {
+export function PodiumCard({ entry, type, score, weekly, ...props }: RankedProps) {
   const value = useEntryValue(type, entry.value);
   return (
     <PodiumBox entry={entry} {...props}>
+      {score}
       <span className="text-sm font-bold tabular-nums">
         <ProgressValue entry={entry} weekly={weekly && type === 'elimination'}>
           {value}
@@ -210,9 +216,18 @@ function ProgressValue({
  * A row of the full ranking: the rank written as text (1, 1, 3), as the
  * server gives it, and in the elimination the week of the participant.
  */
-export function LeaderboardRow({ entry, type, me, href, onOpen, tied, weekly }: RankedProps) {
+export function LeaderboardRow({
+  entry,
+  type,
+  me,
+  href,
+  onOpen,
+  tied,
+  score,
+  weekly,
+}: RankedProps) {
   const { t } = useTranslation();
-  const name = useEntryName(entry, me);
+  const name = useEntryName(entry.user, me);
   const value = useEntryValue(type, entry.value);
   const atRisk = entry.elimination?.status === 'at_risk';
   return (
@@ -234,6 +249,7 @@ export function LeaderboardRow({ entry, type, me, href, onOpen, tied, weekly }: 
           <EliminationProgress progress={entry.elimination} total={entry.value} />
         )}
       </span>
+      {score}
       <span className="shrink-0 text-right font-bold tabular-nums">
         <ProgressValue entry={entry} weekly={weekly && type === 'elimination'}>
           {value}
@@ -267,13 +283,13 @@ export function OutRow({
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const name = useEntryName(entry, me);
+  const name = useEntryName(entry.user, me);
   const week = entry.elimination?.eliminated_week;
   return (
     <EntryBox
       href={href}
       onOpen={onOpen && (() => onOpen(name))}
-      className={`flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-row border border-dashed border-border-dashed px-3 py-2 text-left text-muted ${href || onOpen ? 'hover-border' : ''}`}
+      className={`${BOX_DASHED} text-muted ${href || onOpen ? 'hover-border' : ''}`}
     >
       <Avatar userId={entry.user.id} user={entry.user} muted />
       <span className="min-w-0 flex-1 truncate font-semibold" title={name}>
@@ -286,6 +302,36 @@ export function OutRow({
       </span>
       {children}
     </EntryBox>
+  );
+}
+
+/**
+ * A participant without a result in a WOD yet, dashed as out of the ranking,
+ * with until when the result can be entered (`until`, written).
+ */
+export function UnscoredRow({
+  user,
+  me,
+  until,
+}: {
+  user: LeaderboardEntry['user'];
+  me: boolean;
+  until: string | undefined;
+}) {
+  const { t } = useTranslation();
+  const name = useEntryName(user, me);
+  return (
+    <div className={BOX_DASHED}>
+      <Avatar userId={user.id} user={user} />
+      <span className="min-w-0 flex-1 truncate font-semibold" title={name}>
+        {name}
+      </span>
+      {until && (
+        <span className="ml-auto text-right text-sm text-muted">
+          {t('wodRanking.until', { date: until })}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -356,7 +402,7 @@ interface OverallProps {
 /** A row of the overall ranking: the server's rank as text, then the medals. */
 export function OverallRow({ entry, me, tied, onOpen }: OverallProps) {
   const { t } = useTranslation();
-  const name = useEntryName(entry, me);
+  const name = useEntryName(entry.user, me);
   return (
     <EntryBox
       href={undefined}

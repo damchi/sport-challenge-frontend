@@ -79,7 +79,8 @@ describe('LandingPage', () => {
         'D+ cumulé',
       ]),
     );
-    expect(screen.getAllByText('Toujours inclus')).toHaveLength(1);
+    // The total time, and the WOD of a CrossFit challenge.
+    expect(screen.getAllByText('Toujours inclus')).toHaveLength(2);
     expect(screen.getAllByText('Au choix')).toHaveLength(4);
     // The elimination ranks its survivors by total progress.
     expect(
@@ -88,6 +89,47 @@ describe('LandingPage', () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    {
+      language: 'fr',
+      title: 'Le défi CrossFit',
+      categories: ['WOD'],
+      rankings: ['Hommes ta division', 'Femmes ta division', 'Scratch tout le monde'],
+      rules: [
+        /^Les créateurs publient les WODs au fil du défi, autant qu'ils veulent par jour.*Tabata ou Max\. Tu saisis chacun une fois.*Rx passe devant Scaled \(sauf pour un Max\)\.$/,
+      ],
+      always: 'Toujours inclus',
+    },
+    {
+      language: 'en',
+      title: 'The CrossFit challenge',
+      categories: ['WOD'],
+      rankings: ['Men your division', 'Women your division', 'Scratch everyone'],
+      rules: [
+        /^Creators publish the WODs as the challenge goes, as many as they like each day.*Tabata or Max\. You enter each one once.*Rx ranks ahead of Scaled \(except for a Max\)\.$/,
+      ],
+      always: 'Always included',
+    },
+  ])(
+    'presents the CrossFit challenge ($language)',
+    async ({ language, title, categories, rankings, rules, always }) => {
+      await act(() => i18n.changeLanguage(language));
+      renderLanding();
+
+      expect(screen.getByRole('heading', { level: 3, name: title })).toBeInTheDocument();
+      const cards = screen.getAllByRole('heading', { level: 4 });
+      expect(cards.map((card) => card.textContent)).toEqual(categories);
+      const wod = screen.getByRole('heading', { level: 4, name: 'WOD' }).closest('li');
+      if (!wod) throw new Error('The WOD card is missing');
+      const items = within(wod).getAllByRole('listitem');
+      expect(items.map((ranking) => ranking.textContent)).toEqual(rankings);
+      for (const rule of rules) expect(screen.getByText(rule)).toBeInTheDocument();
+      // Always there in a CrossFit challenge, its one category.
+      expect(wod).toHaveTextContent(always);
+      expect(document.body).not.toHaveTextContent(/présence|attendance/i);
+    },
+  );
 
   it('counts Hyrox and paragliding in km and CrossFit in time, without factor', () => {
     renderLanding();
@@ -99,9 +141,38 @@ describe('LandingPage', () => {
 
     expect(chip('Hyrox')).toHaveTextContent('Hyroxkm');
     expect(chip('Parapente')).toHaveTextContent('Parapentekm');
-    expect(chip('CrossFit')).toHaveTextContent('CrossFittemps');
+    expect(chip('CrossFit')).toHaveTextContent('CrossFittemps · WOD');
     expect(document.body).not.toHaveTextContent(/×|coefficient/i);
   });
+
+  it.each([
+    {
+      language: 'fr',
+      time: /^Le temps cumulé est toujours là, sauf dans un défi CrossFit/,
+      reference: /l'aviron… ou le CrossFit\./,
+      fairness: /Seule exception, le WOD d'un défi CrossFit/,
+      session: /^Une séance de CrossFit compte pour le temps de tes autres défis/,
+      chip: 'temps · WOD',
+    },
+    {
+      language: 'en',
+      time: /^Total time is always there, except in a CrossFit challenge/,
+      reference: /rowing… or CrossFit\./,
+      fairness: /The only exception is the WOD of a CrossFit challenge/,
+      session: /^A CrossFit session counts toward the time of your other challenges/,
+      chip: 'time · WOD',
+    },
+  ])(
+    'says what CrossFit changes to the rules ($language)',
+    async ({ language, time, reference, fairness, session, chip }) => {
+      await act(() => i18n.changeLanguage(language));
+      renderLanding();
+
+      for (const text of [time, reference, fairness, session, chip]) {
+        expect(screen.getByText(text)).toBeInTheDocument();
+      }
+    },
+  );
 
   it('never announces a sync with another service', () => {
     renderLanding();

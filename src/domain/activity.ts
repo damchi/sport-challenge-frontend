@@ -1,9 +1,10 @@
 // Time zone of an activity's start: an activity belongs to no challenge, but
 // its start is read in the device's time zone, its equivalent shown in the
 // one the user's ongoing challenges share, where it counts (owner's
-// decision, 2026-11-30). The server then counts it in every ongoing
-// challenge whose window holds it.
+// decision, 2026-11-30). The server then counts it in every challenge
+// whose window holds it.
 
+import { CROSSFIT } from './challengeCreate';
 import { isUuid } from './uuid';
 
 /** A challenge of the user, as far as the time zone of an entry goes. */
@@ -41,6 +42,58 @@ export function challengeTimeZone(
 ): string | undefined {
   const zone = activityTimeZone(ongoing, deviceTimeZone);
   return zone === deviceTimeZone ? undefined : zone;
+}
+
+/**
+ * The CrossFit challenges a session started at `start` counts in: the user
+ * takes part and their window, its end excluded, holds it, even once finished.
+ */
+export function crossfitChallengesAt<
+  Challenge extends Pick<ZonedChallenge, 'my_status'> & {
+    reference_sport: string;
+    starts_at: string;
+    ends_at: string;
+  },
+>(challenges: readonly Challenge[], start: Date): Challenge[] {
+  return challenges.filter(
+    (challenge) =>
+      challenge.reference_sport === CROSSFIT &&
+      challenge.my_status === 'active' &&
+      weekAt([challenge], start) !== undefined,
+  );
+}
+
+/**
+ * The WODs of a challenge these sessions already carry, by a typed WOD's
+ * result, each with the start of its session: a WOD is carried once only,
+ * whatever the day of its session (README backend §2.5, Q-S).
+ */
+export function carriedWods(
+  sessions: readonly {
+    started_at: string;
+    wod_results?: readonly { challenge_id: string; wod_id: string }[];
+  }[],
+  challengeId: string,
+): Map<string, string> {
+  const carried = new Map<string, string>();
+  for (const session of sessions) {
+    for (const { challenge_id, wod_id } of session.wod_results ?? []) {
+      if (challenge_id === challengeId && !carried.has(wod_id)) {
+        carried.set(wod_id, session.started_at);
+      }
+    }
+  }
+  return carried;
+}
+
+/** The week, or window, of the API that holds an instant, its end excluded. */
+export function weekAt<Week extends { starts_at: string; ends_at: string }>(
+  weeks: readonly Week[],
+  instant: Date,
+): Week | undefined {
+  return weeks.find(
+    ({ starts_at, ends_at }) => new Date(starts_at) <= instant && instant < new Date(ends_at),
+  );
 }
 
 /** Whether an address parameter can be an activity id, checked before any request. */
@@ -129,4 +182,33 @@ export function holdsEntry(recorded: EntryFields, entry: EntryFields): boolean {
     (recorded.distance_meters ?? null) === (entry.distance_meters ?? null) &&
     (recorded.elevation_gain_meters ?? null) === (entry.elevation_gain_meters ?? null)
   );
+}
+
+/** The values of a typed WOD's result, as recorded: null when not entered. */
+export interface RecordedResult {
+  wod_id: string;
+  /** Null for a Max, which has no Rx/Scaled. */
+  rx: boolean | null;
+  time_seconds: number | null;
+  rounds: number | null;
+  reps: number | null;
+  max_value: number | null;
+  /** A time per set, null for a set not finished (Q-AG). */
+  set_times?: (number | null)[] | null;
+}
+
+/**
+ * The typed WOD results an activity carries, as a change sends them back: a
+ * value not entered is left out (undefined, never written in the request).
+ */
+export function resultsToKeep(results: readonly RecordedResult[]) {
+  return results.map((result) => ({
+    wod_id: result.wod_id,
+    rx: result.rx ?? undefined,
+    time_seconds: result.time_seconds ?? undefined,
+    rounds: result.rounds ?? undefined,
+    reps: result.reps ?? undefined,
+    max_value: result.max_value ?? undefined,
+    set_times: result.set_times ?? undefined,
+  }));
 }

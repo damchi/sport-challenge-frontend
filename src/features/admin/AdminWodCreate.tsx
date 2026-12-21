@@ -1,0 +1,135 @@
+import { ArrowLeft, Shield } from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import { Link, useNavigate, useParams } from 'react-router';
+import { sendAdminWodCreation, useReloadStaleProgram } from '../../api/hooks/admin/adminWods';
+import {
+  useAdminChallenge,
+  type AdminChallengeDetail,
+} from '../../api/hooks/admin/useAdminChallenges';
+import type { CorrectionBody } from '../../api/hooks/admin/useAdminCorrection';
+import type { ApiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
+import { ErrorState } from '../../components/states/ErrorState';
+import { LoadingState } from '../../components/states/LoadingState';
+import { everyWodDay, isChallengeId } from '../../domain/challenge';
+import { CROSSFIT } from '../../domain/challengeCreate';
+import { newWodInput, wodInput, type WodInput, type WodValues } from '../../domain/schemas/wod';
+import { WodForm } from '../challenges/program/WodForm';
+import { useWodName } from '../challenges/program/useWodName';
+import { RecomputeFlow } from './RecomputeFlow';
+
+const CARD = 'rounded-card border border-border bg-surface p-4 lg:p-5';
+const sheetPath = (challengeId: string) => `/admin/challenges/${encodeURIComponent(challengeId)}`;
+
+/**
+ * An admin adds a WOD to a CrossFit challenge, at any time (README backend
+ * §2.12): the form of the WOD on any day of the challenge, past ones, locked
+ * weeks and days with WODs included. Then the preview of the points it
+ * changes, and the reason; once made, back to the challenge's sheet.
+ */
+export function AdminWodCreate() {
+  const { t } = useTranslation();
+  const { challengeId } = useParams();
+  const valid = isChallengeId(challengeId);
+  // An address that cannot be a challenge asks nothing of the server.
+  const challenge = useAdminChallenge(valid ? challengeId : '', valid);
+
+  let content: ReactNode;
+  if (
+    !valid ||
+    (challenge.error instanceof ApiError && challenge.error.code === 'challenge_not_found')
+  ) {
+    content = <p className={`${CARD} text-muted`}>{t('admin.challenges.notFound')}</p>;
+  } else if (challenge.isPending) {
+    content = <LoadingState />;
+  } else if (!challenge.data) {
+    content = <ErrorState error={challenge.error} onRetry={() => void challenge.refetch()} />;
+  } else if (challenge.data.reference_sport !== CROSSFIT) {
+    content = (
+      <p className={`${CARD} text-muted`}>{t('admin.wods.errors.not_crossfit_challenge')}</p>
+    );
+  } else if (challenge.data.deleted_at !== null) {
+    // The server refuses to change a deleted challenge: it is restored first.
+    content = <p className={`${CARD} text-muted`}>{t('admin.wods.edit.deleted')}</p>;
+  } else {
+    content = <Flow challenge={challenge.data} />;
+  }
+  return (
+    <div className="mt-6 flex flex-col gap-6">
+      <Link
+        to={valid ? sheetPath(challengeId) : '/admin/challenges'}
+        className="-ml-2 inline-flex h-11 min-w-0 items-center gap-2 self-start rounded-tab px-2 font-semibold hover-fill"
+      >
+        <ArrowLeft aria-hidden="true" size={18} className="flex-none" />
+        <span className="truncate">{challenge.data?.title ?? t('admin.challenges.back')}</span>
+      </Link>
+      {content}
+    </div>
+  );
+}
+
+function Flow({ challenge }: { challenge: AdminChallengeDetail }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const reloadIfStale = useReloadStaleProgram(challenge.id);
+  const title = t('admin.wods.create.title');
+  // The entry sent for the preview: read by `send` at once, and the form's
+  // content when it comes back to the fields (none before).
+  const asked = useRef<WodValues | null>(null);
+  const [entry, setEntry] = useState<WodInput | null>(null);
+  // The WOD sent for the preview, by name.
+  const [name, setName] = useState('');
+  const wodName = useWodName();
+
+  const send = (client: ApiClient, body: CorrectionBody) => {
+    const values = asked.current;
+    if (!values) return Promise.resolve(undefined);
+    return reloadIfStale(sendAdminWodCreation(client, challenge.id, values, body));
+  };
+
+  return (
+    <RecomputeFlow
+      change={{ title: t('admin.wods.create.change', { name }) }}
+      reasonTitle={t('admin.wods.create.reasonTitle')}
+      confirmLabel={t('admin.wods.create.confirm')}
+      errorScope="admin.wods.errors"
+      send={send}
+      onDone={() => void navigate(sheetPath(challenge.id), { state: { addedWod: name } })}
+    >
+      {({ showPreview }) => (
+        <div className="flex flex-col gap-6">
+          <h2 className="font-display text-2xl font-bold break-words md:text-3xl">{title}</h2>
+          <p role="note" className="flex gap-3 rounded-card bg-ink p-4 text-bg lg:p-5">
+            <Shield aria-hidden="true" size={20} className="mt-0.5 flex-none text-accent" />
+            <span>
+              <Trans i18nKey="admin.wods.create.note" components={{ b: <strong /> }} />
+            </span>
+          </p>
+          <WodForm
+            timeZone={challenge.timezone}
+            offeredDays={() => everyWodDay(challenge)}
+            initial={entry ?? newWodInput(everyWodDay(challenge)[0] ?? '')}
+            started={entry !== null}
+            submit={{
+              label: t('admin.wods.edit.preview'),
+              busy: t('admin.wods.edit.previewing'),
+            }}
+            errorScope="admin.wods.errors"
+            save={(values) =>
+              new Promise<void>((resolve, reject) => {
+                asked.current = values;
+                setEntry(wodInput(values));
+                setName(wodName(values));
+                showPreview({ onShown: resolve, onRefused: reject });
+              })
+            }
+            // The preview takes the form's place.
+            onSaved={() => undefined}
+            program={sheetPath(challenge.id)}
+          />
+        </div>
+      )}
+    </RecomputeFlow>
+  );
+}

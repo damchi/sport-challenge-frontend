@@ -5,11 +5,13 @@ import { useParams } from 'react-router';
 import { useMyActivities, useUpdateActivity, type Activity } from '../../api/hooks/useActivities';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
-import { isActivityId } from '../../domain/activity';
+import { isActivityId, resultsToKeep } from '../../domain/activity';
 import { activityFormValues, type ActivityCreateValues } from '../../domain/schemas/activity';
 import { ActivityFormFields } from './ActivityForm';
 import { ActivitySaved } from './ActivitySaved';
 import { useActivityFormData } from './useActivityFormData';
+import { useWodRemoval } from './useWodRemoval';
+import { myWodSource } from './wodSource';
 
 /**
  * Change of an activity of the address. An id that cannot be one is not
@@ -32,7 +34,8 @@ export function ActivityEdit({
  * page after page (one request per page for an old one, until the contract
  * offers a route for a single activity). It opens in the entry form while the server says it is
  * not locked; a locked one is read only and says why. Once changed, the
- * challenges where it now counts are shown.
+ * challenges where it now counts are shown. A recorded WOD the change no
+ * longer allows is removed only once the user agrees.
  */
 function ActivityEditContent({
   activityId,
@@ -49,6 +52,7 @@ function ActivityEditContent({
   const activities = useMyActivities(undefined, 'all');
   const updateActivity = useUpdateActivity();
   const [saved, setSaved] = useState<Activity>();
+  const { sendKeepingWod, dialog } = useWodRemoval('activityEdit.removeWod');
   const loaded = useActivityFormData(deviceTimeZone, saved !== undefined);
   const activity = activities.data?.pages
     .flatMap((page) => page.items)
@@ -79,22 +83,49 @@ function ActivityEditContent({
   }
   if (loaded.state !== 'ready') return loaded.view;
 
-  const replace = async (values: ActivityCreateValues) => {
-    setSaved(await updateActivity.mutateAsync({ activityId, activity: values }));
+  const replace = async (values: ActivityCreateValues, wodChallenges: readonly string[]) => {
+    // Results left out are removed: those of a challenge whose WOD is not
+    // shown (another sport, another window, loading) go back as recorded,
+    // the API judges.
+    const kept = (activity.wod_results ?? []).filter(
+      ({ challenge_id }) => !wodChallenges.includes(challenge_id),
+    );
+    const keptResults = resultsToKeep(kept);
+    await sendKeepingWod(
+      async (removed) => {
+        const results = [
+          ...(values.wod_results ?? []),
+          ...keptResults.filter(({ wod_id: wodId }) => !removed.has(wodId)),
+        ];
+        setSaved(
+          await updateActivity.mutateAsync({
+            activityId,
+            activity: { ...values, ...(results.length > 0 && { wod_results: results }) },
+          }),
+        );
+      },
+      kept,
+      activity.contributions,
+    );
   };
 
   return (
-    <ActivityFormFields
-      sports={loaded.sports}
-      timeZone={loaded.timeZone}
-      challengeTimeZone={loaded.challengeTimeZone}
-      now={now ?? (() => new Date())}
-      initialValues={activityFormValues(activity, loaded.timeZone, i18n.resolvedLanguage ?? 'fr')}
-      submitKey="activityEdit.submit"
-      busy={updateActivity.isPending}
-      save={replace}
-      weekLockedKey="activityEdit.weekLocked"
-    />
+    <>
+      <ActivityFormFields
+        sports={loaded.sports}
+        timeZone={loaded.timeZone}
+        challengeTimeZone={loaded.challengeTimeZone}
+        now={now ?? (() => new Date())}
+        initialValues={activityFormValues(activity, loaded.timeZone, i18n.resolvedLanguage ?? 'fr')}
+        submitKey="activityEdit.submit"
+        busy={updateActivity.isPending}
+        save={replace}
+        weekLockedKey="activityEdit.weekLocked"
+        wodSource={myWodSource}
+        edited={activity}
+      />
+      {dialog}
+    </>
   );
 }
 

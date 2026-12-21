@@ -23,7 +23,14 @@ const base: ChallengeSummary = {
 type Ranking = NonNullable<ChallengeSummary['my_week']>['rankings'][number];
 
 function rank(type: Ranking['type'], value: number, count: number): Ranking {
-  return { type, rank: value, ranked_count: count, elimination: null, provisional_points: null };
+  return {
+    type,
+    division: null,
+    rank: value,
+    ranked_count: count,
+    elimination: null,
+    provisional_points: null,
+  };
 }
 
 /** An ongoing challenge in week `week` of 4, ending on Saturday 28 November in Montréal. */
@@ -57,9 +64,10 @@ function renderCard(challenge: ChallengeSummary, deviceTimeZone = 'America/Montr
   return screen.getByRole('link');
 }
 
-afterEach(() => {
+afterEach(async () => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  await i18n.changeLanguage('fr');
 });
 
 describe('ChallengeCard', () => {
@@ -99,6 +107,42 @@ describe('ChallengeCard', () => {
     expect(elimination).not.toHaveTextContent('5e sur 8');
     expect(elimination).toHaveTextContent('+43 km de progression');
     expect(points).toHaveTextContent('Grand prix2e sur 8+ 4 pts provisoires');
+  });
+
+  it.each([
+    [
+      'fr',
+      'men',
+      'WOD · Hommes2e sur 5+ 33 pts provisoires',
+      'WOD · Scratch6e sur 8+ 12 pts provisoires',
+    ],
+    [
+      'en',
+      'women',
+      'WOD · Women2nd of 5+ 33 pts provisional',
+      'WOD · Scratch6th of 8+ 12 pts provisional',
+    ],
+  ] as const)(
+    'shows a line per ranking of a CrossFit challenge (%s)',
+    async (language, division, wod, scratch) => {
+      await i18n.changeLanguage(language);
+      const card = renderCard(
+        ongoing(2, [
+          { ...rank('wod', 2, 5), division, provisional_points: 33 },
+          { ...rank('wod', 6, 8), division: 'scratch', provisional_points: 12 },
+        ]),
+      );
+
+      const lines = within(card).getAllByRole('listitem');
+      expect(lines.map((line) => line.textContent)).toEqual([wod, scratch]);
+    },
+  );
+
+  it('shows the scratch alone to a participant without a division', () => {
+    const card = renderCard(ongoing(2, [{ ...rank('wod', 6, 8), division: 'scratch' }]));
+
+    const lines = within(card).getAllByRole('listitem');
+    expect(lines.map((line) => line.textContent)).toEqual(['WOD · Scratch6e sur 8']);
   });
 
   it('shows my double-or-nothing week, against the doubled minimum', () => {

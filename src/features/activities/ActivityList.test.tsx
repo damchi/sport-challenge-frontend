@@ -259,6 +259,106 @@ describe('ActivityList', () => {
     });
   });
 
+  describe('WOD results', () => {
+    const BOX = '00000000-0000-4000-8000-0000000006c1';
+    const OPEN = '00000000-0000-4000-8000-0000000006c2';
+    // A typed WOD's result: a For Time not finished at the cap, titled, Scaled.
+    const forTime: NonNullable<Activity['wod_results']>[number] = {
+      challenge_id: OPEN,
+      wod_id: '00000000-0000-4000-8000-0000000006a3',
+      wod_title: 'Grace',
+      day: '2026-12-01',
+      format: 'for_time',
+      variant: null,
+      scoring: 'time',
+      duration_seconds: null,
+      rx: false,
+      time_seconds: null,
+      rounds: null,
+      reps: 143,
+      max_value: null,
+      set_times: null,
+      max_unit: null,
+    };
+    // An untitled AMRAP of 15 min of the box challenge, Rx.
+    const amrap = {
+      ...forTime,
+      challenge_id: BOX,
+      wod_id: '00000000-0000-4000-8000-0000000006a4',
+      wod_title: null,
+      format: 'amrap',
+      duration_seconds: 900,
+      scoring: 'rounds_reps',
+      rx: true,
+      rounds: 5,
+      reps: 25,
+    } as const;
+    // The other challenge's WOD first: the boxes follow `contributions`.
+    const crossfit: Activity = {
+      ...run,
+      sport_code: 'crossfit',
+      distance_meters: null,
+      speed_mps: null,
+      pace_seconds_per_km: null,
+      contributions: [
+        { ...contribution('Hiver à la box', null), challenge_id: BOX },
+        { ...contribution('Open entre amis', null), challenge_id: OPEN },
+      ],
+      wod_results: [forTime, amrap],
+    };
+
+    /** Each line of the result boxes; the value's is written, then heard, then Rx or Scaled. */
+    const resultsOf = (activity: HTMLElement) =>
+      within(activity)
+        .queryAllByRole('heading', { level: 4 })
+        .map((heading) =>
+          [...(heading.parentElement as HTMLElement).children].map((line) =>
+            line.textContent?.replace(/\s+/g, ' '),
+          ),
+        );
+
+    it("shows a typed WOD's result in its format, with its title, day and format", async () => {
+      listing([crossfit, run]);
+      renderList();
+
+      expect(resultsOf(await item('CrossFit'))).toEqual([
+        [
+          'AMRAP 15 min du mardi 1 déc. · Hiver à la box',
+          'AMRAP 15 min',
+          '5 + 255 tours et 25 repsRx',
+        ],
+        [
+          'Grace · Open entre amis',
+          'mardi 1 déc.',
+          'For Time',
+          'Pas fini · 143 repsPas fini au cap, 143 repsScaled',
+        ],
+      ]);
+      expect(resultsOf(await item('Course'))).toEqual([]);
+    });
+
+    it('shows a time per set: its total, then each set (SC-WEB-473)', async () => {
+      const sets = { set_times: [122, 146, 165, 180, 155], reps: null };
+      listing([{ ...crossfit, wod_results: [{ ...forTime, scoring: 'set_times', ...sets }] }]);
+      renderList();
+
+      expect(resultsOf(await item('CrossFit'))[0]?.slice(3, 5)).toEqual([
+        '12:4812 minutes 48 secondesScaled',
+        '2:02 · 2:26 · 2:45 · 3:00 · 2:35',
+      ]);
+    });
+
+    it('leaves out the title of a challenge left, its WOD last', async () => {
+      listing([{ ...crossfit, contributions: crossfit.contributions.slice(1) }]);
+      renderList();
+
+      expect(resultsOf(await item('CrossFit')).map(([title]) => title)).toEqual([
+        'Grace · Open entre amis',
+        'AMRAP 15 min du mardi 1 déc.',
+      ]);
+    });
+  });
+
   it('shows the label of the sport "other", no distance, and neither pace nor speed without one', async () => {
     listing([padel]);
     renderList();

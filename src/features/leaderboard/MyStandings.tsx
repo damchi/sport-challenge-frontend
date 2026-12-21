@@ -8,7 +8,6 @@ import {
   type LeaderboardEntry,
   type OverallEntry,
 } from '../../api/hooks/useChallenges';
-import { useMe } from '../../api/hooks/useMe';
 import { formatKm, formatMeters } from '../../domain/format/distance';
 import { formatDuration } from '../../domain/format/duration';
 import { CATEGORY_ICONS } from '../challenges/detail/categoryIcons';
@@ -17,7 +16,8 @@ import { useSportName } from '../challenges/create/useSportName';
 import { DoubleOrNothingPill, EliminationStatusPill, TotalProgress } from './EliminationProgress';
 import { minimumShare, STATUS_BARS } from './eliminationWeek';
 import { MedalCounts } from './LeaderboardEntries';
-import { hasStandings, myLines, shownRanking } from './shownCategory';
+import { hasStandings, myLines, shownDivision, shownRanking } from './shownCategory';
+import { useDivisionName } from './useDivisionName';
 import { useEliminationAmount } from './useEntryValue';
 
 type CategoryRanking = Leaderboard['categories'][number];
@@ -32,7 +32,8 @@ const LABEL = 'flex items-center gap-2 pr-6 text-xs font-bold tracking-wide text
 /**
  * « Où tu en es »: the user's place in the overall ranking (none in
  * CrossFit), then their line in each category of a challenge, in their
- * order, for an active participant of a started challenge (hasStandings).
+ * order, for an active participant of a started challenge (hasStandings);
+ * the WOD has a card per ranking, the user's division then the scratch.
  * Each card is a link to the leaderboard of its ranking; the one the
  * leaderboard shows stands out (aria-current), the overall one by default
  * (decision of 2026-12-07). Every figure is the server's: value, rank among
@@ -43,20 +44,22 @@ const LABEL = 'flex items-center gap-2 pr-6 text-xs font-bold tracking-wide text
 export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
   const { t } = useTranslation();
   const leaderboard = useLeaderboard(challenge.id);
-  const me = useMe();
   const [params] = useSearchParams();
   // The leaderboard is the challenge's first section, at its own address.
   const onLeaderboard = useMatch('/challenges/:challengeId') !== null;
 
   // Loading or failed: the leaderboard below says so.
-  if (!hasStandings(challenge) || !leaderboard.data || !me.data) return null;
+  if (!hasStandings(challenge) || !leaderboard.data) return null;
   const { categories } = leaderboard.data;
   const overall = leaderboard.data.overall;
   const ranking = onLeaderboard
-    ? shownRanking(categories, params.get('category'), Boolean(overall))
+    ? shownRanking(categories, params.get('category'), challenge.has_overall)
     : undefined;
   const shown = ranking === 'overall' ? ranking : ranking?.type;
-  const cards = myLines(categories, me.data.id);
+  const division = shownDivision(categories, params.get('division'));
+  const isShown = (category: CategoryRanking) =>
+    category.type === shown && (category.type !== 'wod' || category.division === division);
+  const cards = myLines(categories);
   if (cards.length === 0) return null;
 
   return (
@@ -68,7 +71,7 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
       {/* Two columns on a phone, one once the text is enlarged (rem). */}
       <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-3 md:grid-cols-3">
         {/* The user's overall line, as the server gives it (none in CrossFit). */}
-        {overall?.me && (
+        {challenge.has_overall && overall?.me && (
           <li>
             <Link
               to={`/challenges/${challenge.id}?category=overall`}
@@ -85,19 +88,21 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
           </li>
         )}
         {cards.map(({ category, entry }) => (
-          <li key={category.type}>
+          <li key={`${category.type}-${category.division}`}>
             <Link
-              to={`/challenges/${challenge.id}?category=${category.type}`}
-              aria-current={category.type === shown ? 'true' : undefined}
+              to={`/challenges/${challenge.id}?category=${category.type}${
+                category.division ? `&division=${category.division}` : ''
+              }`}
+              aria-current={isShown(category) ? 'true' : undefined}
               className={`${CARD} ${
-                category.type === shown
+                isShown(category)
                   ? CARD_ON
                   : entry.elimination?.status === 'at_risk'
                     ? CARD_RISK
                     : CARD_OFF
               }`}
             >
-              <CheckCircle checked={category.type === shown} />
+              <CheckCircle checked={isShown(category)} />
               <StandingCard
                 category={category}
                 entry={entry}
@@ -170,6 +175,7 @@ function StandingCard({
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const categoryName = useCategoryName(referenceSport);
+  const divisionName = useDivisionName();
   const sportName = useSportName();
   const amount = useEliminationAmount();
   // Inside a sentence: "en course, cette semaine".
@@ -194,7 +200,7 @@ function StandingCard({
     } else if (category.type === 'cumulative_elevation') {
       value = formatMeters(entry.value, locale);
       detail = t('standings.elevation');
-    } else if (category.type === 'points') {
+    } else if (category.type === 'points' || category.type === 'wod') {
       value = t('leaderboard.points', { count: entry.value });
       detail = entry.provisional_points
         ? t('leaderboard.provisional', { count: entry.provisional_points })
@@ -232,6 +238,7 @@ function StandingCard({
       <span className={LABEL}>
         <Icon aria-hidden="true" size={16} strokeWidth={2} className="flex-none" />
         {categoryName(category.type)}
+        {category.division && ` · ${divisionName(category.division)}`}
       </span>
       {minimum !== null && elimination?.double_or_nothing && (
         <span className="mt-1 flex">

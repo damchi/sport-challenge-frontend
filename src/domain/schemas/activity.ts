@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { toZonedDateTime, zonedDateTime } from '../challengeWindow';
+import type { RecordedResult } from '../activity';
+import { CROSSFIT } from '../challengeCreate';
+import { localDate, toZonedDateTime, zonedDateTime } from '../challengeWindow';
+import { typedSets, wodResultSchema, type ResultWod } from './score';
 import { characterCount, hasOnlyAllowedCharacters, visibleCount } from './text';
 
 // Activity entry rules of the API contract (ActivityCreate). The form holds
@@ -31,8 +34,8 @@ export function cleanSportLabel(label: string): string {
   return label.replace(/\s+/gu, ' ').trim();
 }
 
-// A part of the duration: empty counts as 0.
-function durationPart(value: string, max: number): number | undefined {
+/** A part of a duration as typed, `max` at most: empty counts as 0. */
+export function durationPart(value: string, max: number): number | undefined {
   const text = value.trim();
   if (text === '') return 0;
   if (!WHOLE.test(text)) return undefined;
@@ -52,6 +55,40 @@ function distanceMeters(value: string): number | undefined {
   const text = value.trim();
   if (!KM.test(text)) return undefined;
   return Math.round(Number(text.replace(',', '.')) * 1000);
+}
+
+/**
+ * A WOD chosen for a session, as far as its result and its summary go: it
+ * takes a result by its `scoring` (README backend §2.3).
+ */
+export interface ChosenWod extends ResultWod {
+  day: string;
+  title: string | null;
+  format: 'amrap' | 'for_time' | 'emom' | 'tabata' | 'max';
+}
+
+// What is typed for a typed WOD's result: the fields of its scoring only.
+const typedResult = z
+  .object({
+    minutes: z.string(),
+    seconds: z.string(),
+    not_finished: z.boolean(),
+    rounds: z.string(),
+    reps: z.string(),
+    value: z.string(),
+    // A time per set of a `set_times` WOD (Q-AG).
+    sets: typedSets,
+    // None for a Max (Q-T).
+    rx: z.boolean(),
+  })
+  .partial();
+
+type TypedResults = Record<string, z.infer<typeof typedResult>> | undefined;
+
+// The result typed for `wod`, read by its rules; undefined for one without fields.
+function wodResult(wod: ChosenWod, typed: TypedResults) {
+  const input = typed?.[wod.id];
+  return input ? wodResultSchema(wod).safeParse(input) : undefined;
 }
 
 /**
@@ -152,6 +189,11 @@ export function activityCreateSchema(
       seconds: z.string(),
       distance_km: z.string(),
       elevation_m: z.string(),
+      // In « Scores de WOD »: the WODs checked in each CrossFit challenge of
+      // the session (README backend §2.5, Q-S), then what is typed for the
+      // result of a typed WOD, by WOD.
+      wod_choices: z.record(z.string(), z.custom<ChosenWod[]>()).optional(),
+      wod_results: z.record(z.string(), typedResult).optional(),
     })
     .superRefine((input, context) => {
       const issue = (path: string, message: string) =>
@@ -208,6 +250,27 @@ export function activityCreateSchema(
       if (elevation !== undefined && elevationMeters(elevation) === undefined) {
         issue('elevation_m', 'activityForm.fields.elevation.range');
       }
+
+      // Each result typed is checked, on its field; a WOD checked needs a
+      // result, said once for its challenge.
+      Object.entries(input.wod_choices ?? {}).forEach(([challengeId, wods]) => {
+        let missing = false;
+        for (const wod of wods) {
+          const result = wodResult(wod, input.wod_results);
+          result?.error?.issues.forEach(({ path, message }) =>
+            context.addIssue({ code: 'custom', path: ['wod_results', wod.id, ...path], message }),
+          );
+          // Not for a WOD gone, its fields with it.
+          if (result?.success && result.data === undefined) missing = true;
+        }
+        if (missing) {
+          context.addIssue({
+            code: 'custom',
+            path: ['wod_choices', challengeId],
+            message: 'sessionWods.noScore',
+          });
+        }
+      });
     })
     .transform((input) => {
       const mode = modeOf(input.sport_code);
@@ -217,6 +280,8 @@ export function activityCreateSchema(
       const climb = elevation === undefined ? undefined : elevationMeters(elevation);
       // Valid by now: the refinement above passed.
       const start = startOf(input, timeZone) ?? new Date(Number.NaN);
+      const wods = Object.values(input.wod_choices ?? {}).flat();
+      const results = wods.flatMap((wod) => wodResult(wod, input.wod_results)?.data ?? []);
       return {
         sport_code: input.sport_code,
         ...(input.sport_code === 'other' && { sport_label: cleanSportLabel(input.sport_label) }),
@@ -224,6 +289,7 @@ export function activityCreateSchema(
         duration_seconds: durationSeconds(input.hours, input.minutes, input.seconds) ?? 0,
         ...(meters !== undefined && { distance_meters: meters }),
         ...(climb !== undefined && { elevation_gain_meters: climb }),
+        ...(results.length > 0 && { wod_results: results }),
       };
     });
 }
@@ -246,6 +312,52 @@ export const EMPTY_ACTIVITY_INPUT: ActivityCreateInput = {
   distance_km: '',
   elevation_m: '',
 };
+
+/** The start's fields for `instant`, in `timeZone`. */
+function startFields(instant: Date, timeZone: string) {
+  const [start_date = '', time = ''] = toZonedDateTime(instant, timeZone).split('T');
+  const [start_hour = '', start_minute = ''] = time.split(':');
+  return { start_date, start_hour, start_minute };
+}
+
+/**
+ * The entry that validates `wod`, opened at `now`: CrossFit, this WOD
+ * checked, started now. Its `week` over but not locked yet: the last day of
+ * that week in the challenge, the time left to type (owner's decision of
+ * 2026-12-20).
+ */
+export function wodEntryValues(
+  {
+    challenge,
+    wod,
+    week,
+  }: { challenge: { id: string; timezone: string }; wod: ChosenWod; week: { ends_at: string } },
+  now: Date,
+  timeZone: string,
+): ActivityCreateInput {
+  const weekEnd = Date.parse(week.ends_at);
+  const start =
+    now.getTime() < weekEnd
+      ? startFields(now, timeZone)
+      : { start_date: localDate(new Date(weekEnd - 1), challenge.timezone) };
+  return {
+    ...EMPTY_ACTIVITY_INPUT,
+    ...start,
+    sport_code: CROSSFIT,
+    wod_choices: { [challenge.id]: [wod] },
+  };
+}
+
+/**
+ * The start of a session that ends at `now`, for the duration typed: once
+ * recorded, it is over (owner's decision of 2026-12-20). Undefined while the
+ * duration or the start does not read as one.
+ */
+export function startBeforeNow(input: ActivityCreateInput, now: Date, timeZone: string) {
+  const { start, durationSeconds: duration } = activityDraft(input, timeZone);
+  if (!start || duration === undefined) return undefined;
+  return startFields(new Date(now.getTime() - duration * 1000), timeZone);
+}
 
 /** What is entered so far that reads as a value, for a summary of the entry. */
 interface ActivityDraft {
@@ -274,6 +386,11 @@ export function activityDraft(input: ActivityCreateInput, timeZone: string): Act
   };
 }
 
+/** A recorded typed WOD result, with its WOD's scoring. */
+interface RecordedWodResult extends RecordedResult {
+  scoring: ResultWod['scoring'];
+}
+
 /** A recorded activity, as far as its entry goes. */
 export interface RecordedActivity {
   sport_code: string;
@@ -282,12 +399,54 @@ export interface RecordedActivity {
   duration_seconds: number;
   distance_meters: number | null;
   elevation_gain_meters: number | null;
+  wod_results?: readonly RecordedWodResult[];
+}
+
+// A decimal as typed in the user's language, `digits` decimals at most.
+function decimal(value: number | null, digits: number, locale: string) {
+  const options = { maximumFractionDigits: digits, useGrouping: false };
+  return value === null ? '' : new Intl.NumberFormat(locale, options).format(value);
+}
+
+const text = (value: number | null) => String(value ?? '');
+
+// A recorded result as the fields of its scoring hold it: a time without one
+// is not finished at the cap, its reps typed instead.
+function resultFieldsOf(result: Omit<RecordedWodResult, 'wod_id'>, locale: string) {
+  const { time_seconds: time } = result;
+  const rx = result.rx ?? false;
+  switch (result.scoring) {
+    case 'max':
+      return { value: decimal(result.max_value, 1, locale) };
+    case 'time':
+      return time === null
+        ? { rx, not_finished: true, reps: text(result.reps) }
+        : { rx, minutes: text(Math.floor(time / 60)), seconds: text(time % 60) };
+    case 'rounds_reps':
+      return { rx, rounds: text(result.rounds), reps: text(result.reps) };
+    case 'reps':
+      return { rx, reps: text(result.reps) };
+    // A set not finished is empty, and says so in its box.
+    case 'set_times': {
+      const times = result.set_times ?? [];
+      return {
+        rx,
+        not_finished: times.includes(null),
+        sets: times.map((time) =>
+          time === null
+            ? { minutes: '', seconds: '' }
+            : { minutes: text(Math.floor(time / 60)), seconds: text(time % 60) },
+        ),
+      };
+    }
+  }
 }
 
 /**
  * What the form holds to change a recorded activity: its start read in
  * `timeZone` (day, hour and minutes, as entered), its duration in parts, its distance
- * in km written in the user's language, its elevation gain in meters.
+ * in km written in the user's language, its elevation gain in meters, its
+ * typed WOD results by WOD.
  */
 export function activityFormValues(
   activity: RecordedActivity,
@@ -300,27 +459,20 @@ export function activityFormValues(
     elevation_gain_meters: elevation,
   } = activity;
   const part = (value: number) => (value === 0 ? '' : String(value));
-  const [startDate = '', startTime = ''] = toZonedDateTime(
-    new Date(activity.started_at),
-    timeZone,
-  ).split('T');
-  const [startHour = '', startMinute = ''] = startTime.split(':');
   return {
     sport_code: activity.sport_code,
     sport_label: activity.sport_label ?? '',
-    start_date: startDate,
-    start_hour: startHour,
-    start_minute: startMinute,
+    ...startFields(new Date(activity.started_at), timeZone),
     hours: part(Math.floor(duration / 3600)),
     minutes: part(Math.floor(duration / 60) % 60),
     seconds: part(duration % 60),
-    distance_km:
-      meters === null
-        ? ''
-        : new Intl.NumberFormat(locale, { maximumFractionDigits: 3, useGrouping: false }).format(
-            meters / 1000,
-          ),
+    distance_km: decimal(meters && meters / 1000, 3, locale),
     elevation_m: elevation === null ? '' : String(elevation),
+    ...(activity.wod_results && {
+      wod_results: Object.fromEntries(
+        activity.wod_results.map((result) => [result.wod_id, resultFieldsOf(result, locale)]),
+      ),
+    }),
   };
 }
 
@@ -338,12 +490,58 @@ const FORM_FIELDS = {
 
 export type ActivityFormField = (typeof FORM_FIELDS)[keyof typeof FORM_FIELDS];
 
+type ResultFormField =
+  | `wod_results.${string}.${'minutes' | 'rounds' | 'reps' | 'value'}`
+  | `wod_results.${string}.sets.0.minutes`;
+
+// A typed WOD's result of the request: `wod_results.<index>`, then its field, if named.
+const RESULT_FIELD = /^wod_results\.(\d+)(?:\.(\w+))?$/;
+
+interface SentResult {
+  wod_id: string;
+  time_seconds?: number;
+}
+
+interface SentActivity {
+  wod_results?: readonly SentResult[];
+  wods: readonly (ChosenWod | null)[];
+}
+
+// The form field of a refused result, `wod_results.<index>.<field>`, by the
+// scoring of its typed WOD: a time shows its minutes and seconds, or, sent
+// without one (not finished at its cap), the reps done; times per set, the first set.
+function resultFormFieldOf(serverField: string, sent?: SentActivity): ResultFormField | undefined {
+  const [, index, field] = RESULT_FIELD.exec(serverField) ?? [];
+  const result = index === undefined ? undefined : sent?.wod_results?.[Number(index)];
+  const wod = sent?.wods.find((candidate) => result && candidate?.id === result.wod_id);
+  if (!result || !wod) return undefined;
+  const path = `wod_results.${wod.id}` as const;
+  switch (wod.scoring) {
+    case 'time':
+      return `${path}.${result.time_seconds === undefined ? 'reps' : 'minutes'}`;
+    case 'rounds_reps':
+      return `${path}.${field === 'reps' ? 'reps' : 'rounds'}`;
+    case 'reps':
+      return `${path}.reps`;
+    case 'max':
+      return `${path}.value`;
+    case 'set_times':
+      return `${path}.sets.0.minutes`;
+  }
+}
+
 /**
  * The form field of a field the server refused (`params.fields` of
- * validation_failed). Undefined for a field the form lacks.
+ * validation_failed). A typed WOD's result's, `wod_results.<index>.<field>`,
+ * is found by the `wod_results` sent and the `wods` chosen. Undefined for a
+ * field the form lacks.
  */
-export function activityFormFieldOf(serverField: string): ActivityFormField | undefined {
-  return Object.hasOwn(FORM_FIELDS, serverField)
-    ? FORM_FIELDS[serverField as keyof typeof FORM_FIELDS]
-    : undefined;
+export function activityFormFieldOf(
+  serverField: string,
+  sent?: SentActivity,
+): ActivityFormField | ResultFormField | undefined {
+  if (Object.hasOwn(FORM_FIELDS, serverField)) {
+    return FORM_FIELDS[serverField as keyof typeof FORM_FIELDS];
+  }
+  return resultFormFieldOf(serverField, sent);
 }

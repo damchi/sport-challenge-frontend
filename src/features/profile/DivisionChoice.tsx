@@ -3,15 +3,20 @@ import { useTranslation } from 'react-i18next';
 import { Segmented } from '../../components/Segmented';
 import { DIVISIONS, type Division } from '../../domain/schemas/profile';
 
-/** The division of the profile, men or women, with its hint and its error (a translation key). */
+/**
+ * The division of the profile, men or women, with its error (a translation
+ * key) and its hint (a text), the one of one's own profile unless given.
+ */
 export function DivisionChoice({
   selected,
   onSelect,
   message,
+  hint,
 }: {
   selected: Division | null | undefined;
   onSelect: (division: Division) => void;
   message: string | undefined;
+  hint?: string;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -26,7 +31,7 @@ export function DivisionChoice({
         describedBy={message ? `${id}-hint ${id}-error` : `${id}-hint`}
       />
       <p id={`${id}-hint`} className="mt-1 text-sm text-muted">
-        {t('profile.division.hint')}
+        {hint ?? t('profile.division.hint')}
       </p>
       {message && (
         <p id={`${id}-error`} role="alert" className="mt-1 text-sm text-risk-fg">

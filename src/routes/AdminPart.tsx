@@ -19,6 +19,12 @@ const PARTS = {
       default: m.AdminChallengeSettingsPage,
     })),
   ),
+  wodCreate: lazy(() =>
+    import('../pages/AdminWodCreatePage').then((m) => ({ default: m.AdminWodCreatePage })),
+  ),
+  wodEdit: lazy(() =>
+    import('../pages/AdminWodEditPage').then((m) => ({ default: m.AdminWodEditPage })),
+  ),
   users: lazy(() => import('../pages/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage }))),
   user: lazy(() => import('../pages/AdminUserPage').then((m) => ({ default: m.AdminUserPage }))),
   userActivity: lazy(() =>

@@ -10,12 +10,15 @@ import { formatKm, formatSpeed } from '../../domain/format/distance';
 import { formatActivityDuration, formatPace } from '../../domain/format/duration';
 import { useSportName } from '../challenges/create/useSportName';
 import { ElevationGain } from './ElevationGain';
+import { WodResultBox } from './WodResultBox';
 
 /**
  * An activity, read only: sport (marked "manual" when entered by hand),
  * start in `timeZone`, duration, distance, the pace and speed the API computes and its elevation
- * gain. With `author`, their initials and name head it, as text: no link.
- * The sport is a level-2 heading, or `headingLevel` under deeper titles.
+ * gain, then the result of each WOD it carries, as in « Mes activités » (the
+ * server gives those of the challenge's WODs only). With `author`, their
+ * initials and name head it, as text: no link. The sport is a level-2
+ * heading, or `headingLevel` under deeper titles.
  */
 export function ActivityCard({
   activity,
@@ -111,6 +114,9 @@ export function ActivityCard({
           </div>
         )}
       </dl>
+      {activity.wod_results?.map((result) => (
+        <WodResultBox key={result.wod_id} result={result} />
+      ))}
     </article>
   );
 }

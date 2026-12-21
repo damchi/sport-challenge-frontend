@@ -72,6 +72,7 @@ function serveAccount(start: AdminUser = account, refuse?: () => Response) {
         first_name: null,
         last_name: null,
         email: null,
+        division: null,
         state: 'deleted',
         deleted_at: '2026-11-25T15:00:00Z',
       };
@@ -189,6 +190,65 @@ describe('AdminAccountChanges', () => {
       await screen.findByText('Ce pseudo est déjà pris. Essaie-en un autre.'),
     ).toBeInTheDocument();
     expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('changes the division, sent alone and never removed', async () => {
+    const sent = serveAccount({ ...account, division: 'men' });
+    renderSheet();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifier le profil' }));
+    const division = screen.getByRole('group', { name: 'Division' });
+    expect(division).toHaveAccessibleDescription(
+      'Dans les défis CrossFit déjà rejoints, la division reste la même.',
+    );
+    // Two choices only: none takes the division away.
+    expect(within(division).getAllByRole('radio')).toHaveLength(2);
+    expect(within(division).getByRole('radio', { name: 'Hommes' })).toBeChecked();
+    fireEvent.click(within(division).getByRole('radio', { name: 'Femmes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Modifier le profil ?' });
+    expect(within(dialog).getByText('Division : Hommes → Femmes')).toBeInTheDocument();
+    giveReason(dialog, 'Enregistrer');
+
+    await said('Le profil de marcd est modifié.');
+    expect(sent[0]?.body).toEqual({ division: 'women', reason: 'Demande du titulaire' });
+  });
+
+  it('fills in the division of an account without one', async () => {
+    const sent = serveAccount({ ...account, division: null });
+    renderSheet();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifier le profil' }));
+    const division = screen.getByRole('group', { name: 'Division' });
+    for (const choice of within(division).getAllByRole('radio')) expect(choice).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    fireEvent.click(within(division).getByRole('radio', { name: 'Hommes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Modifier le profil ?' });
+    expect(within(dialog).getByText('Division : Aucune → Hommes')).toBeInTheDocument();
+    giveReason(dialog, 'Enregistrer');
+
+    await said('Le profil de marcd est modifié.');
+    expect(sent[0]?.body).toEqual({ division: 'men', reason: 'Demande du titulaire' });
+  });
+
+  it('says by its field that a division is refused', async () => {
+    serveAccount({ ...account, division: null }, () =>
+      error(400, 'validation_failed', { fields: 'division' }),
+    );
+    renderSheet();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifier le profil' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Femmes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    giveReason(await screen.findByRole('dialog', { name: 'Modifier le profil ?' }), 'Enregistrer');
+
+    expect(
+      await screen.findByText("Cette division n'est pas acceptée. Choisis-en une autre."),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 

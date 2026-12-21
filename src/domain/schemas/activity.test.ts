@@ -5,9 +5,12 @@ import {
   activityFormValues,
   cleanSportLabel,
   clockTime,
+  startBeforeNow,
   takesElevation,
+  wodEntryValues,
   type ActivityCreateInput,
   type ActivitySport,
+  type ChosenWod,
 } from './activity';
 
 const sports: ActivitySport[] = [
@@ -22,6 +25,16 @@ const now = new Date('2026-11-20T17:00:00Z');
 // 7:30 in Montréal.
 const STARTED_AT = '2026-11-20T12:30:00.000Z';
 const schema = activityCreateSchema(() => now, sports, 'America/Toronto');
+
+// A recorded run, as `valid` gives it to the form.
+const RUN_RECORDED = {
+  sport_code: 'run',
+  sport_label: null,
+  started_at: STARTED_AT,
+  duration_seconds: 3723,
+  distance_meters: 12_500,
+  elevation_gain_meters: null,
+};
 
 const valid: ActivityCreateInput = {
   sport_code: 'run',
@@ -259,6 +272,268 @@ describe('elevation gain', () => {
   });
 });
 
+describe('WOD results', () => {
+  const wodOf = (id: string, typed: Partial<ChosenWod>): ChosenWod => ({
+    id,
+    day: '2026-11-16',
+    title: null,
+    format: 'for_time',
+    scoring: 'time',
+    variant: null,
+    duration_seconds: null,
+    time_cap_seconds: null,
+    max_unit: null,
+    start_interval_seconds: null,
+    parts: [],
+    ...typed,
+  });
+  const forTime = wodOf('grace', { format: 'for_time', scoring: 'time', time_cap_seconds: 600 });
+  const amrap = wodOf('cindy', { format: 'amrap', scoring: 'rounds_reps', duration_seconds: 1200 });
+  const tabata = wodOf('tabata', { format: 'tabata', variant: 'total', scoring: 'reps' });
+  const entry = (
+    wod_choices: Record<string, ChosenWod[]>,
+    wod_results: NonNullable<ActivityCreateInput['wod_results']>,
+  ) => ({ ...valid, wod_choices, wod_results });
+  const issues = (input: ActivityCreateInput) =>
+    schema.safeParse(input).error?.issues.map(({ path, message }) => [path.join('.'), message]);
+
+  it('sends the result of each scoring, one per typed WOD chosen', () => {
+    const sent = (wod: ChosenWod, typed: NonNullable<ActivityCreateInput['wod_results']>[string]) =>
+      schema.parse(entry({ box: [wod] }, { [wod.id]: typed }));
+    expect(sent(forTime, { minutes: '7', seconds: '5', rx: true }).wod_results).toEqual([
+      { wod_id: 'grace', rx: true, time_seconds: 425 },
+    ]);
+    expect(sent(forTime, { not_finished: true, reps: '28', rx: false }).wod_results).toEqual([
+      { wod_id: 'grace', rx: false, reps: 28 },
+    ]);
+    expect(sent(amrap, { rounds: '12', reps: '3', rx: true }).wod_results).toEqual([
+      { wod_id: 'cindy', rx: true, rounds: 12, reps: 3 },
+    ]);
+    expect(sent(tabata, { reps: '0', rx: false })).toMatchObject({
+      wod_results: [{ wod_id: 'tabata', rx: false, reps: 0 }],
+    });
+  });
+
+  it('sends a result for each WOD checked, several in a challenge', () => {
+    const values = schema.parse(
+      entry(
+        { box: [forTime, tabata], gym: [amrap], none: [] },
+        {
+          grace: { minutes: '9', rx: true },
+          tabata: { reps: '80', rx: true },
+          cindy: { rounds: '20', rx: false },
+        },
+      ),
+    );
+    expect(values.wod_results).toEqual([
+      { wod_id: 'grace', rx: true, time_seconds: 540 },
+      { wod_id: 'tabata', rx: true, reps: 80 },
+      { wod_id: 'cindy', rx: false, rounds: 20, reps: 0 },
+    ]);
+  });
+
+  it('asks for a result once a typed WOD is checked', () => {
+    expect(issues(entry({ box: [forTime] }, { grace: { minutes: ' ', rx: false } }))).toEqual([
+      ['wod_choices.box', 'sessionWods.noScore'],
+    ]);
+    expect(issues(entry({ box: [tabata] }, { tabata: { reps: '', rx: false } }))).toEqual([
+      ['wod_choices.box', 'sessionWods.noScore'],
+    ]);
+    // Said once for the challenge, whichever WOD lacks it.
+    const typed = { grace: { minutes: '9', rx: false }, tabata: { reps: '', rx: false } };
+    expect(issues(entry({ box: [forTime, tabata] }, typed))).toEqual([
+      ['wod_choices.box', 'sessionWods.noScore'],
+    ]);
+    // Not for a WOD gone, its fields with it.
+    expect(schema.parse(entry({ box: [forTime] }, {}))).not.toHaveProperty('wod_results');
+  });
+
+  it('says a refused result on its field, for each scoring', () => {
+    expect(issues(entry({ box: [forTime] }, { grace: { minutes: '11', rx: false } }))).toEqual([
+      ['wod_results.grace.minutes', 'wodResult.time.cap'],
+    ]);
+    const unfinished = { not_finished: true, reps: '', rx: false };
+    expect(issues(entry({ box: [forTime] }, { grace: unfinished }))).toEqual([
+      ['wod_results.grace.reps', 'wodResult.reps'],
+    ]);
+    expect(issues(entry({ box: [amrap] }, { cindy: { rounds: 'x', rx: false } }))).toEqual([
+      ['wod_results.cindy.rounds', 'wodResult.rounds'],
+    ]);
+    expect(issues(entry({ box: [tabata] }, { tabata: { reps: '-1', rx: false } }))).toEqual([
+      ['wod_results.tabata.reps', 'wodResult.reps'],
+    ]);
+  });
+
+  it('fills in a recorded result in the fields of its scoring, and sends it back the same', () => {
+    const noValue = { time_seconds: null, rounds: null, reps: null, max_value: null };
+    const recorded = [
+      { wod_id: 'grace', scoring: 'time', rx: true, ...noValue, time_seconds: 425 },
+      { wod_id: 'cindy', scoring: 'rounds_reps', rx: false, ...noValue, rounds: 12, reps: 0 },
+      { wod_id: 'tabata', scoring: 'reps', rx: false, ...noValue, reps: 0 },
+    ] as const;
+    const values = activityFormValues(
+      { ...RUN_RECORDED, wod_results: recorded },
+      'America/Toronto',
+      'fr',
+    );
+    expect(values.wod_results).toEqual({
+      grace: { rx: true, minutes: '7', seconds: '5' },
+      cindy: { rx: false, rounds: '12', reps: '0' },
+      tabata: { rx: false, reps: '0' },
+    });
+    const sent = schema.parse({
+      ...values,
+      wod_choices: { box: [forTime], gym: [amrap], club: [tabata] },
+    });
+    expect(sent.wod_results).toEqual([
+      { wod_id: 'grace', rx: true, time_seconds: 425 },
+      { wod_id: 'cindy', rx: false, rounds: 12, reps: 0 },
+      { wod_id: 'tabata', rx: false, reps: 0 },
+    ]);
+  });
+
+  it('fills in a time not finished at the cap as the reps done', () => {
+    const notFinished = {
+      wod_id: 'grace',
+      scoring: 'time',
+      rx: false,
+      rounds: null,
+      max_value: null,
+    } as const;
+    const values = activityFormValues(
+      { ...RUN_RECORDED, wod_results: [{ ...notFinished, time_seconds: null, reps: 28 }] },
+      'America/Toronto',
+      'en',
+    );
+    expect(values.wod_results).toEqual({ grace: { rx: false, not_finished: true, reps: '28' } });
+  });
+
+  it('fills in a time of whole minutes with seconds 0', () => {
+    const tenMinutes = { wod_id: 'grace', scoring: 'time', rx: true, time_seconds: 600 } as const;
+    const values = activityFormValues(
+      {
+        ...RUN_RECORDED,
+        wod_results: [{ ...tenMinutes, rounds: null, reps: null, max_value: null }],
+      },
+      'America/Toronto',
+      'en',
+    );
+    expect(values.wod_results).toEqual({ grace: { rx: true, minutes: '10', seconds: '0' } });
+  });
+
+  it("reads a Max result back in the user's language, and defaults a null Rx to false", () => {
+    const noValue = { time_seconds: null, rounds: null, reps: null, max_value: null };
+    const values = activityFormValues(
+      {
+        ...RUN_RECORDED,
+        wod_results: [
+          { wod_id: 'squat', scoring: 'max', rx: null, ...noValue, max_value: 112.5 },
+          { wod_id: 'cindy', scoring: 'rounds_reps', rx: null, ...noValue, rounds: 3, reps: 1 },
+        ],
+      },
+      'America/Toronto',
+      'fr',
+    );
+    expect(values.wod_results).toEqual({
+      squat: { value: '112,5' },
+      cindy: { rx: false, rounds: '3', reps: '1' },
+    });
+  });
+
+  it('reads times per set back, a set not finished empty with the box checked', () => {
+    const noValue = { time_seconds: null, rounds: null, reps: null, max_value: null };
+    const spaced = { wod_id: 'grace', scoring: 'set_times', rx: true, ...noValue } as const;
+    const values = (set_times: (number | null)[]) =>
+      activityFormValues(
+        { ...RUN_RECORDED, wod_results: [{ ...spaced, set_times }] },
+        'America/Toronto',
+        'fr',
+      ).wod_results;
+    expect(values([138, 60])).toEqual({
+      grace: {
+        rx: true,
+        not_finished: false,
+        sets: [
+          { minutes: '2', seconds: '18' },
+          { minutes: '1', seconds: '0' },
+        ],
+      },
+    });
+    expect(values([null, 175])?.grace).toMatchObject({
+      not_finished: true,
+      sets: [
+        { minutes: '', seconds: '' },
+        { minutes: '2', seconds: '55' },
+      ],
+    });
+  });
+
+  it('finds the form field of a refused result, by the WOD sent at its index', () => {
+    const sent = {
+      wod_results: [
+        { wod_id: 'grace', time_seconds: 425 },
+        { wod_id: 'cindy' },
+        { wod_id: 'tabata' },
+        { wod_id: 'grace' },
+      ],
+      wods: [null, forTime, amrap, tabata],
+    };
+    const fieldOf = (serverField: string) => activityFormFieldOf(serverField, sent);
+    // A time shows its minutes; not finished at its cap, sent without a time,
+    // the reps done.
+    expect(fieldOf('wod_results.0.time_seconds')).toBe('wod_results.grace.minutes');
+    expect(fieldOf('wod_results.0.reps')).toBe('wod_results.grace.minutes');
+    expect(fieldOf('wod_results.0')).toBe('wod_results.grace.minutes');
+    expect(fieldOf('wod_results.3.time_seconds')).toBe('wod_results.grace.reps');
+    expect(fieldOf('wod_results.3')).toBe('wod_results.grace.reps');
+    // Rounds and reps: the rounds unless the reps are named.
+    expect(fieldOf('wod_results.1.rounds')).toBe('wod_results.cindy.rounds');
+    expect(fieldOf('wod_results.1')).toBe('wod_results.cindy.rounds');
+    expect(fieldOf('wod_results.1.reps')).toBe('wod_results.cindy.reps');
+    expect(fieldOf('wod_results.2.reps')).toBe('wod_results.tabata.reps');
+    expect(fieldOf('wod_results.2')).toBe('wod_results.tabata.reps');
+    // Times per set: the first set.
+    const spaced = { ...forTime, scoring: 'set_times' } as const;
+    expect(
+      activityFormFieldOf('wod_results.0.set_times', {
+        wod_results: [{ wod_id: 'grace' }],
+        wods: [spaced],
+      }),
+    ).toBe('wod_results.grace.sets.0.minutes');
+  });
+
+  it('ignores a refused result of an unknown index, a malformed field or a WOD not chosen', () => {
+    const sent = {
+      wod_results: [{ wod_id: 'grace' }, { wod_id: 'fran' }, { wod_id: 'cindy' }],
+      wods: [forTime],
+    };
+    expect(activityFormFieldOf('wod_results.3.reps', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.x.reps', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.0.reps.extra', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.0.', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.1.reps', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.2.rounds', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.0.reps', { wods: [forTime] })).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.0.reps')).toBeUndefined();
+  });
+
+  it('ignores a refused field of the old part-score model, even at a known index', () => {
+    const sent = { wod_results: [{ wod_id: 'grace' }], wods: [forTime] };
+    expect(activityFormFieldOf('scores.0', sent)).toBeUndefined();
+    expect(activityFormFieldOf('scores.0.time_seconds', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_scores.0.reps', sent)).toBeUndefined();
+  });
+
+  it('ignores a refused result of a negative or decimal index, or an index sent while no WOD is chosen', () => {
+    const sent = { wod_results: [{ wod_id: 'grace' }], wods: [forTime] };
+    expect(activityFormFieldOf('wod_results.-1.reps', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.0.5.reps', sent)).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.0.reps', { ...sent, wods: [null] })).toBeUndefined();
+    expect(activityFormFieldOf('wod_results.0.reps', { ...sent, wods: [] })).toBeUndefined();
+  });
+});
+
 describe('takesElevation', () => {
   const run = { code: 'run', distance_mode: 'required', elevation_allowed: true } as const;
 
@@ -408,5 +683,82 @@ describe('activityDraft', () => {
     expect(activityDraft({ ...valid, hours: '25', distance_km: '0' }, 'America/Toronto')).toEqual({
       start: new Date(STARTED_AT),
     });
+  });
+});
+
+describe('wodEntryValues and startBeforeNow (README §2, Valider ce WOD)', () => {
+  const wod = { id: 'w1', day: '2026-11-16' } as ChosenWod;
+  // Week of Monday 16 November in Montréal, over at the Monday 23rd midnight.
+  const entry = {
+    challenge: { id: 'c1', timezone: 'America/Montreal' },
+    wod,
+    week: { ends_at: '2026-11-23T05:00:00Z' },
+  };
+  const typed = { ...valid, hours: '1', minutes: '', seconds: '' };
+  const startIn = (at: string, zone: string, input = typed) =>
+    startBeforeNow(input, new Date(at), zone);
+
+  it.each([
+    [
+      'opened the last millisecond of the week: now',
+      '2026-11-23T04:59:59.999Z',
+      ['2026-11-22', '23', '59'],
+    ],
+    [
+      'opened at the end of the week: last day, time to type',
+      '2026-11-23T05:00:00Z',
+      ['2026-11-22', undefined, undefined],
+    ],
+  ])('%s', (_when, at, [day, hour, minute]) => {
+    const values = wodEntryValues(entry, new Date(at), 'America/Montreal');
+    expect([
+      values.start_date,
+      values.start_hour || undefined,
+      values.start_minute || undefined,
+    ]).toEqual([day, hour, minute]);
+    expect(values.wod_choices).toEqual({ c1: [wod] });
+  });
+
+  it('proposes the last day of the challenge, on a device further east', () => {
+    // Over on Monday at 6 am in Paris, where most of that day is out of the week.
+    const values = wodEntryValues(entry, new Date('2026-11-23T09:00:00Z'), 'Europe/Paris');
+    expect(values).toMatchObject({ start_date: '2026-11-22', start_hour: '', start_minute: '' });
+  });
+
+  it('starts one duration before now, past midnight', () => {
+    expect(startIn('2026-11-21T05:30:00Z', 'America/Montreal')).toEqual({
+      start_date: '2026-11-20',
+      start_hour: '23',
+      start_minute: '30',
+    });
+  });
+
+  it('reads the start back in the zone of the device, not the challenge', () => {
+    expect(startIn('2026-11-20T23:00:00Z', 'Asia/Tokyo')).toEqual({
+      start_date: '2026-11-21',
+      start_hour: '07',
+      start_minute: '00',
+    });
+  });
+
+  it('subtracts the duration from the instant, across the spring clock change', () => {
+    // 3:30 EDT is 7:30Z; one hour before is 1:30 EST, not the missing 2:30.
+    expect(startIn('2026-03-08T07:30:00Z', 'America/Toronto')).toEqual({
+      start_date: '2026-03-08',
+      start_hour: '01',
+      start_minute: '30',
+    });
+  });
+
+  it.each([
+    ['no duration', { hours: '', minutes: '', seconds: '' }],
+    ['a zero duration', { hours: '0', minutes: '0', seconds: '0' }],
+    ['over 24 hours', { hours: '24', minutes: '1', seconds: '' }],
+    ['not a number', { hours: 'x', minutes: '', seconds: '' }],
+    ['no start to read', { start_date: '', hours: '1' }],
+  ])('proposes nothing for %s', (_case, change) => {
+    expect(
+      startIn('2026-11-20T23:00:00Z', 'America/Montreal', { ...typed, ...change }),
+    ).toBeUndefined();
   });
 });

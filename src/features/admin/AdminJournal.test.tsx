@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import i18n from 'i18next';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { mockActivities, mockAdminActions, mockAdminChallenges } from '../../mocks/handlers';
@@ -109,6 +110,164 @@ describe('AdminJournal', () => {
     expect(removed).toHaveTextContent('Après : aucune');
   });
 
+  it('writes the WOD results of an activity as their type counts them, with Rx or Scaled', async () => {
+    const activityLine = (id: string, oldValue: object | null, newValue: object | null) => ({
+      ...mockAdminActions[2],
+      id,
+      action: 'activity.update',
+      old_value: oldValue,
+      new_value: newValue,
+    });
+    const amrap = { scoring: 'rounds_reps', variant: null, rx: true, time_seconds: null };
+    server.use(
+      http.get('*/api/v1/admin/actions', () =>
+        HttpResponse.json({
+          items: [
+            activityLine(
+              '50000000-0000-4000-8000-000000000101',
+              { wod_results: [{ wod_id: 'cindy', ...amrap, rounds: 5, reps: 25 }] },
+              {
+                wod_results: [
+                  { wod_id: 'cindy', ...amrap, rounds: 6, reps: 0 },
+                  {
+                    ...{ wod_id: 'grace', scoring: 'time', variant: null, rx: false },
+                    ...{ time_seconds: null, rounds: null, reps: 92 },
+                  },
+                  {
+                    ...{ wod_id: 'emom', scoring: 'rounds_reps', variant: 'death_by', rx: true },
+                    ...{ time_seconds: null, rounds: 9, reps: 4 },
+                  },
+                ],
+              },
+            ),
+            // Written before the scoring was kept: shown as is.
+            activityLine(
+              '50000000-0000-4000-8000-000000000102',
+              { wod_results: [{ wod_id: 'fran', rx: true, time_seconds: 300 }] },
+              { wod_results: [] },
+            ),
+            // Its account deleted: its values emptied.
+            activityLine('50000000-0000-4000-8000-000000000103', {}, {}),
+          ],
+          next_cursor: null,
+        }),
+      ),
+    );
+    renderJournal();
+
+    const changed = await row(0);
+    fireEvent.click(changed.getByText('Voir les valeurs'));
+    const results = changed.getByText('wod_results').closest('div');
+    expect(results).toHaveTextContent(/^wod_resultsAvant : 5 \+ 25.*· , RxAprès : 6 \+ 0.*· , Rx/);
+    expect(results).toHaveTextContent(/Pas fini · 92.reps.*· , Scaled/);
+    expect(results).toHaveTextContent(/9 min \+ 4 reps.*· , Rx$/);
+
+    const older = await row(1);
+    fireEvent.click(older.getByText('Voir les valeurs'));
+    const olderResults = older.getByText('wod_results').closest('div');
+    expect(olderResults).toHaveTextContent(
+      'Avant : [{"wod_id":"fran","rx":true,"time_seconds":300}]',
+    );
+    expect(olderResults).toHaveTextContent('Après : aucune');
+
+    // Readable, without values to show.
+    const erased = await row(2);
+    expect(erased.getByText('Correction 3')).toBeInTheDocument();
+    expect(erased.queryByText('Voir les valeurs')).not.toBeInTheDocument();
+  });
+
+  it('writes the exercises of a WOD as its card, and the time of each set', async () => {
+    const line = (id: string, oldValue: object, newValue: object) => ({
+      ...mockAdminActions[0],
+      ...{ id, action: 'wod.update', target_type: 'wod', target_id: id },
+      ...{ old_value: oldValue, new_value: newValue },
+    });
+    const thrusters = { code: 'thruster', unit: 'reps', quantity: { men: 21 } };
+    const sets = { scoring: 'set_times', variant: null, rx: true, time_seconds: null };
+    server.use(
+      http.get('*/api/v1/admin/actions', () =>
+        HttpResponse.json({
+          items: [
+            line(
+              '60000000-0000-4000-8000-000000000011',
+              { parts: [{ exercises: [thrusters] }], start_interval_seconds: null },
+              {
+                parts: [
+                  { exercises: [{ ...thrusters, scaled: { quantity: { men: 15 } } }], rounds: 5 },
+                ],
+                start_interval_seconds: 210,
+              },
+            ),
+            // Written before the exercises: shown as is.
+            line('60000000-0000-4000-8000-000000000012', { description: '21-15-9' }, { parts: 3 }),
+            {
+              ...line('60000000-0000-4000-8000-000000000013', {}, {}),
+              ...{ action: 'activity.update', target_type: 'activity' },
+              new_value: {
+                wod_results: [{ ...sets, rounds: null, reps: null, set_times: [122, null] }],
+              },
+            },
+          ],
+          next_cursor: null,
+        }),
+      ),
+    );
+    renderJournal();
+
+    const changed = await row(0);
+    fireEvent.click(changed.getByText('Voir les valeurs'));
+    expect(changed.getByText('parts').closest('div')).toHaveTextContent(
+      /^partsAvant : 21 ThrustersAprès : 5 séries21 ThrustersVersion assouplie \(Scaled\)15 Thrusters$/,
+    );
+    expect(changed.getByText('start_interval_seconds').closest('div')).toHaveTextContent(
+      /^start_interval_secondsAvant : nullAprès : 3.min 30.s$/,
+    );
+
+    const older = await row(1);
+    fireEvent.click(older.getByText('Voir les valeurs'));
+    expect(older.getByText('description').closest('div')).toHaveTextContent('Avant : 21-15-9');
+    expect(older.getByText('parts').closest('div')).toHaveTextContent('Après : 3');
+
+    const activity = await row(2);
+    fireEvent.click(activity.getByText('Voir les valeurs'));
+    const results = activity.getByText('wod_results').closest('div');
+    expect(results).toHaveTextContent(/1 série sur 2 · 2:02/);
+    expect(results).toHaveTextContent(/2:02 · –.*Série 2 pas finie/);
+  });
+
+  it('does not guess how the last part of a WOD goes when the line lacks its type', async () => {
+    const parts = [
+      { exercises: [{ code: 'thruster', unit: 'reps', quantity: { men: 21 } }] },
+      { exercises: [{ name: 'Wall walk', unit: 'reps', quantity: { men: 5 } }] },
+    ];
+    server.use(
+      http.get('*/api/v1/admin/actions', () =>
+        HttpResponse.json({
+          items: [
+            {
+              ...mockAdminActions[0],
+              ...{ action: 'wod.update', target_type: 'wod' },
+              ...{ old_value: { parts }, new_value: { format: 'amrap', parts } },
+            },
+          ],
+          next_cursor: null,
+        }),
+      ),
+    );
+    renderJournal();
+
+    const changed = await row(0);
+    fireEvent.click(changed.getByText('Voir les valeurs'));
+    expect(
+      changed.getAllByRole('heading', { name: /^Partie/ }).map((heading) => heading.textContent),
+    ).toEqual([
+      'Partie 1 · une fois',
+      'Partie 2',
+      'Partie 1 · une fois',
+      "Partie 2 · tours jusqu'à la fin",
+    ]);
+  });
+
   it('keeps one kind of target, in the address', async () => {
     const queries = recordQueries();
     const router = renderJournal();
@@ -122,6 +281,56 @@ describe('AdminJournal', () => {
     expect(Object.fromEntries(queries.at(-1) ?? [])).toEqual({
       target_type: 'activity',
       limit: '10',
+    });
+  });
+
+  it('offers the changes of the WODs', async () => {
+    const queries = recordQueries();
+    renderJournal();
+    fireEvent.click(await screen.findByRole('button', { name: 'WOD' }));
+    await waitFor(() => expect(queries.at(-1)?.get('target_type')).toBe('wod'));
+  });
+
+  describe('names the changes of a WOD', () => {
+    const wodActions = (['create', 'update', 'delete'] as const).map((change, index) => ({
+      ...mockAdminActions[0],
+      id: `60000000-0000-4000-8000-00000000000${index + 1}`,
+      action: `wod.${change}`,
+      target_type: 'wod',
+      target_id: '70000000-0000-4000-8000-000000000001',
+      old_value: null,
+      new_value: null,
+    }));
+
+    beforeEach(() =>
+      server.use(
+        http.get('*/api/v1/admin/actions', () =>
+          HttpResponse.json({ items: wodActions, next_cursor: null }),
+        ),
+      ),
+    );
+
+    it('in French', async () => {
+      renderJournal();
+
+      expect((await row(0)).getByText('WOD ajouté')).toBeInTheDocument();
+      expect((await row(1)).getByText('WOD modifié')).toBeInTheDocument();
+      expect((await row(2)).getByText('WOD supprimé')).toBeInTheDocument();
+    });
+
+    it('in English', async () => {
+      await i18n.changeLanguage('en');
+      try {
+        renderJournal();
+
+        const table = await screen.findByRole('table', { name: 'Log of admin actions' });
+        const [, created, updated, deleted] = within(table).getAllByRole('row');
+        expect(created).toHaveTextContent('WOD added');
+        expect(updated).toHaveTextContent('WOD changed');
+        expect(deleted).toHaveTextContent('WOD deleted');
+      } finally {
+        await i18n.changeLanguage('fr');
+      }
     });
   });
 

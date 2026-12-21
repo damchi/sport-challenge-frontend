@@ -6,6 +6,7 @@ import type {
   AdminChallengePreview,
   AdminCorrection,
   AdminEliminationChange,
+  AdminPointsChange,
 } from '../../api/hooks/admin/useAdminCorrection';
 import type { Leaderboard, LeaderboardEntry } from '../../api/hooks/useChallenges';
 import { EmptyState } from '../../components/states/EmptyState';
@@ -20,8 +21,10 @@ import {
   type LineChange,
 } from '../../domain/rankingChanges';
 import { useCategoryName } from '../challenges/detail/categoryNames';
+import { useDivisionName } from '../leaderboard/useDivisionName';
 import { useEliminationAmount, useEntryValue } from '../leaderboard/useEntryValue';
 import { CELL } from './adminCells';
+import { PointsChanges } from './PointsChanges';
 
 type CategoryRanking = Leaderboard['categories'][number];
 type CategoryType = CategoryRanking['type'];
@@ -31,6 +34,15 @@ function tiesOf(category: CategoryRanking | null): Set<number> {
   return sharedRanks(
     (category?.entries ?? []).filter((entry) => !isOut(entry)).map((entry) => entry.rank),
   );
+}
+
+/** The points changes of a ranking: the WOD's by division, the Grand prix's without one. */
+function pointsOf(
+  { type, division }: Pick<CategoryRanking, 'type' | 'division'>,
+  changes: AdminPointsChange[],
+): AdminPointsChange[] {
+  if (type !== 'points' && type !== 'wod') return [];
+  return changes.filter((change) => change.division === division);
 }
 
 /** A name, or the words for an account that has none. */
@@ -135,22 +147,25 @@ function isShown(change: LineChange<LeaderboardEntry>): boolean {
 }
 
 /**
- * One category, before and after the change: the participants whose rank
- * or value changes, those whose value changes highlighted. Without one of
- * the two rankings (a deleted challenge has none), every participant of the
- * other.
+ * One category (one ranking of the WOD), before and after the change: the participants whose rank
+ * or value changes, those whose value changes highlighted, then the points of a week that change.
+ * Without one of the two rankings (a deleted challenge has none), every participant of the other.
  */
 function CategoryPreview({
   type,
+  division,
   before,
   after,
+  points,
   showBefore,
   showAfter,
   referenceSport,
 }: {
   type: CategoryType;
+  division: CategoryRanking['division'];
   before: CategoryRanking | null;
   after: CategoryRanking | null;
+  points: AdminPointsChange[];
   showBefore: boolean;
   showAfter: boolean;
   referenceSport: string;
@@ -158,6 +173,7 @@ function CategoryPreview({
   const { t } = useTranslation();
   const headingId = useId();
   const categoryName = useCategoryName(referenceSport)(type);
+  const divisionName = useDivisionName();
   const name = useName();
   const all = rankingChanges(
     showBefore ? (before?.entries ?? []) : null,
@@ -171,10 +187,12 @@ function CategoryPreview({
     <div className="flex min-w-0 flex-col gap-2 rounded-card border border-border bg-surface pt-4 pb-4">
       <h4 id={headingId} className="px-4 text-sm font-bold tracking-wide uppercase md:px-6">
         {categoryName}
+        {division && ` · ${divisionName(division)}`}
       </h4>
-      {shown.length === 0 ? (
+      {shown.length === 0 && points.length === 0 && (
         <p className="px-4 text-sm text-muted md:px-6">{t('admin.recompute.nothing')}</p>
-      ) : (
+      )}
+      {shown.length > 0 && (
         <div
           role="region"
           aria-labelledby={headingId}
@@ -236,6 +254,7 @@ function CategoryPreview({
       {shown.length > 0 && shown.length < all.length && (
         <p className="px-4 text-sm text-muted md:px-6">{t('admin.recompute.others')}</p>
       )}
+      {points.length > 0 && <PointsChanges changes={points} rankingId={headingId} />}
     </div>
   );
 }
@@ -333,10 +352,12 @@ function ChallengePreview({ preview }: { preview: AdminChallengePreview }) {
       <div className="grid gap-4 lg:grid-cols-2">
         {categories.map((category) => (
           <CategoryPreview
-            key={category.type}
+            key={`${category.type}-${category.division}`}
             type={category.type}
+            division={category.division}
             before={category.before}
             after={category.after}
+            points={pointsOf(category, preview.points)}
             showBefore={showBefore}
             showAfter={showAfter}
             referenceSport={referenceSport}
