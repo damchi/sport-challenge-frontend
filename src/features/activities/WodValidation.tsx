@@ -17,15 +17,29 @@ import { useEntryOrigin } from './useEntryOrigin';
  * « Valider un WOD » (`/activities/new?from=<challenge>&wod=<wod>`): the
  * entry of a session prefilled for that WOD. An address that cannot be one,
  * a WOD unknown, of another challenge, of a week not open or already
- * entered: the usual entry, saying so. Tests give `now`.
+ * entered: the usual entry, saying so. Tests give `now` and the device's
+ * time zone.
  */
-export function WodValidation({ now = () => new Date() }: { now?: () => Date }) {
+export function WodValidation({
+  now = () => new Date(),
+  deviceTimeZone,
+}: {
+  now?: () => Date;
+  deviceTimeZone?: string;
+}) {
   const [searchParams] = useSearchParams();
   const challengeId = searchParams.get('from');
   const wodId = searchParams.get('wod');
-  if (!isChallengeId(challengeId) || !isUuid(wodId)) return <UnavailableWod now={now} />;
+  if (!isChallengeId(challengeId) || !isUuid(wodId))
+    return <UnavailableWod now={now} deviceTimeZone={deviceTimeZone} />;
   return (
-    <LoadedWod key={`${challengeId}/${wodId}`} challengeId={challengeId} wodId={wodId} now={now} />
+    <LoadedWod
+      key={`${challengeId}/${wodId}`}
+      challengeId={challengeId}
+      wodId={wodId}
+      now={now}
+      deviceTimeZone={deviceTimeZone}
+    />
   );
 }
 
@@ -33,10 +47,12 @@ function LoadedWod({
   challengeId,
   wodId,
   now,
+  deviceTimeZone,
 }: {
   challengeId: string;
   wodId: string;
   now: () => Date;
+  deviceTimeZone?: string;
 }) {
   const { t } = useTranslation();
   const back = useEntryOrigin();
@@ -59,13 +75,13 @@ function LoadedWod({
     )
       setEntry(null);
   }
-  if (entry === null) return <UnavailableWod now={now} />;
+  if (entry === null) return <UnavailableWod now={now} deviceTimeZone={deviceTimeZone} />;
   return (
     <>
       <DocumentTitle title={`${t('wodValidation.title')} · ${t('home.title')}`} />
       <ActivityPageHeader title={t('wodValidation.title')} back={back} />
       {entry ? (
-        <ActivityForm now={now} back={back} wodEntry={entry} />
+        <ActivityForm now={now} deviceTimeZone={deviceTimeZone} back={back} wodEntry={entry} />
       ) : failed[0] ? (
         <ErrorState
           error={failed[0].error}
@@ -78,7 +94,7 @@ function LoadedWod({
   );
 }
 
-function UnavailableWod({ now }: { now: () => Date }) {
+function UnavailableWod({ now, deviceTimeZone }: { now: () => Date; deviceTimeZone?: string }) {
   const { t } = useTranslation();
   const back = useEntryOrigin();
   return (
@@ -87,7 +103,7 @@ function UnavailableWod({ now }: { now: () => Date }) {
       <p role="status" className="mt-4 max-w-2xl rounded-row bg-segment p-4">
         {t('wodValidation.unavailable')}
       </p>
-      <ActivityForm now={now} back={back} />
+      <ActivityForm now={now} deviceTimeZone={deviceTimeZone} back={back} />
     </>
   );
 }

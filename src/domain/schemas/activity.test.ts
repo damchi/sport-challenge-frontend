@@ -689,7 +689,11 @@ describe('activityDraft', () => {
 describe('wodEntryValues and startBeforeNow (README §2, Valider ce WOD)', () => {
   const wod = { id: 'w1', day: '2026-11-16' } as ChosenWod;
   // Week of Monday 16 November in Montréal, over at the Monday 23rd midnight.
-  const entry = { challenge: { id: 'c1' }, wod, week: { ends_at: '2026-11-23T05:00:00Z' } };
+  const entry = {
+    challenge: { id: 'c1', timezone: 'America/Montreal' },
+    wod,
+    week: { ends_at: '2026-11-23T05:00:00Z' },
+  };
   const typed = { ...valid, hours: '1', minutes: '', seconds: '' };
   const startIn = (at: string, zone: string, input = typed) =>
     startBeforeNow(input, new Date(at), zone);
@@ -713,6 +717,12 @@ describe('wodEntryValues and startBeforeNow (README §2, Valider ce WOD)', () =>
       values.start_minute || undefined,
     ]).toEqual([day, hour, minute]);
     expect(values.wod_choices).toEqual({ c1: [wod] });
+  });
+
+  it('proposes the last day of the challenge, on a device further east', () => {
+    // Over on Monday at 6 am in Paris, where most of that day is out of the week.
+    const values = wodEntryValues(entry, new Date('2026-11-23T09:00:00Z'), 'Europe/Paris');
+    expect(values).toMatchObject({ start_date: '2026-11-22', start_hour: '', start_minute: '' });
   });
 
   it('starts one duration before now, past midnight', () => {

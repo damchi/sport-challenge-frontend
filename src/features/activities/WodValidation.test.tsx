@@ -45,7 +45,10 @@ function open({
 }: { wod?: string; from?: string; now?: string } = {}) {
   const router = createMemoryRouter(
     [
-      { path: '/activities/new', element: <WodValidation now={() => new Date(now)} /> },
+      {
+        path: '/activities/new',
+        element: <WodValidation now={() => new Date(now)} deviceTimeZone="America/Montreal" />,
+      },
       { path: '/challenges/:challengeId/program', element: <Program /> },
     ],
     { initialEntries: [`/activities/new?from=${from}&wod=${wod}`] },
@@ -84,7 +87,6 @@ function recordWith(respond: (body: ActivityCreate) => Response) {
 
 describe('WodValidation', () => {
   beforeEach(() => {
-    vi.stubEnv('TZ', 'America/Montreal');
     server.use(
       http.get('*/api/v1/challenges/:challengeId', () => HttpResponse.json(challenge)),
       http.get('*/api/v1/challenges/:challengeId/wods', () =>
@@ -92,7 +94,6 @@ describe('WodValidation', () => {
       ),
     );
   });
-  afterEach(() => vi.unstubAllEnvs());
 
   it('asks for the result and the duration only, then leads back to the week of the program', async () => {
     const sent = recordWith(() =>

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { RecordedResult } from '../activity';
 import { CROSSFIT } from '../challengeCreate';
-import { toZonedDateTime, zonedDateTime } from '../challengeWindow';
+import { localDate, toZonedDateTime, zonedDateTime } from '../challengeWindow';
 import { typedSets, wodResultSchema, type ResultWod } from './score';
 import { characterCount, hasOnlyAllowedCharacters, visibleCount } from './text';
 
@@ -323,14 +323,15 @@ function startFields(instant: Date, timeZone: string) {
 /**
  * The entry that validates `wod`, opened at `now`: CrossFit, this WOD
  * checked, started now. Its `week` over but not locked yet: the last day of
- * that week, the time left to type (owner's decision of 2026-12-20).
+ * that week in the challenge, the time left to type (owner's decision of
+ * 2026-12-20).
  */
 export function wodEntryValues(
   {
     challenge,
     wod,
     week,
-  }: { challenge: { id: string }; wod: ChosenWod; week: { ends_at: string } },
+  }: { challenge: { id: string; timezone: string }; wod: ChosenWod; week: { ends_at: string } },
   now: Date,
   timeZone: string,
 ): ActivityCreateInput {
@@ -338,7 +339,7 @@ export function wodEntryValues(
   const start =
     now.getTime() < weekEnd
       ? startFields(now, timeZone)
-      : { start_date: startFields(new Date(weekEnd - 1), timeZone).start_date };
+      : { start_date: localDate(new Date(weekEnd - 1), challenge.timezone) };
   return {
     ...EMPTY_ACTIVITY_INPUT,
     ...start,
