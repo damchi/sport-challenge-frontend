@@ -29,6 +29,17 @@ describe('ActivityCreatePage', () => {
     );
   });
 
+  it('opens « Valider un WOD » for the address of a WOD', () => {
+    renderAt(`/activities/new?from=${CHALLENGE_ID}&wod=${CHALLENGE_ID}`);
+    // While it loads: what is found depends on the date (WodValidation.test).
+    expect(screen.getByRole('heading', { level: 1, name: 'Valider un WOD' })).toBeInTheDocument();
+  });
+
+  it('falls back to the usual entry for an address that cannot be a WOD', async () => {
+    renderAt(`/activities/new?from=${CHALLENGE_ID}&wod=nope`);
+    expect(await screen.findByText(/^Ce WOD ne peut pas être validé/)).toBeInTheDocument();
+  });
+
   it('goes back to the challenge it was opened from', () => {
     renderAt(`/activities/new?from=${CHALLENGE_ID}`);
     expect(screen.getByRole('link', { name: 'Retour au défi' })).toHaveAttribute(

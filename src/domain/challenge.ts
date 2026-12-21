@@ -124,6 +124,24 @@ export function weekOfDay(
   return weekContaining(challenge, day)?.number;
 }
 
+/**
+ * The week of a WOD whose result the reader may enter at `now`, from the
+ * server's fields (README §2, Activités): an active participant, the week
+ * started and not locked yet, no result entered. Undefined otherwise.
+ */
+export function weekToValidate<
+  Week extends { starts_at: string; ends_at: string; locks_at: string },
+>(
+  challenge: { my_status: string | null; weeks: readonly Week[]; timezone: string },
+  wod: { day: string; my_result_activity_id: string | null },
+  now: Date,
+): Week | undefined {
+  if (challenge.my_status !== 'active' || wod.my_result_activity_id !== null) return undefined;
+  const week = weekContaining(challenge, wod.day);
+  const open = week && new Date(week.starts_at) <= now && now < new Date(week.locks_at);
+  return open ? week : undefined;
+}
+
 type ChallengeDays = { weeks: { starts_at: string; ends_at: string }[]; timezone: string };
 
 /**
