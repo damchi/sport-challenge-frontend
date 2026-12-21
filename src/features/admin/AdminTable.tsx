@@ -4,6 +4,7 @@ import { useId, type ReactNode } from 'react';
  * A table of the admin section (design.md): in a card that scrolls sideways
  * on a phone, focusable so that the keyboard scrolls it too, named by its
  * caption (read only by screen readers: the heading above says it).
+ * `relative`: its sr-only texts, absolute, scroll with it instead of widening the page.
  */
 export function AdminTable({
   caption,
@@ -20,7 +21,7 @@ export function AdminTable({
       role="region"
       aria-labelledby={id}
       tabIndex={0}
-      className="overflow-x-auto rounded-card border border-border bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      className="relative overflow-x-auto rounded-card border border-border bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       <table className="w-full min-w-120 text-sm">
         <caption id={id} className="sr-only">
