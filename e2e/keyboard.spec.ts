@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { mockCrossfitChallengeId, mockWods } from '../src/mocks/handlers';
 import { expect, signInAt, test } from './fixtures';
 
 /**
@@ -17,8 +18,16 @@ async function tabTo(page: Page, name: string): Promise<string[]> {
         (element.id ? document.querySelector(`label[for="${element.id}"]`) : null) ??
         element.closest('label');
       return {
-        // A control named apart from its text (a shortened label on a phone).
-        name: element.getAttribute('aria-label') ?? (label ?? element).textContent?.trim() ?? '',
+        // A control named apart from its text (a shortened label on a phone, a
+        // card's title).
+        name:
+          element.getAttribute('aria-label') ??
+          (
+            document.getElementById(element.getAttribute('aria-labelledby') ?? '') ??
+            label ??
+            element
+          ).textContent?.trim() ??
+          '',
         // Not :focus while on a date field's own picker button, which the
         // browser rings itself.
         ring:
@@ -92,4 +101,58 @@ test('a user records an activity with the keyboard only', async ({ page, isMobil
     elevation_gain_meters: 85,
   });
   await expect(page.getByText('Activité enregistrée.')).toBeVisible();
+});
+
+test('a creator builds a WOD in two parts with the keyboard only', async ({ page }) => {
+  await signInAt(page, `/challenges/${mockCrossfitChallengeId}/program/new`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Ajouter un WOD' })).toBeVisible();
+  await tabTo(page, 'AMRAP');
+  await page.keyboard.press('Space');
+  await tabTo(page, 'Ajouter une partie avant les tours');
+  await page.keyboard.press('Enter');
+
+  // The focus goes to the title of the part added, then on with its content.
+  await expect(page.getByRole('heading', { name: 'Partie 1' })).toBeFocused();
+  await tabTo(page, '+ Ajouter un exercice');
+  await page.keyboard.press('Enter');
+  const sheet = page.getByRole('dialog', { name: 'Ajouter des exercices' });
+  await expect(sheet.getByRole('checkbox', { name: 'Air bike' })).toBeVisible();
+  await tabTo(page, 'Chercher un exercice');
+  await page.keyboard.type('run');
+  await tabTo(page, 'Run');
+  await page.keyboard.press('Space');
+  await tabTo(page, "Ajouter l'exercice");
+  await page.keyboard.press('Enter');
+
+  // Back on the button that opened the sheet, now closed.
+  const first = page.getByRole('region', { name: 'Partie 1' });
+  await expect(first.getByRole('button', { name: '+ Ajouter un exercice' })).toBeFocused();
+  await expect(sheet).toBeHidden();
+  await expect(first.getByRole('textbox', { name: 'Distance, hommes, Run' })).toBeVisible();
+});
+
+test('a participant validates a WOD with the keyboard only', async ({ page }) => {
+  const wod = mockWods.find(({ scoring }) => scoring === 'set_times');
+  if (!wod) throw new Error('No WOD with a time per set in the mocks');
+  await signInAt(page, `/activities/new?from=${mockCrossfitChallengeId}&wod=${wod.id}`);
+  await expect(page.getByRole('checkbox', { name: '5 séries for time' })).toBeChecked();
+  for (const number of [1, 2, 3, 4, 5]) {
+    await tabTo(page, `Série ${number} : minutes`);
+    await page.keyboard.type('2');
+    expect(await tabTo(page, `Série ${number} : secondes`)).toHaveLength(1);
+    await page.keyboard.type('45');
+  }
+  await tabTo(page, 'Heures');
+  await page.keyboard.type('1');
+  await tabTo(page, 'Valider le WOD');
+  const recording = page.waitForRequest(
+    (request) => request.method() === 'POST' && request.url().endsWith('/api/v1/activities'),
+  );
+  await page.keyboard.press('Enter');
+
+  expect((await recording).postDataJSON()).toMatchObject({
+    duration_seconds: 3600,
+    wod_results: [{ wod_id: wod.id, set_times: [165, 165, 165, 165, 165] }],
+  });
+  await expect(page).toHaveURL(`/challenges/${mockCrossfitChallengeId}/program`);
 });

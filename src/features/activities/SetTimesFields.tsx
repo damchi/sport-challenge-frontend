@@ -76,7 +76,8 @@ export function SetTimesFields({ wod }: { wod: WOD }) {
             <div
               role="group"
               aria-labelledby={`${id}-${index}`}
-              className="flex items-center gap-3"
+              // One under the other when the text is enlarged.
+              className="flex flex-wrap items-center gap-3"
             >
               <span id={`${id}-${index}`} className="min-w-16 flex-none font-semibold">
                 {t('sessionWods.setTimes.set', { number })}

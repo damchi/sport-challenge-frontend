@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { http, HttpResponse } from 'msw';
 import type { components } from '../src/api/generated/schema';
 import { mockActivities, mockCrossfitChallengeId, mockWods } from '../src/mocks/handlers';
@@ -109,7 +110,7 @@ test('a user edits, then deletes an activity of this week', async ({ page }) => 
   await expect(page.getByText('Activité supprimée.')).toBeVisible();
 });
 
-const [fran] = mockWods;
+const fran = mockWods.find(({ title }) => title === 'Fran');
 if (!fran) throw new Error('No WOD in the mocks');
 // What a typed WOD has in place of the WOD of the mocks: no settings of
 // another type.
@@ -187,5 +188,67 @@ for (const { name, wod, notFinished, fieldValues, expectedResult } of resultCase
     });
     expect(body).not.toHaveProperty('scores');
     await expect(page.getByText('Activité enregistrée.')).toBeVisible();
+  });
+}
+
+// The WODs of the posters, validated from the program.
+const validations = [
+  {
+    title: 'Box jump · hauteur max',
+    enter: (page: Page) => page.getByRole('textbox', { name: /^Valeur/ }).fill('36'),
+    result: { max_value: 36 },
+  },
+  {
+    title: '5 séries for time',
+    enter: async (page: Page) => {
+      for (const [index, seconds] of ['50', '55', '58', '59', '57'].entries()) {
+        const set = page.getByRole('group', { name: `Série ${index + 1}` });
+        await set.getByLabel('minutes').fill('2');
+        await set.getByLabel('secondes').fill(seconds);
+      }
+      await expect(page.getByText('14:39')).toBeVisible();
+    },
+    result: { rx: false, set_times: [170, 175, 178, 179, 177] },
+  },
+  {
+    title: null,
+    enter: async (page: Page) => {
+      await expect(page.getByRole('radio', { name: 'Scaled', exact: true })).toBeChecked();
+      await expect(page.getByText('Ring rows')).toBeVisible();
+      await page.getByRole('textbox', { name: 'Tours', exact: true }).fill('5');
+      await page.getByRole('textbox', { name: 'Reps du tour entamé' }).fill('12');
+    },
+    result: { rx: false, rounds: 5, reps: 12 },
+  },
+];
+
+for (const { title, enter, result } of validations) {
+  // Without a title, its type and its day.
+  const name = title ?? 'AMRAP 15 min du mardi 17 nov.';
+  test(`a participant validates "${name}" from the program`, async ({ page }) => {
+    const wod = mockWods.find((candidate) => candidate.title === title);
+    if (!wod) throw new Error(`No WOD "${name}" in the mocks`);
+    const program = `/challenges/${mockCrossfitChallengeId}/program`;
+    await signInAt(page, program);
+    await page.getByRole('link', { name: `Valider ce WOD : ${name}`, exact: true }).click();
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Valider un WOD' })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name })).toBeChecked();
+    await enter(page);
+    await page.getByRole('textbox', { name: 'Heures', exact: true }).fill('1');
+    const recording = page.waitForRequest(
+      (request) => request.method() === 'POST' && request.url().endsWith('/api/v1/activities'),
+    );
+    await page.getByRole('button', { name: 'Valider le WOD' }).click();
+
+    // Nothing more: the server refuses the Rx of a Max.
+    expect((await recording).postDataJSON()).toEqual({
+      sport_code: 'crossfit',
+      // An hour before now.
+      started_at: '2026-11-19T16:00:00.000Z',
+      duration_seconds: 3600,
+      wod_results: [{ wod_id: wod.id, ...result }],
+    });
+    await expect(page).toHaveURL(program);
   });
 }

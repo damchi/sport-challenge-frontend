@@ -1,10 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { http, HttpResponse } from 'msw';
 import type { Page } from '@playwright/test';
+import { mockCrossfitChallengeId, mockWods } from '../src/mocks/handlers';
 import { expect, signInAt, test } from './fixtures';
 
 // An ongoing challenge the user takes part in (week 3 of 4 in the mocks).
 const CHALLENGE_ID = '00000000-0000-4000-8000-000000000005';
+// A WOD of its own form: a time per set.
+const setsWod = mockWods.find(({ scoring }) => scoring === 'set_times');
+if (!setsWod) throw new Error('No WOD with a time per set in the mocks');
 
 // The key screens, each audited once its first heading shows (data loaded).
 const SCREENS = [
@@ -14,6 +18,10 @@ const SCREENS = [
   { name: 'challenge creation', path: '/challenges/new' },
   { name: 'activities', path: '/activities' },
   { name: 'activity entry', path: '/activities/new' },
+  {
+    name: 'WOD validation',
+    path: `/activities/new?from=${mockCrossfitChallengeId}&wod=${setsWod.id}`,
+  },
   { name: 'profile', path: '/profile' },
   // A valid link joins and opens the challenge (SC-WEB-107): the page that
   // stays is the refused one.
@@ -48,6 +56,25 @@ for (const colorScheme of ['light', 'dark'] as const) {
         expect(await seriousViolations(page)).toEqual([]);
       });
     }
+
+    test('a WOD in several parts and its exercises have no serious accessibility violation', async ({
+      page,
+    }) => {
+      await signInAt(page, `/challenges/${mockCrossfitChallengeId}/program/new`);
+      await page.getByRole('radio', { name: 'For Time' }).check();
+      await page.getByRole('button', { name: 'Ajouter une partie' }).click();
+      const second = page.getByRole('region', { name: 'Partie 2' });
+      await second.getByRole('button', { name: '+ Ajouter un exercice' }).click();
+      const sheet = page.getByRole('dialog', { name: 'Ajouter des exercices' });
+      await sheet.getByRole('checkbox', { name: 'Box jumps' }).check();
+      expect(await seriousViolations(page)).toEqual([]);
+
+      await sheet.getByRole('button', { name: "Ajouter l'exercice" }).click();
+      await expect(sheet).toBeHidden();
+      await second.getByRole('button', { name: /^Ajouter une version assouplie/ }).click();
+      await expect(second.getByRole('combobox', { name: /^Exercice en Scaled/ })).toBeVisible();
+      expect(await seriousViolations(page)).toEqual([]);
+    });
   });
 }
 
