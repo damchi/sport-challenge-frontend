@@ -3,7 +3,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router';
 import { ApiError } from '../../../api/errors';
-import { useChallenge, useWods, type ChallengeDetail } from '../../../api/hooks/useChallenges';
+import {
+  useChallenge,
+  useWods,
+  type ChallengeDetail,
+  type WOD,
+} from '../../../api/hooks/useChallenges';
 import { EmptyState } from '../../../components/states/EmptyState';
 import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
@@ -13,6 +18,7 @@ import {
   readProgramWeek,
   startedWeeks,
   wodDays,
+  wodResultsOpen,
 } from '../../../domain/challenge';
 import { localDate, weekDays } from '../../../domain/challengeWindow';
 import {
@@ -32,7 +38,9 @@ import { useWodName } from './useWodName';
  * before the start, the last once finished), each with its WODs or none, today
  * marked in the challenge's time zone. Its creators get the link to add a WOD
  * while a day is left for one (wodDays), and to change a WOD while it can
- * be, scored or not, as the server says (`editable`). Without a program (hasProgram), nothing is sent.
+ * be, scored or not, as the server says (`editable`). An active participant
+ * gets the link to enter their result of a WOD, or to change it, while its
+ * week is open (wodResultsOpen). Without a program (hasProgram), nothing is sent.
  * The page above has loaded the challenge.
  */
 export function ChallengeProgram() {
@@ -76,6 +84,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
   const canAdd = creator && wodDays(challenge, now).length > 0;
   // Ranked once its week has started (the server's current week).
   const ranked = startedWeeks(challenge).some(({ number }) => number === week.number);
+  const resultsOpen = wodResultsOpen(challenge, week, now);
   return (
     <section
       aria-labelledby="program-title"
@@ -159,19 +168,24 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
                   )}
                   <WodDetails wod={wod} level={4} />
                   {ranked && (
-                    <Link
-                      to={`/challenges/${challenge.id}/program/${wod.id}/ranking`}
-                      aria-label={t('challengeProgram.rankingLabel', { name: wodName(wod) })}
-                      className="-ml-2 mt-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 font-semibold text-accent hover-fill"
-                    >
-                      {t('challengeProgram.ranking')}
-                      <ChevronRight
-                        aria-hidden="true"
-                        size={20}
-                        strokeWidth={2}
-                        className="flex-none"
-                      />
-                    </Link>
+                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+                      {resultsOpen && (
+                        <ResultLink challengeId={challenge.id} wod={wod} name={wodName(wod)} />
+                      )}
+                      <Link
+                        to={`/challenges/${challenge.id}/program/${wod.id}/ranking`}
+                        aria-label={t('challengeProgram.rankingLabel', { name: wodName(wod) })}
+                        className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 font-semibold text-accent hover-fill"
+                      >
+                        {t('challengeProgram.ranking')}
+                        <ChevronRight
+                          aria-hidden="true"
+                          size={20}
+                          strokeWidth={2}
+                          className="flex-none"
+                        />
+                      </Link>
+                    </div>
                   )}
                 </div>
               ))}
@@ -189,5 +203,25 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
         })}
       </ol>
     </section>
+  );
+}
+
+/** To the entry of the reader's result of a WOD, or to the activity that has it. */
+function ResultLink({ challengeId, wod, name }: { challengeId: string; wod: WOD; name: string }) {
+  const { t } = useTranslation();
+  const activityId = wod.my_result_activity_id;
+  const action = activityId ? 'editResult' : 'validate';
+  return (
+    <Link
+      to={
+        activityId
+          ? `/activities/${activityId}/edit`
+          : `/activities/new?from=${challengeId}&wod=${wod.id}`
+      }
+      aria-label={t(`challengeProgram.${action}Label`, { name })}
+      className="inline-flex min-h-11 items-center rounded-full border-2 border-accent px-5 font-bold text-accent hover-fill"
+    >
+      {t(`challengeProgram.${action}`)}
+    </Link>
   );
 }
