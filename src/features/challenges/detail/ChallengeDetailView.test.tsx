@@ -1014,10 +1014,10 @@ describe('ChallengeDetailView', () => {
       };
       const resultLinks = () =>
         screen
-          .queryAllByRole('link', { name: /^(Valider le WOD|Modifier mon résultat)/ })
+          .queryAllByRole('link', { name: /^(Valider ce WOD|Modifier mon résultat)/ })
           .map((link) => [link.getAttribute('aria-label'), link.getAttribute('href')]);
       const bothLinks = [
-        ['Valider le WOD Fran', `/activities/new?from=${id}&wod=w1`],
+        ['Valider ce WOD\u00a0: Fran', `/activities/new?from=${id}&wod=w1`],
         ['Modifier mon résultat du WOD Grace', '/activities/a1/edit'],
       ];
 

@@ -280,7 +280,7 @@
     "duplicate": "Dupliquer",
     "duplicateLabel": "Dupliquer le WOD {{name}}",
     "validate": "Valider ce WOD",
-    "validateLabel": "Valider le WOD {{name}}",
+    "validateLabel": "Valider ce WOD : {{name}}",
     "editResult": "Modifier mon résultat",
     "editResultLabel": "Modifier mon résultat du WOD {{name}}",
     "ranking": "Classement",

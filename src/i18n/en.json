@@ -272,7 +272,7 @@
     "duplicate": "Duplicate",
     "duplicateLabel": "Duplicate the WOD {{name}}",
     "validate": "Log this WOD",
-    "validateLabel": "Log the WOD {{name}}",
+    "validateLabel": "Log this WOD: {{name}}",
     "editResult": "Edit my result",
     "editResultLabel": "Edit my result for the WOD {{name}}",
     "ranking": "Ranking",
