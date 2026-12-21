@@ -326,10 +326,11 @@ export function useParticipantWeeks(
  * The ranking of one category, page by page (cursor) of `size` after its
  * podium, which every page gives whole (ties included), with the user's line
  * (`me`) wherever it is; the WOD has a ranking per `division`, always given
- * with it, in general or on the points of one `week`, which each page then
- * gives with whether it is locked. Each size of each ranking is cached on its own, under the
- * leaderboard (reloaded with it). The ranking changed since a cursor was given
- * (`cursor_invalid`): it starts again from the first page, without a banner.
+ * with it. With `week`, the ranking of that week, each page with the week
+ * ranked (`locked`: no longer provisional). Each size of each ranking is
+ * cached on its own, under the leaderboard (reloaded with it). The ranking
+ * changed since a cursor was given (`cursor_invalid`): it starts again from
+ * the first page, without a banner.
  */
 export function useCategoryLeaderboard(
   challengeId: string,

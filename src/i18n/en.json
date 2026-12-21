@@ -1006,7 +1006,7 @@
         "explanation": "{{sport}} only, in real distance. Each week, you must at least match the previous week plus an increase. A first missed minimum gives a double or nothing: the next week, you must do twice the missed target, or you are eliminated from this category. One chance per challenge; missing the last week's minimum eliminates you directly.",
         "firstWeekMinimum": "In week 1, you need at least {{minimum}}, unless you join after the challenge starts.",
         "firstWeekFree": "No elimination in week 1.",
-        "totalProgress": "The biggest progress wins: each week, the km above your starting week add up; a week below it takes nothing away.",
+        "totalProgress": "The biggest progress wins: each week, the km above the previous week add up; a week below it takes nothing away.",
         "example": "{{done}} in week {{week}} → at least <b>{{needed}}</b> in week {{next}}",
         "exampleTitle": "Example"
       },
@@ -1356,8 +1356,8 @@
     "period": "Ranking period",
     "general": "Overall",
     "byWod": "By WOD",
-    "weekProvisional": "Here, the rank is on the points of week {{week}} only. They are provisional until 7 am on the first day of the next week, challenge time ({{zone}}).",
-    "weekLocked": "Here, the rank is on the points of week {{week}} only. They are secured.",
+    "wodWeekProvisional": "Here, the rank is on the points of week {{week}} only. They are provisional until 7 am on the first day of the next week, challenge time ({{zone}}).",
+    "wodWeekLocked": "Here, the rank is on the points of week {{week}} only. They are secured.",
     "emptyDivision": "No one is in this ranking yet.",
     "noWod": "No WOD in week {{week}}.",
     "final": "Final results: the challenge ended on {{date}}",
@@ -1377,7 +1377,7 @@
       "firstWeek": "The first minimum applies in week 2.",
       "rule": "Next week's minimum = your distance this week + {{step}}. Go beyond the minimum and your distance becomes the new base.",
       "doubleOrNothing": "A first missed minimum gives a double or nothing: the next week, you need twice the missed target. Make it and the following minimum goes back to the missed target + {{step}}; miss it and you are eliminated. One chance per challenge: a second missed minimum, or the last week's, eliminates you directly. The missed week and the double-or-nothing week give you no elimination medal.",
-      "ranking": "Your starting week is week 1, or the week you joined. Each week, the km above your starting week add to your progress; a week below it takes nothing away. The missed week and the double-or-nothing week do not count. With equal progress, the most total km comes first."
+      "ranking": "Your starting week is week 1, or the week you joined. Each following week, the km above the previous week add to your progress; a week below it takes nothing away. The missed week and the double-or-nothing week do not count. Once the double is made, the week after is measured against the missed target. With equal progress, the most total km comes first."
     },
     "overall": {
       "name": "Overall",
@@ -1394,7 +1394,15 @@
       "bronze": "Br.",
       "out": "Abandoned"
     },
-    "elevation": "{{elevation}} climbed"
+    "elevation": "{{elevation}} climbed",
+    "view": "Leaderboard view",
+    "total": "Total",
+    "byWeek": "By week",
+    "week": "Week",
+    "weekOption": "{{week}} · {{start}} – {{end}}",
+    "weekUpcoming": "This week has not started yet.",
+    "weekProvisional": "Provisional: this ranking may still change until {{date}}, challenge time.",
+    "weekEmpty": "No one is ranked this week."
   },
   "sheet": {
     "close": "Close"

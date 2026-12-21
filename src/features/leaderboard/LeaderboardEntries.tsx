@@ -25,6 +25,8 @@ interface EntryProps {
    * name the entry shows: the entry is then a button.
    */
   onOpen?: ((name: string) => void) | undefined;
+  /** The ranking of one week: in the elimination, its value is the week's progress. */
+  weekly?: boolean;
 }
 
 interface RankedProps extends EntryProps {
@@ -163,13 +165,15 @@ export function EmptyPodium() {
  * A card of a category's podium, with the participant's value, and in the
  * elimination their week (status, minimum, bar) and the detail under it.
  */
-export function PodiumCard({ entry, type, score, ...props }: RankedProps) {
+export function PodiumCard({ entry, type, score, weekly, ...props }: RankedProps) {
   const value = useEntryValue(type, entry.value);
   return (
     <PodiumBox entry={entry} {...props}>
       {score}
       <span className="text-sm font-bold tabular-nums">
-        <ProgressValue entry={entry}>{value}</ProgressValue>
+        <ProgressValue entry={entry} weekly={weekly && type === 'elimination'}>
+          {value}
+        </ProgressValue>
         <ProvisionalPoints points={entry.provisional_points} />
       </span>
       {entry.elimination && (
@@ -181,11 +185,20 @@ export function PodiumCard({ entry, type, score, ...props }: RankedProps) {
 
 /**
  * An entry's value: a survivor's total progress ("+2,5 km", "de
- * progression" under it), which ranks them, else `children`, its value.
+ * progression" under it), or the progress of the week (`weekly`, may be
+ * below 0), which ranks them, else `children`, its value.
  */
-function ProgressValue({ entry, children }: { entry: LeaderboardEntry; children: ReactNode }) {
+function ProgressValue({
+  entry,
+  weekly,
+  children,
+}: {
+  entry: LeaderboardEntry;
+  weekly?: boolean | undefined;
+  children: ReactNode;
+}) {
   const { t, i18n } = useTranslation();
-  const meters = progressAsValue(entry.elimination);
+  const meters = weekly ? entry.value : progressAsValue(entry.elimination);
   if (meters === null) return children;
   return (
     <>
@@ -203,7 +216,16 @@ function ProgressValue({ entry, children }: { entry: LeaderboardEntry; children:
  * A row of the full ranking: the rank written as text (1, 1, 3), as the
  * server gives it, and in the elimination the week of the participant.
  */
-export function LeaderboardRow({ entry, type, me, href, onOpen, tied, score }: RankedProps) {
+export function LeaderboardRow({
+  entry,
+  type,
+  me,
+  href,
+  onOpen,
+  tied,
+  score,
+  weekly,
+}: RankedProps) {
   const { t } = useTranslation();
   const name = useEntryName(entry.user, me);
   const value = useEntryValue(type, entry.value);
@@ -229,7 +251,9 @@ export function LeaderboardRow({ entry, type, me, href, onOpen, tied, score }: R
       </span>
       {score}
       <span className="shrink-0 text-right font-bold tabular-nums">
-        <ProgressValue entry={entry}>{value}</ProgressValue>
+        <ProgressValue entry={entry} weekly={weekly && type === 'elimination'}>
+          {value}
+        </ProgressValue>
         <ProvisionalPoints points={entry.provisional_points} />
       </span>
     </EntryBox>

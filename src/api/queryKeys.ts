@@ -48,10 +48,11 @@ export const queryKeys = {
       ['challenges', challengeId, 'participants', { size }] as const,
     wods: (challengeId: string) => ['challenges', challengeId, 'wods'] as const,
     leaderboard: (challengeId: string) => ['challenges', challengeId, 'leaderboard'] as const,
-    // One category (one division of the WOD, in general or of a week), one cache per page size, under the
+    // One category (one division of the WOD), one cache per page size, under the
     // leaderboard: invalidating it reloads them too. Their data is paged (infinite
     // query), not a whole Leaderboard: never read them by the leaderboard's prefix.
-    // The overall ranking is one of them (category "overall").
+    // The overall ranking is one of them (category "overall"); a week of a
+    // category has its own cache too.
     leaderboardCategory: (
       challengeId: string,
       category: string,

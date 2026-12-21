@@ -43,14 +43,14 @@ export function shownDivision(
 }
 
 /**
- * The week of the WOD ranked: the one of the address (?week=) when it has
- * started, else none, for the general ranking.
+ * The week ranked: the one of the address (?week=) when it is one of `weeks`
+ * (the started ones for the WOD), else none, for the ranking in total.
  */
 export function shownWeek(
-  started: readonly { number: number }[],
+  weeks: readonly { number: number }[],
   asked: string | null,
 ): number | undefined {
-  return started.find(({ number }) => String(number) === asked)?.number;
+  return weeks.find(({ number }) => String(number) === asked)?.number;
 }
 
 /**

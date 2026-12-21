@@ -1036,7 +1036,7 @@
         "explanation": "{{sport}} seulement, en distance réelle. Chaque semaine, il faut au moins égaler la semaine précédente plus une hausse. Un premier minimum manqué donne un quitte ou double : la semaine suivante, il faut faire le double de l'objectif manqué, sinon on est éliminé de cette catégorie. Une seule chance par défi ; manquer le minimum de la dernière semaine élimine directement.",
         "firstWeekMinimum": "En semaine 1, il faut au moins {{minimum}}, sauf si l'on arrive après le début du défi.",
         "firstWeekFree": "Pas d'élimination en semaine 1.",
-        "totalProgress": "La plus forte progression gagne : chaque semaine, les km au-dessus de ta semaine de départ s'additionnent ; une semaine en dessous ne retire rien.",
+        "totalProgress": "La plus forte progression gagne : chaque semaine, les km au-dessus de la semaine d'avant s'additionnent ; une semaine en dessous ne retire rien.",
         "example": "{{done}} en semaine {{week}} → au moins <b>{{needed}}</b> en semaine {{next}}",
         "exampleTitle": "Exemple"
       },
@@ -1398,8 +1398,8 @@
     "period": "Période du classement",
     "general": "Général",
     "byWod": "Par WOD",
-    "weekProvisional": "Ici, le rang porte sur les points de la semaine {{week}} seulement. Ils sont provisoires jusqu'à 7 h le premier jour de la semaine suivante, heure du défi ({{zone}}).",
-    "weekLocked": "Ici, le rang porte sur les points de la semaine {{week}} seulement. Ils sont acquis.",
+    "wodWeekProvisional": "Ici, le rang porte sur les points de la semaine {{week}} seulement. Ils sont provisoires jusqu'à 7 h le premier jour de la semaine suivante, heure du défi ({{zone}}).",
+    "wodWeekLocked": "Ici, le rang porte sur les points de la semaine {{week}} seulement. Ils sont acquis.",
     "emptyDivision": "Personne n'est encore dans ce classement.",
     "noWod": "Pas de WOD en semaine {{week}}.",
     "final": "Résultats définitifs : le défi s'est terminé le {{date}}",
@@ -1419,7 +1419,7 @@
       "firstWeek": "Le premier minimum s'applique en semaine 2.",
       "rule": "Le minimum de la semaine suivante = ta distance de cette semaine + {{step}}. Si tu fais plus que le minimum, ta distance devient la nouvelle base.",
       "doubleOrNothing": "Un premier minimum manqué donne un quitte ou double : la semaine suivante, il faut le double de l'objectif manqué. Réussi, le minimum d'après revient à l'objectif manqué + {{step}} ; manqué, c'est l'élimination. Une seule chance par défi : un deuxième minimum manqué, ou celui de la dernière semaine, élimine directement. La semaine manquée et celle du quitte ou double ne te donnent aucune médaille d'élimination.",
-      "ranking": "Ta semaine de départ est la semaine 1, ou celle de ton arrivée. Chaque semaine, les km au-dessus de ta semaine de départ s'ajoutent à ta progression ; une semaine en dessous ne retire rien. La semaine manquée et celle du quitte ou double ne comptent pas. À progression égale, le plus de km cumulés passe devant."
+      "ranking": "Ta semaine de départ est la semaine 1, ou celle de ton arrivée. Chaque semaine suivante, les km au-dessus de la semaine d'avant s'ajoutent à ta progression ; une semaine en dessous ne retire rien. La semaine manquée et celle du quitte ou double ne comptent pas. Quand le double est réussi, la semaine d'après se mesure contre l'objectif manqué. À progression égale, le plus de km cumulés passe devant."
     },
     "overall": {
       "name": "Général",
@@ -1436,7 +1436,15 @@
       "bronze": "Br.",
       "out": "Abandons"
     },
-    "elevation": "{{elevation}} D+"
+    "elevation": "{{elevation}} D+",
+    "view": "Vue du classement",
+    "total": "Total",
+    "byWeek": "Par semaine",
+    "week": "Semaine",
+    "weekOption": "{{week}} · {{start}} – {{end}}",
+    "weekUpcoming": "Cette semaine n'a pas encore commencé.",
+    "weekProvisional": "Provisoire : ce classement peut encore changer jusqu'au {{date}}, heure du défi.",
+    "weekEmpty": "Personne n'est classé cette semaine."
   },
   "sheet": {
     "close": "Fermer"

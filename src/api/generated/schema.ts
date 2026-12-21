@@ -471,7 +471,7 @@ export interface paths {
          *     equal ones still sharing a rank.
          *
          *     In the `elimination` category, `elimination` gives the live situation: the
-         *     survivors first, by total progress over their base week
+         *     survivors first, by total progress, week over week
          *     (`progress_meters`) then by distance, or by distance alone in a
          *     challenge whose `elimination_ranking` is `cumulative_distance`
          *     (finished before the rule); then the participants in a
@@ -2509,6 +2509,10 @@ export interface components {
          *     `max_value` or `max_unit` in their results. When the account of the
          *     activity is deleted, `old_value` and `new_value` are emptied
          *     (`{}`); a null one stays null.
+         *
+         *     For a `wod.update` line that changes `parts`, `old_value` and
+         *     `new_value` also hold `format`, even unchanged: how the exercises
+         *     read depends on it. Older lines may lack it.
          */
         AdminAction: {
             /** Format: uuid */
@@ -2526,11 +2530,11 @@ export interface components {
             target_id: string;
             /** @description Every challenge the change touches; empty when it touches none. */
             challenge_ids: string[];
-            /** @description What the change replaced, the fields it changed only; null when it created the target. */
+            /** @description What the change replaced, the fields it changed only (and `format` with `parts`, above); null when it created the target. */
             old_value: {
                 [key: string]: unknown;
             } | null;
-            /** @description What the change wrote, the fields it changed only; null when it removed the target. */
+            /** @description What the change wrote, the fields it changed only (and `format` with `parts`, above); null when it removed the target. */
             new_value: {
                 [key: string]: unknown;
             } | null;
@@ -3257,7 +3261,7 @@ export interface components {
             number: number;
             /**
              * @description The week is locked (7 am, local time, on the first day of the next
-             *     week); its points are provisional until then.
+             *     week); its ranking is provisional until then.
              */
             locked: boolean;
         };
@@ -3349,12 +3353,12 @@ export interface components {
             /**
              * @description Without `limit`, every participant but the deleted accounts (those
              *     of the `division` for the `men` and `women` rankings; those ranked
-             *     in it for a week or a WOD of the `wod` category); with
+             *     in it for a week of any category or a WOD); with
              *     `limit`, a page of the lines after the podium. Ranked ones first,
              *     best first; abandoned ones last. `value` is in seconds for
              *     `cumulative_time`, in meters for `cumulative_distance`,
              *     `elimination` and `cumulative_elevation`, in points acquired for
-             *     `points` and `wod` (for a week or a WOD of `wod`, its points,
+             *     `points` and `wod` (for a week of either or a WOD, its points,
              *     provisional until the week locks).
              */
             entries: components["schemas"]["LeaderboardEntry"][];
@@ -3463,7 +3467,7 @@ export interface components {
             /**
              * @description The minimum of the week (README §2.3); in a double-or-nothing
              *     week, twice the missed minimum. Until the week before locks, it
-             *     may still rise. Null in a week 1 not judged.
+             *     may still rise. Null in a week not judged.
              */
             minimum_meters: number | null;
             /**
@@ -3471,14 +3475,16 @@ export interface components {
              *     first time, which gave the double-or-nothing week after it;
              *     `eliminated`: the week of the elimination (after a missed double,
              *     the double-or-nothing week); `in_progress`: not locked yet;
-             *     `not_judged`: a week 1 without minimum (joined after the start,
-             *     or week 1 of the challenge not judged).
+             *     `not_judged`: a week without minimum (week 1 for one who joined
+             *     after the start or in a challenge whose week 1 is not judged, and
+             *     every week before the one they joined in).
              * @enum {string}
              */
             outcome: "reached" | "missed" | "eliminated" | "in_progress" | "not_judged";
             /**
-             * @description What the distance of the week is above the distance of the base
-             *     week, 0 under it (README §2.3), when the week counts; null when
+             * @description What the distance of the week is above the distance of the week
+             *     before, or above the missed minimum for the week after a reached
+             *     double, 0 under it (README §2.3), when the week counts; null when
              *     it does not, and in a challenge whose `elimination_ranking` is
              *     `cumulative_distance`.
              */
@@ -3541,7 +3547,11 @@ export interface components {
             /** @description Null for a participant who abandoned. */
             rank: number | null;
             user: components["schemas"]["LeaderboardUser"];
-            /** @description Null for a participant who abandoned. */
+            /**
+             * @description Null for a participant who abandoned. 0 or more, except in the
+             *     ranking of a week of the `elimination` category (`week` of
+             *     `getLeaderboard`), whose progress of the week may be below 0.
+             */
             value: number | null;
             abandoned: boolean;
             /** @description Only in the `elimination` category, and null for a participant who abandoned. */
@@ -3551,7 +3561,7 @@ export interface components {
              *     started but not locked yet, not counted in `value` nor in the
              *     rank. Null in the other categories, for a participant who
              *     abandoned, once every started week is locked, in the frozen
-             *     results, and in the rankings of a week or a WOD of the `wod` category.
+             *     results, and in the rankings of a week or of a WOD.
              */
             provisional_points: number | null;
             /**
@@ -3622,15 +3632,16 @@ export interface components {
              * @description The total progress that ranks a survivor (README §2.3): the sum,
              *     over each week after their base week (week 1, or the week they
              *     joined in) up to the current one, of what its distance is above
-             *     the distance of the base week, 0 for a week under it: never below
-             *     0. 0 during the base week; at the start of a week, that week
-             *     counts 0 until its distance passes the base. After the end of the
-             *     challenge, the final score. The missed week and the
+             *     the distance of the week before, 0 for a week under it: never
+             *     below 0. Without a double-or-nothing, once the weeks are locked,
+             *     the last week minus the base week. 0 during the base week; at the start of a week, that week
+             *     counts 0 until its distance passes the week before. After the end
+             *     of the challenge, the final score. The missed week and the
              *     double-or-nothing week of a participant who had one never count,
-             *     and when the missed week is
-             *     the base week, the base is the missed minimum, not the distance
-             *     covered. Given in a double-or-nothing week too, where it does not
-             *     rank (`double_or_nothing`). Null when eliminated, before the
+             *     and the week after a reached double counts from the missed
+             *     minimum, not the distance of the double. Given in a
+             *     double-or-nothing week too, where it does not rank
+             *     (`double_or_nothing`). Null when eliminated, before the
              *     start, and in a challenge whose `elimination_ranking` is
              *     `cumulative_distance`.
              */
@@ -5343,12 +5354,30 @@ export interface operations {
                  */
                 division?: "men" | "women" | "scratch";
                 /**
-                 * @description The number of the week whose points rank the `wod` category;
-                 *     without, the general rankings. Only with `category=wod`, and a
-                 *     week of the challenge that has started (otherwise 400
-                 *     `validation_failed` on `week`; on `category` for a challenge
-                 *     without a `wod` category). With `cursor`, the week of the cursor
-                 *     (otherwise 400 `validation_failed` on `cursor`).
+                 * @description The number of the week whose result ranks `category`; without,
+                 *     the rankings of the whole challenge. Only with `category`, other
+                 *     than `overall`, and a week of the challenge that has started
+                 *     (otherwise 400 `validation_failed` on `week`). A category not in
+                 *     the challenge answers 400 `validation_failed` on `category`. With
+                 *     `cursor`, the week of the cursor (otherwise 400
+                 *     `validation_failed` on `cursor`).
+                 *
+                 *     In the `wod` category, the points of the week rank its three
+                 *     rankings. In another category, the ranking of the week is that of
+                 *     its weekly podium (README §2.3): `value` is the time, distance or
+                 *     elevation gain of the week, the points of the week in the
+                 *     `points` category (provisional until the week locks), the
+                 *     progress of the week in the `elimination` category (it may be 0
+                 *     or less: never on the podium). Only the participants ranked in
+                 *     the week are listed: in the `elimination` category, neither one
+                 *     in their base week, nor one eliminated from their elimination
+                 *     week on, nor the weeks around a double or nothing (`me` is then
+                 *     null); one who abandoned once the week was locked is ranked
+                 *     there, with `abandoned` false. `elimination` and
+                 *     `provisional_points` are null, `overall` too. Once the results
+                 *     are frozen, the `wod` category is read in them; the others are
+                 *     still computed from the activities. In both, a deleted account is
+                 *     left out and the participants after it move up.
                  */
                 week?: number;
                 /** @description How many lines after the podium; without, every line. Required with `cursor`. */
