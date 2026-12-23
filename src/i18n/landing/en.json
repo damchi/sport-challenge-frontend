@@ -54,7 +54,7 @@
     "always": "Always included",
     "optional": "Optional",
     "time": {
-      "text": "Every activity counts, every sport included: running, yoga, climbing, rowing…",
+      "text": "Every activity counts, every sport included: running, yoga, climbing, rowing… A walk counts at most the time it would have taken at 4 km/h: 9 km walked in 4 h count as 2 h 15. Except in a walking challenge, where every minute counts.",
       "win": "Most time wins."
     },
     "distance": {
@@ -91,7 +91,7 @@
   "sports": {
     "eyebrow": "Every sport",
     "title": "From yoga to rowing, it all counts",
-    "lede": "Every minute counts toward total time, and every km toward total distance, whatever the sport. One exception: 1 km of cycling counts as 0.3 km, except in a cycling challenge.",
+    "lede": "Every minute counts toward total time, and every km toward total distance, whatever the sport. Two exceptions, lifted in a challenge of that sport: 1 km of cycling counts as 0.3 km, and a walk counts at most the time it would have taken at 4 km/h.",
     "listLabel": "What each sport counts",
     "km": "km",
     "timeOnly": "time",

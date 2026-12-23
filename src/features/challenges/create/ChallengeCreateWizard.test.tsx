@@ -634,6 +634,11 @@ describe('ChallengeCreateWizard', () => {
       }
       expect(screen.getByText('Toujours inclus')).toBeInTheDocument();
       expect(screen.queryByRole('switch', { name: 'Temps cumulé' })).not.toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Le temps total de toutes les activités, tous sports confondus. Une séance de marche compte au plus le temps qu'elle aurait pris à 4 km/h.",
+        ),
+      ).toBeInTheDocument();
       expect(screen.getByRole('switch', { name: 'Distance cumulée' })).not.toBeChecked();
       expect(screen.getByRole('switch', { name: 'Distance cumulée' })).toHaveAccessibleDescription(
         'Les km de toutes les activités à distance, tous sports confondus. 1 km de vélo compte pour 0,3\u202fkm.',
@@ -645,6 +650,19 @@ describe('ChallengeCreateWizard', () => {
         'Le dénivelé positif de toutes les activités qui en ont un, tous sports confondus, en mètres réels.',
       );
       expect(screen.queryAllByRole('spinbutton')).toHaveLength(0);
+    });
+
+    it('announces no walking cap in a walking challenge', async () => {
+      renderWizard();
+      await fillInfoStep();
+      await fillDurationStep();
+      await screen.findByRole('combobox', { name: 'Sport de référence' });
+
+      fireEvent.change(reference(), { target: { value: 'walk' } });
+
+      expect(
+        screen.getByText('Le temps total de toutes les activités, tous sports confondus.'),
+      ).toBeInTheDocument();
     });
 
     it('adds the total elevation gain without settings', async () => {

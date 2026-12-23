@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
 import { useSports } from '../../../api/hooks/useSports';
-import { weightedSports } from '../../../domain/challengeCreate';
-import { formatKm } from '../../../domain/format/distance';
+import { cappedSports, weightedSports } from '../../../domain/challengeCreate';
+import { formatKm, formatSpeed } from '../../../domain/format/distance';
 import { useSportName } from '../create/useSportName';
 
 type CategoryType = ChallengeDetail['categories'][number]['type'];
@@ -54,7 +54,8 @@ const CATEGORY_EXPLANATIONS: Record<CategoryType, string> = {
  * biggest total progress wins (total_progress); nothing for a challenge
  * ranked by cumulated km, whose « wins » line says it, nor when not known.
  * The cumulative distance adds what 1 km of each sport counts, from the
- * catalogue, once it is loaded.
+ * catalogue, once it is loaded; the cumulative time, the speed at which
+ * each capped sport counts at most.
  */
 export function useCategoryExplanation(): (
   type: CategoryType,
@@ -80,6 +81,16 @@ export function useCategoryExplanation(): (
               }),
             );
       return [explanation, ...factors].join(' ');
+    }
+    if (type === 'cumulative_time' && sports.data) {
+      const caps = cappedSports(sports.data, referenceSport).map((sport) =>
+        t('challengeCreate.categories.time.cap', {
+          sport: sportName(sport.code).toLocaleLowerCase(language),
+          // 1000 m in max_pace_seconds_per_km seconds, in m/s.
+          speed: formatSpeed(1000 / sport.max_pace_seconds_per_km, language),
+        }),
+      );
+      return [explanation, ...caps].join(' ');
     }
     if (type !== 'elimination') return explanation;
     const sentences = [explanation];

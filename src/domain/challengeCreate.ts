@@ -77,6 +77,23 @@ export function weightedSports<S extends { code: string; distance_factor: number
   return weighted.some((sport) => sport.code === referenceSport) ? [] : weighted;
 }
 
+/**
+ * The sports whose time counts at most their distance at a pace in the
+ * cumulative time (catalogue's `max_pace_seconds_per_km`, walk 900 s/km);
+ * none in a challenge whose reference sport is one of them (README of the
+ * API §2.4 bis).
+ */
+export function cappedSports<S extends { code: string; max_pace_seconds_per_km: number | null }>(
+  sports: readonly S[],
+  referenceSport: string,
+): (S & { max_pace_seconds_per_km: number })[] {
+  const capped = sports.filter(
+    (sport): sport is S & { max_pace_seconds_per_km: number } =>
+      sport.max_pace_seconds_per_km !== null,
+  );
+  return capped.some((sport) => sport.code === referenceSport) ? [] : capped;
+}
+
 /** Whether a criterion of the points is offered, given the reference sport. */
 export function criterionOffered(criterion: string, withDistance: boolean): boolean {
   return withDistance || !DISTANCE_CRITERIA.includes(criterion);

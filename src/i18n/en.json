@@ -996,6 +996,7 @@
       "time": {
         "name": "Total time",
         "explanation": "The total time of all activities, every sport included.",
+        "cap": "A {{sport}} session counts at most the time it would have taken at {{speed}}.",
         "always": "Always included"
       },
       "distance": {

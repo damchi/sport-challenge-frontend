@@ -1,4 +1,5 @@
 import {
+  cappedSports,
   changedCreationWods,
   challengeCreateRequest,
   formFieldOf,
@@ -65,6 +66,38 @@ describe('referenceHasDistance', () => {
     expect(referenceHasDistance(SPORTS, 'yoga')).toBe(false);
     expect(referenceHasDistance(SPORTS, 'ride')).toBe(true);
     expect(referenceHasDistance([], 'run')).toBe(true);
+  });
+});
+
+describe('cappedSports', () => {
+  const catalogue = [
+    { code: 'walk', max_pace_seconds_per_km: 900 },
+    { code: 'run', max_pace_seconds_per_km: null },
+    { code: 'hike', max_pace_seconds_per_km: null },
+  ];
+
+  it('gives the capped sports in a challenge of another sport', () => {
+    expect(cappedSports(catalogue, 'run')).toEqual([
+      { code: 'walk', max_pace_seconds_per_km: 900 },
+    ]);
+    expect(cappedSports(catalogue, 'hike')).toEqual([
+      { code: 'walk', max_pace_seconds_per_km: 900 },
+    ]);
+  });
+
+  it('gives none for an empty catalogue or when no sport is capped', () => {
+    expect(cappedSports([], 'run')).toEqual([]);
+    expect(cappedSports([{ code: 'run', max_pace_seconds_per_km: null }], 'run')).toEqual([]);
+  });
+
+  it('keeps the caps when the reference sport is not in the catalogue', () => {
+    expect(cappedSports(catalogue, 'swim')).toEqual([
+      { code: 'walk', max_pace_seconds_per_km: 900 },
+    ]);
+  });
+
+  it('gives none in a challenge whose reference sport is capped', () => {
+    expect(cappedSports(catalogue, 'walk')).toEqual([]);
   });
 });
 
