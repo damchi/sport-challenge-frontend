@@ -307,7 +307,7 @@ function Categories({
             id="distance"
             Icon={CATEGORY_ICONS.cumulative_distance}
             name={t('challengeCreate.categories.distance.name')}
-            explanation={t('challengeCreate.categories.distance.explanation')}
+            explanation={explanation('cumulative_distance', reference)}
             toggle="cumulative_distance"
             on={distance}
             offered={withDistance}

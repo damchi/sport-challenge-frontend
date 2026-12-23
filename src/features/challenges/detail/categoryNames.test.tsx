@@ -1,12 +1,52 @@
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import i18n from 'i18next';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { AppProviders } from '../../../test/AppProviders';
+import { createFakeAuth } from '../../../test/fakeAuth';
 import { useCategoryExplanation } from './categoryNames';
+
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>
+    {children}
+  </AppProviders>
+);
 
 describe('useCategoryExplanation', () => {
   afterEach(() => i18n.changeLanguage('fr'));
 
-  const explain = () => renderHook(() => useCategoryExplanation()).result.current;
+  const explain = () => renderHook(() => useCategoryExplanation(), { wrapper }).result.current;
+
+  /** The cumulative distance's sentence once the sports are loaded. */
+  async function distanceRule(referenceSport: string) {
+    const { result } = renderHook(() => useCategoryExplanation(), { wrapper });
+    await waitFor(() =>
+      expect(result.current('cumulative_distance', referenceSport)).not.toBe(
+        i18n.t('challengeCreate.categories.distance.explanation'),
+      ),
+    );
+    return result.current('cumulative_distance', referenceSport).replace(/[\u00a0\u202f]/g, ' ');
+  }
+
+  it('weighs the ride in the cumulative distance of a challenge of another sport', async () => {
+    expect(await distanceRule('run')).toBe(
+      'Les km de toutes les activités à distance, tous sports confondus. 1 km de vélo compte pour 0,3 km.',
+    );
+    await i18n.changeLanguage('en');
+    expect(await distanceRule('run')).toBe(
+      'The km of all distance activities, every sport included. 1 km of cycling counts as 0.3 km.',
+    );
+  });
+
+  it('counts every km as 1 km in a ride challenge', async () => {
+    expect(await distanceRule('ride')).toBe(
+      'Les km de toutes les activités à distance, tous sports confondus. Chaque km compte pour 1 km.',
+    );
+    await i18n.changeLanguage('en');
+    expect(await distanceRule('ride')).toBe(
+      'The km of all distance activities, every sport included. Every km counts as 1 km.',
+    );
+  });
 
   it('says nothing of week 1 when its minimum is not known', () => {
     const rule = explain()('elimination', 'run');

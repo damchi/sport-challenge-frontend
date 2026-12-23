@@ -1030,7 +1030,9 @@
       },
       "distance": {
         "name": "Distance cumulée",
-        "explanation": "Les km de toutes les activités à distance, tous sports confondus : chaque km compte pour 1 km."
+        "explanation": "Les km de toutes les activités à distance, tous sports confondus.",
+        "factor": "1 km de {{sport}} compte pour {{distance}}.",
+        "realKm": "Chaque km compte pour 1 km."
       },
       "elimination": {
         "explanation": "{{sport}} seulement, en distance réelle. Chaque semaine, il faut au moins égaler la semaine précédente plus une hausse. Un premier minimum manqué donne un quitte ou double : la semaine suivante, il faut faire le double de l'objectif manqué, sinon on est éliminé de cette catégorie. Une seule chance par défi ; manquer le minimum de la dernière semaine élimine directement.",
@@ -1082,7 +1084,7 @@
       "excluded": "Non inclus",
       "excludedFeminine": "Non incluse",
       "timeDetail": "Tous sports confondus",
-      "distanceDetail": "Tous sports, en km réels",
+      "distanceDetail": "Tous sports confondus",
       "eliminationDetail": "{{sport}} seulement, au moins {{minimum}} en semaine 1 · la plus forte progression gagne",
       "elevationDetail": "Tous sports, en mètres réels",
       "podium_5": "Top 5 · 10 à 2 points",

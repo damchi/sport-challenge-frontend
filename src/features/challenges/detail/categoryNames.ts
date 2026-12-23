@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
+import { useSports } from '../../../api/hooks/useSports';
+import { weightedSports } from '../../../domain/challengeCreate';
 import { formatKm } from '../../../domain/format/distance';
 import { useSportName } from '../create/useSportName';
 
@@ -51,6 +53,8 @@ const CATEGORY_EXPLANATIONS: Record<CategoryType, string> = {
  * nothing when it is not known (undefined). Then, from `ranking`, that the
  * biggest total progress wins (total_progress); nothing for a challenge
  * ranked by cumulated km, whose « wins » line says it, nor when not known.
+ * The cumulative distance adds what 1 km of each sport counts, from the
+ * catalogue, once it is loaded.
  */
 export function useCategoryExplanation(): (
   type: CategoryType,
@@ -60,8 +64,23 @@ export function useCategoryExplanation(): (
 ) => string {
   const { t, i18n } = useTranslation();
   const sportName = useSportName();
+  const sports = useSports();
+  const language = i18n.resolvedLanguage ?? 'fr';
   return (type, referenceSport, firstWeekMinimumMeters, ranking) => {
     const explanation = t(CATEGORY_EXPLANATIONS[type], { sport: sportName(referenceSport) });
+    if (type === 'cumulative_distance' && sports.data) {
+      const weighted = weightedSports(sports.data, referenceSport);
+      const factors =
+        weighted.length === 0
+          ? [t('challengeCreate.categories.distance.realKm')]
+          : weighted.map((sport) =>
+              t('challengeCreate.categories.distance.factor', {
+                sport: sportName(sport.code).toLocaleLowerCase(language),
+                distance: formatKm(sport.distance_factor, language),
+              }),
+            );
+      return [explanation, ...factors].join(' ');
+    }
     if (type !== 'elimination') return explanation;
     const sentences = [explanation];
     if (firstWeekMinimumMeters === null) {
@@ -69,7 +88,7 @@ export function useCategoryExplanation(): (
     } else if (firstWeekMinimumMeters !== undefined) {
       sentences.push(
         t('challengeCreate.categories.elimination.firstWeekMinimum', {
-          minimum: formatKm(firstWeekMinimumMeters / 1000, i18n.resolvedLanguage ?? 'fr'),
+          minimum: formatKm(firstWeekMinimumMeters / 1000, language),
         }),
       );
     }

@@ -58,7 +58,7 @@
       "win": "Le plus de temps gagne."
     },
     "distance": {
-      "text": "Chaque km compte pour 1 km, quel que soit le sport : 10 km de vélo valent 10 km de course.",
+      "text": "Les km de tous les sports comptent, mais 1 km de vélo compte pour 0,3 km : 10 km de vélo valent 3 km de course. Sauf dans un défi vélo, où chaque km compte pour 1 km.",
       "win": "Le plus de km gagne."
     },
     "elimination": {
@@ -91,7 +91,7 @@
   "sports": {
     "eyebrow": "Tous les sports",
     "title": "Du yoga à l'aviron, tout compte",
-    "lede": "Chaque minute compte pour le temps cumulé, et chaque km compte pour 1 km dans la distance cumulée, quel que soit le sport.",
+    "lede": "Chaque minute compte pour le temps cumulé, et chaque km pour la distance cumulée, quel que soit le sport. Seule exception : 1 km de vélo compte pour 0,3 km, sauf dans un défi vélo.",
     "listLabel": "Ce que compte chaque sport",
     "km": "km",
     "timeOnly": "temps",

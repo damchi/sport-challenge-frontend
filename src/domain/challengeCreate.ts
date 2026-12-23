@@ -64,6 +64,19 @@ export function referenceHasDistance(sports: readonly CatalogueSport[], code: st
   return sports.find((sport) => sport.code === code)?.distance_mode !== 'none';
 }
 
+/**
+ * The sports whose km count for something else than 1 km in the cumulative
+ * distance (catalogue's `distance_factor`, ride 0.3); none in a challenge
+ * whose reference sport is one of them (README of the API §2.4).
+ */
+export function weightedSports<S extends { code: string; distance_factor: number }>(
+  sports: readonly S[],
+  referenceSport: string,
+): S[] {
+  const weighted = sports.filter((sport) => sport.distance_factor !== 1);
+  return weighted.some((sport) => sport.code === referenceSport) ? [] : weighted;
+}
+
 /** Whether a criterion of the points is offered, given the reference sport. */
 export function criterionOffered(criterion: string, withDistance: boolean): boolean {
   return withDistance || !DISTANCE_CRITERIA.includes(criterion);
@@ -215,8 +228,8 @@ export function changedCreationWods(
 
 /**
  * The creation request. The cumulative time is always there: only the
- * categories chosen are sent (`challengeCategories`); every km counts as
- * one, whatever the sport (README §2). The WODs go with a CrossFit challenge
+ * categories chosen are sent (`challengeCategories`); no distance factor,
+ * fixed by the catalogue (README §2). The WODs go with a CrossFit challenge
  * only, in the order added, each on the first day plus its rank (Q-AA).
  */
 export function challengeCreateRequest(
