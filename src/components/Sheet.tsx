@@ -52,7 +52,7 @@ export function Sheet({
         if (pressedOutside.current && event.target === event.currentTarget) onClose();
         pressedOutside.current = false;
       }}
-      className="mx-0 mt-auto mb-0 max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-card bg-surface text-ink backdrop:bg-surface-raised/60 md:m-auto md:max-w-lg md:rounded-card"
+      className="mx-0 mt-auto mb-0 max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain [scrollbar-gutter:stable] rounded-t-card bg-surface text-ink backdrop:bg-surface-raised/60 md:m-auto md:max-w-lg md:rounded-card"
     >
       <div className="p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] md:p-6">
         <div className="flex items-start gap-3">
