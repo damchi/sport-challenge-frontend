@@ -636,7 +636,7 @@ describe('ChallengeCreateWizard', () => {
       expect(screen.queryByRole('switch', { name: 'Temps cumulé' })).not.toBeInTheDocument();
       expect(screen.getByRole('switch', { name: 'Distance cumulée' })).not.toBeChecked();
       expect(screen.getByRole('switch', { name: 'Distance cumulée' })).toHaveAccessibleDescription(
-        'Les km de toutes les activités à distance, tous sports confondus : chaque km compte pour 1 km.',
+        'Les km de toutes les activités à distance, tous sports confondus. 1 km de vélo compte pour 0,3\u202fkm.',
       );
       expect(screen.getByRole('switch', { name: 'Course avec élimination' })).not.toBeChecked();
       expect(screen.getByRole('switch', { name: 'Grand prix' })).not.toBeChecked();
@@ -1006,7 +1006,7 @@ describe('ChallengeCreateWizard', () => {
       );
       expect(row('Sport de référence')).toHaveTextContent('Course');
       expect(row('Temps cumulé')).toHaveTextContent('InclusTous sports confondus');
-      expect(row('Distance cumulée')).toHaveTextContent('IncluseTous sports, en km réels');
+      expect(row('Distance cumulée')).toHaveTextContent('IncluseTous sports confondus');
       expect(row('Élimination')).toHaveTextContent(
         '+2,5 km par semaineCourse seulement, au moins 1 km en semaine 1 · la plus forte progression gagne',
       );
@@ -1241,13 +1241,16 @@ describe('ChallengeCreateWizard', () => {
       expect(minSession()).toHaveAttribute('aria-invalid', 'true');
     });
 
-    it('sends the total distance under another reference, every km counting as one', async () => {
+    it('sends the total distance of a ride challenge, every km counting as one', async () => {
       const bodies = answerCreation();
       renderWizard();
       await fillInfoStep();
       await fillDurationStep();
       await addDistance();
       fireEvent.change(reference(), { target: { value: 'ride' } });
+      expect(screen.getByRole('switch', { name: 'Distance cumulée' })).toHaveAccessibleDescription(
+        'Les km de toutes les activités à distance, tous sports confondus. Chaque km compte pour 1 km.',
+      );
       next();
       await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
       expect(row('Sport de référence')).toHaveTextContent('Vélo');

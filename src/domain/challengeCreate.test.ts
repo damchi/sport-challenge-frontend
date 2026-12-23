@@ -7,6 +7,7 @@ import {
   referenceSports,
   sortSportsByName,
   weekRanges,
+  weightedSports,
   withoutDistanceChoices,
   wodOutOfChallenge,
 } from './challengeCreate';
@@ -64,6 +65,37 @@ describe('referenceHasDistance', () => {
     expect(referenceHasDistance(SPORTS, 'yoga')).toBe(false);
     expect(referenceHasDistance(SPORTS, 'ride')).toBe(true);
     expect(referenceHasDistance([], 'run')).toBe(true);
+  });
+});
+
+describe('weightedSports', () => {
+  const catalogue = [
+    { code: 'ride', distance_factor: 0.3 },
+    { code: 'run', distance_factor: 1 },
+    { code: 'yoga', distance_factor: 1 },
+  ];
+
+  it('gives the sports whose km count for less, in a challenge of another sport', () => {
+    expect(weightedSports(catalogue, 'run')).toEqual([{ code: 'ride', distance_factor: 0.3 }]);
+    expect(weightedSports(catalogue, 'yoga')).toEqual([{ code: 'ride', distance_factor: 0.3 }]);
+  });
+
+  it('gives none in a challenge whose reference sport is weighted', () => {
+    expect(weightedSports(catalogue, 'ride')).toEqual([]);
+  });
+
+  it('gives none for an empty catalogue', () => {
+    expect(weightedSports([], 'run')).toEqual([]);
+  });
+
+  it('keeps the weighted sports when the reference sport is not in the catalogue', () => {
+    expect(weightedSports(catalogue, 'crossfit')).toEqual([{ code: 'ride', distance_factor: 0.3 }]);
+  });
+
+  it('gives every weighted sport, and none if the reference is one of them', () => {
+    const several = [...catalogue, { code: 'swim', distance_factor: 2 }];
+    expect(weightedSports(several, 'run').map((sport) => sport.code)).toEqual(['ride', 'swim']);
+    expect(weightedSports(several, 'swim')).toEqual([]);
   });
 });
 

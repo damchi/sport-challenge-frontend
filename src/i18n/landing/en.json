@@ -58,7 +58,7 @@
       "win": "Most time wins."
     },
     "distance": {
-      "text": "Every km counts as 1 km, whatever the sport: 10 km of cycling count as 10 km of running.",
+      "text": "The km of every sport count, but 1 km of cycling counts as 0.3 km: 10 km of cycling count as 3 km of running. Except in a cycling challenge, where every km counts as 1 km.",
       "win": "Most km wins."
     },
     "elimination": {
@@ -91,7 +91,7 @@
   "sports": {
     "eyebrow": "Every sport",
     "title": "From yoga to rowing, it all counts",
-    "lede": "Every minute counts toward total time, and every km counts as 1 km toward total distance, whatever the sport.",
+    "lede": "Every minute counts toward total time, and every km toward total distance, whatever the sport. One exception: 1 km of cycling counts as 0.3 km, except in a cycling challenge.",
     "listLabel": "What each sport counts",
     "km": "km",
     "timeOnly": "time",

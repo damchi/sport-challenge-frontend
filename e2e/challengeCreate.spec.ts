@@ -46,7 +46,7 @@ test('a user creates a challenge and lands on its page', async ({ page }) => {
     reference_sport: 'ride',
     categories: { cumulative_distance: {}, elimination: { step_meters: 2000 } },
   });
-  // Every km counts as one: no distance factor is sent.
+  // The catalogue fixes the distance factors: none is sent.
   expect(body).not.toHaveProperty('distance_factors');
   // The mocks answer the creation with the id of their first challenge.
   await expect(page).toHaveURL('/challenges/00000000-0000-4000-8000-000000000001');

@@ -270,7 +270,7 @@ describe('LandingPage', () => {
   it('switches to English, numbers included', async () => {
     renderLanding();
     expect(
-      screen.getByText(/^Chaque km compte pour 1 km, quel que soit le sport/),
+      screen.getByText(/^Les km de tous les sports comptent, mais 1 km de vélo compte pour 0,3 km/),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('radio', { name: 'English' }));
@@ -281,7 +281,9 @@ describe('LandingPage', () => {
         name: 'Challenge your friends, week after week.',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/^Every km counts as 1 km, whatever the sport/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^The km of every sport count, but 1 km of cycling counts as 0.3 km/),
+    ).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/×|factor/i);
     expect(screen.getByText(/^Week 3 of 4 · ends Sunday, Nov(\.)? 29/)).toBeInTheDocument();
   });

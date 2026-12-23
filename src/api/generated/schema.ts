@@ -2646,6 +2646,18 @@ export interface components {
              */
             distance_mode: "required" | "none" | "optional";
             /**
+             * Format: double
+             * @description What 1 km of this sport counts in the cumulative distance and in
+             *     the `longest_distance` criterion of the points category: 0.3 for
+             *     `ride`, 1 for every other sport. Fixed in the catalogue, never
+             *     chosen by a creator nor an admin. Not applied in a challenge
+             *     whose reference sport has a factor other than 1 (every sport
+             *     counts 1 there); the elimination and the fastest run always count
+             *     the real distance.
+             * @example 0.3
+             */
+            distance_factor: number;
+            /**
              * @description Whether an activity of this sport may have an elevation gain
              *     (`elevation_gain_meters`), with a distance; always false for a
              *     sport without distance.
@@ -3063,8 +3075,11 @@ export interface components {
             cumulative_elevation?: components["schemas"]["CumulativeElevationCreate"];
         };
         /**
-         * @description Cumulative distance: the real distance of every activity that has
-         *     one, whatever its sport (1 km counts 1 km); no settings of its own.
+         * @description Cumulative distance: the distance of every activity that has one,
+         *     whatever its sport, weighed by the `distance_factor` of its sport
+         *     (ride 0.3) and rounded to the meter per activity, except in a
+         *     challenge whose reference sport has a factor other than 1, where
+         *     every sport counts its real distance; no settings of its own.
          */
         CumulativeDistanceCreate: Record<string, never>;
         /**
@@ -3085,8 +3100,9 @@ export interface components {
         PointsCreate: {
             /**
              * @description The longest session by duration (every sport), the longest
-             *     session by real distance (every sport with a distance), the
-             *     number of sessions of at least `min_session_minutes`, the
+             *     session by distance (every sport with a distance, weighed as in
+             *     `CumulativeDistanceCreate`), the number of sessions of at least
+             *     `min_session_minutes`, the
              *     elevation gain of the week (every sport that takes one, in real
              *     meters), the fastest run (the lowest pace of a single `run`
              *     session with a distance, in seconds per km, the lowest winning).
@@ -3356,7 +3372,8 @@ export interface components {
              *     in it for a week of any category or a WOD); with
              *     `limit`, a page of the lines after the podium. Ranked ones first,
              *     best first; abandoned ones last. `value` is in seconds for
-             *     `cumulative_time`, in meters for `cumulative_distance`,
+             *     `cumulative_time`, in equivalent meters for `cumulative_distance`
+             *     (weighed as in `CumulativeDistanceCreate`), in meters for
              *     `elimination` and `cumulative_elevation`, in points acquired for
              *     `points` and `wod` (for a week of either or a WOD, its points,
              *     provisional until the week locks).
@@ -3454,7 +3471,8 @@ export interface components {
             /** @description The week is locked (7 am, local time, on the first day of the next week). */
             locked: boolean;
             /**
-             * @description Seconds (`cumulative_time`), meters (`cumulative_distance`),
+             * @description Seconds (`cumulative_time`), equivalent meters
+             *     (`cumulative_distance`, weighed as in `CumulativeDistanceCreate`),
              *     meters of elevation gain (`cumulative_elevation`), or meters in
              *     the reference sport (`elimination`) of the week; 0 without
              *     activity.
@@ -3531,8 +3549,9 @@ export interface components {
              */
             rank: number | null;
             /**
-             * @description Seconds (`longest_duration`), meters
-             *     (`longest_distance`), sessions (`session_count`), meters of
+             * @description Seconds (`longest_duration`), equivalent meters
+             *     (`longest_distance`, weighed as in `CumulativeDistanceCreate`),
+             *     sessions (`session_count`), meters of
              *     elevation gain (`weekly_elevation`) or seconds per km
              *     (`fastest_run`). Null for a reader who may
              *     not see the activities of the participants (not a participant,
@@ -4143,10 +4162,13 @@ export interface components {
             challenge_id: string;
             challenge_title: string;
             /**
-             * @description The distance brought to the cumulative distance category: the
-             *     real distance of the activity, whatever its sport. Null when the
-             *     challenge has no cumulative distance category or the activity no
-             *     distance.
+             * @description The distance brought to the cumulative distance category, in
+             *     equivalent meters: the distance of the activity weighed by the
+             *     `distance_factor` of its sport and rounded to the meter, as the
+             *     leaderboard counts it (a 50 km ride brings 15 km to a run
+             *     challenge), its real distance in a challenge whose reference
+             *     sport has a factor other than 1. Null when the challenge has no
+             *     cumulative distance category or the activity no distance.
              */
             distance_meters: number | null;
             /** @description The duration brought to the cumulative time category. */

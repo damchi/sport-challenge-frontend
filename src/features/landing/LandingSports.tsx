@@ -2,7 +2,7 @@ import { PencilLine } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { EYEBROW, LANDING_CONTAINER, SECTION, SECTION_TITLE } from './styles';
 
-// Whether the catalogue's sport takes a distance, each km counting as one km;
+// Whether the catalogue's sport takes a distance (ride's km weighed, see the lede);
 // without one, a sport counts in time only (and, for CrossFit, in the
 // categories of a CrossFit challenge). The page is static: it calls no API,
 // every route of which needs a signed-in user.

@@ -1000,7 +1000,9 @@
       },
       "distance": {
         "name": "Total distance",
-        "explanation": "The km of all distance activities, every sport included: every km counts as one."
+        "explanation": "The km of all distance activities, every sport included.",
+        "factor": "1 km of {{sport}} counts as {{distance}}.",
+        "realKm": "Every km counts as 1 km."
       },
       "elimination": {
         "explanation": "{{sport}} only, in real distance. Each week, you must at least match the previous week plus an increase. A first missed minimum gives a double or nothing: the next week, you must do twice the missed target, or you are eliminated from this category. One chance per challenge; missing the last week's minimum eliminates you directly.",
@@ -1051,7 +1053,7 @@
       "excluded": "Not included",
       "excludedFeminine": "Not included",
       "timeDetail": "Every sport included",
-      "distanceDetail": "Every sport, in real km",
+      "distanceDetail": "Every sport included",
       "eliminationDetail": "{{sport}} only, at least {{minimum}} in week 1 · biggest progress wins",
       "elevationDetail": "Every sport, in real meters",
       "podium_5": "Top 5 · 10 to 2 points",
