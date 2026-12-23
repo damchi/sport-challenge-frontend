@@ -297,7 +297,7 @@ function Categories({
             id="time"
             Icon={CATEGORY_ICONS.cumulative_time}
             name={t('challengeCreate.categories.time.name')}
-            explanation={t('challengeCreate.categories.time.explanation')}
+            explanation={explanation('cumulative_time', reference)}
             fixed={always(t('challengeCreate.categories.time.always'))}
             on
             offered={!crossfit}

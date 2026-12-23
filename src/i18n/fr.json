@@ -1026,6 +1026,7 @@
       "time": {
         "name": "Temps cumulé",
         "explanation": "Le temps total de toutes les activités, tous sports confondus.",
+        "cap": "Une séance de {{sport}} compte au plus le temps qu'elle aurait pris à {{speed}}.",
         "always": "Toujours inclus"
       },
       "distance": {

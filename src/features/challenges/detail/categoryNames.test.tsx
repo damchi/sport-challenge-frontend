@@ -48,6 +48,32 @@ describe('useCategoryExplanation', () => {
     );
   });
 
+  /** The cumulative time's sentence once the sports are loaded. */
+  async function timeRule(referenceSport: string) {
+    const { result } = renderHook(() => useCategoryExplanation(), { wrapper });
+    const plain = i18n.t('challengeCreate.categories.time.explanation');
+    await waitFor(() => expect(result.current('cumulative_time', referenceSport)).not.toBe(plain));
+    return result.current('cumulative_time', referenceSport).replace(/[\u00a0\u202f]/g, ' ');
+  }
+
+  it('caps the walk at 4 km/h in the cumulative time of a challenge of another sport', async () => {
+    expect(await timeRule('run')).toBe(
+      "Le temps total de toutes les activités, tous sports confondus. Une séance de marche compte au plus le temps qu'elle aurait pris à 4 km/h.",
+    );
+    await i18n.changeLanguage('en');
+    expect(await timeRule('run')).toBe(
+      'The total time of all activities, every sport included. A walking session counts at most the time it would have taken at 4 km/h.',
+    );
+  });
+
+  it('has no cap in the cumulative time of a walk challenge', async () => {
+    const { result } = renderHook(() => useCategoryExplanation(), { wrapper });
+    await waitFor(() => expect(result.current('cumulative_distance', 'run')).toMatch(/vélo/));
+    expect(result.current('cumulative_time', 'walk')).toBe(
+      i18n.t('challengeCreate.categories.time.explanation'),
+    );
+  });
+
   it('says nothing of week 1 when its minimum is not known', () => {
     const rule = explain()('elimination', 'run');
     expect(rule).toMatch(/^Course seulement, .* élimine directement\.$/);

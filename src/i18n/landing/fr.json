@@ -54,7 +54,7 @@
     "always": "Toujours inclus",
     "optional": "Au choix",
     "time": {
-      "text": "Toutes les activités comptent, tous sports confondus : course, yoga, escalade, aviron…",
+      "text": "Toutes les activités comptent, tous sports confondus : course, yoga, escalade, aviron… Une marche compte au plus le temps qu'elle aurait pris à 4 km/h : 9 km en 4 h comptent pour 2 h 15. Sauf dans un défi marche, où chaque minute compte.",
       "win": "Le plus de temps gagne."
     },
     "distance": {
@@ -91,7 +91,7 @@
   "sports": {
     "eyebrow": "Tous les sports",
     "title": "Du yoga à l'aviron, tout compte",
-    "lede": "Chaque minute compte pour le temps cumulé, et chaque km pour la distance cumulée, quel que soit le sport. Seule exception : 1 km de vélo compte pour 0,3 km, sauf dans un défi vélo.",
+    "lede": "Chaque minute compte pour le temps cumulé, et chaque km pour la distance cumulée, quel que soit le sport. Deux exceptions, levées dans un défi de ce sport : 1 km de vélo compte pour 0,3 km, et une marche compte au plus le temps qu'elle aurait pris à 4 km/h.",
     "listLabel": "Ce que compte chaque sport",
     "km": "km",
     "timeOnly": "temps",

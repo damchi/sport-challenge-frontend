@@ -2658,6 +2658,19 @@ export interface components {
              */
             distance_factor: number;
             /**
+             * @description The pace cap of the time of this sport, in seconds per km: 900
+             *     (4 km/h) for `walk`, null for every other sport. In the
+             *     cumulative time and the time criteria of the points category
+             *     (`longest_duration`, the minimum session of `session_count`), an
+             *     activity of the sport counts at most its distance at this pace,
+             *     rounded to the second per activity. Fixed in the catalogue, never
+             *     chosen by a creator nor an admin. Not applied in a challenge
+             *     whose reference sport has a cap. An activity keeps its real
+             *     duration.
+             * @example 900
+             */
+            max_pace_seconds_per_km: number | null;
+            /**
              * @description Whether an activity of this sport may have an elevation gain
              *     (`elevation_gain_meters`), with a distance; always false for a
              *     sport without distance.
@@ -3063,7 +3076,12 @@ export interface components {
         };
         /**
          * @description The optional categories the creator chooses, each present to be
-         *     part of the challenge; the cumulative time is always there. Absent,
+         *     part of the challenge; the cumulative time is always there: the
+         *     retained duration of every activity, a sport with a
+         *     `max_pace_seconds_per_km` (walk) counting at most its distance at
+         *     that pace, rounded to the second per activity, except in a challenge
+         *     whose reference sport has a pace cap itself, where every activity
+         *     counts its real duration. Absent,
          *     the challenge has the cumulative time only. Frozen at creation. A
          *     CrossFit challenge (`reference_sport` `crossfit`) has the WOD
          *     instead, and takes none of these (absent or empty).
@@ -3099,10 +3117,11 @@ export interface components {
          */
         PointsCreate: {
             /**
-             * @description The longest session by duration (every sport), the longest
+             * @description The longest session by retained duration (every sport, capped as
+             *     the cumulative time in `CategoriesCreate`), the longest
              *     session by distance (every sport with a distance, weighed as in
              *     `CumulativeDistanceCreate`), the number of sessions of at least
-             *     `min_session_minutes`, the
+             *     `min_session_minutes` of retained duration, the
              *     elevation gain of the week (every sport that takes one, in real
              *     meters), the fastest run (the lowest pace of a single `run`
              *     session with a distance, in seconds per km, the lowest winning).
@@ -3115,7 +3134,7 @@ export interface components {
              */
             podium: 5 | 10;
             /**
-             * @description Minimum duration of a session counted by `session_count`, in minutes.
+             * @description Minimum retained duration of a session counted by `session_count`, in minutes (capped as the cumulative time in `CategoriesCreate`).
              * @default 20
              */
             min_session_minutes: number;
@@ -3187,7 +3206,7 @@ export interface components {
              * @enum {integer}
              */
             podium?: 5 | 10;
-            /** @description Points category only, minimum duration of a session counted by `session_count`, in seconds. */
+            /** @description Points category only, minimum retained duration of a session counted by `session_count`, in seconds (capped as the cumulative time in `CategoriesCreate`). */
             min_session_seconds?: number;
         };
         ChallengePage: {
@@ -3371,8 +3390,9 @@ export interface components {
              *     of the `division` for the `men` and `women` rankings; those ranked
              *     in it for a week of any category or a WOD); with
              *     `limit`, a page of the lines after the podium. Ranked ones first,
-             *     best first; abandoned ones last. `value` is in seconds for
-             *     `cumulative_time`, in equivalent meters for `cumulative_distance`
+             *     best first; abandoned ones last. `value` is in retained seconds for
+             *     `cumulative_time` (capped as in `CategoriesCreate`), in
+             *     equivalent meters for `cumulative_distance`
              *     (weighed as in `CumulativeDistanceCreate`), in meters for
              *     `elimination` and `cumulative_elevation`, in points acquired for
              *     `points` and `wod` (for a week of either or a WOD, its points,
@@ -3471,7 +3491,8 @@ export interface components {
             /** @description The week is locked (7 am, local time, on the first day of the next week). */
             locked: boolean;
             /**
-             * @description Seconds (`cumulative_time`), equivalent meters
+             * @description Retained seconds (`cumulative_time`, capped as in
+             *     `CategoriesCreate`), equivalent meters
              *     (`cumulative_distance`, weighed as in `CumulativeDistanceCreate`),
              *     meters of elevation gain (`cumulative_elevation`), or meters in
              *     the reference sport (`elimination`) of the week; 0 without
@@ -3549,7 +3570,8 @@ export interface components {
              */
             rank: number | null;
             /**
-             * @description Seconds (`longest_duration`), equivalent meters
+             * @description Retained seconds (`longest_duration`, capped as the cumulative
+             *     time in `CategoriesCreate`), equivalent meters
              *     (`longest_distance`, weighed as in `CumulativeDistanceCreate`),
              *     sessions (`session_count`), meters of
              *     elevation gain (`weekly_elevation`) or seconds per km
@@ -4171,7 +4193,15 @@ export interface components {
              *     cumulative distance category or the activity no distance.
              */
             distance_meters: number | null;
-            /** @description The duration brought to the cumulative time category. */
+            /**
+             * @description The duration brought to the cumulative time category, in retained
+             *     seconds: at most the distance of the activity at the
+             *     `max_pace_seconds_per_km` of its sport, rounded to the second, as
+             *     the leaderboard counts it (a 4 h walk of 9 km brings 2 h 15 to a
+             *     run challenge), its real duration for a sport without a cap, an
+             *     activity without distance or in a challenge whose reference sport
+             *     has a cap itself. The activity keeps its real `duration_seconds`.
+             */
             duration_seconds: number;
         };
         ActivityPage: {

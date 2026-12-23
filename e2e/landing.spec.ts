@@ -15,6 +15,9 @@ test('a visitor reads the landing page, then starts and lands on their challenge
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: TITLE })).toBeVisible();
   await expect(page).toHaveTitle('Olympish · Des défis sportifs entre amis');
+  await expect(
+    page.getByText(/Une marche compte au plus le temps qu'elle aurait pris à 4 km\/h/),
+  ).toBeVisible();
   // Static: no sign-in page, no API call.
   expect(new URL(page.url()).host).not.toBe(AUTH0_DOMAIN);
   expect(apiCalls).toEqual([]);
@@ -79,6 +82,9 @@ test('the landing page switches to English', async ({ page }) => {
   ).toBeVisible();
   await expect(
     page.getByText(/^The km of every sport count, but 1 km of cycling counts as 0.3 km/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/A walk counts at most the time it would have taken at 4 km\/h/),
   ).toBeVisible();
 });
 

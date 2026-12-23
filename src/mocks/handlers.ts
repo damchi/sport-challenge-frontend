@@ -387,6 +387,15 @@ function mockCategories(
   };
 }
 
+type Sport = SportList['sports'][number];
+
+/** The catalogue's sports, a pace cap null when not given: only the walk has one. */
+function withoutPaceCap(
+  sports: (Omit<Sport, 'max_pace_seconds_per_km'> & Partial<Sport>)[],
+): Sport[] {
+  return sports.map((sport) => ({ max_pace_seconds_per_km: null, ...sport }));
+}
+
 const PAGE_SIZE = 20;
 
 const mockAdminUser = (index: number): AdminUserRef => ({
@@ -1330,7 +1339,7 @@ export const handlers = [
   ),
   http.get('*/api/v1/sports', () =>
     HttpResponse.json<SportList>({
-      sports: [
+      sports: withoutPaceCap([
         {
           code: 'climbing',
           distance_mode: 'none',
@@ -1373,7 +1382,13 @@ export const handlers = [
           elevation_allowed: false,
         },
         { code: 'swim', distance_mode: 'required', distance_factor: 1, elevation_allowed: false },
-        { code: 'walk', distance_mode: 'required', distance_factor: 1, elevation_allowed: true },
+        {
+          code: 'walk',
+          distance_mode: 'required',
+          distance_factor: 1,
+          elevation_allowed: true,
+          max_pace_seconds_per_km: 900,
+        },
         {
           code: 'xc_ski',
           distance_mode: 'required',
@@ -1381,7 +1396,7 @@ export const handlers = [
           elevation_allowed: true,
         },
         { code: 'yoga', distance_mode: 'none', distance_factor: 1, elevation_allowed: false },
-      ],
+      ]),
     }),
   ),
   // The recorded activity as the server answers it, from the request: it
