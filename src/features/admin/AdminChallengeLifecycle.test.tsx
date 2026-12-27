@@ -147,6 +147,23 @@ describe('AdminChallengeLifecycle', () => {
     expect(screen.queryByRole('heading', { level: 2, name: 'Aperçu des changements' })).toBeNull();
   });
 
+  it.each([
+    [422, 'no_creator', /sans aucun créateur qui ait encore un compte/],
+    [422, 'profile_incomplete', /n'a pas complété son profil/],
+    [404, 'user_not_found', /Le compte choisi comme créateur n'existe plus/],
+  ])('says a %i %s refusal of a restore in its own words', async (status, code, expectedText) => {
+    serveChallenge(
+      true,
+      HttpResponse.json({ error: { code, message: 'raw server text' } }, { status }),
+    );
+    renderSheet();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Restaurer le défi' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(expectedText);
+    expect(screen.queryByText('raw server text')).toBeNull();
+  });
+
   it('shows a deleted challenge with what its restore does, and no deletion', async () => {
     serveChallenge(true);
     renderSheet();

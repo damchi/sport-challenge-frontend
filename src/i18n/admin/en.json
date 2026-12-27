@@ -559,7 +559,12 @@
       "title": "Restore “{{title}}”",
       "reasonTitle": "Confirm the restore",
       "confirm": "Restore the challenge",
-      "made": "“{{title}}” is restored and its rankings are recalculated."
+      "made": "“{{title}}” is restored and its rankings are recalculated.",
+      "errors": {
+        "no_creator": "Once restored, this challenge would be upcoming or ongoing without any creator who still has an account: it needs a creator.",
+        "profile_incomplete": "The account chosen as creator has not completed its profile: it cannot join this challenge. Choose another account or first complete its profile from its sheet.",
+        "user_not_found": "The account chosen as creator no longer exists."
+      }
     }
   },
   "wods": {

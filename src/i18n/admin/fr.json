@@ -569,7 +569,12 @@
       "title": "Restaurer « {{title}} »",
       "reasonTitle": "Confirmer la restauration",
       "confirm": "Restaurer le défi",
-      "made": "« {{title}} » est restauré et ses classements sont recalculés."
+      "made": "« {{title}} » est restauré et ses classements sont recalculés.",
+      "errors": {
+        "no_creator": "Restauré, ce défi serait à venir ou en cours sans aucun créateur qui ait encore un compte : il lui faut un créateur.",
+        "profile_incomplete": "Le compte choisi comme créateur n'a pas complété son profil : il ne peut pas rejoindre ce défi. Choisis un autre compte ou complète d'abord son profil depuis sa fiche.",
+        "user_not_found": "Le compte choisi comme créateur n'existe plus."
+      }
     }
   },
   "wods": {

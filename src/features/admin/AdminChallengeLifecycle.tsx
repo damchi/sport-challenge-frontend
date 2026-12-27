@@ -82,6 +82,7 @@ export function AdminChallengeLifecycle({
         change={{ title: t('admin.lifecycle.restore.title', { title }) }}
         reasonTitle={t('admin.lifecycle.restore.reasonTitle')}
         confirmLabel={t('admin.lifecycle.restore.confirm')}
+        errorScope="admin.lifecycle.restore.errors"
         send={send('restore')}
         onDone={() => {
           setMade('restore');
