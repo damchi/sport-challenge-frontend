@@ -415,6 +415,7 @@
       "add": "Add a part",
       "addBefore": "Add a part before the rounds",
       "example": "E.g. 1 km run, then 3 sets.",
+      "lastEmpty": "Add an exercise to the last part, or remove it.",
       "untilEnd": "As many rounds as possible in the time left.",
       "resultForTime": "One result: the total time of the WOD, all parts included.",
       "resultAmrap": "One result: the rounds and reps of the last part."

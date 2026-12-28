@@ -1155,11 +1155,20 @@ describe('sets (Q-AF, SC-WEB-463)', () => {
     expect(sent).toHaveLength(2);
     expect(sent?.[0]).toMatchObject({ rounds: 2 });
     expect(sent?.[1]).not.toHaveProperty('rounds');
-    // An empty last part leaves the one before it last: it repeats, no rounds sent.
-    three.parts = three.parts.slice(0, 2);
-    expect(schema.parse(three).parts).toEqual([
-      { exercises: [{ code: 'thruster', unit: 'reps', quantity: { men: 5 } }] },
-    ]);
+  });
+
+  it('several parts (Q-AH): an amrap whose last part is empty is refused, a for time is not', () => {
+    const two = entry('amrap', {});
+    two.parts = [
+      { ...ONE_SET, sets: '2', exercises: [thruster('5')] },
+      { ...ONE_SET, exercises: [] },
+    ];
+    expect(refusals(two)).toEqual(['parts: wodForm.parts.lastEmpty']);
+    expect(
+      refusals({ ...two, parts: two.parts.map((part) => ({ ...part, exercises: [] })) }),
+    ).toEqual(['parts: wodForm.exercises.required']);
+    const forTime = { ...entry('for_time', {}), parts: two.parts };
+    expect(schema.parse(forTime).parts).toHaveLength(1);
   });
 
   it('spaces around a set count are not a refusal', () => {

@@ -639,6 +639,19 @@ export function wodCreateSchema(days: () => readonly string[]) {
           when: ({ value }) => exercisesRead.safeParse(value).success,
         },
       )
+      // The last part of an AMRAP repeats: left empty, the one before would take
+      // its place and lose its sets (decision of 2026-12-28).
+      .refine(
+        ({ format, parts }) =>
+          format !== 'amrap' ||
+          parts.at(-1)?.exercises.length !== 0 ||
+          parts.every(({ exercises }) => exercises.length === 0),
+        {
+          path: ['parts'],
+          message: 'wodForm.parts.lastEmpty',
+          when: ({ value }) => exercisesRead.safeParse(value).success,
+        },
+      )
       .superRefine((entry, context) => {
         const interval = startInterval(entry);
         for (const { field, message } of formatSettings(entry.format, uncapped(entry, interval))
