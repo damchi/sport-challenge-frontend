@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
-import { matchPath, Outlet, useLocation } from 'react-router';
+import { matchPath, Outlet, useLocation, useMatches } from 'react-router';
 import { MainNav } from '../components/MainNav';
 import { Page } from '../components/Page';
 import { LoadingState } from '../components/states/LoadingState';
 import { inBackground } from '../lib/background';
 import { isWithin, usePendingPath } from '../lib/pendingNavigation';
 import { preloadPages } from './pages';
-import { usePageKey } from './routeHandle';
+import { isRouteHandle, usePageKey } from './routeHandle';
 
 /**
  * Pages of the signed-in app, with the main navigation first in the page
@@ -25,8 +25,13 @@ export function AppShell() {
     { path: '/challenges/:challengeId', end: false },
     useLocation().pathname,
   );
+  // Not from a page of its own below the challenge's address (a WOD's).
+  const inSections = useMatches().some(
+    ({ handle }) => isRouteHandle(handle) && handle.sections === true,
+  );
   const loading =
-    pending !== undefined && !(challenge && isWithin(pending, challenge.pathnameBase));
+    pending !== undefined &&
+    !(inSections && challenge && isWithin(pending, challenge.pathnameBase));
   // Signed in, past the profile: the code of the other pages comes in the
   // background. A signed-out visitor, sent to sign in, downloads none of it,
   // only the code of the page asked for (loaded before RequireAuth renders).
