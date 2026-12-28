@@ -881,6 +881,54 @@ describe('AdminActivityEditor', () => {
       expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
       expect(keys).toEqual(['key-1', 'key-2', 'key-2', 'key-2']);
     });
+
+    it('is new for an entry corrected after no clear answer', async () => {
+      const answers = [
+        undefined,
+        HttpResponse.json({ error: { code: 'internal_error', message: 'Boom' } }, { status: 500 }),
+      ];
+      const sent = serve(() => answers.shift());
+      const keys = keysSent();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fill();
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      const dialog = await confirm("Confirmer l'ajout de l'activité", "Ajouter l'activité");
+      await within(dialog).findByRole('alert');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier la saisie' }));
+      type(await screen.findByRole('textbox', { name: 'Distance en kilomètres' }), '12');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      await confirm("Confirmer l'ajout de l'activité", "Ajouter l'activité");
+
+      expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+      expect(keys).toEqual(['key-1', 'key-1', 'key-2', 'key-2']);
+      expect(sent.map(({ body }) => body.distance_meters)).toEqual([8200, 8200, 12000, 12000]);
+    });
+
+    it('is the first one again, back to the entry that got no clear answer', async () => {
+      const answers = [
+        undefined,
+        HttpResponse.json({ error: { code: 'internal_error', message: 'Boom' } }, { status: 500 }),
+      ];
+      serve(() => answers.shift());
+      const keys = keysSent();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fill();
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      const dialog = await confirm("Confirmer l'ajout de l'activité", "Ajouter l'activité");
+      await within(dialog).findByRole('alert');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+      for (const distance of ['12', '8,2']) {
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier la saisie' }));
+        type(await screen.findByRole('textbox', { name: 'Distance en kilomètres' }), distance);
+        fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+        await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
+      }
+      await confirm("Confirmer l'ajout de l'activité", "Ajouter l'activité");
+
+      expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+      expect(keys).toEqual(['key-1', 'key-1', 'key-2', 'key-1', 'key-1']);
+    });
   });
 
   it('says the refusal of the preview in the admin words, the entry kept', async () => {
