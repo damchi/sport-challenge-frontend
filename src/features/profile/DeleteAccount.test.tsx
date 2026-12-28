@@ -164,7 +164,7 @@ describe('DeleteAccount', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(
-      "Tu es le dernier créateur d'un défi en cours. Ajoute un autre créateur ou supprime ce défi.",
+      "Tu es le dernier créateur d'un défi à venir ou en cours. Ajoute un autre créateur ou supprime ce défi.",
     );
     expect(await within(alert).findByRole('link', { name: 'Défi 1' })).toHaveAttribute(
       'href',
