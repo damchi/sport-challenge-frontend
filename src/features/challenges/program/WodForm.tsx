@@ -160,7 +160,8 @@ export function WodForm({
   });
   const zone = otherTimeZoneName(timeZone, deviceTimeZone(), locale);
   // The chosen day stays listed once it is no longer offered (midnight passed),
-  // in order among the days still offered: the list shows the value checked.
+  // in order among the days still offered, alone if none is left: the list
+  // shows the value checked.
   const chosenDay = useWatch({ control, name: 'day' });
   const format = useWatch({ control, name: 'format' });
   const offeredMaxUnits = useMaxUnits(control, setValue);
