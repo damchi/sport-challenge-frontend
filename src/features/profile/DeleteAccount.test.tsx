@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { mockChallenges } from '../../mocks/handlers';
@@ -10,15 +10,19 @@ import { DeleteAccount } from './DeleteAccount';
 function renderDeleteAccount() {
   const auth = createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } });
   const onAccountDeleted = vi.fn();
-  const router = createMemoryRouter([{ path: '/me', element: <DeleteAccount /> }], {
-    initialEntries: ['/me'],
-  });
+  const router = createMemoryRouter(
+    [
+      { path: '/me', element: <DeleteAccount /> },
+      { path: '/challenges', element: <p>Défis</p> },
+    ],
+    { initialEntries: ['/me'] },
+  );
   render(
     <AppProviders auth={auth} onAccountDeleted={onAccountDeleted}>
       <RouterProvider router={router} />
     </AppProviders>,
   );
-  return { onAccountDeleted };
+  return { onAccountDeleted, router };
 }
 
 /** Counts the deletions sent, answering each one with `answer`. */
@@ -87,6 +91,31 @@ describe('DeleteAccount', () => {
 
     await waitFor(() => expect(onAccountDeleted).toHaveBeenCalledTimes(1));
     expect(sent).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends the session once deleted, the screen left meanwhile', async () => {
+    let release: () => void = () => undefined;
+    const answered = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const sent = vi.fn();
+    server.use(
+      http.delete('*/api/v1/me', async () => {
+        sent();
+        await answered;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { onAccountDeleted, router } = renderDeleteAccount();
+
+    confirmDeletion();
+    await waitFor(() => expect(sent).toHaveBeenCalled());
+    await act(() => router.navigate('/challenges'));
+    expect(screen.getByText('Défis')).toBeInTheDocument();
+    expect(onAccountDeleted).not.toHaveBeenCalled();
+    release();
+
+    await waitFor(() => expect(onAccountDeleted).toHaveBeenCalledTimes(1));
   });
 
   it('ends the session when a retry finds the account already deleted', async () => {
