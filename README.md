@@ -153,6 +153,7 @@ frontend/
     │   ├── generated/               types générés depuis openapi.yaml (ne pas modifier)
     │   ├── client.ts                instance HTTP, jeton d'accès, renouvellement, erreurs
     │   ├── queryKeys.ts             clés de requête centralisées
+    │   ├── admin/                   envois de l'administration, prévisualisés puis confirmés
     │   └── hooks/                   useChallenges, useLeaderboard, useCreateActivity, useMe, …
     ├── domain/                      portable : types (catégories, statuts), formats de distance,
     │                                durée, rang et fuseaux, schémas de validation (zod)

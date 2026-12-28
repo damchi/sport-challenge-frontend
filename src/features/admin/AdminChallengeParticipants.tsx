@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import {
   sendAdminParticipantChange,
   type AdminParticipantChange,
-} from '../../api/hooks/admin/adminParticipants';
+} from '../../api/admin/adminParticipants';
 import type { CorrectionBody } from '../../api/hooks/admin/useAdminCorrection';
 import { useAdminUsers } from '../../api/hooks/admin/useAdminUsers';
 import { useParticipants, type Participant } from '../../api/hooks/useChallenges';

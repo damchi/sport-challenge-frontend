@@ -4,12 +4,14 @@ import { useRef, useState, type ReactNode } from 'react';
 import { FormProvider, useForm, useWatch, type FieldPath } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
-import { ApiError } from '../../api/errors';
 import {
   updateAdminChallenge,
+  type AdminChallengeSettingsUpdate,
+} from '../../api/admin/adminChallenges';
+import { ApiError } from '../../api/errors';
+import {
   useAdminChallenge,
   type AdminChallengeDetail,
-  type AdminChallengeSettingsUpdate,
 } from '../../api/hooks/admin/useAdminChallenges';
 import type { CorrectionBody } from '../../api/hooks/admin/useAdminCorrection';
 import type { ApiClient } from '../../api/client';

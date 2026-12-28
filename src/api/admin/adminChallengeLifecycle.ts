@@ -1,6 +1,6 @@
-import type { ApiClient } from '../../client';
-import type { components } from '../../generated/schema';
-import type { CorrectionBody } from './useAdminCorrection';
+import type { ApiClient } from '../client';
+import type { components } from '../generated/schema';
+import type { CorrectionBody } from '../hooks/admin/useAdminCorrection';
 
 /** Delete a challenge, or restore a deleted one. */
 export type AdminChallengeLifecycleChange = 'delete' | 'restore';

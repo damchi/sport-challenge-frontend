@@ -2,10 +2,7 @@ import { ArrowLeft, Shield } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
-import {
-  sendAdminActivityChange,
-  type AdminActivityFields,
-} from '../../api/hooks/admin/adminActivities';
+import { sendAdminActivityChange, type AdminActivityFields } from '../../api/admin/adminActivities';
 import type { CorrectionBody } from '../../api/hooks/admin/useAdminCorrection';
 import {
   useAdminUser,

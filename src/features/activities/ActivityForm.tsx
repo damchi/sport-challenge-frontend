@@ -142,7 +142,7 @@ export function ActivityForm({
         idempotencyKey,
       }));
     } catch (error) {
-      // Refused for good by the contract (400, 404, 409, 422): this attempt
+      // Refused for good by the contract (400, 404, 422): this attempt
       // recorded nothing, the corrected entry goes with a new key, unless an
       // uncertain attempt came first: it may have been recorded, and only
       // its key gives it back, so the key stays until the server says it is
