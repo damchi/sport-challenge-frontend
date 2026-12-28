@@ -35,19 +35,16 @@ import { DurationStep } from './DurationStep';
 import { InfoStep } from './InfoStep';
 import { RecapStep } from './RecapStep';
 import { useLeaveWarning } from './useLeaveWarning';
+import { CREATION_STEPS, type CreationStep } from './steps';
 import { AddWod, WodsStep, type WodEntry } from './WodsStep';
 import { HOME_PATH } from '../../../lib/paths';
 
-const DATES_STEP = 1;
-// The WODs' step, a CrossFit challenge's: the fourth, after the categories.
-const WODS_STEP = 3;
-
-// Fields checked before leaving each step, in step order; the recap sends the
-// whole form, checked once more.
-const STEP_FIELDS = [
-  ['title', 'description', 'visibility', 'members_can_invite'],
-  ['weeks', 'start_date', 'timezone'],
-  [
+// Fields checked before leaving each step; none for the WODs, optional, nor
+// for the recap, which sends the whole form, checked once more.
+const STEP_FIELDS = {
+  info: ['title', 'description', 'visibility', 'members_can_invite'],
+  duration: ['weeks', 'start_date', 'timezone'],
+  categories: [
     'reference_sport',
     'cumulative_distance',
     'elimination',
@@ -58,7 +55,9 @@ const STEP_FIELDS = [
     'points_min_session_minutes',
     'cumulative_elevation',
   ],
-] as const;
+  wods: undefined,
+  recap: undefined,
+} as const;
 
 // Translation key of the label of each field, for the refused ones.
 const FIELD_LABELS: Record<string, string> = {
@@ -150,6 +149,7 @@ export function ChallengeCreateWizard({
     },
   });
   const crossfit = useWatch({ control: form.control, name: 'reference_sport' }) === CROSSFIT;
+  const stepNames = CREATION_STEPS.filter((name) => name !== 'wods' || crossfit);
   const hasOutWods = (at: Date) => {
     const { start_date: startDate, weeks, timezone } = form.getValues();
     const today = localDate(at, timezone);
@@ -243,12 +243,13 @@ export function ChallengeCreateWizard({
     // Rendered at once: a WOD out since midnight is listed before its heading takes the focus.
     flushSync(() => setCheckedAt(at));
     // Next and Create stay until each WOD fits the challenge, and say why.
-    if (crossfit && index >= WODS_STEP && hasOutWods(at)) {
-      if (index === WODS_STEP) outHeading.current?.focus();
+    const name = stepNames[index];
+    if (crossfit && (name === 'wods' || name === 'recap') && hasOutWods(at)) {
+      if (name === 'wods') outHeading.current?.focus();
       else setOutRefused(true);
       return false;
     }
-    const fields = STEP_FIELDS[index];
+    const fields = name && STEP_FIELDS[name];
     const valid = fields ? await form.trigger(fields, { shouldFocus: true }) : true;
     // The reference is seen before going on: not while
     // the catalogue is loading or failed. The step then says why it stays.
@@ -266,6 +267,65 @@ export function ChallengeCreateWizard({
       <CreationTip>{t(tip)}</CreationTip>
     </>
   );
+  const crossfitTips: Partial<Record<CreationStep, string>> = crossfit
+    ? { categories: 'crossfit', recap: 'recapCrossfit' }
+    : {};
+  const stepContent = (name: CreationStep, goTo: (step: CreationStep) => void) => {
+    switch (name) {
+      case 'info':
+        return <InfoStep />;
+      case 'duration':
+        return <DurationStep now={now} timeZones={timeZones} />;
+      case 'categories':
+        return (
+          <>
+            <CategoriesStep
+              sportsWaiting={sportsWaiting}
+              kept={CROSSFIT}
+              firstWeekMinimumMeters={ELIMINATION_FIRST_WEEK_MINIMUM_METERS}
+              // A challenge created ranks its survivors by total progress.
+              eliminationRanking="total_progress"
+            />
+            {/* Needed on a phone too, which has no side column. */}
+            {crossfit && (
+              <div className="mt-8 lg:hidden">
+                <CreationTip>{t('challengeCreate.tips.crossfit')}</CreationTip>
+              </div>
+            )}
+          </>
+        );
+      case 'wods':
+        return (
+          <WodsStep
+            now={checkedAt}
+            wods={wods}
+            onOpen={(opened) => {
+              setCheckedAt(givenNow ?? new Date());
+              setEntry(opened);
+            }}
+            onRemove={(index) =>
+              setWods((list) => list.filter((_, position) => position !== index))
+            }
+            onChangeDates={() => goTo('duration')}
+            addButton={addButton}
+            outHeading={outHeading}
+          />
+        );
+      case 'recap':
+        return (
+          <RecapStep
+            now={now}
+            wods={wods}
+            error={
+              outRefused && hasOutWods(checkedAt)
+                ? t('challengeCreate.wods.out.refused')
+                : submitError
+            }
+            goTo={goTo}
+          />
+        );
+    }
+  };
 
   return (
     <FormProvider {...form}>
@@ -287,85 +347,12 @@ export function ChallengeCreateWizard({
         />
       )}
       <Wizard
-        steps={[
-          {
-            name: t('challengeCreate.steps.info'),
-            title: t('challengeCreate.headings.info'),
-            content: <InfoStep />,
-            aside: aside('challengeCreate.tips.info'),
-          },
-          {
-            name: t('challengeCreate.steps.duration'),
-            title: t('challengeCreate.headings.duration'),
-            content: <DurationStep now={now} timeZones={timeZones} />,
-            aside: aside('challengeCreate.tips.duration'),
-          },
-          {
-            name: t('challengeCreate.steps.categories'),
-            title: t('challengeCreate.headings.categories'),
-            content: (
-              <>
-                <CategoriesStep
-                  sportsWaiting={sportsWaiting}
-                  kept={CROSSFIT}
-                  firstWeekMinimumMeters={ELIMINATION_FIRST_WEEK_MINIMUM_METERS}
-                  // A challenge created ranks its survivors by total progress.
-                  eliminationRanking="total_progress"
-                />
-                {/* Needed on a phone too, which has no side column. */}
-                {crossfit && (
-                  <div className="mt-8 lg:hidden">
-                    <CreationTip>{t('challengeCreate.tips.crossfit')}</CreationTip>
-                  </div>
-                )}
-              </>
-            ),
-            aside: aside(`challengeCreate.tips.${crossfit ? 'crossfit' : 'categories'}`),
-          },
-          // A CrossFit challenge's own step (Q-AA), checked by none: it is optional.
-          ...(crossfit
-            ? [
-                {
-                  name: t('challengeCreate.steps.wods'),
-                  title: t('challengeCreate.headings.wods'),
-                  content: (goTo: (step: number) => void) => (
-                    <WodsStep
-                      now={checkedAt}
-                      wods={wods}
-                      onOpen={(opened) => {
-                        setCheckedAt(givenNow ?? new Date());
-                        setEntry(opened);
-                      }}
-                      onRemove={(index) =>
-                        setWods((list) => list.filter((_, position) => position !== index))
-                      }
-                      onChangeDates={() => goTo(DATES_STEP)}
-                      addButton={addButton}
-                      outHeading={outHeading}
-                    />
-                  ),
-                  aside: aside('challengeCreate.tips.wods'),
-                },
-              ]
-            : []),
-          {
-            name: t('challengeCreate.steps.recap'),
-            title: t('challengeCreate.headings.recap'),
-            content: (goTo) => (
-              <RecapStep
-                now={now}
-                wods={wods}
-                error={
-                  outRefused && hasOutWods(checkedAt)
-                    ? t('challengeCreate.wods.out.refused')
-                    : submitError
-                }
-                goTo={goTo}
-              />
-            ),
-            aside: aside(`challengeCreate.tips.${crossfit ? 'recapCrossfit' : 'recap'}`),
-          },
-        ]}
+        steps={stepNames.map((name) => ({
+          name: t(`challengeCreate.steps.${name}`),
+          title: t(`challengeCreate.headings.${name}`),
+          content: (goTo) => stepContent(name, (step) => goTo(stepNames.indexOf(step))),
+          aside: aside(`challengeCreate.tips.${crossfitTips[name] ?? name}`),
+        }))}
         cancel={{ label: t('challengeCreate.cancel'), to: HOME_PATH }}
         validateStep={validateStep}
         // Kept, with its step, while a WOD is entered.

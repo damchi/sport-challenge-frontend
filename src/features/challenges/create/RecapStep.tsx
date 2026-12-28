@@ -17,6 +17,7 @@ import { formatList } from '../../../domain/format/list';
 import type { ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { timeZoneCity } from '../../../domain/timeZones';
 import { useWodName } from '../program/useWodName';
+import type { CreationStep } from './steps';
 import { useSportName } from './useSportName';
 import { windowPreview } from './windowPreview';
 
@@ -79,12 +80,6 @@ function Section({
     </section>
   );
 }
-
-// Step of each part of the recap, for "Modifier".
-const INFO_STEP = 0;
-const DATES_STEP = 1;
-const CATEGORIES_STEP = 2;
-const WODS_STEP = 3;
 
 /**
  * The WODs of a CrossFit challenge being created (Q-AA): a line per week that
@@ -179,7 +174,7 @@ export function RecapStep({
   now: Date;
   wods: readonly CreationWod[];
   error: string | undefined;
-  goTo: (step: number) => void;
+  goTo: (step: CreationStep) => void;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -212,7 +207,7 @@ export function RecapStep({
       <Section
         id="recap-info"
         title={t('challengeCreate.recap.sections.info')}
-        onEdit={() => goTo(INFO_STEP)}
+        onEdit={() => goTo('info')}
       >
         <Row label={t('challengeCreate.fields.title.label')} value={values.title.trim()} />
         {values.description !== '' && (
@@ -239,7 +234,7 @@ export function RecapStep({
       <Section
         id="recap-dates"
         title={t('challengeCreate.recap.sections.dates')}
-        onEdit={() => goTo(DATES_STEP)}
+        onEdit={() => goTo('duration')}
       >
         <Row
           label={t('challengeCreate.recap.period')}
@@ -269,7 +264,7 @@ export function RecapStep({
       <Section
         id="recap-categories"
         title={t('challengeCreate.recap.sections.categories')}
-        onEdit={() => goTo(CATEGORIES_STEP)}
+        onEdit={() => goTo('categories')}
       >
         <Row
           label={t('challengeCreate.fields.referenceSport.label')}
@@ -352,7 +347,7 @@ export function RecapStep({
         <Section
           id="recap-wods"
           title={t('challengeCreate.steps.wods')}
-          onEdit={() => goTo(WODS_STEP)}
+          onEdit={() => goTo('wods')}
         >
           <WodsRecap wods={wods} />
         </Section>
