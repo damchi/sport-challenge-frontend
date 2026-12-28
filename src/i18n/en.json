@@ -1118,6 +1118,10 @@
       "full_one": "You've added {{count}} WOD, the most a new challenge takes. Add the next ones from the Program.",
       "full_other": "You've added {{count}} WODs, the most a new challenge takes. Add the next ones from the Program.",
       "tooLong": "The WODs are too long to go in one go. Remove some, then add them from the Program.",
+      "startPassed": {
+        "text": "The start date has passed. Choose a new first day at the “Dates” step.",
+        "change": "Change the dates"
+      },
       "out": {
         "heading_one": "{{count}} WOD outside the challenge dates",
         "heading_other": "{{count}} WODs outside the challenge dates",

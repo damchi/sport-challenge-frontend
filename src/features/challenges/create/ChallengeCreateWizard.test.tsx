@@ -1533,6 +1533,40 @@ describe('ChallengeCreateWizard', () => {
         });
         afterEach(() => vi.useRealTimers());
 
+        it('says that the first day passed, with a way back to the dates', async () => {
+          // One minute before midnight in Toronto.
+          vi.setSystemTime(new Date('2026-10-02T03:59:00Z'));
+          renderWizard({ systemClock: true });
+          await fillInfoStep();
+          type(weeks(), '2');
+          type(startDate(), '2026-10-01');
+          next();
+          await screen.findByRole('heading', { level: 2, name: 'Comment on gagne' });
+          fireEvent.change(reference(), { target: { value: 'crossfit' } });
+          next();
+          await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+          expect(screen.getByRole('button', { name: 'S2' })).toBeInTheDocument();
+          expect(screen.queryByText(/La date de début est passée/)).not.toBeInTheDocument();
+          fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+          await screen.findByRole('heading', { level: 2, name: 'Comment on gagne' });
+
+          vi.setSystemTime(new Date('2026-10-02T04:01:00Z'));
+          next();
+          await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+          expect(
+            screen.getByText(
+              "La date de début est passée. Choisis un nouveau premier jour à l'étape « Dates ».",
+            ),
+          ).toBeInTheDocument();
+          fireEvent.click(screen.getByRole('button', { name: 'Changer les dates' }));
+          await screen.findByRole('heading', { level: 2, name: 'Quand ça se passe' });
+
+          type(startDate(), '2026-10-05');
+          await forwardToWods();
+          expect(screen.queryByText(/La date de début est passée/)).not.toBeInTheDocument();
+          expect(screen.getByRole('button', { name: 'S2' })).toBeInTheDocument();
+        });
+
         it('flags a WOD whose day passed, in the time zone of the challenge', async () => {
           const bodies = answerCreation();
           renderWizard({ systemClock: true });

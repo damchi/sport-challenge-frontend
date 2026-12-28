@@ -27,6 +27,7 @@ function Step({ count }: { count: number }) {
         wods={wods}
         onOpen={() => {}}
         onRemove={(index) => setWods((list) => list.filter((_, position) => position !== index))}
+        onChangeDates={() => {}}
         addButton={addButton}
         outHeading={outHeading}
       />
