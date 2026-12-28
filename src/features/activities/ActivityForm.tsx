@@ -184,11 +184,9 @@ export function ActivityForm({
         throw error;
       }
       const { key, values } =
-        error instanceof ApiError
-          ? error.code === 'week_locked'
-            ? { key: 'activityEdit.weekLocked', values: {} }
-            : errorMessage(error, (candidate) => i18n.exists(candidate))
-          : { key: 'errors.unknown', values: {} };
+        error instanceof ApiError && error.code === 'week_locked'
+          ? { key: 'activityEdit.weekLocked', values: {} }
+          : errorMessage(error, (candidate) => i18n.exists(candidate));
       setCorrectionRefused(t(key, values));
       setSaved(created);
     }
@@ -378,11 +376,9 @@ export function ActivityFormFields({
       }
     }
     const { key, values } =
-      error instanceof ApiError
-        ? weekLockedKey && error.code === 'week_locked'
-          ? { key: weekLockedKey, values: {} }
-          : errorMessage(error, (candidate) => i18n.exists(candidate), errorScope)
-        : { key: 'errors.unknown', values: {} };
+      weekLockedKey && error instanceof ApiError && error.code === 'week_locked'
+        ? { key: weekLockedKey, values: {} }
+        : errorMessage(error, (candidate) => i18n.exists(candidate), errorScope);
     // Without results sent, no WOD section to say it in: above the button.
     if (error instanceof ApiError && WOD_REFUSALS.has(error.code) && activity.wod_results) {
       setWodRefusal({ key, values });

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { ApiError, errorMessage } from '../../api/errors';
+import { errorMessage } from '../../api/errors';
 import { useMe, useUpdateMe, type Me } from '../../api/hooks/useMe';
 import { Segmented } from '../../components/Segmented';
 import { profileSchema, profileUpdate, type ProfileInput } from '../../domain/schemas/profile';
@@ -68,11 +68,7 @@ function ProfileForm({ me }: { me: Me }) {
           setError(field, { message }, { shouldFocus: index === 0 }),
         );
       } else {
-        setFormError(
-          error instanceof ApiError
-            ? errorMessage(error, (candidate) => i18n.exists(candidate))
-            : { key: 'errors.unknown', values: {} },
-        );
+        setFormError(errorMessage(error, (candidate) => i18n.exists(candidate)));
       }
     }
   };

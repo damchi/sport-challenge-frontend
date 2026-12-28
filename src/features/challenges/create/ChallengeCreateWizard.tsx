@@ -216,10 +216,7 @@ export function ChallengeCreateWizard({
         return;
       }
     }
-    const { key, values } =
-      error instanceof ApiError
-        ? errorMessage(error, (candidate) => i18n.exists(candidate))
-        : { key: 'errors.unknown', values: {} };
+    const { key, values } = errorMessage(error, (candidate) => i18n.exists(candidate));
     setSubmitError(t(key, values));
   };
 

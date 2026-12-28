@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ApiError, errorMessage } from '../api/errors';
+import { errorMessage } from '../api/errors';
 
 interface GlobalErrorBannerProps {
   error: unknown;
@@ -9,10 +9,7 @@ interface GlobalErrorBannerProps {
 /** Translated message of an error no screen shows by itself (failed action, failed refresh). */
 export function GlobalErrorBanner({ error, onDismiss }: GlobalErrorBannerProps) {
   const { t, i18n } = useTranslation();
-  const { key, values } =
-    error instanceof ApiError
-      ? errorMessage(error, (candidate) => i18n.exists(candidate))
-      : { key: 'errors.unknown', values: {} };
+  const { key, values } = errorMessage(error, (candidate) => i18n.exists(candidate));
 
   return (
     <div

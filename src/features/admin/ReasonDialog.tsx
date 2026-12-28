@@ -88,10 +88,7 @@ export function ReasonDialog({
       : schemaError;
   let otherError: string | undefined;
   if (error && !refusedReason(error)) {
-    const { key, values } =
-      error instanceof ApiError
-        ? errorMessage(error, (candidate) => i18n.exists(candidate), errorScope)
-        : { key: 'errors.unknown', values: {} };
+    const { key, values } = errorMessage(error, (candidate) => i18n.exists(candidate), errorScope);
     otherError = t(key, values);
   }
 

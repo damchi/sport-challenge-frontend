@@ -136,10 +136,7 @@ function ChallengeEditForm({
         ),
       );
       if (fields.length > 0) return;
-      const { key, values: params } =
-        error instanceof ApiError
-          ? errorMessage(error, (candidate) => i18n.exists(candidate))
-          : { key: 'errors.unknown', values: {} };
+      const { key, values: params } = errorMessage(error, (candidate) => i18n.exists(candidate));
       setFormError(t(key, params));
     }
   };
