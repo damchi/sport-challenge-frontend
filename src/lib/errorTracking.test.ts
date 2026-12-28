@@ -39,6 +39,38 @@ describe('scrubText and scrubUrl', () => {
     expect(scrubUrl('https://app.test/?code=abc&state=xyz')).toBe('https://app.test/');
     expect(scrubUrl('/challenges/42')).toBe('/challenges/42');
   });
+
+  it.each([
+    ['/admin/users/auth0|123', '/admin/users/:userId'],
+    ['/admin/users/1b2c-3d/activities/7?x=1', '/admin/users/:userId/activities/7'],
+    [
+      'https://app.test/challenges/42/participants/1b2c',
+      'https://app.test/challenges/42/participants/:userId',
+    ],
+    [
+      'https://api.test/api/v1/admin/challenges/42/creators/1b2c',
+      'https://api.test/api/v1/admin/challenges/42/creators/:userId',
+    ],
+    ['/challenges/42/participants', '/challenges/42/participants'],
+    ['/api/v1/admin/users/search', '/api/v1/admin/users/search'],
+    ['/api/v1/admin/users/search-1', '/api/v1/admin/users/:userId'],
+  ])('replaces the user id of %s', (address, sent) => {
+    expect(scrubUrl(address)).toBe(sent);
+    expect(scrubText(`failed at ${address} now`)).toBe(`failed at ${sent} now`);
+  });
+
+  it('sends no user id, neither in the address of the page nor in the breadcrumbs', () => {
+    const sent = scrubEvent({
+      type: undefined,
+      request: { url: 'https://app.test/admin/users/1b2c' },
+      breadcrumbs: [
+        { category: 'navigation', data: { from: '/admin/users/1b2c', to: '/admin/users' } },
+        { category: 'fetch', data: { url: 'https://api.test/api/v1/admin/users/1b2c/block' } },
+      ],
+    });
+
+    expect(JSON.stringify(sent)).not.toContain('1b2c');
+  });
 });
 
 describe('scrubEvent', () => {
