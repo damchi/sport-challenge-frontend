@@ -57,6 +57,23 @@ describe('AdminDashboard', () => {
     expect(screen.getByText("Version de l'API : v1.4.0 (0123456)")).toBeInTheDocument();
   });
 
+  it('shows the blocked accounts and the deletions Auth0 refused', async () => {
+    server.use(
+      http.get('*/api/v1/admin/stats', () =>
+        HttpResponse.json({
+          ...mockAdminStats,
+          accounts: { ...mockAdminStats.accounts, blocked: 3 },
+          blocked_auth0_deletions: 1,
+        }),
+      ),
+    );
+    renderDashboard();
+
+    await screen.findByRole('heading', { level: 2, name: 'Comptes' });
+    expect(figure('Bloqués')).toBe('3');
+    expect(figure('Suppressions refusées par Auth0')).toBe('1');
+  });
+
   it('shows each task of the worker, its last run and its last failure', async () => {
     renderDashboard();
     await screen.findByRole('table');
