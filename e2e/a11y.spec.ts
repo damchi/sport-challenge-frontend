@@ -1,8 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { http, HttpResponse } from 'msw';
-import type { Page } from '@playwright/test';
 import { mockCrossfitChallengeId, mockWods } from '../src/mocks/handlers';
-import { expect, signInAt, test } from './fixtures';
+import { expect, seriousViolations, signInAt, test } from './fixtures';
 
 // An ongoing challenge the user takes part in (week 3 of 4 in the mocks).
 const CHALLENGE_ID = '00000000-0000-4000-8000-000000000005';
@@ -27,19 +25,6 @@ const SCREENS = [
   // stays is the refused one.
   { name: 'invitation', path: '/invite#not-a-valid-token' },
 ];
-
-/** The serious and critical WCAG 2.x A/AA violations of the page, by rule. */
-async function seriousViolations(page: Page): Promise<string[]> {
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze();
-  return results.violations
-    .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
-    .map(
-      (violation) =>
-        `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`,
-    );
-}
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`${colorScheme} theme`, () => {
