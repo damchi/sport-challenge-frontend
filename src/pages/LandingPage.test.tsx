@@ -53,7 +53,7 @@ describe('LandingPage', () => {
       'Un podium par catégorie',
       'Du yoga à l’aviron, tout compte',
       'Questions fréquentes',
-      'Prêt à lancer ton premier défi ?',
+      'Prêt à lancer ton premier défi\u00a0?',
     ]) {
       expect(
         screen.getByRole('heading', { level: 2, name: name.replace(/’/g, "'") }),
