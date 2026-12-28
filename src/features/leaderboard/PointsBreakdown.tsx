@@ -1,6 +1,5 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import {
   useParticipantPoints,
   type ChallengeDetail,
@@ -15,6 +14,7 @@ import { challengePeriod, otherTimeZoneName } from '../../domain/format/challeng
 import { formatKm, formatMeters } from '../../domain/format/distance';
 import { formatDuration, formatPace } from '../../domain/format/duration';
 import { deviceTimeZone } from '../../domain/timeZones';
+import { ActivitiesLink } from './ActivitiesLink';
 
 /** The participant whose points are detailed, as the leaderboard names them. */
 export interface PointsParticipant {
@@ -118,14 +118,7 @@ function Breakdown({
         </>
       )}
 
-      {participant.href && (
-        <Link
-          to={participant.href}
-          className="flex h-11 items-center justify-center rounded-full border border-border bg-surface px-5 font-bold hover-fill"
-        >
-          {t('pointsBreakdown.activities')}
-        </Link>
-      )}
+      <ActivitiesLink href={participant.href} />
     </div>
   );
 }

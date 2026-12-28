@@ -1,6 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { createMemoryRouter, RouterProvider } from 'react-router';
 import type {
   ChallengeDetail,
   Leaderboard,
@@ -13,9 +12,8 @@ import { timeZoneName } from '../../domain/format/challengeDates';
 import { mockChallengeDetail, mockChallenges, mockMe } from '../../mocks/handlers';
 import { answerLeaderboard, type FullRanking } from '../../mocks/leaderboard';
 import { server } from '../../mocks/server';
-import { routes } from '../../routes/routes';
-import { AppProviders } from '../../test/AppProviders';
-import { createFakeAuth } from '../../test/fakeAuth';
+import { deviceIn } from '../../test/deviceIn';
+import { renderAt } from '../../test/renderAt';
 
 type ApiErrorBody = components['schemas']['Error'];
 
@@ -138,25 +136,6 @@ function breakdown(body: Partial<PointsBreakdown> = {}) {
     }),
   );
   return asked;
-}
-
-function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(
-    <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>
-      <RouterProvider router={router} />
-    </AppProviders>,
-  );
-  return router;
-}
-
-function deviceIn(timeZone: string) {
-  const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-    this: Intl.DateTimeFormat,
-  ) {
-    return { ...resolved.call(this), timeZone };
-  });
 }
 
 async function open(name: RegExp) {

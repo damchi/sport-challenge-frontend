@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import {
   useParticipantWeeks,
   type ChallengeDetail,
@@ -12,6 +11,7 @@ import { LoadingState } from '../../components/states/LoadingState';
 import { challengePeriod, otherTimeZoneName } from '../../domain/format/challengeDates';
 import { formatSignedKm } from '../../domain/format/distance';
 import { deviceTimeZone } from '../../domain/timeZones';
+import { ActivitiesLink } from './ActivitiesLink';
 import { EliminationWeekDetail } from './EliminationWeekDetail';
 import type { PointsParticipant } from './PointsBreakdown';
 import { useEntryValue } from './useEntryValue';
@@ -101,14 +101,7 @@ function Breakdown({
         </ol>
       )}
 
-      {participant.href && (
-        <Link
-          to={participant.href}
-          className="flex h-11 items-center justify-center rounded-full border border-border bg-surface px-5 font-bold hover-fill"
-        >
-          {t('pointsBreakdown.activities')}
-        </Link>
-      )}
+      <ActivitiesLink href={participant.href} />
     </div>
   );
 }
