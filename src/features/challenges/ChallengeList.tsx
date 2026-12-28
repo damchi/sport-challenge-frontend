@@ -17,6 +17,7 @@ import {
 } from '../../domain/challenge';
 import type { PageSize } from '../../domain/pageSize';
 import { usePageSize } from '../../lib/pageSize';
+import { useNow } from '../../lib/useNow';
 import { ChallengeCard } from './ChallengeCard';
 
 const SEGMENT = 'h-11 flex-1 rounded-tab text-sm font-semibold';
@@ -179,6 +180,7 @@ function ChallengeSection({
   empty?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const now = useNow();
   const challenges = useChallenges(scope, status, size);
   useFetchAllPages(challenges, size === 'all');
   const items = challenges.data?.pages.flatMap((page) => page.items) ?? [];
@@ -199,7 +201,7 @@ function ChallengeSection({
         <ul className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fill,minmax(18rem,21.25rem))] md:gap-4">
           {items.map((challenge) => (
             <li key={challenge.id}>
-              <ChallengeCard challenge={challenge} />
+              <ChallengeCard challenge={challenge} now={now} />
             </li>
           ))}
         </ul>
