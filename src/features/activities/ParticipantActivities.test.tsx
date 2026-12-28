@@ -139,6 +139,29 @@ describe('ParticipantActivities', () => {
     );
   });
 
+  it("finds the name of a woman of a CrossFit challenge, not in the first ranking (men's)", async () => {
+    answer();
+    listing([run]);
+    const wod = (division: 'men' | 'women', userId: string, pseudo: string) => ({
+      type: 'wod',
+      division,
+      entries: [{ rank: 1, user: { id: userId, pseudo, first_name: null, last_name: null } }],
+    });
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/leaderboard', () =>
+        HttpResponse.json({
+          computed_at: '2026-11-18T15:00:00Z',
+          categories: [wod('men', mockMe.id, 'paul'), wod('women', USER_ID, 'marie_92')],
+        }),
+      ),
+    );
+    renderAt(path);
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Activités de marie_92' }),
+    ).toBeInTheDocument();
+  });
+
   it('says "Tes activités" for the user', async () => {
     answer();
     listing([run]);
