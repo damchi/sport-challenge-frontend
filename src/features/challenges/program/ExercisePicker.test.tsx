@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { mockMyExercises } from '../../../mocks/handlers';
 import { server } from '../../../mocks/server';
 import { AppProviders } from '../../../test/AppProviders';
 import { createFakeAuth } from '../../../test/fakeAuth';
+import { failure, refreshAll } from '../../../test/refresh';
+import { createTestQueryClient } from '../../../test/render';
 import { ExercisePicker, type PickedExercise } from './ExercisePicker';
 
 /** The sheet, open at first, opened again by a button as the WOD form will. */
@@ -28,9 +30,15 @@ function Picker({ onAdd }: { onAdd: (picked: PickedExercise[]) => void }) {
   );
 }
 
-function renderPicker(onAdd: (picked: PickedExercise[]) => void = () => {}) {
+function renderPicker(
+  onAdd: (picked: PickedExercise[]) => void = () => {},
+  queryClient = createTestQueryClient(),
+) {
   render(
-    <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>
+    <AppProviders
+      auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}
+      queryClient={queryClient}
+    >
       <Picker onAdd={onAdd} />
     </AppProviders>,
   );
@@ -176,6 +184,22 @@ describe('ExercisePicker (SC-WEB-457)', () => {
     expect(await screen.findByText("Tu n'as pas encore créé d'exercice.")).toBeVisible();
     expect(calls).toBe(2);
   });
+
+  it('keeps the lists and what is checked when reading them again fails', async () => {
+    const queryClient = createTestQueryClient();
+    renderPicker(undefined, queryClient);
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Ring rows' }));
+    server.use(
+      http.get('*/api/v1/exercises', () => failure(500)),
+      http.get('*/api/v1/me/exercises', () => failure(500)),
+    );
+    await refreshAll(queryClient);
+
+    expect(box('Ring rows')).toBeChecked();
+    expect(names('Tous les exercices')).toHaveLength(16);
+    expect(screen.getByRole('button', { name: "Ajouter l'exercice" })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();
+  });
 });
 
 describe('creating a missing exercise (SC-WEB-460)', () => {
@@ -305,6 +329,7 @@ describe('creating a missing exercise (SC-WEB-460)', () => {
     );
     const submitted = vi.fn((event: SubmitEvent) => event.preventDefault());
     document.addEventListener('submit', submitted);
+    onTestFinished(() => document.removeEventListener('submit', submitted));
     renderPicker();
     await screen.findByRole('region', { name: 'Mes exercices' });
     fireEvent.click(createButton(/^Créer un exercice/));
@@ -315,7 +340,6 @@ describe('creating a missing exercise (SC-WEB-460)', () => {
     expect(await screen.findByRole('checkbox', { name: 'Wall balls' })).toBeChecked();
     expect(calls).toBe(1);
     expect(submitted).not.toHaveBeenCalled();
-    document.removeEventListener('submit', submitted);
   });
 
   it('shows a name the server refuses under the name, and the 200 exercises limit above the button', async () => {

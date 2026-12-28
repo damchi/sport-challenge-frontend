@@ -9,7 +9,7 @@ import {
   type ActivityCreateInput,
   type ActivityCreateValues,
 } from '../../domain/schemas/activity';
-import { useSportName } from '../challenges/create/useSportName';
+import { useSportName } from '../../lib/useSportName';
 import { WodsSummary } from './WodsSummary';
 
 /**

@@ -14,7 +14,7 @@ Frontend de l'application de challenges sportifs entre amis : **web (React + Vit
 
 ## Stack
 
-TypeScript strict · React + Vite (web, V1) · Expo + Expo Router (mobile, **V2 : ne rien créer pour le mobile en V1**) · React Router (web) · pnpm · TanStack Query · react-hook-form + schémas de validation partagés (🟡 zod) · i18next (français et anglais) · Vitest + Testing Library · Playwright (web) · Maestro (mobile) · ESLint + Prettier · SDK **Auth0** (`@auth0/auth0-react` pour le web, `react-native-auth0` pour le mobile, à confirmer à l'installation).
+TypeScript strict · React + Vite (web, V1) · Expo + Expo Router (mobile, **V2 : ne rien créer pour le mobile en V1**) · React Router (web) · pnpm · TanStack Query · react-hook-form + schémas de validation partagés (zod) · i18next (français et anglais) · Vitest + Testing Library · Playwright (web) · Maestro (mobile) · ESLint + Prettier · SDK **Auth0** (`@auth0/auth0-react` pour le web, `react-native-auth0` pour le mobile, à confirmer à l'installation).
 
 ## Commandes
 
@@ -49,7 +49,7 @@ src/
   routes/ pages/       pages fines : elles assemblent des features
   features/            un dossier par domaine (composants, hooks locaux, types)
   components/          interface réutilisable
-  api/                 portable : generated/, client.ts, queryKeys.ts, hooks/
+  api/                 portable : generated/, client.ts, queryKeys.ts, admin/, hooks/
   domain/              portable : types, formats, schémas de validation
   i18n/                portable : fr.json, en.json
   lib/ styles/         configuration, auth, jetons de design

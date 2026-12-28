@@ -1,5 +1,6 @@
-import type { ApiClient } from '../../client';
-import type { CorrectionBody } from './useAdminCorrection';
+import type { ApiClient } from '../client';
+import type { components } from '../generated/schema';
+import type { CorrectionBody } from '../hooks/admin/useAdminCorrection';
 
 /** Delete a challenge, or restore a deleted one. */
 export type AdminChallengeLifecycleChange = 'delete' | 'restore';
@@ -12,7 +13,7 @@ export async function sendAdminChallengeLifecycleChange(
   client: ApiClient,
   change: AdminChallengeLifecycleChange,
   challengeId: string,
-  body: CorrectionBody,
+  body: CorrectionBody & Pick<components['schemas']['AdminChallengeRestore'], 'creator_user_id'>,
 ) {
   const params = { path: { challengeId } };
   if (change === 'delete') {

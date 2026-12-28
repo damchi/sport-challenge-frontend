@@ -5,9 +5,9 @@
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/** Whether `timeZone` is a time zone this runtime knows (IANA name). */
+/** Whether `timeZone` is a time zone this runtime knows: an IANA name, not an offset ("+05:00"). */
 export function isTimeZone(timeZone: string): boolean {
-  if (timeZone === '') return false;
+  if (/^([+-]|$)/.test(timeZone)) return false;
   try {
     new Intl.DateTimeFormat('en', { timeZone });
     return true;

@@ -1,6 +1,6 @@
 // Error tracking (Sentry), without consent: the app is for a circle of friends
 // (README §6). What protects the data is the scrubbing below: no name, nickname,
-// e-mail, token or request body leaves the browser; the request id stays.
+// e-mail, user id, token or request body leaves the browser; the request id stays.
 import type { Breadcrumb, ErrorEvent } from '@sentry/react';
 import { ApiError } from '../api/errors';
 
@@ -12,17 +12,24 @@ const TOKEN = /\beyJ[\w-]+\.[\w-]+\.[\w-]*|\bBearer\s+\S+/gi;
 // The query or fragment of an address or a path quoted in a text.
 const URL_REST = /(https?:\/\/[^\s?#]*|\/[\w\-./]*)[?#]\S*/g;
 
-/** Removes e-mails, tokens and address queries or fragments from a free text (an error message). */
+// The account a path names, in the app or the API; `users/search` names none.
+const USER_ID = /\/(users|participants|creators)\/(?!search(?![\w-]))[^\s/?#"'<>]+/g;
+
+/** Removes e-mails, tokens, user ids of paths and address queries or fragments from a free text (an error message). */
 export function scrubText(text: string): string {
-  return text.replace(EMAIL, '[email]').replace(TOKEN, '[token]').replace(URL_REST, '$1');
+  return text
+    .replace(EMAIL, '[email]')
+    .replace(TOKEN, '[token]')
+    .replace(URL_REST, '$1')
+    .replace(USER_ID, '/$1/:userId');
 }
 
 /**
  * Keeps an address without its query (Auth0 code and state) and fragment
- * (invitation token): origin and path only.
+ * (invitation token): origin and path only, the user ids of the path replaced.
  */
 export function scrubUrl(url: string): string {
-  return url.split(/[?#]/, 1)[0] ?? '';
+  return (url.split(/[?#]/, 1)[0] ?? '').replace(USER_ID, '/$1/:userId');
 }
 
 /** The event as it may leave the browser. */
@@ -109,12 +116,16 @@ let pending: unknown[] = [];
 let started = false;
 
 function capture(client: Sentry, error: unknown): void {
-  if (error instanceof ApiError) {
-    client.captureException(error, {
-      tags: { api_code: error.code, api_status: error.status, request_id: error.requestId },
-    });
-  } else {
-    client.captureException(error);
+  try {
+    if (error instanceof ApiError) {
+      client.captureException(error, {
+        tags: { api_code: error.code, api_status: error.status, request_id: error.requestId },
+      });
+    } else {
+      client.captureException(error);
+    }
+  } catch {
+    // A failing SDK loses this report, nothing more.
   }
 }
 
@@ -128,11 +139,7 @@ export function reportError(error: unknown): void {
     pending.push(error);
     return;
   }
-  try {
-    capture(sentry, error);
-  } catch {
-    // A failing SDK loses this report, nothing more.
-  }
+  capture(sentry, error);
 }
 
 export interface ErrorTrackingOptions {

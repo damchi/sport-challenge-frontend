@@ -22,30 +22,29 @@ import {
   wodOutOfChallenge,
 } from '../../../domain/challengeCreate';
 import { localDate } from '../../../domain/challengeWindow';
+import { formatList } from '../../../domain/format/list';
 import {
   challengeCreateSchema,
   type ChallengeCreateInput,
   type ChallengeCreateValues,
 } from '../../../domain/schemas/challenge';
-import { defaultTimeZone, supportedTimeZones } from '../../../domain/timeZones';
+import { defaultTimeZone, deviceTimeZone, supportedTimeZones } from '../../../domain/timeZones';
 import { CategoriesStep } from './CategoriesStep';
 import { CreationPreview, CreationTip } from './CreationAside';
 import { DurationStep } from './DurationStep';
 import { InfoStep } from './InfoStep';
 import { RecapStep } from './RecapStep';
-import { useLeaveWarning } from './useLeaveWarning';
+import { useLeaveWarning } from '../../../lib/useLeaveWarning';
+import { CREATION_STEPS, type CreationStep } from './steps';
 import { AddWod, WodsStep, type WodEntry } from './WodsStep';
 import { HOME_PATH } from '../../../lib/paths';
 
-// The WODs' step, a CrossFit challenge's: the fourth, after the categories.
-const WODS_STEP = 3;
-
-// Fields checked before leaving each step, in step order; the recap sends the
-// whole form, checked once more.
-const STEP_FIELDS = [
-  ['title', 'description', 'visibility', 'members_can_invite'],
-  ['weeks', 'start_date', 'timezone'],
-  [
+// Fields checked before leaving each step; none for the WODs, optional, nor
+// for the recap, which sends the whole form, checked once more.
+const STEP_FIELDS = {
+  info: ['title', 'description', 'visibility', 'members_can_invite'],
+  duration: ['weeks', 'start_date', 'timezone'],
+  categories: [
     'reference_sport',
     'cumulative_distance',
     'elimination',
@@ -56,7 +55,9 @@ const STEP_FIELDS = [
     'points_min_session_minutes',
     'cumulative_elevation',
   ],
-] as const;
+  wods: undefined,
+  recap: undefined,
+} as const;
 
 // Translation key of the label of each field, for the refused ones.
 const FIELD_LABELS: Record<string, string> = {
@@ -88,13 +89,14 @@ const FIELD_LABELS: Record<string, string> = {
 export function ChallengeCreateWizard({
   now: givenNow,
   timeZones: givenTimeZones,
-  deviceZone,
+  deviceZone: givenDeviceZone,
 }: {
   now?: Date;
   timeZones?: readonly string[];
   deviceZone?: string;
 }) {
   const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? 'fr';
   const navigate = useNavigate();
   const sports = useSports();
   const createChallenge = useCreateChallenge();
@@ -121,6 +123,7 @@ export function ChallengeCreateWizard({
   const [now] = useState(() => givenNow ?? new Date());
   // Read again at each step and WOD entry: a WOD's day passes at midnight.
   const [checkedAt, setCheckedAt] = useState(now);
+  const [deviceZone] = useState(() => givenDeviceZone ?? deviceTimeZone());
   const [timeZone] = useState(() => defaultTimeZone(deviceZone));
   // Read once: the picker's labels cost one Intl format per zone.
   const [timeZones] = useState(() => givenTimeZones ?? supportedTimeZones([timeZone]));
@@ -147,6 +150,7 @@ export function ChallengeCreateWizard({
     },
   });
   const crossfit = useWatch({ control: form.control, name: 'reference_sport' }) === CROSSFIT;
+  const stepNames = CREATION_STEPS.filter((name) => name !== 'wods' || crossfit);
   const hasOutWods = (at: Date) => {
     const { start_date: startDate, weeks, timezone } = form.getValues();
     const today = localDate(at, timezone);
@@ -172,7 +176,9 @@ export function ChallengeCreateWizard({
   // (the steps let none through, so a safety net) is named, never silent.
   const showInvalid = (errors: FieldErrors<ChallengeCreateInput>) => {
     const fields = Object.keys(errors);
-    setSubmitError(t('challengeCreate.submit.check', { fields: fields.map(label).join(', ') }));
+    setSubmitError(
+      t('challengeCreate.submit.check', { fields: formatList(fields.map(label), locale) }),
+    );
   };
 
   // validation_failed names the refused fields: each shows an error where it
@@ -185,7 +191,7 @@ export function ChallengeCreateWizard({
       setWods((list) =>
         list.map((creation, index) => ({ ...creation, refused: refusedWods.get(index) })),
       );
-      // None named: a body over 64 KB, which the WODs make long.
+      // None named: a body over 256 KiB, which the WODs make long.
       if (serverFields.length === 0 && crossfit && wods.length > 0) {
         setSubmitError(t('challengeCreate.wods.tooLong'));
         return;
@@ -206,14 +212,11 @@ export function ChallengeCreateWizard({
         named.push(t('challengeCreate.steps.wods'));
       }
       if (named.length > 0) {
-        setSubmitError(t('challengeCreate.submit.invalid', { fields: named.join(', ') }));
+        setSubmitError(t('challengeCreate.submit.invalid', { fields: formatList(named, locale) }));
         return;
       }
     }
-    const { key, values } =
-      error instanceof ApiError
-        ? errorMessage(error, (candidate) => i18n.exists(candidate))
-        : { key: 'errors.unknown', values: {} };
+    const { key, values } = errorMessage(error, (candidate) => i18n.exists(candidate));
     setSubmitError(t(key, values));
   };
 
@@ -238,12 +241,13 @@ export function ChallengeCreateWizard({
     // Rendered at once: a WOD out since midnight is listed before its heading takes the focus.
     flushSync(() => setCheckedAt(at));
     // Next and Create stay until each WOD fits the challenge, and say why.
-    if (crossfit && index >= WODS_STEP && hasOutWods(at)) {
-      if (index === WODS_STEP) outHeading.current?.focus();
+    const name = stepNames[index];
+    if (crossfit && (name === 'wods' || name === 'recap') && hasOutWods(at)) {
+      if (name === 'wods') outHeading.current?.focus();
       else setOutRefused(true);
       return false;
     }
-    const fields = STEP_FIELDS[index];
+    const fields = name && STEP_FIELDS[name];
     const valid = fields ? await form.trigger(fields, { shouldFocus: true }) : true;
     // The reference is seen before going on: not while
     // the catalogue is loading or failed. The step then says why it stays.
@@ -257,10 +261,69 @@ export function ChallengeCreateWizard({
   // Beside each step, from `lg`: the challenge as listed, and a tip.
   const aside = (tip: string) => (
     <>
-      <CreationPreview now={now} />
+      <CreationPreview now={now} deviceZone={deviceZone} />
       <CreationTip>{t(tip)}</CreationTip>
     </>
   );
+  const crossfitTips: Partial<Record<CreationStep, string>> = crossfit
+    ? { categories: 'crossfit', recap: 'recapCrossfit' }
+    : {};
+  const stepContent = (name: CreationStep, goTo: (step: CreationStep) => void) => {
+    switch (name) {
+      case 'info':
+        return <InfoStep />;
+      case 'duration':
+        return <DurationStep now={now} timeZones={timeZones} />;
+      case 'categories':
+        return (
+          <>
+            <CategoriesStep
+              sportsWaiting={sportsWaiting}
+              kept={CROSSFIT}
+              firstWeekMinimumMeters={ELIMINATION_FIRST_WEEK_MINIMUM_METERS}
+              // A challenge created ranks its survivors by total progress.
+              eliminationRanking="total_progress"
+            />
+            {/* Needed on a phone too, which has no side column. */}
+            {crossfit && (
+              <div className="mt-8 lg:hidden">
+                <CreationTip>{t('challengeCreate.tips.crossfit')}</CreationTip>
+              </div>
+            )}
+          </>
+        );
+      case 'wods':
+        return (
+          <WodsStep
+            now={checkedAt}
+            wods={wods}
+            onOpen={(opened) => {
+              setCheckedAt(givenNow ?? new Date());
+              setEntry(opened);
+            }}
+            onRemove={(index) =>
+              setWods((list) => list.filter((_, position) => position !== index))
+            }
+            onChangeDates={() => goTo('duration')}
+            addButton={addButton}
+            outHeading={outHeading}
+          />
+        );
+      case 'recap':
+        return (
+          <RecapStep
+            now={now}
+            wods={wods}
+            error={
+              outRefused && hasOutWods(checkedAt)
+                ? t('challengeCreate.wods.out.refused')
+                : submitError
+            }
+            goTo={goTo}
+          />
+        );
+    }
+  };
 
   return (
     <FormProvider {...form}>
@@ -282,84 +345,12 @@ export function ChallengeCreateWizard({
         />
       )}
       <Wizard
-        steps={[
-          {
-            name: t('challengeCreate.steps.info'),
-            title: t('challengeCreate.headings.info'),
-            content: <InfoStep />,
-            aside: aside('challengeCreate.tips.info'),
-          },
-          {
-            name: t('challengeCreate.steps.duration'),
-            title: t('challengeCreate.headings.duration'),
-            content: <DurationStep now={now} timeZones={timeZones} />,
-            aside: aside('challengeCreate.tips.duration'),
-          },
-          {
-            name: t('challengeCreate.steps.categories'),
-            title: t('challengeCreate.headings.categories'),
-            content: (
-              <>
-                <CategoriesStep
-                  sportsWaiting={sportsWaiting}
-                  kept={CROSSFIT}
-                  firstWeekMinimumMeters={ELIMINATION_FIRST_WEEK_MINIMUM_METERS}
-                  // A challenge created ranks its survivors by total progress.
-                  eliminationRanking="total_progress"
-                />
-                {/* Needed on a phone too, which has no side column. */}
-                {crossfit && (
-                  <div className="mt-8 lg:hidden">
-                    <CreationTip>{t('challengeCreate.tips.crossfit')}</CreationTip>
-                  </div>
-                )}
-              </>
-            ),
-            aside: aside(`challengeCreate.tips.${crossfit ? 'crossfit' : 'categories'}`),
-          },
-          // A CrossFit challenge's own step (Q-AA), checked by none: it is optional.
-          ...(crossfit
-            ? [
-                {
-                  name: t('challengeCreate.steps.wods'),
-                  title: t('challengeCreate.headings.wods'),
-                  content: (
-                    <WodsStep
-                      now={checkedAt}
-                      wods={wods}
-                      onOpen={(opened) => {
-                        setCheckedAt(givenNow ?? new Date());
-                        setEntry(opened);
-                      }}
-                      onRemove={(index) =>
-                        setWods((list) => list.filter((_, position) => position !== index))
-                      }
-                      addButton={addButton}
-                      outHeading={outHeading}
-                    />
-                  ),
-                  aside: aside('challengeCreate.tips.wods'),
-                },
-              ]
-            : []),
-          {
-            name: t('challengeCreate.steps.recap'),
-            title: t('challengeCreate.headings.recap'),
-            content: (goTo) => (
-              <RecapStep
-                now={now}
-                wods={wods}
-                error={
-                  outRefused && hasOutWods(checkedAt)
-                    ? t('challengeCreate.wods.out.refused')
-                    : submitError
-                }
-                goTo={goTo}
-              />
-            ),
-            aside: aside(`challengeCreate.tips.${crossfit ? 'recapCrossfit' : 'recap'}`),
-          },
-        ]}
+        steps={stepNames.map((name) => ({
+          name: t(`challengeCreate.steps.${name}`),
+          title: t(`challengeCreate.headings.${name}`),
+          content: (goTo) => stepContent(name, (step) => goTo(stepNames.indexOf(step))),
+          aside: aside(`challengeCreate.tips.${crossfitTips[name] ?? name}`),
+        }))}
         cancel={{ label: t('challengeCreate.cancel'), to: HOME_PATH }}
         validateStep={validateStep}
         // Kept, with its step, while a WOD is entered.

@@ -2,8 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { ApiError, errorMessage } from '../../api/errors';
-import { useUpdateMe, type Me } from '../../api/hooks/useMe';
+import { errorMessage } from '../../api/errors';
+import { useMe, useUpdateMe, type Me } from '../../api/hooks/useMe';
 import { Segmented } from '../../components/Segmented';
 import { profileSchema, profileUpdate, type ProfileInput } from '../../domain/schemas/profile';
 import { changeLanguage, SUPPORTED_LANGUAGES, type Language } from '../../i18n';
@@ -22,10 +22,17 @@ import { divisionError, fieldErrors } from './profileErrors';
  * server says whether the profile is complete, and the profile gate opens
  * the app.
  */
-export function OnboardingForm({ me }: { me: Me }) {
+export function OnboardingForm() {
+  // The profile gate above has loaded it.
+  const { data: me } = useMe();
+  return me ? <ProfileForm me={me} /> : null;
+}
+
+function ProfileForm({ me }: { me: Me }) {
   const { t, i18n } = useTranslation();
   const updateMe = useUpdateMe();
-  const [formError, setFormError] = useState<string>();
+  // Translated when shown: it follows a change of language.
+  const [formError, setFormError] = useState<ReturnType<typeof errorMessage>>();
   const languageChoice = useLanguageChoice();
   const {
     register,
@@ -61,11 +68,7 @@ export function OnboardingForm({ me }: { me: Me }) {
           setError(field, { message }, { shouldFocus: index === 0 }),
         );
       } else {
-        const { key, values } =
-          error instanceof ApiError
-            ? errorMessage(error, (candidate) => i18n.exists(candidate))
-            : { key: 'errors.unknown', values: {} };
-        setFormError(t(key, values));
+        setFormError(errorMessage(error, (candidate) => i18n.exists(candidate)));
       }
     }
   };
@@ -169,7 +172,7 @@ export function OnboardingForm({ me }: { me: Me }) {
       <div>
         {formError && (
           <p role="alert" className="mb-4 text-sm text-risk-fg">
-            {formError}
+            {t(formError.key, formError.values)}
           </p>
         )}
         <button

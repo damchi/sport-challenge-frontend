@@ -2,9 +2,9 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { TITLE_MAX_LENGTH, type ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { characterCount } from '../../../domain/schemas/text';
-import { ChangedPill } from './ChangedPill';
-import { FieldError } from './FieldError';
-import { choiceCardClass, describedBy, inputClass } from './fields';
+import { ChangedPill } from '../../../components/ChangedPill';
+import { FieldError } from '../../../components/FieldError';
+import { choiceCardClass, describedBy, inputClass } from '../../../components/fields';
 import { Switch } from './Switch';
 
 /** Step 1 of the creation: title, description, visibility, who may invite. */

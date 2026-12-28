@@ -21,6 +21,7 @@ export const queryKeys = {
     // One cache per page size (10, 50, all).
     mine: (sport: string | undefined, size: string) =>
       ['activities', 'mine', sport ?? 'all', size] as const,
+    one: (activityId: string) => ['activities', 'one', activityId] as const,
     // Every zone's summary: it also counts the challenges joined, so joining,
     // accepting an invitation or deleting a challenge reloads it.
     summaries: ['activities', 'summary'] as const,
@@ -88,6 +89,7 @@ export const queryKeys = {
         ['admin', 'challenges', 'list', filters, { size }] as const,
       detail: (challengeId: string) => ['admin', 'challenges', challengeId] as const,
     },
+    activity: (activityId: string) => ['admin', 'activities', activityId] as const,
     users: {
       // The search (maybe an e-mail) stays in the memory cache, never stored.
       list: (q: string | undefined, size: string, notInChallengeId?: string) =>
@@ -97,6 +99,9 @@ export const queryKeys = {
         ['admin', 'users', userId, 'challenges', size] as const,
       activities: (userId: string, size: string) =>
         ['admin', 'users', userId, 'activities', size] as const,
+      // Started in `[from, to)`.
+      activitiesBetween: (userId: string, from: string, to: string) =>
+        ['admin', 'users', userId, 'activities', 'between', from, to] as const,
     },
     // One cache per filters and page size; objects, never read as an id.
     actions: (filters: AdminActionFilters, size: string) =>

@@ -27,6 +27,6 @@ export function CreateChallengeLink({ display = 'inline-flex' }: { display?: str
  */
 export function CreateChallengeFab() {
   return (
-    <CreateChallengeLink display="fixed right-5 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex min-h-14 max-w-[calc(100vw-2.5rem)] shadow-[0_6px_16px_rgba(22,24,29,.18)] md:hidden" />
+    <CreateChallengeLink display="fixed right-5 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex min-h-14 max-w-[calc(100vw-2.5rem)] shadow-floating md:hidden" />
   );
 }

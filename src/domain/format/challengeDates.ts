@@ -2,12 +2,19 @@
 // device's). Pure functions: the caller gives the locale and, when needed,
 // the user's time zone.
 
+import { canonicalTimeZone } from '../timeZones';
+
 /** Last instant of a window whose end is excluded (ends_at of the API). */
 function lastInstant(endsAt: string): Date {
   return new Date(new Date(endsAt).getTime() - 1);
 }
 
-function dayFormat(locale: string, timeZone: string, withYear: boolean): Intl.DateTimeFormat {
+/** Format of a day ("3 nov."), with its year when asked. */
+export function dayFormat(
+  locale: string,
+  timeZone: string,
+  withYear: boolean,
+): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat(locale, {
     timeZone,
     day: 'numeric',
@@ -177,7 +184,9 @@ export function otherTimeZoneName(
   userTimeZone: string,
   locale: string,
 ): string | undefined {
-  return timeZone === userTimeZone ? undefined : timeZoneName(timeZone, locale);
+  return canonicalTimeZone(timeZone) === canonicalTimeZone(userTimeZone)
+    ? undefined
+    : timeZoneName(timeZone, locale);
 }
 
 /** The day of an instant in the challenge's time zone: "3 nov.". */

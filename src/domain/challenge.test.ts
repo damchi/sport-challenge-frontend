@@ -1,8 +1,13 @@
 import {
+  canAddActivity,
+  canManageParticipant,
   canSeeParticipantActivities,
   challengeIdList,
+  hasProgram,
   isChallengeId,
+  isChallengeScope,
   isUserId,
+  linksToParticipantActivities,
   programWeeks,
   readProgramWeek,
   readWodName,
@@ -25,6 +30,31 @@ describe('isChallengeId', () => {
     expect(isChallengeId('new')).toBe(false);
     expect(isChallengeId('00000000-0000-4000-8000-00000000000')).toBe(false);
     expect(isChallengeId('00000000-0000-4000-8000-000000000001/../x')).toBe(false);
+  });
+});
+
+describe('isChallengeScope', () => {
+  it.each([
+    ['mine', true],
+    ['public', true],
+    ['finished', false],
+    ['', false],
+    [undefined, false],
+  ])('says whether %j is one: %s', (value, expected) => {
+    expect(isChallengeScope(value)).toBe(expected);
+  });
+});
+
+describe('hasProgram', () => {
+  it.each([
+    ['crossfit', 'creator', true],
+    ['crossfit', 'participant', true],
+    ['crossfit', 'abandoned', true],
+    ['crossfit', 'invited', false],
+    ['crossfit', 'outsider', false],
+    ['run', 'creator', false],
+  ] as const)('of a %s challenge, for its %s: %s', (reference_sport, my_role, expected) => {
+    expect(hasProgram({ reference_sport, my_role })).toBe(expected);
   });
 });
 
@@ -204,6 +234,44 @@ describe('everyWodDay', () => {
 
   it('gives none without weeks', () => {
     expect(everyWodDay({ ...challenge, weeks: [] })).toEqual([]);
+  });
+});
+
+describe('canAddActivity', () => {
+  it.each([
+    ['active', 'ongoing', true],
+    ['active', 'upcoming', false],
+    ['active', 'finished', false],
+    ['abandoned', 'ongoing', false],
+    [null, 'ongoing', false],
+  ] as const)('%s in a challenge %s: %s', (my_status, status, expected) => {
+    expect(canAddActivity({ my_status, status })).toBe(expected);
+  });
+});
+
+describe('linksToParticipantActivities', () => {
+  it.each([
+    ['participant', 'ongoing', true],
+    ['abandoned', 'finished', true],
+    ['creator', 'ongoing', true],
+    ['creator', 'upcoming', false],
+    ['outsider', 'ongoing', false],
+  ] as const)('%s of a challenge %s: %s', (my_role, status, expected) => {
+    expect(linksToParticipantActivities({ my_role, status })).toBe(expected);
+  });
+});
+
+describe('canManageParticipant', () => {
+  const participant = { status: 'active', is_creator: false } as const;
+  it.each([
+    ['creator', 'ongoing', participant, true],
+    ['creator', 'upcoming', participant, true],
+    ['creator', 'finished', participant, false],
+    ['participant', 'ongoing', participant, false],
+    ['creator', 'ongoing', { ...participant, status: 'abandoned' }, false],
+    ['creator', 'ongoing', { ...participant, is_creator: true }, false],
+  ] as const)('%s of a challenge %s, for %o: %s', (my_role, status, other, expected) => {
+    expect(canManageParticipant({ my_role, status }, other)).toBe(expected);
   });
 });
 

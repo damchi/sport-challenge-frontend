@@ -36,8 +36,7 @@ export function useCreatorActions(challengeId: string) {
   const outcomes = useRef(0);
 
   const failure = (error: Error): { key: string; values: Record<string, string> } => {
-    if (!(error instanceof ApiError)) return { key: 'errors.unknown', values: {} };
-    if (error.code === 'not_found') {
+    if (error instanceof ApiError && error.code === 'not_found') {
       return { key: 'challengeDetail.participants.manage.gone', values: {} };
     }
     return errorMessage(error, (candidate) => i18n.exists(candidate));

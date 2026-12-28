@@ -31,6 +31,12 @@ describe('eliminationLine', () => {
     ).toMatchObject({ kind: 'live', share: 1, double: false });
   });
 
+  it.each([0, 3_000])('fills the bar for a minimum of 0, with %d m done', (done) => {
+    expect(
+      eliminationLine(progress({ status: 'reached', minimum_meters: 0, distance_meters: done })),
+    ).toMatchObject({ kind: 'live', done, minimum: 0, share: 1 });
+  });
+
   it('flags a double-or-nothing week, against the doubled minimum the server gives', () => {
     expect(
       eliminationLine(

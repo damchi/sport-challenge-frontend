@@ -103,7 +103,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
         <Link
           to={`/challenges/${challenge.id}/program/new`}
           state={{ week: week.number }}
-          className="inline-flex min-h-14 items-center gap-2 rounded-full bg-accent hover-accent px-6 py-2 text-button font-bold text-on-accent max-md:sticky max-md:bottom-[calc(5.5rem+env(safe-area-inset-bottom))] max-md:z-[1] max-md:order-last max-md:mt-4 max-md:self-end max-md:shadow-[0_6px_16px_rgba(22,24,29,.18)] md:mt-3 md:min-h-12 md:self-start"
+          className="inline-flex min-h-14 items-center gap-2 rounded-full bg-accent hover-accent px-6 py-2 text-button font-bold text-on-accent max-md:sticky max-md:bottom-[calc(5.5rem+env(safe-area-inset-bottom))] max-md:z-[1] max-md:order-last max-md:mt-4 max-md:self-end max-md:shadow-floating md:mt-3 md:min-h-12 md:self-start"
         >
           <Plus aria-hidden="true" size={20} strokeWidth={2.5} className="flex-none" />
           {t('wodForm.heading')}
@@ -175,7 +175,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
                       <Link
                         to={`/challenges/${challenge.id}/program/${wod.id}/ranking`}
                         aria-label={t('challengeProgram.rankingLabel', { name: wodName(wod) })}
-                        className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 font-semibold text-accent hover-fill"
+                        className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 font-semibold text-accent hover-fill-accent"
                       >
                         {t('challengeProgram.ranking')}
                         <ChevronRight
@@ -219,7 +219,7 @@ function ResultLink({ challengeId, wod, name }: { challengeId: string; wod: WOD;
           : `/activities/new?from=${challengeId}&wod=${wod.id}`
       }
       aria-label={t(`challengeProgram.${action}Label`, { name })}
-      className="inline-flex min-h-11 items-center rounded-full border-2 border-accent px-5 font-bold text-accent hover-fill"
+      className="inline-flex min-h-11 items-center rounded-full border-2 border-accent px-5 font-bold text-accent hover-fill-accent"
     >
       {t(`challengeProgram.${action}`)}
     </Link>

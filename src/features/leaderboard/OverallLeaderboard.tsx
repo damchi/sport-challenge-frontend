@@ -5,12 +5,6 @@ import {
   type OverallEntry,
   useOverallLeaderboard,
 } from '../../api/hooks/useChallenges';
-import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
-import { LoadMore } from '../../components/LoadMore';
-import { PageSizeChoice } from '../../components/PageSizeChoice';
-import { EmptyState } from '../../components/states/EmptyState';
-import { ErrorState } from '../../components/states/ErrorState';
-import { LoadingState } from '../../components/states/LoadingState';
 import { sharedRanks } from '../../domain/format/rank';
 import type { PageSize } from '../../domain/pageSize';
 import {
@@ -24,6 +18,8 @@ import {
 } from './LeaderboardEntries';
 import { MedalsBreakdownSheet, type MedalsParticipant } from './MedalsBreakdown';
 import { hasMedal, MEDAL_COLUMN } from './medals';
+import { RankingPages } from './RankingPages';
+import { useTellComputedAt } from './rowsComputedAt';
 
 /** The title of those without a medal: with medallists or not, tied or not. */
 const NO_MEDAL_TITLES = {
@@ -66,10 +62,10 @@ export function OverallLeaderboard({
   const { t } = useTranslation();
   const ranking = useOverallLeaderboard(challengeId, size);
   const [detailed, setDetailed] = useState<MedalsParticipant | null>(null);
-  useFetchAllPages(ranking, size === 'all');
 
   const pages = ranking.data?.pages;
   const first = pages?.[0];
+  useTellComputedAt(first?.computed_at);
   // Ranked medallists only (openapi.yaml): never one who abandoned, even with medals.
   const podium = first?.podium ?? [];
   const loaded = [...podium, ...(pages?.flatMap((page) => page.entries) ?? [])];
@@ -112,125 +108,95 @@ export function OverallLeaderboard({
     </ol>
   );
 
-  const empty = first !== undefined && lines.length === 0;
+  const empty = first && lines.length === 0 && t('leaderboard.empty');
   return (
     <>
-      {/* Kept while the ranking reloads in its new size (the focus stays on
-          it); hidden when it failed or ranks no one. */}
-      {(ranking.isPending || (first && !empty)) && (
-        <div className="mt-4">
-          <PageSizeChoice size={size} onChange={onSize} />
-        </div>
-      )}
-
-      {ranking.isPending ? (
-        <LoadingState />
-      ) : !first ? (
-        // Nothing loaded: the ranking failed (a failed "load more" keeps it).
-        <div className="mt-4">
-          <ErrorState error={ranking.error} onRetry={() => void ranking.refetch()} />
-        </div>
-      ) : empty ? (
-        <div className="mt-4">
-          <EmptyState message={t('leaderboard.empty')} />
-        </div>
-      ) : (
-        <>
-          {ranked.length > 0 && (
-            <section aria-labelledby="leaderboard-podium" className="mt-5">
-              <h3 id="leaderboard-podium" className="text-sm font-bold text-muted uppercase">
-                {t('leaderboard.podium')}
-              </h3>
-              {/* Medallists only: nobody yet, its three places stay empty. */}
-              {podium.length === 0 ? (
-                <>
-                  <EmptyPodium />
-                  <p className="mt-2 text-sm">{t('leaderboard.overall.emptyPodium')}</p>
-                </>
-              ) : (
-                /* Three cards side by side at 360 px; ties add more, on a new row. */
-                <ol className="mt-2 grid grid-cols-3 gap-2">
-                  {podium.map((entry) => (
-                    <li key={entry.user.id} className="flex min-w-0">
-                      <OverallPodiumCard
-                        entry={entry}
-                        tied={ties.has(entry.rank ?? 0)}
-                        {...rowProps(entry)}
-                      />
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
-          )}
-
-          {medallists.length > 0 && (
-            <section aria-labelledby="leaderboard-ranking" className="mt-6">
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 id="leaderboard-ranking" className="text-sm font-bold text-muted uppercase">
-                  {t('leaderboard.ranking')}
-                </h3>
-                {/* Above the medals of the rows: their padding and border (1 px
-                    off on a 1 px border); a screen reader reads each row's medals
-                    already. */}
-                <span
-                  aria-hidden="true"
-                  className="flex gap-3 pr-3.5 text-xs font-bold text-muted uppercase"
-                >
-                  <span className={MEDAL_COLUMN}>{t('leaderboard.overall.gold')}</span>
-                  <span className={MEDAL_COLUMN}>{t('leaderboard.overall.silver')}</span>
-                  <span className={MEDAL_COLUMN}>{t('leaderboard.overall.bronze')}</span>
-                </span>
-              </div>
-              {rows(medallists)}
-            </section>
-          )}
-
-          {withoutMedal.length > 0 && (
-            <section aria-labelledby="leaderboard-no-medal" className="mt-6">
-              <h3 id="leaderboard-no-medal" className="text-sm font-bold text-muted uppercase">
-                {t(noMedalTitle)}
-              </h3>
-              {rows(withoutMedal)}
-            </section>
-          )}
-
-          {out.length > 0 && (
-            <section aria-labelledby="leaderboard-out" className="mt-6">
-              <h3 id="leaderboard-out" className="text-sm font-bold text-muted uppercase">
-                {t('leaderboard.overall.out')}
-              </h3>
-              <ul className="mt-2 grid grid-cols-1 gap-2">
-                {out.map((entry) => (
-                  <li key={entry.user.id} className={OFFSCREEN_ROW}>
-                    <OutRow entry={entry} href={undefined} {...rowProps(entry)}>
-                      {/* The medals of the weeks locked before they left, no rank. */}
-                      {hasMedal(entry) && <MedalCounts entry={entry} />}
-                    </OutRow>
+      <RankingPages ranking={ranking} size={size} onSize={onSize} empty={empty}>
+        {ranked.length > 0 && (
+          <section aria-labelledby="leaderboard-podium" className="mt-5">
+            <h3 id="leaderboard-podium" className="text-sm font-bold text-muted uppercase">
+              {t('leaderboard.podium')}
+            </h3>
+            {/* Medallists only: nobody yet, its three places stay empty. */}
+            {podium.length === 0 ? (
+              <>
+                <EmptyPodium />
+                <p className="mt-2 text-sm">{t('leaderboard.overall.emptyPodium')}</p>
+              </>
+            ) : (
+              /* Three cards side by side at 360 px; ties add more, on a new row. */
+              <ol className="mt-2 grid grid-cols-3 gap-2">
+                {podium.map((entry) => (
+                  <li key={entry.user.id} className="flex min-w-0">
+                    <OverallPodiumCard
+                      entry={entry}
+                      tied={ties.has(entry.rank ?? 0)}
+                      {...rowProps(entry)}
+                    />
                   </li>
                 ))}
-              </ul>
-            </section>
-          )}
+              </ol>
+            )}
+          </section>
+        )}
 
-          <LoadMore
-            hasMore={ranking.hasNextPage}
-            loading={ranking.isFetchingNextPage}
-            // While every page is read, a failed reload also stops the reading.
-            failed={ranking.isFetchNextPageError || (size === 'all' && ranking.isError)}
-            auto={size === 'all'}
-            onLoadMore={() => void ranking.fetchNextPage()}
-          />
+        {medallists.length > 0 && (
+          <section aria-labelledby="leaderboard-ranking" className="mt-6">
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 id="leaderboard-ranking" className="text-sm font-bold text-muted uppercase">
+                {t('leaderboard.ranking')}
+              </h3>
+              {/* Above the medals of the rows: their padding and border (1 px
+                    off on a 1 px border); a screen reader reads each row's medals
+                    already. */}
+              <span
+                aria-hidden="true"
+                className="flex gap-3 pr-3.5 text-xs font-bold text-muted uppercase"
+              >
+                <span className={MEDAL_COLUMN}>{t('leaderboard.overall.gold')}</span>
+                <span className={MEDAL_COLUMN}>{t('leaderboard.overall.silver')}</span>
+                <span className={MEDAL_COLUMN}>{t('leaderboard.overall.bronze')}</span>
+              </span>
+            </div>
+            {rows(medallists)}
+          </section>
+        )}
 
-          <MedalsBreakdownSheet
-            participant={detailed}
-            referenceSport={referenceSport}
-            currentWeek={currentWeek}
-            weeks={weeks}
-            onClose={() => setDetailed(null)}
-          />
-        </>
-      )}
+        {withoutMedal.length > 0 && (
+          <section aria-labelledby="leaderboard-no-medal" className="mt-6">
+            <h3 id="leaderboard-no-medal" className="text-sm font-bold text-muted uppercase">
+              {t(noMedalTitle)}
+            </h3>
+            {rows(withoutMedal)}
+          </section>
+        )}
+
+        {out.length > 0 && (
+          <section aria-labelledby="leaderboard-out" className="mt-6">
+            <h3 id="leaderboard-out" className="text-sm font-bold text-muted uppercase">
+              {t('leaderboard.overall.out')}
+            </h3>
+            <ul className="mt-2 grid grid-cols-1 gap-2">
+              {out.map((entry) => (
+                <li key={entry.user.id} className={OFFSCREEN_ROW}>
+                  <OutRow entry={entry} href={undefined} {...rowProps(entry)}>
+                    {/* The medals of the weeks locked before they left, no rank. */}
+                    {hasMedal(entry) && <MedalCounts entry={entry} />}
+                  </OutRow>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </RankingPages>
+
+      <MedalsBreakdownSheet
+        participant={detailed}
+        referenceSport={referenceSport}
+        currentWeek={currentWeek}
+        weeks={weeks}
+        onClose={() => setDetailed(null)}
+      />
     </>
   );
 }

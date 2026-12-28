@@ -21,7 +21,7 @@ export function Switch(props: Omit<ComponentProps<'input'>, 'type' | 'role' | 'c
       />
       <span
         aria-hidden="true"
-        className="absolute top-1 left-1 size-6 rounded-full bg-surface shadow-sm transition-transform peer-checked:translate-x-5 motion-reduce:transition-none"
+        className="absolute top-1 left-1 size-6 rounded-full bg-surface shadow-segment transition-transform peer-checked:translate-x-5 motion-reduce:transition-none"
       />
     </span>
   );

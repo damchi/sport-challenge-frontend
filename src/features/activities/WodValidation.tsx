@@ -68,7 +68,7 @@ function LoadedWod({
     const wod = wods.data?.find(({ id }) => id === wodId);
     const week = challenge.data && wod && weekToValidate(challenge.data, wod, now());
     if (challenge.data && wod && week) setEntry({ challenge: challenge.data, wod, week });
-    // Not found in what an earlier page loaded: judged once reloaded.
+    // Not found: said once the queries are settled, not while they reload.
     else if (
       failed.some(({ error }) => error instanceof ApiError && error.status === 404) ||
       queries.every((query) => query.data && !query.isFetching)

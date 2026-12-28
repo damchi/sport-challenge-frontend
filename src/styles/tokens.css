@@ -80,12 +80,27 @@
   --radius-tab: 10px;
   --radius-row: 14px;
   --radius-card: 20px;
+
+  /* Shadows: their colors, below, follow the theme. */
+  --shadow-segment: 0 1px 3px var(--shade-segment);
+  --shadow-menu: 0 4px 16px var(--shade-menu);
+  --shadow-floating: 0 6px 16px var(--shade-floating);
+}
+
+:root {
+  --shade-segment: rgba(22, 24, 29, 0.12);
+  --shade-menu: rgba(22, 24, 29, 0.12);
+  --shade-floating: rgba(22, 24, 29, 0.18);
 }
 
 /* Dark theme: the same tokens, redefined. src/lib/theme.ts (and the script
    of index.html) sets data-theme from the device or the user's choice. No
    component tests the theme. */
 :root[data-theme='dark'] {
+  --shade-segment: transparent;
+  --shade-menu: transparent;
+  --shade-floating: rgba(0, 0, 0, 0.45);
+
   --color-bg: #0f1115;
   --color-surface: #1a1d23;
   --color-surface-raised: #23272f;

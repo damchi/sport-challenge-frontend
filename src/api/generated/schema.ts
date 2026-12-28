@@ -521,9 +521,8 @@ export interface paths {
          *     `entries`, `podium` and `next_cursor` null. With `limit`, each
          *     category gives its `podium` (ranks 1 to 3, equal ones included, so
          *     possibly more than 3 lines; never a value of 0, so empty while
-         *     nobody has scored, nor a participant eliminated), then in `entries`
-         *     up to `limit` lines
-         *     after it (ranked ones, then those who abandoned), and `next_cursor`
+         *     nobody has scored, nor a participant eliminated or in a
+         *     double-or-nothing week), then in `entries` up to `limit` lines after it (ranked ones, then those who abandoned), and `next_cursor`
          *     for the rest, null at the end. The next page of a category is asked
          *     with `category` (and `division` for `wod`, and the same `week` if
          *     any), the same `limit` or another, and `cursor`: it gives that
@@ -644,7 +643,11 @@ export interface paths {
          *     excluded), only the weeks locked by the time they left, as in the
          *     weekly podiums; for one eliminated, up to the week of the
          *     elimination. Once the results are frozen, `frozen` is true,
-         *     `computed_at` is when they were, and every week is locked.
+         *     `computed_at` is when they were, and every week is locked; the weeks
+         *     and the total are still computed from the activities, with the rules
+         *     of today. They differ from the frozen leaderboard, which stands, when
+         *     a rule changed since the freeze and the results were not frozen
+         *     again.
          *
          *     Visible to whoever sees the leaderboard of the challenge, for any of
          *     its participants, values included. A challenge the user may not see
@@ -1014,7 +1017,12 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Read an activity
+         * @description Author only, as for the update (404 `activity_not_found`): the
+         *     activity as `GET /me/activities` lists it, `wod_results` included.
+         */
+        get: operations["getActivity"];
         put?: never;
         post?: never;
         /**
@@ -1628,7 +1636,8 @@ export interface paths {
          * List the activities of any account, for an admin
          * @description Admin only (404 `not_found` otherwise). The activities of the
          *     account, deleted ones excluded, the most recent session first
-         *     (`started_at`). A deleted account has none left.
+         *     (`started_at`). `from` and `to` keep those started in `[from, to)`;
+         *     `to` must come after `from`. A deleted account has none left.
          */
         get: operations["listAdminUserActivities"];
         put?: never;
@@ -1676,7 +1685,14 @@ export interface paths {
             };
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Read the activity of any account, for an admin
+         * @description Admin only (404 `not_found` otherwise). The activity as
+         *     `GET /admin/users/{userId}/activities` lists it, `admin_change`
+         *     included. A missing or deleted activity, or that of a deleted
+         *     account, answers 404 `activity_not_found`.
+         */
+        get: operations["getAdminActivity"];
         put?: never;
         post?: never;
         /**
@@ -2415,6 +2431,11 @@ export interface components {
         AdminActivity: {
             /** Format: uuid */
             id: string;
+            /**
+             * Format: uuid
+             * @description The account the activity belongs to.
+             */
+            user_id: string;
             sport_code: string;
             /** @description Label of the sport `other`; null for the others. */
             sport_label: string | null;
@@ -2726,7 +2747,7 @@ export interface components {
         };
         MyExerciseCreate: {
             /**
-             * @description 2 to 60 characters once cleaned, 2 of them visible, no hidden character; at most 60 as sent too. Unique for the user, regardless of case.
+             * @description 2 to 60 characters once cleaned, 2 of them visible, no hidden character; at most 60 as sent too. Its accents are composed (Unicode NFC). Unique for the user, regardless of case.
              * @example Sled push
              */
             name: string;
@@ -2806,7 +2827,7 @@ export interface components {
              */
             code?: string;
             /**
-             * @description Kept as written, cleaned, never translated; 2 to 60 characters once cleaned, 2 of them visible, no hidden character.
+             * @description Kept as written, cleaned (its accents composed too, Unicode NFC), never translated; 2 to 60 characters once cleaned, 2 of them visible, no hidden character.
              * @example Sled push
              */
             name?: string;
@@ -2867,7 +2888,8 @@ export interface components {
         /**
          * @description The scaled version of an exercise (README §2.5, Q-AE), done in Scaled:
          *     only what changes, an absent field staying that of the exercise;
-         *     empty, it is refused (`validation_failed` on `scaled`). Another
+         *     empty, it is refused (`validation_failed` on `scaled`); the same as
+         *     the exercise, it is accepted. Another
          *     exercise is a `code` or a `name`, as in `WODExercise`, its quantity
          *     in the unit of the exercise (`validation_failed` on `scaled.code` for
          *     a code whose catalogue refuses that unit).
@@ -2952,7 +2974,7 @@ export interface components {
             time_cap_seconds: number | null;
             /** @description The unit of a `max`; null for the other formats. */
             max_unit: (string & components["schemas"]["WODMaxUnit"]) | null;
-            /** @description Its parts, its exercises in order; `[]` for a WOD made before exercises were required (SC-API-773). */
+            /** @description Its parts, its exercises in order; at least one. */
             parts: components["schemas"]["WODPart"][];
             /** @description A set starts every so many seconds, see `WODStartInterval`; null without one. */
             start_interval_seconds: number | null;
@@ -3381,8 +3403,8 @@ export interface components {
             ranked_count: number;
             /**
              * @description With `limit`, the lines of ranks 1 to 3, equal ones included,
-             *     with a value above 0 and not eliminated (the others are in
-             *     `entries`); null without `limit`.
+             *     with a value above 0, not eliminated nor in a double-or-nothing
+             *     week (the others are in `entries`); null without `limit`.
              */
             podium: components["schemas"]["LeaderboardEntry"][] | null;
             /**
@@ -3454,10 +3476,10 @@ export interface components {
             category: "cumulative_time" | "cumulative_distance" | "cumulative_elevation" | "elimination";
             /**
              * Format: date-time
-             * @description The instant the weeks were computed at (that of the frozen results once frozen).
+             * @description The instant the weeks are computed at; once `frozen`, that of the freeze of the results.
              */
             computed_at: string;
-            /** @description The results of the challenge are frozen. */
+            /** @description The results of the challenge are frozen; the weeks given are not (see the operation). */
             frozen: boolean;
             /**
              * @description The participant abandoned or was excluded: the leaderboard shows
@@ -3466,7 +3488,8 @@ export interface components {
             abandoned: boolean;
             /**
              * @description The sum of the `value` of the weeks: the `value` of the
-             *     leaderboard unless abandoned. In the `elimination` category, the
+             *     leaderboard unless abandoned, or frozen under former rules (see
+             *     the operation). In the `elimination` category, the
              *     sum of their `progress_meters`, the total progress of the
              *     leaderboard, null once eliminated; the sum of the `value` in a
              *     challenge whose `elimination_ranking` is `cumulative_distance`.
@@ -3516,7 +3539,7 @@ export interface components {
              *     the double-or-nothing week); `in_progress`: not locked yet;
              *     `not_judged`: a week without minimum (week 1 for one who joined
              *     after the start or in a challenge whose week 1 is not judged, and
-             *     every week before the one they joined in).
+             *     every week before their base week).
              * @enum {string}
              */
             outcome: "reached" | "missed" | "eliminated" | "in_progress" | "not_judged";
@@ -3530,8 +3553,8 @@ export interface components {
             progress_meters: number | null;
             /**
              * @description The week counts in the total progress: false for the base week
-             *     (week 1, or the week the participant joined in) and the weeks
-             *     before it, the missed week, the double-or-nothing week and the
+             *     (week 1, or for one who joined after the start and the creation
+             *     of the challenge, the week they joined in) and the weeks before it, the missed week, the double-or-nothing week and the
              *     week of the elimination.
              */
             counts: boolean;
@@ -3671,7 +3694,8 @@ export interface components {
             week_ends_at: string | null;
             /**
              * @description The total progress that ranks a survivor (README §2.3): the sum,
-             *     over each week after their base week (week 1, or the week they
+             *     over each week after their base week (week 1, or for one who joined
+             *     after the start and the creation of the challenge, the week they
              *     joined in) up to the current one, of what its distance is above
              *     the distance of the week before, 0 for a week under it: never
              *     below 0. Without a double-or-nothing, once the weeks are locked,
@@ -4130,7 +4154,7 @@ export interface components {
              */
             locked: boolean;
             /**
-             * @description In the lists only, absent from the answers of the creation and of
+             * @description In the reads only, absent from the answers of the creation and of
              *     the change: the results of typed WODs the activity carries,
              *     possibly none, those of a deleted challenge left out.
              */
@@ -4200,7 +4224,9 @@ export interface components {
              *     the leaderboard counts it (a 4 h walk of 9 km brings 2 h 15 to a
              *     run challenge), its real duration for a sport without a cap, an
              *     activity without distance or in a challenge whose reference sport
-             *     has a cap itself. The activity keeps its real `duration_seconds`.
+             *     has a cap itself. The activity keeps its real `duration_seconds`. In
+             *     a CrossFit challenge, which has no such category, the duration of
+             *     the session, for information: it counts in no ranking.
              */
             duration_seconds: number;
         };
@@ -6148,7 +6174,9 @@ export interface operations {
              *     A refusal `wod_part_unavailable` or `wod_other_week` has the
              *     code of the first result refused and lists in `params.wods`
              *     every `wod_id` refused, for either of these codes, in the order
-             *     sent, comma-separated; `scores_not_allowed` has no `params`.
+             *     sent, comma-separated; `params.reasons` gives the code refusing
+             *     each of them, in the same order, comma-separated.
+             *     `scores_not_allowed` has no `params`.
              */
             422: {
                 headers: {
@@ -6158,6 +6186,34 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The activity, with the challenges where it counts now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["AccountBlocked"];
+            404: components["responses"]["ActivityNotFound"];
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
         };
@@ -6236,7 +6292,7 @@ export interface operations {
              *     not be carried by the activity as replaced, as at the creation
              *     (`scores_not_allowed`, `wod_part_unavailable`, `wod_other_week`,
              *     `wod_already_entered`).
-             *     `params.wods` as at the creation.
+             *     `params.wods` and `params.reasons` as at the creation.
              */
             422: {
                 headers: {
@@ -7197,6 +7253,8 @@ export interface operations {
     listAdminUserActivities: {
         parameters: {
             query?: {
+                from?: string;
+                to?: string;
                 /** @description How many items per page. */
                 limit?: components["parameters"]["Limit"];
                 /** @description The `next_cursor` of the previous page, as is (with the same filters, on a route that has some). */
@@ -7293,6 +7351,34 @@ export interface operations {
             429: components["responses"]["RateLimited"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["Busy"];
+        };
+    };
+    getAdminActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The activity, with the challenges where it counts now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminActivity"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["AccountBlocked"];
+            404: components["responses"]["AdminActivityNotFound"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
         };
     };
     deleteAdminActivity: {

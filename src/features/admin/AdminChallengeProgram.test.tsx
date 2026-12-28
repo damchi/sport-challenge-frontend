@@ -242,7 +242,7 @@ describe('AdminChallengeProgram', () => {
     fireEvent.click(await part.findByRole('button', { name: 'Supprimer le WOD Fran' }));
     await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
-    const dialog = screen.getByRole('dialog', { name: 'Supprimer le WOD ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Supprimer le WOD\u00a0?' });
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Motif' }), {
       target: { value: 'Doublon' },
     });

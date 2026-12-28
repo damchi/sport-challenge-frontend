@@ -37,8 +37,7 @@ function BlockingChallenge({ challengeId }: { challengeId: string }) {
  */
 export function DeleteAccount() {
   const { t, i18n } = useTranslation();
-  const deleteMe = useDeleteMe();
-  const onDeleted = useAccountDeleted();
+  const deleteMe = useDeleteMe(useAccountDeleted());
   const [confirming, setConfirming] = useState(false);
   const [understood, setUnderstood] = useState(false);
 
@@ -102,13 +101,7 @@ export function DeleteAccount() {
         cancelLabel={t('profile.deleteAccount.cancel')}
         onConfirm={() => {
           setConfirming(false);
-          deleteMe.mutate(undefined, {
-            onSuccess: onDeleted,
-            // A retry after a 500 that came once the account was deleted.
-            onError: (failure) => {
-              if (failure instanceof ApiError && failure.code === 'account_deleted') onDeleted();
-            },
-          });
+          deleteMe.mutate();
         }}
         onCancel={() => setConfirming(false)}
       >

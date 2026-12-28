@@ -5,6 +5,7 @@ import { useChallenges } from '../../api/hooks/useChallenges';
 import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
 import { LoadMore } from '../../components/LoadMore';
 import { PageSizeChoice } from '../../components/PageSizeChoice';
+import { SEGMENT_OFF, SEGMENT_ON } from '../../components/segment';
 import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
@@ -17,11 +18,10 @@ import {
 } from '../../domain/challenge';
 import type { PageSize } from '../../domain/pageSize';
 import { usePageSize } from '../../lib/pageSize';
+import { useNow } from '../../lib/useNow';
 import { ChallengeCard } from './ChallengeCard';
 
 const SEGMENT = 'h-11 flex-1 rounded-tab text-sm font-semibold';
-const SEGMENT_ON = 'bg-segment-active text-ink shadow-[0_1px_3px_rgba(22,24,29,.12)]';
-const SEGMENT_OFF = 'text-muted hover-ink';
 
 const CHIP =
   'flex h-11 shrink-0 items-center gap-2 rounded-full border pr-2 pl-4 text-sm font-bold';
@@ -179,6 +179,7 @@ function ChallengeSection({
   empty?: ReactNode;
 }) {
   const { t } = useTranslation();
+  const now = useNow();
   const challenges = useChallenges(scope, status, size);
   useFetchAllPages(challenges, size === 'all');
   const items = challenges.data?.pages.flatMap((page) => page.items) ?? [];
@@ -199,7 +200,7 @@ function ChallengeSection({
         <ul className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fill,minmax(18rem,21.25rem))] md:gap-4">
           {items.map((challenge) => (
             <li key={challenge.id}>
-              <ChallengeCard challenge={challenge} />
+              <ChallengeCard challenge={challenge} now={now} />
             </li>
           ))}
         </ul>

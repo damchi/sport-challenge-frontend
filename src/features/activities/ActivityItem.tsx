@@ -9,7 +9,7 @@ import { dayKind } from '../../domain/activityWeeks';
 import { activityClock, activityDay } from '../../domain/format/activityDates';
 import { formatKm, formatSpeed } from '../../domain/format/distance';
 import { formatActivityDuration, formatPace } from '../../domain/format/duration';
-import { useSportName } from '../challenges/create/useSportName';
+import { useSportName } from '../../lib/useSportName';
 import { ActivityMenu } from './ActivityMenu';
 import { activityWods } from './activityWods';
 import { ElevationGain } from './ElevationGain';
@@ -78,11 +78,9 @@ export function ActivityItem({
         return;
       }
       const { key, values } =
-        error instanceof ApiError
-          ? error.code === 'week_locked'
-            ? { key: 'activities.lockedRefused', values: {} }
-            : errorMessage(error, (candidate) => i18n.exists(candidate))
-          : { key: 'errors.unknown', values: {} };
+        error instanceof ApiError && error.code === 'week_locked'
+          ? { key: 'activities.lockedRefused', values: {} }
+          : errorMessage(error, (candidate) => i18n.exists(candidate));
       setDeleteError(t(key, values));
     }
   };

@@ -7,8 +7,7 @@ import { answerLeaderboard, type FullRanking } from './leaderboard';
 // Mock handlers shared by the tests (src/mocks/server.ts) and the development
 // mocks (VITE_MOCKS=true). Each ticket adds the routes it uses, typed by the
 // contract. A handler that needs the date reads `new Date()`: its tests fix it
-// with vi.setSystemTime, never the real clock (the first such handler adds
-// that test).
+// with vi.setSystemTime, never the real clock.
 
 type SportList = components['schemas']['SportList'];
 type ExerciseList = components['schemas']['ExerciseList'];
@@ -645,7 +644,7 @@ const mockLeaderboard = {
   categories: [
     // Seconds; the first two are tied.
     mockRanking('cumulative_time', (index) => (index < 2 ? 36_000 : 30_000 - index * 600)),
-    // Meters; the second and third are tied.
+    // Meters; the first three are tied.
     mockRanking('cumulative_distance', (index) => 52_300 - Math.max(index, 2) * 1_000),
     mockRanking('elimination', (index) => 30_000 - index * 750),
   ],
@@ -688,9 +687,12 @@ export const mockActivities: Activity[] = Array.from({ length: 24 }, (_, index) 
   };
 });
 
-/** The week of the challenge of the mock activity at `index`: two per week, the oldest in week 1. */
+/**
+ * The week of the challenge of the mock activity at `index`: eight per week,
+ * the oldest in week 1, the latest in week 3, the current one of 4.
+ */
 function mockActivityWeek(index: number): number {
-  return Math.ceil((mockActivities.length - index) / 2);
+  return Math.ceil((mockActivities.length - index) / 8);
 }
 
 /** The token of the link the mocks create, and the challenge it leads to (private, upcoming). */
@@ -709,6 +711,28 @@ function validationFailed(fields: string) {
     error: { code: 'validation_failed', message: 'Validation failed', params: { fields } },
   };
   return HttpResponse.json(body, { status: 400 });
+}
+
+/** An activity as the admin routes give it: the first account's. */
+function adminActivity(activity: Activity): AdminActivityPage['items'][number] {
+  return {
+    id: activity.id,
+    user_id: mockAdminUsers[0]?.id ?? '',
+    sport_code: activity.sport_code,
+    sport_label: activity.sport_label,
+    started_at: activity.started_at,
+    duration_seconds: activity.duration_seconds,
+    distance_meters: activity.distance_meters,
+    elevation_gain_meters: activity.elevation_gain_meters,
+    source: activity.source,
+    speed_mps: activity.speed_mps,
+    pace_seconds_per_km: activity.pace_seconds_per_km,
+    created_at: activity.started_at,
+    contributions: activity.contributions,
+    locked: activity.locked,
+    wod_results: activity.wod_results ?? [],
+    admin_change: null,
+  };
 }
 
 function activityNotFound() {
@@ -969,29 +993,22 @@ export const handlers = [
       mockPage(items, query.get('cursor'), Number(query.get('limit')) || null),
     );
   }),
+  http.get('*/api/v1/admin/activities/:activityId', ({ params }) => {
+    const activity = mockActivities.find((candidate) => candidate.id === params.activityId);
+    return activity ? HttpResponse.json(adminActivity(activity)) : activityNotFound();
+  }),
   // The first account has the activities of the mocks; the others none.
   http.get('*/api/v1/admin/users/:userId/activities', ({ params, request }) => {
     const index = mockAdminUsers.findIndex((account) => account.id === params.userId);
     if (index < 0) return userNotFound();
     const query = new URL(request.url).searchParams;
-    const activities = index === 0 ? mockActivities : [];
-    const items = activities.map((activity) => ({
-      id: activity.id,
-      sport_code: activity.sport_code,
-      sport_label: activity.sport_label,
-      started_at: activity.started_at,
-      duration_seconds: activity.duration_seconds,
-      distance_meters: activity.distance_meters,
-      elevation_gain_meters: activity.elevation_gain_meters,
-      source: activity.source,
-      speed_mps: activity.speed_mps,
-      pace_seconds_per_km: activity.pace_seconds_per_km,
-      created_at: activity.started_at,
-      contributions: activity.contributions,
-      locked: activity.locked,
-      wod_results: activity.wod_results ?? [],
-      admin_change: null,
-    }));
+    const from = Date.parse(query.get('from') ?? '1970-01-01');
+    const to = Date.parse(query.get('to') ?? '2100-01-01');
+    const activities = (index === 0 ? mockActivities : []).filter(({ started_at }) => {
+      const start = Date.parse(started_at);
+      return start >= from && start < to;
+    });
+    const items = activities.map(adminActivity);
     return HttpResponse.json<AdminActivityPage>(
       mockPage(items, query.get('cursor'), Number(query.get('limit')) || null),
     );
@@ -1105,8 +1122,8 @@ export const handlers = [
     },
   ),
   // Every challenge shows the mock activities, each from a participant in
-  // turn, two per week of the challenge (the oldest in week 1); the cursor is
-  // the index of the next one.
+  // turn, eight per week of the challenge (the oldest in week 1); the cursor
+  // is the index of the next one.
   http.get('*/api/v1/challenges/:challengeId/activities', ({ params, request }) => {
     if (!mockChallenges.some((challenge) => challenge.id === params.challengeId)) {
       const body: ApiErrorBody = {
@@ -1434,7 +1451,7 @@ export const handlers = [
   }),
   // A session that counts in no challenge: no lock.
   http.get('*/api/v1/me/activities/lock', () => new HttpResponse(null, { status: 204 })),
-  // The current week of the real clock (the mock activities may be older).
+  // The current week of the clock (the mock activities may be older).
   http.get('*/api/v1/me/activities/summary', ({ request }) => {
     const timeZone = new URL(request.url).searchParams.get('tz') ?? 'UTC';
     const monday = mondayOf(localDate(new Date(), timeZone));
@@ -1484,6 +1501,10 @@ export const handlers = [
       next_cursor: null,
     });
   }),
+  http.get('*/api/v1/activities/:activityId', ({ params }) => {
+    const activity = mockActivities.find((candidate) => candidate.id === params.activityId);
+    return activity ? HttpResponse.json<Activity>(activity) : activityNotFound();
+  }),
   // The activity as replaced, from the request; the list stays as it was.
   http.patch('*/api/v1/activities/:activityId', async ({ params, request }) => {
     const activity = mockActivities.find((candidate) => candidate.id === params.activityId);
@@ -1497,6 +1518,7 @@ export const handlers = [
       started_at: body.started_at,
       duration_seconds: body.duration_seconds,
       distance_meters: distance,
+      elevation_gain_meters: body.elevation_gain_meters ?? null,
       speed_mps: distance === null ? null : distance / body.duration_seconds,
       pace_seconds_per_km: distance === null ? null : body.duration_seconds / (distance / 1000),
     });
@@ -1517,11 +1539,12 @@ export const handlers = [
     if (body.wods?.length && body.reference_sport !== 'crossfit') return validationFailed('wods');
     if ((body.wods?.length ?? 0) > 50) return validationFailed('wods');
     const { startsAt, endsAt } = challengeWindow(body.start_date, body.weeks, body.timezone);
+    const points = body.categories?.points;
     return HttpResponse.json<Challenge>(
       {
         id: '00000000-0000-4000-8000-000000000001',
         title: body.title.trim(),
-        description: body.description ?? '',
+        description: body.description || null,
         visibility: body.visibility,
         members_can_invite: body.members_can_invite ?? false,
         timezone: body.timezone,
@@ -1547,6 +1570,22 @@ export const handlers = [
                   },
                 },
               ]
+            : []),
+          ...(points
+            ? [
+                {
+                  type: 'points' as const,
+                  position: 4,
+                  params: {
+                    criteria: points.criteria,
+                    podium: points.podium,
+                    min_session_seconds: (points.min_session_minutes ?? 20) * 60,
+                  },
+                },
+              ]
+            : []),
+          ...(body.categories?.cumulative_elevation
+            ? [{ type: 'cumulative_elevation' as const, position: 5, params: {} }]
             : []),
         ],
         // A CrossFit challenge: the one of the mocks, with its own categories.

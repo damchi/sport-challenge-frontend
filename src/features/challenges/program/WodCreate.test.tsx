@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { ChallengeDetail, WOD } from '../../../api/hooks/useChallenges';
@@ -115,6 +115,7 @@ describe('WodCreate', () => {
   it('shows a missing challenge, or a program no longer open', async () => {
     open(refusal(404));
     expect(await screen.findByRole('heading', { name: 'Défi introuvable' })).toBeInTheDocument();
+    cleanup();
     open({}, refusal(404));
     expect(await screen.findByText("Ce programme n'est pas disponible.")).toBeInTheDocument();
   });
@@ -198,8 +199,9 @@ describe('WodCreate', () => {
     const note = await screen.findByRole('textbox', { name: 'Note du coach (facultatif)' });
     // A WOD has no nature any more (Q-X).
     expect(screen.queryByRole('group', { name: /Nature/ })).not.toBeInTheDocument();
-    // Nothing checked before a field is left.
-    await expect(screen.findAllByText(required)).rejects.toThrow();
+    // Nothing checked before a field is left, once a check at the opening would have ended.
+    await act(async () => {});
+    expect(screen.queryAllByText(required)).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
     await waitFor(() =>
       expect(screen.getByRole('group', { name: 'Exercices' })).toHaveAccessibleDescription(
@@ -665,6 +667,18 @@ describe('WodCreate', () => {
         expect(screen.getByRole('button', { name: /^1\. .*Row/ })).toBeVisible();
       });
 
+      it('offers every unit of a Max whose part shown is empty, whatever the hidden ones', async () => {
+        await forTime('Thrusters');
+        type('Charge, hommes, Thrusters', '43');
+        fireEvent.click(screen.getByRole('radio', { name: 'AMRAP' }));
+        // An empty part, first.
+        fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie avant les tours' }));
+        fireEvent.click(screen.getByRole('radio', { name: 'Max' }));
+        expect(screen.getByRole('button', { name: "Choisir l'exercice" })).toBeVisible();
+        const units = within(screen.getByRole('group', { name: 'Résultat en' }));
+        expect(units.getAllByRole('radio')).toHaveLength(4);
+      });
+
       it('sends the first part only with another type, the others back with a For Time', async () => {
         const sent = await forTime('Run');
         type('Distance, hommes, Run', '1000');
@@ -1088,6 +1102,28 @@ describe('WodCreate', () => {
         );
       });
 
+      it('sends no load typed before an exercise without one is created', async () => {
+        const sent = await forTime('Back squats');
+        type('Reps, hommes, Back squats', '100');
+        addScaled('Back squats');
+        type('Charge en Scaled, hommes, Back squats', '95');
+        fireEvent.change(scaledExercise('Back squats'), { target: { value: 'create' } });
+        const sheet = within(await screen.findByRole('dialog', { name: 'Créer un exercice' }));
+        fireEvent.change(sheet.getByRole('textbox', { name: "Nom de l'exercice" }), {
+          target: { value: 'Air squats' },
+        });
+        fireEvent.click(sheet.getByRole('button', { name: "Créer l'exercice" }));
+        await waitFor(() => expect(scaledExercise('Back squats')).toHaveDisplayValue('Air squats'));
+        expect(
+          screen.queryByRole('textbox', { name: 'Charge en Scaled, hommes, Back squats' }),
+        ).toBeNull();
+        publish();
+        await waitFor(() => expect(sent).toHaveBeenCalled());
+        expect(sent.mock.lastCall?.[0].parts[0].exercises[0].scaled).toEqual({
+          name: 'Air squats',
+        });
+      });
+
       it('removes the box by its cross, and in a Max', async () => {
         await forTime('Back squats');
         addScaled('Back squats');
@@ -1315,7 +1351,10 @@ describe('WodCreate', () => {
       publish();
       const exercises = screen.getByRole('group', { name: 'Exercices' });
       await waitFor(() => expect(exercises).toHaveAccessibleDescription(required));
-      expect(screen.getByRole('button', { name: '+ Ajouter un exercice' })).toHaveFocus();
+      // Right after the error, not with it.
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: '+ Ajouter un exercice' })).toHaveFocus(),
+      );
       expect(screen.getByRole('textbox', { name: 'Nom du WOD (facultatif)' })).not.toHaveAttribute(
         'aria-invalid',
       );
@@ -1639,7 +1678,9 @@ describe('WodCreate', () => {
       );
       expect(within(group).getAllByRole('radio')).toEqual(variants);
       variants.forEach((variant) => expect(variant).not.toBeChecked());
-      expect(variants[1]).toHaveAccessibleDescription(/^Minute 1 : 1 rep, minute 2 : 2 reps/);
+      expect(variants[1]).toHaveAccessibleDescription(
+        /^Minute 1\u00a0: 1 rep, minute 2\u00a0: 2 reps/,
+      );
       publish();
       await waitFor(() => expect(group).toHaveAccessibleDescription('Choisis la variante.'));
       expect(variants[0]).toHaveFocus();

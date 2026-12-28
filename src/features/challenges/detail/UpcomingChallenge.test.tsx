@@ -7,6 +7,7 @@ import { mockChallengeDetail, mockChallenges, mockMe } from '../../../mocks/hand
 import { server } from '../../../mocks/server';
 import { routes } from '../../../routes/routes';
 import { AppProviders } from '../../../test/AppProviders';
+import { deviceIn } from '../../../test/deviceIn';
 import { createFakeAuth } from '../../../test/fakeAuth';
 
 const found = mockChallenges[1];
@@ -47,12 +48,7 @@ function answer(detail: Partial<ChallengeDetail> = {}) {
 }
 
 function renderAt(path: InitialEntry, deviceTimeZone = 'America/Montreal') {
-  const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-    this: Intl.DateTimeFormat,
-  ) {
-    return { ...resolved.call(this), timeZone: deviceTimeZone };
-  });
+  deviceIn(deviceTimeZone);
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>
@@ -211,81 +207,6 @@ describe('UpcomingChallenge', () => {
     },
   );
 
-  describe('program of a CrossFit challenge', () => {
-    const crossfit: Partial<ChallengeDetail> = {
-      reference_sport: 'crossfit',
-      weeks: [
-        {
-          number: 1,
-          starts_at: '2026-11-29T05:00:00Z',
-          ends_at: '2026-12-06T05:00:00Z',
-          locks_at: '2026-12-06T12:00:00Z',
-        },
-        {
-          number: 2,
-          starts_at: '2026-12-06T05:00:00Z',
-          ends_at: '2026-12-13T05:00:00Z',
-          locks_at: '2026-12-13T12:00:00Z',
-        },
-      ],
-    };
-    const open = (section: string, detail: Partial<ChallengeDetail>, state?: unknown) => {
-      const list = vi.fn(() => HttpResponse.json({ wods: [] }));
-      server.use(http.get('*/api/v1/challenges/:challengeId/wods', list));
-      answer({ ...crossfit, ...detail });
-      renderAt({ pathname: `/challenges/${id}${section}`, state });
-      return list;
-    };
-
-    it.each(['', '/program'])('opens to a creator at its first week (%s)', async (section) => {
-      open(section, { my_role: 'creator' });
-
-      const program = await screen.findByRole('region', { name: 'Programme · Semaine 1' });
-      expect(within(program).getByRole('button', { name: 'S1 (à venir)' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
-      expect(within(program).getByRole('link', { name: 'Ajouter un WOD' })).toHaveAttribute(
-        'href',
-        `/challenges/${id}/program/new`,
-      );
-      expect(
-        screen.queryByRole('navigation', { name: 'Sections du défi' }),
-      ).not.toBeInTheDocument();
-    });
-
-    it('opens at the week of the WOD just published, for a creator who abandoned too', async () => {
-      open('/program', { my_role: 'creator', my_status: 'abandoned' }, { week: 2 });
-
-      expect(
-        await screen.findByRole('region', { name: 'Programme · Semaine 2' }),
-      ).toBeInTheDocument();
-    });
-
-    it('is in English too', async () => {
-      server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language: 'en' })));
-      open('/program', { my_role: 'creator' });
-
-      const program = await screen.findByRole('region', { name: 'Program · Week 1' });
-      expect(within(program).getByRole('link', { name: 'Add a WOD' })).toBeInTheDocument();
-    });
-
-    it.each([
-      { my_role: 'participant' },
-      { my_role: 'abandoned' },
-      { my_role: 'invited' },
-      { my_role: 'outsider' },
-      { my_role: 'creator', reference_sport: 'run' },
-    ] as const)('is neither shown nor asked for with %o, even at its address', async (detail) => {
-      const list = open('/program', detail);
-
-      expect(await screen.findByRole('heading', { name: 'Comment on gagne' })).toBeInTheDocument();
-      expect(screen.queryByText(/Programme/)).not.toBeInTheDocument();
-      expect(screen.queryByRole('link', { name: 'Ajouter un WOD' })).not.toBeInTheDocument();
-      expect(list).not.toHaveBeenCalled();
-    });
-  });
-
   it('lists the participants, without links to activities not done yet', async () => {
     answer();
     renderAt(`/challenges/${id}`);
@@ -406,20 +327,24 @@ describe('UpcomingChallenge', () => {
     for (const text of expected.texts) expect(howToWin.getByText(text)).toBeInTheDocument();
   });
 
-  it('gives the frozen settings of the categories, without distance factors', async () => {
+  it('gives the frozen settings of the categories, with the distance factor of the ride', async () => {
     answer();
     renderAt(`/challenges/${id}`);
 
     const howToWin = (await screen.findByRole('heading', { name: 'Comment on gagne' }))
       .parentElement as HTMLElement;
-    expect(within(howToWin).getByText('Incrément X : 2 km')).toBeInTheDocument();
+    expect(
+      within(howToWin).getByText("Hausse minimale d'une semaine à l'autre : 2 km"),
+    ).toBeInTheDocument();
     expect(within(howToWin).getByText('Séance la plus longue en temps')).toBeInTheDocument();
     expect(
       within(howToWin).getByText(
         'Top 10 de chaque semaine et critère : 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point',
       ),
     ).toBeInTheDocument();
-    expect(within(howToWin).queryByText(/×0,3/)).not.toBeInTheDocument();
+    expect(
+      await within(howToWin).findByText(/1 km de vélo compte pour 0,3.km\./),
+    ).toBeInTheDocument();
   });
 
   it('shows the details, without distance factors', async () => {

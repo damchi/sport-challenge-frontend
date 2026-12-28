@@ -157,7 +157,7 @@ describe('AdminWodEdit', () => {
       'with a counting result',
       fran,
       '2026-11-04',
-      /^Un résultat de ce WOD compte déjà : hors de sa semaine, le déplacement est refusé\./,
+      /^Un résultat de ce WOD compte déjà\u00a0: hors de sa semaine, le déplacement est refusé\./,
     ],
     [
       'of a locked week without one',
@@ -220,7 +220,7 @@ describe('AdminWodEdit', () => {
     expect(sent[0]).not.toHaveProperty('coach_note');
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
-    const dialog = screen.getByRole('dialog', { name: 'Modifier le WOD ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Modifier le WOD\u00a0?' });
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Motif' }), {
       target: { value: 'Type corrigé' },
     });
@@ -382,7 +382,7 @@ describe('AdminWodEdit', () => {
         HttpResponse.json({ wods: [fran, other, { ...cindy, has_counting_result: true }] }),
       ),
     );
-    const dialog = screen.getByRole('dialog', { name: 'Modifier le WOD ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Modifier le WOD\u00a0?' });
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Motif' }), {
       target: { value: 'Mauvais jour' },
     });

@@ -5,6 +5,12 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
 
+// The globals of a browser that Node does not have, and those it has too but
+// that the mobile app does not.
+const browserOnly = Object.keys(globals.browser)
+  .filter((name) => !(name in globals['shared-node-browser']))
+  .concat('navigator', 'localStorage', 'sessionStorage', 'Storage');
+
 export default tseslint.config(
   { ignores: ['dist', 'src/api/generated'] },
   {
@@ -42,17 +48,18 @@ export default tseslint.config(
       ],
       'no-restricted-globals': [
         'error',
-        ...[
-          'window',
-          'document',
-          'navigator',
-          'localStorage',
-          'sessionStorage',
-          'location',
-          'history',
-        ].map((name) => ({ name, message: 'Portable folder: no browser API (README §4.1).' })),
+        ...browserOnly.map((name) => ({
+          name,
+          message: 'Portable folder: no browser API (README §4.1).',
+        })),
       ],
     },
+  },
+  {
+    // Served as it is written: no build checks it.
+    files: ['public/sw.js'],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: globals.serviceworker },
   },
   {
     // Playwright journeys run in Node, and their fixtures' `use` is not React's.

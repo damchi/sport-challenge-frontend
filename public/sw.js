@@ -10,7 +10,8 @@
 const SHELL_CACHE = 'sport-challenge-shell';
 const ASSETS_CACHE = 'sport-challenge-assets';
 const SHELL = '/';
-// Old releases' files go first beyond this count (a cache lists its oldest first).
+// Old releases' files go first beyond this count (a cache lists its oldest first),
+// never those the shell loads first: some keep their name from release to release.
 const MAX_ASSETS = 120;
 // A file of /assets/ is the same whatever the request's headers: servers that
 // answer "Vary: Origin" would otherwise miss the module scripts (sent with Origin).
@@ -63,10 +64,9 @@ async function page(event) {
 async function keepShell(response) {
   if (!response.ok || !isHtml(response)) return;
   const html = await response.text();
-  const files = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1]);
   const assets = await caches.open(ASSETS_CACHE);
   const missing = [];
-  for (const file of new Set(files)) {
+  for (const file of shellFiles(html)) {
     if (!(await assets.match(file, MATCH))) missing.push(file);
   }
   await assets.addAll(missing);
@@ -74,6 +74,11 @@ async function keepShell(response) {
   const shell = await caches.open(SHELL_CACHE);
   const { status, statusText, headers } = response;
   await shell.put(SHELL, new Response(html, { status, statusText, headers }));
+}
+
+// The files of /assets/ that index.html names.
+function shellFiles(html) {
+  return new Set([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1]));
 }
 
 async function asset(request) {
@@ -86,7 +91,14 @@ async function asset(request) {
   if (response.ok && !isHtml(response)) {
     await cache.put(request, response.clone());
     const keys = await cache.keys();
-    await Promise.all(keys.slice(0, -MAX_ASSETS).map((key) => cache.delete(key)));
+    const old = keys.slice(0, -MAX_ASSETS);
+    if (old.length > 0) {
+      const shell = await caches.match(SHELL, { cacheName: SHELL_CACHE });
+      const kept = shellFiles(shell ? await shell.text() : '');
+      await Promise.all(
+        old.filter((key) => !kept.has(new URL(key.url).pathname)).map((key) => cache.delete(key)),
+      );
+    }
   }
   return response;
 }

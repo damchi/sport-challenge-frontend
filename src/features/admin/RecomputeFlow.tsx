@@ -1,14 +1,14 @@
 import { ArrowLeft, ArrowRight, Check, Info } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAdminChallenge } from '../../api/hooks/admin/useAdminChallenges';
+import { formatList } from '../../domain/format/list';
 import {
   useAdminCorrection,
   type AdminCorrection,
   type CorrectionBody,
 } from '../../api/hooks/admin/useAdminCorrection';
 import type { ApiClient } from '../../api/client';
-import { ApiError, errorMessage } from '../../api/errors';
+import { errorMessage } from '../../api/errors';
 import { LeaveWarning } from './LeaveWarning';
 import { ReasonDialog } from './ReasonDialog';
 import { RecomputePreview } from './RecomputePreview';
@@ -27,13 +27,6 @@ type Step = 'input' | 'preview' | 'reason';
 export interface PreviewOutcome {
   onShown: () => void;
   onRefused: (error: unknown) => void;
-}
-
-/** The title of a challenge the change touches, from its admin sheet. */
-function ChallengeTitle({ challengeId }: { challengeId: string }) {
-  const { t } = useTranslation();
-  const challenge = useAdminChallenge(challengeId);
-  return <>{challenge.data?.title ?? t('admin.recompute.challenge')}</>;
 }
 
 const STEPS = [
@@ -77,10 +70,7 @@ function Steps() {
 function useErrorText(error: unknown, scope: string | undefined): string | undefined {
   const { t, i18n } = useTranslation();
   if (!error) return undefined;
-  const { key, values } =
-    error instanceof ApiError
-      ? errorMessage(error, (candidate) => i18n.exists(candidate), scope)
-      : { key: 'errors.unknown', values: {} };
+  const { key, values } = errorMessage(error, (candidate) => i18n.exists(candidate), scope);
   return t(key, values);
 }
 
@@ -126,7 +116,7 @@ export function RecomputeFlow({
     error: string | undefined;
   }) => ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const correction = useAdminCorrection(send);
   const [step, setStep] = useState<Step>('input');
   const [preview, setPreview] = useState<AdminCorrection | null>(null);
@@ -250,12 +240,10 @@ export function RecomputeFlow({
               <span className="font-bold">
                 {t('admin.recompute.touched', { count: touched.length })}
               </span>{' '}
-              {touched.map((challenge, index) => (
-                <span key={challenge.challenge_id}>
-                  {index > 0 && ', '}
-                  <ChallengeTitle challengeId={challenge.challenge_id} />
-                </span>
-              ))}
+              {formatList(
+                touched.map(({ title }) => title),
+                i18n.resolvedLanguage ?? 'fr',
+              )}
             </p>
           )
         }

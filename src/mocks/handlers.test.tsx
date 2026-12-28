@@ -4,7 +4,14 @@ import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { createApiClient } from '../api/client';
 import type { ChallengeCreate } from '../api/hooks/useChallenges';
-import { mockMe, mockRideChallengeId } from './handlers';
+import {
+  mockActivities,
+  mockChallenges,
+  mockCrossfitChallengeId,
+  mockMe,
+  mockParticipants,
+  mockRideChallengeId,
+} from './handlers';
 import { server } from './server';
 import { createTestQueryClient, renderWithProviders } from '../test/render';
 
@@ -33,14 +40,10 @@ describe('the challenge creation mock', () => {
     );
   const elimination = { elimination: { step_meters: 2000 } };
 
-  it.each([
-    [0, undefined, 'weeks'],
-    [1.5, undefined, 'weeks'],
-    [53, undefined, 'weeks'],
-  ])('refuses %d week(s) with %o on %s', async (weeks, categories, fields) => {
-    await expect(create(weeks, categories)).rejects.toMatchObject({
+  it.each([0, 1.5, 53])('refuses %d week(s)', async (weeks) => {
+    await expect(create(weeks)).rejects.toMatchObject({
       code: 'validation_failed',
-      params: { fields },
+      params: { fields: 'weeks' },
     });
   });
 
@@ -52,10 +55,53 @@ describe('the challenge creation mock', () => {
     const { response } = await create(weeks, categories);
     expect(response.status).toBe(201);
   });
+
+  it('answers the points and the elevation gain asked for, and no description', async () => {
+    const { data } = await create(4, {
+      points: { criteria: ['session_count'], podium: 5, min_session_minutes: 30 },
+      cumulative_elevation: {},
+    });
+
+    expect(data?.description).toBeNull();
+    expect(data?.categories).toEqual([
+      { type: 'cumulative_time', position: 1, params: {} },
+      {
+        type: 'points',
+        position: 4,
+        params: { criteria: ['session_count'], podium: 5, min_session_seconds: 1800 },
+      },
+      { type: 'cumulative_elevation', position: 5, params: {} },
+    ]);
+  });
 });
 
-// Stand-in hook of this test only (the real sports hook comes with its screen,
-// with its key in src/api/queryKeys.ts).
+describe('the activity change mock', () => {
+  it('clears the elevation gain left out, and takes the one given', async () => {
+    const activity = mockActivities.find(({ elevation_gain_meters }) => elevation_gain_meters);
+    if (!activity) throw new Error('No mock activity with an elevation gain');
+    const change = async (elevation_gain_meters?: number) => {
+      const { data } = await createApiClient({
+        baseUrl: 'https://api.test',
+        session: signedOut,
+      }).PATCH('/api/v1/activities/{activityId}', {
+        params: { path: { activityId: activity.id } },
+        body: {
+          sport_code: 'run',
+          started_at: activity.started_at,
+          duration_seconds: 3600,
+          distance_meters: 10_000,
+          elevation_gain_meters,
+        },
+      });
+      return data?.elevation_gain_meters;
+    };
+
+    expect(await change()).toBeNull();
+    expect(await change(120)).toBe(120);
+  });
+});
+
+// Stand-in hook of this test only, simpler than `useSports`: the codes alone.
 function useSportCodes() {
   const client = createApiClient({ baseUrl: 'https://api.test', session: signedOut });
   return useQuery({
@@ -122,14 +168,35 @@ describe('the sports mock', () => {
   });
 });
 
+describe('the activity summary mock', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    // The week of the latest activity, then one with none.
+    ['2026-11-19T15:00:00Z', '2026-11-16T05:00:00Z', 4],
+    ['2026-12-02T15:00:00Z', '2026-11-30T05:00:00Z', 0],
+  ])('sums up at %s the week that starts at %s', async (now, startsAt, sessions) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(now));
+
+    const { data } = await createApiClient({
+      baseUrl: 'https://api.test',
+      session: signedOut,
+    }).GET('/api/v1/me/activities/summary', { params: { query: { tz: 'America/Montreal' } } });
+
+    expect(new Date(data?.current_week.starts_at ?? '')).toEqual(new Date(startsAt));
+    expect(data?.current_week.sessions).toBe(sessions);
+  });
+});
+
 describe('the leaderboard mock', () => {
-  const leaderboard = async (query: {
-    category?: 'overall' | 'cumulative_time';
-    limit?: number;
-  }) => {
+  const leaderboard = async (
+    query: { category?: 'overall' | 'cumulative_time'; limit?: number },
+    challengeId = mockRideChallengeId,
+  ) => {
     const { data } = await createApiClient({ baseUrl: 'https://api.test', session: signedOut }).GET(
       '/api/v1/challenges/{challengeId}/leaderboard',
-      { params: { path: { challengeId: mockRideChallengeId }, query } },
+      { params: { path: { challengeId }, query } },
     );
     return data;
   };
@@ -171,10 +238,38 @@ describe('the leaderboard mock', () => {
     expect(data?.overall?.next_cursor).toBe('2');
   });
 
+  it('has no overall ranking in a CrossFit challenge', async () => {
+    expect((await leaderboard({}, mockCrossfitChallengeId))?.overall).toBeNull();
+  });
+
   it('has no overall ranking when another category is asked for', async () => {
     const data = await leaderboard({ category: 'cumulative_time' });
 
     expect(data?.categories.map((category) => category.type)).toEqual(['cumulative_time']);
     expect(data?.overall).toBeNull();
+  });
+});
+
+describe('the activities of a challenge mock', () => {
+  it('keeps every activity in the weeks of the challenge', async () => {
+    const client = createApiClient({ baseUrl: 'https://api.test', session: signedOut });
+    const [challenge] = mockChallenges;
+    const [participant] = mockParticipants;
+    if (!challenge || !participant) throw new Error('No mock challenge or participant');
+    const path = { challengeId: challenge.id };
+    const query = { limit: 100 };
+    const everyone = await client.GET('/api/v1/challenges/{challengeId}/activities', {
+      params: { path, query },
+    });
+    const one = await client.GET(
+      '/api/v1/challenges/{challengeId}/participants/{userId}/activities',
+      { params: { path: { ...path, userId: participant.user_id }, query } },
+    );
+
+    for (const { data } of [everyone, one]) {
+      const weeks = new Set(data?.items.map(({ week }) => week));
+      expect([...weeks].sort()).toEqual([1, 2, 3]);
+      expect(Math.max(...weeks)).toBeLessThanOrEqual(challenge.week_count);
+    }
   });
 });

@@ -107,16 +107,18 @@ export function networkError(cause: unknown): ApiError {
 /**
  * Translation key and values of an error, for i18next. `hasKey` tells
  * whether a key is translated (i18next.exists); a code without text falls
- * back on errors.unknown rather than showing the raw key. With `scope`, the
+ * back on errors.unknown rather than showing the raw key, as does an error of
+ * the app itself, not of the API. With `scope`, the
  * words of that screen come first (`<scope>.<code>`), when it has some: the
  * admin is told about an account, not about themselves; words for a param
  * the server gave (`<scope>.<code>_<param>`) come before them.
  */
 export function errorMessage(
-  error: ApiError,
+  error: unknown,
   hasKey: (key: string) => boolean,
   scope?: string,
 ): { key: string; values: Record<string, string> } {
+  if (!(error instanceof ApiError)) return { key: 'errors.unknown', values: {} };
   if (error.code === 'rate_limited' && error.params.retry_after) {
     return { key: 'errors.rate_limited_delay', values: error.params };
   }

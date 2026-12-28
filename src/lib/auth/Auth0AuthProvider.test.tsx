@@ -9,7 +9,7 @@ const sdk = vi.hoisted(() => ({
   state: {
     isLoading: false,
     isAuthenticated: true,
-    user: { sub: 'auth0|123', email: 'private@example.com' } as { sub?: string } | undefined,
+    user: { sub: 'auth0|123' } as { sub?: string; email?: string; name?: string } | undefined,
     error: undefined as Error | undefined,
   },
   loginWithRedirect: vi.fn(() => Promise.resolve()),
@@ -82,6 +82,7 @@ describe('Auth0AuthProvider', () => {
       },
       cacheLocation: 'memory',
       useRefreshTokens: true,
+      useRefreshTokensFallback: true,
       // jsdom starts on /, not /callback.
       skipRedirectCallback: true,
     });
@@ -100,7 +101,21 @@ describe('Auth0AuthProvider', () => {
   });
 
   it('exposes only the user identifier', () => {
-    expect(renderAuth().current.user).toEqual({ id: 'auth0|123' });
+    sdk.state.user = { sub: 'auth0|123', email: 'private@example.com', name: 'Marie Dubois' };
+
+    expect(renderAuth().current.user).toStrictEqual({ id: 'auth0|123' });
+  });
+
+  it.each([
+    ['its page', { returnTo: '/invite#token-123' }, '/invite#token-123'],
+    ['the home page for another site', { returnTo: 'https://evil.example/' }, '/challenges'],
+    ['nothing without the state of the app', undefined, undefined],
+  ])('gives back %s after a failed sign-in', (_case, appState, expected) => {
+    // As the SDK's AuthenticationError.
+    sdk.state.error = Object.assign(new Error('Denied'), { error: 'access_denied', appState });
+
+    expect(renderAuth().current).toMatchObject({ hasError: true });
+    expect(renderAuth().current.failedReturnTo).toBe(expected);
   });
 
   it('signs in with the return path and the app language', async () => {
@@ -191,6 +206,17 @@ describe('Auth0AuthProvider', () => {
 
     await expect(renderAuth().current.getAccessToken()).rejects.toThrow('Timeout');
   });
+
+  it.each(['interaction_required', 'mfa_required', 'access_denied'])(
+    'gives no token when only a new sign-in would (%s)',
+    async (code) => {
+      sdk.getAccessTokenSilently.mockRejectedValueOnce(
+        Object.assign(new Error('Refused'), { error: code }),
+      );
+
+      expect(await renderAuth().current.getAccessToken({ forceRefresh: true })).toBeUndefined();
+    },
+  );
 
   it('gives no token when signed out or when the renewal fails', async () => {
     sdk.getAccessTokenSilently.mockRejectedValueOnce(

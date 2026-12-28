@@ -5,7 +5,10 @@ import { createFakeAuth } from '../test/fakeAuth';
 import { FakeAuthProvider } from '../test/FakeAuthProvider';
 import { RequireAuth } from './RequireAuth';
 
-function renderProtected(auth: Auth, path = '/challenges/42?tab=ranking#me') {
+function renderProtected(
+  auth: Auth,
+  path: string | { pathname: string; state: unknown } = '/challenges/42?tab=ranking#me',
+) {
   const router = createMemoryRouter(
     [{ element: <RequireAuth />, children: [{ path: '*', element: <p>protected page</p> }] }],
     { initialEntries: [path] },
@@ -42,6 +45,17 @@ describe('RequireAuth', () => {
     expect(screen.queryByText('protected page')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['the invitation it broke into', '/invite#token-123', '/invite#token-123'],
+    ['itself, broken into by another page', '/challenges/42', '/onboarding'],
+    ['itself, not to another site', 'https://evil.example/invite#token-123', '/onboarding'],
+  ])('comes back from the onboarding to %s', (_case, returnTo, expected) => {
+    const auth = createFakeAuth();
+    renderProtected(auth, { pathname: '/onboarding', state: { returnTo } });
+
+    expect(auth.signIn).toHaveBeenCalledWith(expected);
+  });
+
   it('offers a retry when the redirect to Auth0 cannot start', async () => {
     const auth = createFakeAuth({ signIn: vi.fn(() => Promise.reject(new Error('offline'))) });
     renderProtected(auth);
@@ -61,6 +75,25 @@ describe('RequireAuth', () => {
     expect(auth.signIn).toHaveBeenCalledWith('/challenges/42?tab=ranking#me', {
       chooseAccount: true,
     });
+  });
+
+  it('offers to sign in when the browser restores the page left for Auth0', () => {
+    const auth = createFakeAuth({ signIn: vi.fn(() => new Promise<void>(() => undefined)) });
+    renderProtected(auth);
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    const restore = () =>
+      act(() => {
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      });
+
+    restore();
+    expect(screen.getByRole('alert')).toHaveTextContent('Connecte-toi pour continuer.');
+    fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+    expect(auth.signIn).toHaveBeenCalledTimes(2);
+
+    // And again after that retry.
+    restore();
+    expect(screen.getByRole('button', { name: 'Se connecter' })).toBeEnabled();
   });
 
   describe('offline', () => {

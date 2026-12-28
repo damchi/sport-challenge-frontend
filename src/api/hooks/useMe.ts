@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '../ApiClientContext';
+import { ApiError } from '../errors';
 import type { components } from '../generated/schema';
 import { queryKeys } from '../queryKeys';
 
@@ -51,13 +52,19 @@ function changesName(update: MeUpdate): boolean {
 /**
  * Deletes the account for good. Its errors are shown by the profile (a
  * refusal lists the challenges to hand over first), not the global banner.
+ * `onDeleted` ends the session, even once the screen has gone: also when a
+ * retry, after a 500 that came once it was deleted, finds the account gone.
  */
-export function useDeleteMe() {
+export function useDeleteMe(onDeleted: () => void) {
   const client = useApiClient();
   return useMutation({
     meta: { handlesError: true },
     mutationFn: async () => {
       await client.DELETE('/api/v1/me');
+    },
+    onSuccess: onDeleted,
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'account_deleted') onDeleted();
     },
   });
 }

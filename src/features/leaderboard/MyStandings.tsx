@@ -8,11 +8,12 @@ import {
   type LeaderboardEntry,
   type OverallEntry,
 } from '../../api/hooks/useChallenges';
+import { ErrorState } from '../../components/states/ErrorState';
 import { formatKm, formatMeters } from '../../domain/format/distance';
 import { formatDuration } from '../../domain/format/duration';
 import { CATEGORY_ICONS } from '../challenges/detail/categoryIcons';
 import { useCategoryName } from '../challenges/detail/categoryNames';
-import { useSportName } from '../challenges/create/useSportName';
+import { useSportName } from '../../lib/useSportName';
 import { DoubleOrNothingPill, EliminationStatusPill, TotalProgress } from './EliminationProgress';
 import { minimumShare, STATUS_BARS } from './eliminationWeek';
 import { MedalCounts } from './LeaderboardEntries';
@@ -48,8 +49,19 @@ export function MyStandings({ challenge }: { challenge: ChallengeDetail }) {
   // The leaderboard is the challenge's first section, at its own address.
   const onLeaderboard = useMatch('/challenges/:challengeId') !== null;
 
-  // Loading or failed: the leaderboard below says so.
-  if (!hasStandings(challenge) || !leaderboard.data) return null;
+  if (!hasStandings(challenge)) return null;
+  if (!leaderboard.data) {
+    // Loading, or failed above the leaderboard, which says so: nothing here.
+    if (!leaderboard.isError || onLeaderboard) return null;
+    return (
+      <section aria-labelledby="my-standings" className="mt-6">
+        <h2 id="my-standings" className="mb-3 font-display text-lg font-bold">
+          {t('standings.title')}
+        </h2>
+        <ErrorState error={leaderboard.error} onRetry={() => void leaderboard.refetch()} />
+      </section>
+    );
+  }
   const { categories } = leaderboard.data;
   const overall = leaderboard.data.overall;
   const ranking = onLeaderboard
@@ -253,7 +265,7 @@ function StandingCard({
         <span aria-hidden="true" className="mt-1 block h-2.5 overflow-hidden rounded-full bg-track">
           <span
             className={`block h-full rounded-full ${STATUS_BARS[status]}`}
-            style={{ width: `${minimumShare(elimination) * 100}%` }}
+            style={{ width: `${minimumShare(elimination.distance_meters, minimum) * 100}%` }}
           />
         </span>
       )}

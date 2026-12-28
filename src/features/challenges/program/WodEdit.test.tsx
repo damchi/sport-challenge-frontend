@@ -1,13 +1,16 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { ChallengeDetail, WOD } from '../../../api/hooks/useChallenges';
+import { staleTimes } from '../../../api/queryClient';
 import { mockChallengeDetail, mockChallenges, mockMe } from '../../../mocks/handlers';
 import { server } from '../../../mocks/server';
 import { pages } from '../../../routes/pages';
 import { routes } from '../../../routes/routes';
 import { AppProviders } from '../../../test/AppProviders';
 import { createFakeAuth } from '../../../test/fakeAuth';
+import { failure } from '../../../test/refresh';
+import { createTestQueryClient } from '../../../test/render';
 
 const summary = mockChallenges[1];
 if (!summary) throw new Error('No mock challenge');
@@ -75,7 +78,12 @@ const [past, later, scored, , locked] = wods;
 if (!past || !later || !scored || !locked) throw new Error('No mock WOD');
 
 let opened: ReturnType<typeof createMemoryRouter>;
-function open(path: string, shown = challenge, listed = wods) {
+function open(
+  path: string,
+  shown = challenge,
+  listed = wods,
+  queryClient = createTestQueryClient(),
+) {
   const sent = vi.fn((body: unknown) => body);
   server.use(
     http.get('*/api/v1/challenges/:challengeId', () => HttpResponse.json(shown)),
@@ -87,7 +95,10 @@ function open(path: string, shown = challenge, listed = wods) {
   );
   opened = createMemoryRouter(routes, { initialEntries: [path] });
   render(
-    <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>
+    <AppProviders
+      auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}
+      queryClient={queryClient}
+    >
       <RouterProvider router={opened} />
     </AppProviders>,
   );
@@ -153,15 +164,15 @@ describe('WodEdit', () => {
     const day = await screen.findByLabelText('Jour');
     expect(day).toBeDisabled();
     expect(day).toHaveAccessibleDescription(
-      /Un résultat de ce WOD compte déjà : le jour ne change plus/,
+      /Un résultat de ce WOD compte déjà\u00a0: le jour ne change plus/,
     );
     expect(screen.queryByRole('button', { name: /^Supprimer/ })).not.toBeInTheDocument();
     expect(
-      screen.getByText(/Un résultat de ce WOD compte déjà : le WOD ne se/),
+      screen.getByText(/Un résultat de ce WOD compte déjà : il ne se supprime plus/),
     ).toBeInTheDocument();
     const formats = screen.getByRole('group', { name: 'Type du WOD' });
     expect(formats).toHaveAccessibleDescription(
-      /Un résultat de ce WOD compte déjà : son type ne change plus\.$/,
+      /Un résultat de ce WOD compte déjà\u00a0: son type ne change plus\.$/,
     );
     expect(within(formats).getByRole('radio', { name: 'For Time' })).toBeChecked();
     within(formats)
@@ -515,12 +526,12 @@ describe('WodEdit', () => {
     fireEvent.change(title, { target: { value: 'Grace' } });
     const button = screen.getByRole('button', { name: 'Supprimer le WOD' });
     fireEvent.click(button);
-    let dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
+    let dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD\u00a0?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(removed).not.toHaveBeenCalled();
     fireEvent.click(button);
-    dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
+    dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD\u00a0?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer le WOD' }));
     await waitFor(() => expect(opened.state.location.pathname).toBe(programPath));
     expect(opened.state.location.state).toEqual({ week: 2 });
@@ -528,6 +539,35 @@ describe('WodEdit', () => {
     const program = await screen.findByRole('region', { name: 'Programme · Semaine 2' });
     expect(within(program).getByText('Fran 1')).toBeInTheDocument();
     expect(within(program).queryByText('Fran 2')).not.toBeInTheDocument();
+  });
+
+  it('reads the activities of the challenge again once a WOD is deleted', async () => {
+    // As in the app, a list read a moment ago is not read again by itself.
+    const queryClient = createTestQueryClient();
+    queryClient.setDefaultOptions({ queries: { retry: false, staleTime: staleTimes.default } });
+    open(`/challenges/${summary.id}/activities`, challenge, wods, queryClient);
+    const read = vi.fn();
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/activities', () => {
+        read();
+        return HttpResponse.json({ items: [], next_cursor: null });
+      }),
+      http.delete(
+        '*/api/v1/challenges/:challengeId/wods/:wodId',
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+
+    await act(() => opened.navigate(`${programPath}/${later.id}/edit`));
+    fireEvent.click(await screen.findByRole('button', { name: 'Supprimer le WOD' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD\u00a0?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer le WOD' }));
+    await waitFor(() => expect(opened.state.location.pathname).toBe(programPath));
+    expect(read).toHaveBeenCalledTimes(1);
+
+    await act(() => opened.navigate(`/challenges/${summary.id}/activities`));
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
   });
 
   it('refuses to delete the WOD scored meanwhile, and says why', async () => {
@@ -548,13 +588,13 @@ describe('WodEdit', () => {
       }),
     );
     fireEvent.click(button);
-    const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD\u00a0?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer le WOD' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Un résultat de ce WOD compte déjà : il ne se supprime plus.',
     );
     expect(
-      await screen.findByText(/Un résultat de ce WOD compte déjà : le WOD ne se/),
+      await screen.findByText(/Un résultat de ce WOD compte déjà : il ne se supprime plus/),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: /^Supprimer/ })).not.toBeInTheDocument();
     expect(challengeLoaded).not.toHaveBeenCalled();
@@ -589,7 +629,7 @@ describe('WodEdit', () => {
       vi.setSystemTime(new Date('2026-12-07T12:01:00Z'));
       fireEvent.click(button);
       if (method === 'delete') {
-        const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
+        const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD\u00a0?' });
         fireEvent.click(within(dialog).getByRole('button', { name: buttonName }));
       }
       // Its week locked, the WOD never reads as scored, challenge back or not.
@@ -695,6 +735,96 @@ describe('WodEdit', () => {
         start_interval_seconds: 120,
       },
     });
+  });
+
+  it('says once that the exercises could not load, and tries both lists again', async () => {
+    let failing = true;
+    const failed = () => (failing ? failure(500) : undefined);
+    server.use(http.get('*/api/v1/exercises', failed), http.get('*/api/v1/me/exercises', failed));
+    const part = {
+      exercises: [{ code: 'back_squat', unit: 'reps' as const, quantity: { men: 5 } }],
+    };
+    const squats: WOD = { ...wod('7', '2026-12-04'), parts: [part, part] };
+    open(`${programPath}/${squats.id}/edit`, challenge, [squats]);
+
+    expect(await screen.findAllByRole('alert')).toHaveLength(1);
+    const firstPart = within(screen.getByRole('region', { name: 'Partie 1' }));
+    fireEvent.click(firstPart.getByRole('button', { name: /^1\. / }));
+    expect(
+      screen.queryByRole('textbox', { name: 'Charge, hommes, Back squats' }),
+    ).not.toBeInTheDocument();
+
+    failing = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(
+      await screen.findByRole('textbox', { name: 'Charge, hommes, Back squats' }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  it('offers no other unit for a Max than its own while the exercises are missing', async () => {
+    let failing = true;
+    server.use(http.get('*/api/v1/exercises', () => (failing ? failure(500) : undefined)));
+    const squats: WOD = {
+      ...max,
+      has_counting_result: false,
+      parts: [{ exercises: [{ code: 'back_squat', unit: 'reps' }] }],
+    };
+    open(`${programPath}/${squats.id}/edit`, challenge, [squats]);
+    const unit = within(await screen.findByRole('group', { name: 'Résultat en' }));
+    const units = () => unit.getAllByRole('radio').map((radio) => radio.getAttribute('value'));
+
+    const retry = await screen.findByRole('button', { name: 'Réessayer' });
+    expect(units()).toEqual(['kg']);
+    expect(unit.getByRole('radio', { name: 'kg' })).toBeChecked();
+
+    failing = false;
+    fireEvent.click(retry);
+    await waitFor(() => expect(units()).toEqual(['lbs', 'kg']));
+    expect(unit.getByRole('radio', { name: 'kg' })).toBeChecked();
+  });
+
+  it('shows no empty group of units while they are unknown', async () => {
+    server.use(http.get('*/api/v1/exercises', () => failure(500)));
+    const squats: WOD = {
+      ...wod('8', '2026-12-04'),
+      parts: [{ exercises: [{ code: 'back_squat', unit: 'reps' }] }],
+    };
+    open(`${programPath}/${squats.id}/edit`, challenge, [squats]);
+    await screen.findByRole('button', { name: 'Réessayer' });
+
+    fireEvent.click(screen.getByRole('radio', { name: /^Max/ }));
+
+    expect(screen.getByRole('radio', { name: /^Max/ })).toBeChecked();
+    expect(screen.queryByRole('group', { name: 'Résultat en' })).not.toBeInTheDocument();
+  });
+
+  it('drops a unit the opening exercise does not offer, once back to it', async () => {
+    const squats: WOD = {
+      ...max,
+      has_counting_result: false,
+      max_unit: 'lbs',
+      parts: [{ exercises: [{ code: 'back_squat', unit: 'reps' }] }],
+    };
+    open(`${programPath}/${squats.id}/edit`, challenge, [squats]);
+    const unit = within(await screen.findByRole('group', { name: 'Résultat en' }));
+    const units = () => unit.getAllByRole('radio').map((radio) => radio.getAttribute('value'));
+    const swap = async (from: string, to: string) => {
+      fireEvent.click(screen.getByRole('button', { name: `Retirer l'exercice 1, ${from}` }));
+      fireEvent.click(await screen.findByRole('button', { name: "Choisir l'exercice" }));
+      fireEvent.click(await screen.findByRole('radio', { name: to }));
+      fireEvent.click(screen.getByRole('button', { name: "Ajouter l'exercice" }));
+      await screen.findByRole('button', { name: `Retirer l'exercice 1, ${to}` });
+    };
+    await waitFor(() => expect(units()).toEqual(['lbs', 'kg']));
+
+    await swap('Back squats', 'Box jumps');
+    expect(units()).toEqual(['in', 'cm']);
+    fireEvent.click(unit.getByRole('radio', { name: 'in' }));
+    await swap('Box jumps', 'Back squats');
+
+    await waitFor(() => expect(units()).toEqual(['lbs', 'kg']));
+    unit.getAllByRole('radio').forEach((radio) => expect(radio).not.toBeChecked());
   });
 
   it('reads back a For Time started every 3 min 30, without its time cap (SC-WEB-465)', async () => {
@@ -914,7 +1044,7 @@ describe('WodEdit', () => {
     expect(await screen.findByRole('heading', { name: 'Edit the WOD' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument();
     expect(screen.getByText(/the day can't change anymore/)).toBeInTheDocument();
-    expect(screen.getByText(/the WOD can't be deleted anymore/)).toBeInTheDocument();
+    expect(screen.getByText(/it can't be deleted anymore/)).toBeInTheDocument();
     expect(screen.getByText(/^A result of this WOD already counts: its type/)).toBeInTheDocument();
   });
 

@@ -10,17 +10,17 @@ import { spokenDuration, wodResultValue, type WodResult } from './wodResultValue
  * its name alone without a title (« AMRAP 15 min du mardi 1 déc. »), its
  * format, then the value and Rx or Scaled, and the time of each set under
  * them, « – » for a set not finished (Q-AG). With `challengeTitle`, the title of the
- * WOD's challenge follows its own; its heading is of `level` (4 under the
- * sport's heading of a row).
+ * WOD's challenge follows its own; its heading is of `level`, one under
+ * the sport's.
  */
 export function WodResultBox({
   result,
   challengeTitle,
-  level = 3,
+  level,
 }: {
   result: WodResult;
   challengeTitle?: string;
-  level?: 3 | 4;
+  level: 4 | 5;
 }) {
   const { t, i18n } = useTranslation();
   const wodName = useWodName();
@@ -28,7 +28,7 @@ export function WodResultBox({
   // A calendar day, read as it is written.
   const day = challengeStartDay(result.day, 'UTC', locale);
   const { written, spoken } = wodResultValue(result, t);
-  const Heading = level === 4 ? 'h4' : 'h3';
+  const Heading = `h${level}` as const;
   return (
     <div className="mt-3 rounded-card bg-bg px-4 py-3 text-sm md:max-w-lg">
       <Heading className="font-bold [overflow-wrap:anywhere]">

@@ -98,7 +98,7 @@ describe('AdminUserList', () => {
     await rows();
 
     fireEvent.change(
-      screen.getByRole('searchbox', { name: 'Rechercher un compte par pseudo, nom ou e-mail' }),
+      screen.getByRole('searchbox', { name: 'Rechercher un compte par pseudo, nom ou courriel' }),
       { target: { value: '  ami5@EXAMPLE.com ' } },
     );
     fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }));

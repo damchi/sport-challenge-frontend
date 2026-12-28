@@ -2,7 +2,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { sendAdminWodDeletion } from '../../api/hooks/admin/adminWods';
+import { sendAdminWodDeletion } from '../../api/admin/adminWods';
 import type { AdminChallengeDetail } from '../../api/hooks/admin/useAdminChallenges';
 import type { CorrectionBody } from '../../api/hooks/admin/useAdminCorrection';
 import { useWods } from '../../api/hooks/useChallenges';

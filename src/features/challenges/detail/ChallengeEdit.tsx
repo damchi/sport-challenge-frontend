@@ -9,8 +9,8 @@ import {
   challengeUpdateSchema,
   type ChallengeUpdateInput,
 } from '../../../domain/schemas/challenge';
-import { FieldError } from '../create/FieldError';
-import { describedBy, inputClass } from '../create/fields';
+import { FieldError } from '../../../components/FieldError';
+import { describedBy, inputClass } from '../../../components/fields';
 import { useCategoryName } from './categoryNames';
 import { deviceTimeZone } from '../../../domain/timeZones';
 
@@ -26,15 +26,18 @@ function isEditField(field: string): field is (typeof EDIT_FIELDS)[number] {
  * rest is frozen at creation: the form says so and shows the dates (with the
  * challenge's zone when the user's differs), the visibility and the
  * categories read only. Saved or cancelled, `onClose` gives the focus back.
+ * `onChanged` says whether the form holds changes not saved.
  */
 export function ChallengeEdit({
   challenge,
   open,
   onClose,
+  onChanged,
 }: {
   challenge: ChallengeDetail;
   open: boolean;
   onClose: () => void;
+  onChanged: (changed: boolean) => void;
 }) {
   const { t } = useTranslation();
   const [saved, setSaved] = useState(false);
@@ -52,6 +55,7 @@ export function ChallengeEdit({
       {open && (
         <ChallengeEditForm
           challenge={challenge}
+          onChanged={onChanged}
           onClose={(didSave) => {
             setSaved(didSave);
             onClose();
@@ -68,9 +72,11 @@ export function ChallengeEdit({
 function ChallengeEditForm({
   challenge,
   onClose,
+  onChanged,
 }: {
   challenge: ChallengeDetail;
   onClose: (saved: boolean) => void;
+  onChanged: (changed: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
   const update = useUpdateChallenge(challenge.id);
@@ -80,7 +86,7 @@ function ChallengeEditForm({
     handleSubmit,
     setError,
     setFocus,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<ChallengeUpdateInput>({
     resolver: zodResolver(challengeUpdateSchema),
     mode: 'onTouched',
@@ -106,6 +112,11 @@ function ChallengeEditForm({
     setFocus('title');
   }, [setFocus]);
 
+  useEffect(() => {
+    onChanged(isDirty);
+    return () => onChanged(false);
+  }, [isDirty, onChanged]);
+
   const onSubmit = async (values: ChallengeUpdateInput) => {
     setFormError(undefined);
     try {
@@ -125,10 +136,7 @@ function ChallengeEditForm({
         ),
       );
       if (fields.length > 0) return;
-      const { key, values: params } =
-        error instanceof ApiError
-          ? errorMessage(error, (candidate) => i18n.exists(candidate))
-          : { key: 'errors.unknown', values: {} };
+      const { key, values: params } = errorMessage(error, (candidate) => i18n.exists(candidate));
       setFormError(t(key, params));
     }
   };

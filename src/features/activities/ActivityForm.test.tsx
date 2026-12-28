@@ -232,7 +232,7 @@ describe('ActivityForm', () => {
     await pick('Yoga');
     expect(within(summary).queryByText('Distance')).not.toBeInTheDocument();
     await pick('Autre');
-    type(screen.getByRole('textbox', { name: 'Quel sport ?' }), '  Padel ');
+    type(screen.getByRole('textbox', { name: 'Quel sport\u00a0?' }), '  Padel ');
     expect(within(summary).getByText('Padel')).toBeInTheDocument();
     // CrossFit without a CrossFit challenge: its duration.
     await pick('CrossFit');
@@ -242,10 +242,9 @@ describe('ActivityForm', () => {
     expect(within(summary).queryByText('Présence')).not.toBeInTheDocument();
   });
 
-  it('asks before leaving a changed entry', async () => {
+  it('leaves at once when nothing was entered', async () => {
     renderForm();
     fireEvent.click(await screen.findByRole('link', { name: 'Annuler' }));
-    // Nothing entered: it leaves at once.
     expect(await screen.findByText('Mes activités (page)')).toBeInTheDocument();
   });
 
@@ -254,7 +253,7 @@ describe('ActivityForm', () => {
     await pick('Course');
     fireEvent.click(screen.getByRole('link', { name: 'Annuler' }));
 
-    const dialog = await screen.findByRole('dialog', { name: 'Quitter la saisie ?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Quitter la saisie\u00a0?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Continuer la saisie' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByRole('radio', { name: 'Course' })).toBeChecked();
@@ -628,7 +627,7 @@ describe('ActivityForm', () => {
     expect(distanceField()).toHaveAccessibleDescription(
       "facultative Si tu l'indiques, l'activité compte aussi pour la distance.",
     );
-    expect(screen.queryByRole('textbox', { name: 'Quel sport ?' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Quel sport\u00a0?' })).not.toBeInTheDocument();
     fireEvent.click(save());
 
     await waitFor(() => expect(sent).toHaveLength(1));
@@ -739,7 +738,7 @@ describe('ActivityForm', () => {
       const sent = recordWith(() => recorded());
       renderForm();
       await fill({ sport: 'Autre', km: '' });
-      type(screen.getByRole('textbox', { name: 'Quel sport ?' }), 'Kayak');
+      type(screen.getByRole('textbox', { name: 'Quel sport\u00a0?' }), 'Kayak');
       expect(elevation()).not.toBeInTheDocument();
       type(distanceField(), '3');
       typeElevation('12');
@@ -772,7 +771,7 @@ describe('ActivityForm', () => {
     await fill({ sport: 'Autre', km: '' });
     expect(screen.getByText('facultative')).toBeInTheDocument();
     expect(screen.getByText(/compte aussi pour la distance/)).toBeInTheDocument();
-    const label = screen.getByRole('textbox', { name: 'Quel sport ?' });
+    const label = screen.getByRole('textbox', { name: 'Quel sport\u00a0?' });
     type(label, 'a');
     expect(await screen.findByText('Écris entre 2 et 40 caractères.')).toBeInTheDocument();
 
@@ -1293,7 +1292,6 @@ describe('ActivityForm', () => {
           'Check the WODs done during this session, as many as you like in each CrossFit challenge.',
         ),
       ).toBeInTheDocument();
-      await act(() => i18n.changeLanguage('fr'));
     });
 
     it('speaks of no attendance in the summary once the WODs show', async () => {
@@ -1659,13 +1657,80 @@ describe('ActivityForm', () => {
           return { sent, patched };
         }
 
-        it('sends the result by a change, the entry otherwise the same', async () => {
+        it('sends no change when the same entry comes again, its result included', async () => {
           await chooseFran();
           const { sent, patched } = echoedAfterNoAnswer();
           type(minutes(), '45');
           type(total(), '100');
           fireEvent.click(save());
           await screen.findByRole('alert');
+          fireEvent.click(save());
+
+          expect(await screen.findByText('Activité enregistrée.')).toBeInTheDocument();
+          expect(sent.map(({ key }) => key)).toEqual([KEY, KEY]);
+          expect(patched).toHaveLength(0);
+        });
+
+        it('tries the change of the result again when it fails, without speaking of other values', async () => {
+          await chooseFran();
+          const { patched } = echoedAfterNoAnswer();
+          server.use(
+            http.patch(
+              '*/api/v1/activities/:activityId',
+              () =>
+                HttpResponse.json(
+                  { error: { code: 'internal_error', message: 'Boom' } },
+                  { status: 500 },
+                ),
+              { once: true },
+            ),
+          );
+          type(minutes(), '45');
+          type(total(), '100');
+          fireEvent.click(save());
+          await screen.findByRole('alert');
+          type(total(), '90');
+          fireEvent.click(save());
+          await screen.findByText(/momentanément indisponible/);
+          expect(screen.queryByText(/avec d'autres valeurs/)).not.toBeInTheDocument();
+
+          fireEvent.click(save());
+          expect(await screen.findByText('Activité enregistrée.')).toBeInTheDocument();
+          expect(patched).toHaveLength(1);
+          expect(patched[0]?.wod_results).toEqual([{ wod_id: 'fran', rx: false, reps: 90 }]);
+        });
+
+        it('sends the first result by a change once the change to another got no clear answer', async () => {
+          await chooseFran();
+          const { patched } = echoedAfterNoAnswer();
+          server.use(
+            http.patch('*/api/v1/activities/:activityId', () => HttpResponse.error(), {
+              once: true,
+            }),
+          );
+          type(minutes(), '45');
+          for (const reps of ['100', '90']) {
+            type(total(), reps);
+            fireEvent.click(save());
+            await waitFor(() => expect(save()).toBeEnabled());
+            await screen.findByRole('alert');
+          }
+          type(total(), '100');
+          fireEvent.click(save());
+
+          expect(await screen.findByText('Activité enregistrée.')).toBeInTheDocument();
+          expect(patched).toHaveLength(1);
+          expect(patched[0]?.wod_results).toEqual([{ wod_id: 'fran', rx: false, reps: 100 }]);
+        });
+
+        it('sends the result by a change, the entry otherwise the same', async () => {
+          await chooseFran();
+          const { sent, patched } = echoedAfterNoAnswer();
+          type(minutes(), '45');
+          type(total(), '90');
+          fireEvent.click(save());
+          await screen.findByRole('alert');
+          type(total(), '100');
           fireEvent.click(save());
 
           expect(await screen.findByText('Activité enregistrée.')).toBeInTheDocument();
@@ -1749,7 +1814,6 @@ describe('ActivityForm', () => {
         expect(within(screen.getByRole('region', { name })).getByRole('alert')).toHaveTextContent(
           "This activity's WOD is in a different week from its start date. Check the date.",
         );
-        await act(() => i18n.changeLanguage('fr'));
       });
 
       it('asks for a result of each WOD checked, or to uncheck it', async () => {
@@ -2053,8 +2117,8 @@ describe('ActivityForm', () => {
         const cumulative = { ...emom, variant: 'cumulative_time', scoring: 'time' };
         const notFinished = () => screen.queryByRole('checkbox', { name: 'Pas fini avant le cap' });
         const typeTime = (minutesValue: string, secondsValue: string, kind = 'Temps') => {
-          type(field(`${kind} : minutes`), minutesValue);
-          type(field(`${kind} : secondes`), secondsValue);
+          type(field(`${kind}\u00a0: minutes`), minutesValue);
+          type(field(`${kind}\u00a0: secondes`), secondsValue);
         };
 
         it.each([
@@ -2077,7 +2141,7 @@ describe('ActivityForm', () => {
           expect(notFinished()).toHaveAccessibleDescription(/^Time cap 10\smin$/);
           fireEvent.click(notFinished() as HTMLElement);
           expect(
-            screen.queryByRole('textbox', { name: 'Temps : minutes' }),
+            screen.queryByRole('textbox', { name: 'Temps\u00a0: minutes' }),
           ).not.toBeInTheDocument();
           type(field('Reps faites au cap'), '92');
           fireEvent.click(save());
@@ -2109,8 +2173,8 @@ describe('ActivityForm', () => {
             refuse('validation_failed', 400, { fields: serverField });
             typeTime('9', '30');
             fireEvent.click(save());
-            await waitFor(() => expect(field('Temps : minutes')).toHaveFocus());
-            expect(field('Temps : minutes')).toHaveAccessibleDescription(
+            await waitFor(() => expect(field('Temps\u00a0: minutes')).toHaveFocus());
+            expect(field('Temps\u00a0: minutes')).toHaveAccessibleDescription(
               'Valeur refusée. Vérifie-la.',
             );
             expect(screen.getByText(/Certaines informations sont invalides/)).toBeInTheDocument();
@@ -2143,7 +2207,7 @@ describe('ActivityForm', () => {
             await screen.findByText(/Certaines informations sont invalides/),
           ).toBeInTheDocument();
           expect(screen.getByRole('alert')).toHaveFocus();
-          expect(field('Temps : minutes')).toBeValid();
+          expect(field('Temps\u00a0: minutes')).toBeValid();
         });
 
         it('has no « not finished » box for a For Time without a time cap', async () => {
@@ -2172,8 +2236,8 @@ describe('ActivityForm', () => {
             else expect(notFinished()).not.toBeInTheDocument();
             typeTime(limitMinutes, '1', kind);
             fireEvent.click(save());
-            await waitFor(() => expect(field(`${kind} : minutes`)).toHaveFocus());
-            expect(field(`${kind} : minutes`)).toHaveAccessibleDescription(new RegExp(text));
+            await waitFor(() => expect(field(`${kind}\u00a0: minutes`)).toHaveFocus());
+            expect(field(`${kind}\u00a0: minutes`)).toHaveAccessibleDescription(new RegExp(text));
             expect(sent).toHaveLength(0);
           },
         );
@@ -2188,7 +2252,8 @@ describe('ActivityForm', () => {
           start_interval_seconds: 180,
           parts: [{ rounds: 5, exercises: [{ name: 'Burpees', unit: 'reps', quantity: 10 }] }],
         };
-        const setField = (number: number, part = 'minutes') => field(`Série ${number} : ${part}`);
+        const setField = (number: number, part = 'minutes') =>
+          field(`Série ${number}\u00a0: ${part}`);
         const typeSets = (...times: string[]) =>
           times.forEach((time, index) => {
             const [minutesValue = '', secondsValue = ''] = time.split(':');
@@ -2361,7 +2426,6 @@ describe('ActivityForm', () => {
           "This date's week is over in this challenge: the session can no longer be recorded " +
             'in it. Check the start date.',
         );
-        await act(() => i18n.changeLanguage('fr'));
       });
     });
 
@@ -2421,7 +2485,6 @@ describe('ActivityForm', () => {
       await waitFor(() => expect(titles()).toEqual(['Hiver à la box']));
       await act(() => i18n.changeLanguage('en'));
       expect(screen.getByRole('region', { name: 'WOD scores' })).toBeInTheDocument();
-      await act(() => i18n.changeLanguage('fr'));
     });
   });
 

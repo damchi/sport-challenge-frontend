@@ -27,10 +27,10 @@ import {
   type ActivityCreateInput,
   type ActivityCreateValues,
 } from '../../domain/schemas/activity';
-import { FieldError } from '../challenges/create/FieldError';
-import { describedBy, inputClass, unitClass } from '../challenges/create/fields';
-import { useLeaveWarning } from '../challenges/create/useLeaveWarning';
-import { useSportName } from '../challenges/create/useSportName';
+import { FieldError } from '../../components/FieldError';
+import { describedBy, inputClass, unitClass } from '../../components/fields';
+import { useLeaveWarning } from '../../lib/useLeaveWarning';
+import { useSportName } from '../../lib/useSportName';
 import { ActivitySaved } from './ActivitySaved';
 import { ActivitySummary } from './ActivitySummary';
 import {
@@ -102,10 +102,9 @@ export function ActivityForm({
   // Chosen once per entry; it goes with every attempt that may have been
   // recorded.
   const [idempotencyKey, setIdempotencyKey] = useState(makeKey);
-  // An attempt with this key got no clear answer: it may have been recorded.
-  const uncertain = useRef(false);
-  // One of those attempts carried WOD results, which no answer shows.
-  const uncertainResults = useRef(false);
+  // The entries sent with this key without a clear answer: one of them may
+  // have been recorded.
+  const uncertain = useRef<ActivityCreateValues[]>([]);
   const [saved, setSaved] = useState<Activity>();
   // Why the entry corrected after an uncertain attempt was not applied.
   const [correctionRefused, setCorrectionRefused] = useState<string>();
@@ -143,26 +142,31 @@ export function ActivityForm({
         idempotencyKey,
       }));
     } catch (error) {
-      // Refused for good by the contract (400, 404, 409, 422): this attempt
+      // Refused for good by the contract (400, 404, 422): this attempt
       // recorded nothing, the corrected entry goes with a new key, unless an
       // uncertain attempt came first: it may have been recorded, and only
       // its key gives it back, so the key stays until the server says it is
       // gone. Otherwise (no answer, server error, timeout) this one may have
       // been: the same key comes again, so nothing is recorded twice.
       if (!(error instanceof ApiError && REFUSED_FOR_GOOD.has(error.status))) {
-        uncertain.current = true;
-        uncertainResults.current ||= activity.wod_results !== undefined;
-      } else if (!uncertain.current || error.code === 'activity_not_found') {
+        uncertain.current.push(activity);
+      } else if (uncertain.current.length === 0 || error.code === 'activity_not_found') {
         setIdempotencyKey(makeKey());
-        uncertain.current = false;
-        uncertainResults.current = false;
+        uncertain.current = [];
       }
       throw error;
     }
-    // Given back, an attempt recorded before: its WOD results, never shown,
-    // may not be this entry's once some were sent.
-    const resultsSent = activity.wod_results !== undefined || uncertainResults.current;
-    if (!uncertain.current || !replayed || (!resultsSent && holdsEntry(created, activity))) {
+    // Given back, an attempt recorded before: this entry when every one sent
+    // was the same. Otherwise its WOD results, which no answer shows, may not
+    // be this entry's once some were sent.
+    const sameEntry = uncertain.current.every(
+      (sent) => JSON.stringify(sent) === JSON.stringify(activity),
+    );
+    const resultsSent = [...uncertain.current, activity].some(
+      ({ wod_results: results }) => results !== undefined,
+    );
+    const sameFields = holdsEntry(created, activity);
+    if (!replayed || sameEntry || (!resultsSent && sameFields)) {
       setSaved(created);
       return;
     }
@@ -172,12 +176,17 @@ export function ActivityForm({
     try {
       setSaved(await updateActivity.mutateAsync({ activityId: created.id, activity }));
     } catch (error) {
+      // Only the WOD results may differ, and the failure may pass: said by the
+      // form, whose button tries again. It may have been applied all the same:
+      // going back to the first entry is then a change too.
+      if (sameFields && !(error instanceof ApiError && REFUSED_FOR_GOOD.has(error.status))) {
+        uncertain.current.push(activity);
+        throw error;
+      }
       const { key, values } =
-        error instanceof ApiError
-          ? error.code === 'week_locked'
-            ? { key: 'activityEdit.weekLocked', values: {} }
-            : errorMessage(error, (candidate) => i18n.exists(candidate))
-          : { key: 'errors.unknown', values: {} };
+        error instanceof ApiError && error.code === 'week_locked'
+          ? { key: 'activityEdit.weekLocked', values: {} }
+          : errorMessage(error, (candidate) => i18n.exists(candidate));
       setCorrectionRefused(t(key, values));
       setSaved(created);
     }
@@ -367,11 +376,9 @@ export function ActivityFormFields({
       }
     }
     const { key, values } =
-      error instanceof ApiError
-        ? weekLockedKey && error.code === 'week_locked'
-          ? { key: weekLockedKey, values: {} }
-          : errorMessage(error, (candidate) => i18n.exists(candidate), errorScope)
-        : { key: 'errors.unknown', values: {} };
+      weekLockedKey && error instanceof ApiError && error.code === 'week_locked'
+        ? { key: weekLockedKey, values: {} }
+        : errorMessage(error, (candidate) => i18n.exists(candidate), errorScope);
     // Without results sent, no WOD section to say it in: above the button.
     if (error instanceof ApiError && WOD_REFUSALS.has(error.code) && activity.wod_results) {
       setWodRefusal({ key, values });

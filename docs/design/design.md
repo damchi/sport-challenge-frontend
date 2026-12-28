@@ -141,7 +141,7 @@ Le thème sombre redéfinit les mêmes tokens (colonne « Sombre » ci-dessus,
 `src/styles/tokens.css`) ; aucun composant ne teste le thème lui-même, et la
 mise en page ne change pas, en mobile comme en web. Par défaut, l'application
 suit le réglage de l'appareil (`prefers-color-scheme: dark`) ; le choix manuel
-viendra avec la coque de l'application (ticket SC-WEB-019). Les maquettes
+(Système, Clair, Sombre) est dans l'onglet Profil. Les maquettes
 `*-sombre.png` montrent les mêmes écrans avec les tokens sombres ; il n'y a
 pas de maquette web sombre, les mêmes tokens s'appliquent.
 
@@ -181,9 +181,12 @@ compteurs.
 - Rayons : badges et pastilles `999px` ; boutons d'onglet et onglets de la
   barre web 10 px ; lignes de liste 12–14 px ; cartes 18–20 px ; boutons
   ronds 22 px (44 × 44).
-- Ombres : aucune sur les cartes (bordure `--color-border` à la place) ;
-  `0 1px 3px rgba(22,24,29,.12)` sur l'onglet actif ;
-  `0 6px 16px rgba(22,24,29,.18)` sur le bouton d'action flottant seulement.
+- Ombres (jetons de `src/styles/tokens.css`, jamais en dur) : aucune sur les
+  cartes (bordure `--color-border` à la place) ; `shadow-segment`
+  (`0 1px 3px rgba(22,24,29,.12)`) sur l'onglet actif et le bouton d'un
+  interrupteur ; `shadow-menu` (`0 4px 16px rgba(22,24,29,.12)`) sur les menus ;
+  `shadow-floating` (`0 6px 16px rgba(22,24,29,.18)`) sur le bouton d'action
+  flottant seulement.
 - Toute zone cliquable fait au moins **44 × 44 px**, y compris en web.
 
 ## Icônes
@@ -212,7 +215,7 @@ icône ou un libellé.
 | Objectif atteint | badge `--color-ok-bg` / `--color-ok-fg` avec icône `check` et « Objectif atteint » ; barre `--color-ok-bar` |
 | Quitte ou double (semaine de sursis, `double_or_nothing`) | badge sombre `--color-surface-raised` / `--color-on-raised`, bordure `--color-raised-border`, icône `dices` et « Quitte ou double », placé avant le badge de statut habituel, qui reste ; « 14,2 km sur 20 km pour rester en lice » contre l'objectif doublé que donne l'API ; dans le classement, ces lignes forment le groupe « En sursis » (icône `dices`, phrase de la règle) entre la suite du classement et « Éliminés », hors podium (maquettes « Élimination · quitte ou double », SC-WEB-426) |
 | Éliminé | carte ou ligne en bordure pointillée `--color-border-dashed`, fond transparent, texte `--color-muted`, avatar gris, mention « Éliminé en semaine N » ; regroupés en fin de liste sous le libellé « Éliminés » |
-| A abandonné (a quitté le défi, ou compte supprimé) | même rendu qu'« Éliminé », avec la mention « A abandonné » à la place de la semaine ; hors podium, dans la section « Éliminés » |
+| A abandonné (a quitté le défi) | même rendu qu'« Éliminé », avec la mention « A abandonné » à la place de la semaine ; hors podium, dans la section « Éliminés » |
 
 Tous les statuts viennent de l'API, y compris le seuil « à risque »
 (`AT_RISK_THRESHOLD` côté backend) : le frontend ne les déduit jamais des
@@ -432,7 +435,8 @@ venir » en pointillés).
   | Lien texte souligné | soulignement de 2 px | soulignement de 2 px | `hover-link` |
 
   Le texte garde sa couleur (`--color-on-accent`, `--color-on-danger`,
-  `--color-ink`, `--color-on-raised`) ; chaque paire reste au-dessus de 4,5:1
+  `--color-ink`, `--color-on-raised`), sauf un texte accent : avec `hover-fill-accent`,
+  il passe à `--color-ink` (accent sur `--color-segment` : 4,23:1) ; chaque paire reste au-dessus de 4,5:1
   (`tokens.test.ts`). Les utilitaires sont définis dans `src/styles/index.css`.
   Tout ce qui est cliquable a un survol. Un élément actif (onglet ou puce
   sélectionnés, entrée courante de la navigation, choix coché, carte ou ligne
@@ -440,11 +444,16 @@ venir » en pointillés).
 
 ### Sélecteur à onglets (« Semaine 3 » / « Général »)
 
-Conteneur `--color-segment`, rayon 14 px, padding 4 px, deux colonnes égales.
+Conteneur `--color-segment`, rayon 14 px, padding 4 px, colonnes égales.
 Onglet actif : fond `--color-segment-active`, ombre légère en clair seulement,
 texte `--color-ink` ; inactif : transparent, texte `--color-muted`.
-`aria-pressed` sur chaque bouton. En web, il se place à droite du titre de sa
-carte (largeur minimale 240 px).
+Un choix parmi quelques options est un groupe de boutons radio (composant
+`Segmented`) : une légende, visible ou réservée aux lecteurs d'écran, et les
+flèches du clavier pour changer d'option. `aria-pressed` reste pour les boutons
+qui filtrent une liste (« Mes défis » / « Publics », puces), pour deux choix du
+classement (la catégorie, « Total » / « Par semaine ») et pour la langue au
+pied de la page d'accueil. En web, il se place
+à droite du titre de sa carte (largeur minimale 240 px).
 
 ### Carte de WOD « affiche »
 
@@ -545,7 +554,8 @@ Activités et Profil), icône au-dessus du libellé. Onglet actif en
 pages qui en dépendent : **Défis** sur la page d'un défi (et ses sections) et
 sur la création d'un défi, **Activités** sur l'ajout et la modification d'une
 activité, **Profil** sur la section d'administration, qu'on ouvre depuis le
-profil (décision du 2026-11-26, SC-WEB-123). Dans un
+profil (décision du 2026-11-26, SC-WEB-123) ; pour un compte qui n'est pas
+admin, la page y est introuvable et aucun onglet n'est actif. Dans un
 `<nav aria-label="Navigation principale">`.
 
 ✅ **Web** (à partir de `md`) : la même barre passe en haut de page, icône à
@@ -628,8 +638,11 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
    - Bandeau de clôture pleine largeur (défi en cours) : « Semaine 3 · se
      termine dimanche 29 novembre à 23:59 », dernière minute de la semaine
      (fuseau du défi, nommé s'il diffère ; décision du 2026-11-30)
-     et « Classements mis à jour : … » (`computed_at`). Défi terminé : la
-     ligne « Résultats définitifs » à sa place. Défi à venir : rien.
+     et « Classements mis à jour : … » (`computed_at`). Défi terminé : à sa
+     place, la ligne « Résultats définitifs » une fois la dernière semaine
+     verrouillée (`locks_at`, 7 h le lendemain) ; avant, « Le défi s'est
+     terminé le 29 nov. 2026. Les résultats deviennent définitifs lundi 30 novembre à 07 h » (décision du
+     2026-12-28, SC-WEB-510). Défi à venir : rien.
    - « Où tu en es » (participant actif d'un défi commencé) : d'abord la
      carte « Général » (sauf CrossFit) : icône médaille, les trois médailles
      en grand (pastille et nombre, or, argent, bronze ; un nombre nul en

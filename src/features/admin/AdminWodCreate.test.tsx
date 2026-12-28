@@ -112,7 +112,7 @@ describe('AdminWodCreate', () => {
     expect(sent[0]).toMatchObject({ format: 'tabata', coach_note: 'Charge légère' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
-    const dialog = screen.getByRole('dialog', { name: 'Ajouter le WOD ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Ajouter le WOD\u00a0?' });
     expect(dialog).toHaveTextContent('Ne nomme personne');
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Motif' }), {
       target: { value: 'WOD oublié' },

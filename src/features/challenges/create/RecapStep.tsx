@@ -13,10 +13,12 @@ import {
 } from '../../../domain/challengeCreate';
 import { challengeStartDay, timeZoneName } from '../../../domain/format/challengeDates';
 import { formatKm } from '../../../domain/format/distance';
+import { formatList } from '../../../domain/format/list';
 import type { ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { timeZoneCity } from '../../../domain/timeZones';
 import { useWodName } from '../program/useWodName';
-import { useSportName } from './useSportName';
+import type { CreationStep } from './steps';
+import { useSportName } from '../../../lib/useSportName';
 import { windowPreview } from './windowPreview';
 
 /**
@@ -79,12 +81,6 @@ function Section({
   );
 }
 
-// Step of each part of the recap, for "Modifier".
-const INFO_STEP = 0;
-const DATES_STEP = 1;
-const CATEGORIES_STEP = 2;
-const WODS_STEP = 3;
-
 /**
  * The WODs of a CrossFit challenge being created (Q-AA): a line per week that
  * has some, each day's in the order added, then the weeks without, together.
@@ -98,11 +94,12 @@ function WodsRecap({ wods }: { wods: readonly CreationWod[] }) {
   const weekLabel = (numbers: readonly number[]) =>
     t('challengeCreate.recap.weeks', {
       count: numbers.length,
-      weeks: weekRanges(numbers)
-        .map(([first, last]) =>
-          first === last ? first : t('challengeCreate.recap.weekRange', { first, last }),
-        )
-        .join(', '),
+      weeks: formatList(
+        weekRanges(numbers).map(([first, last]) =>
+          first === last ? String(first) : t('challengeCreate.recap.weekRange', { first, last }),
+        ),
+        locale,
+      ),
     });
   const weekWods = (week: number) => wods.filter(({ rank }) => Math.floor(rank / 7) + 1 === week);
   const empty = weekNumbers.filter((week) => weekWods(week).length === 0);
@@ -130,10 +127,12 @@ function WodsRecap({ wods }: { wods: readonly CreationWod[] }) {
                       i18nKey="challengeCreate.recap.wodDay"
                       values={{
                         day: challengeStartDay(day, 'UTC', locale),
-                        wods: wods
-                          .filter((creation) => creation.rank === rank)
-                          .map(({ wod }) => name({ ...wod, day }))
-                          .join(', '),
+                        wods: formatList(
+                          wods
+                            .filter((creation) => creation.rank === rank)
+                            .map(({ wod }) => name({ ...wod, day })),
+                          locale,
+                        ),
                       }}
                       components={{ b: <strong className="text-fg" /> }}
                     />
@@ -175,7 +174,7 @@ export function RecapStep({
   now: Date;
   wods: readonly CreationWod[];
   error: string | undefined;
-  goTo: (step: number) => void;
+  goTo: (step: CreationStep) => void;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
@@ -190,9 +189,12 @@ export function RecapStep({
   const eliminationStep =
     values.elimination_step_km !== undefined && formatKm(values.elimination_step_km, locale);
   const zone = timeZoneName(values.timezone, locale);
-  const criteria = values.points_criteria
-    .map((criterion) => t(`challengeCreate.recap.criteriaNames.${criterion}`))
-    .join(', ');
+  const criteria = formatList(
+    values.points_criteria.map((criterion) =>
+      t(`challengeCreate.recap.criteriaNames.${criterion}`),
+    ),
+    locale,
+  );
   // A failed sending disables then frees the button: the focus goes to the
   // error, so the keyboard is not lost.
   const errorRef = useRef<HTMLParagraphElement>(null);
@@ -205,7 +207,7 @@ export function RecapStep({
       <Section
         id="recap-info"
         title={t('challengeCreate.recap.sections.info')}
-        onEdit={() => goTo(INFO_STEP)}
+        onEdit={() => goTo('info')}
       >
         <Row label={t('challengeCreate.fields.title.label')} value={values.title.trim()} />
         {values.description !== '' && (
@@ -232,7 +234,7 @@ export function RecapStep({
       <Section
         id="recap-dates"
         title={t('challengeCreate.recap.sections.dates')}
-        onEdit={() => goTo(DATES_STEP)}
+        onEdit={() => goTo('duration')}
       >
         <Row
           label={t('challengeCreate.recap.period')}
@@ -262,7 +264,7 @@ export function RecapStep({
       <Section
         id="recap-categories"
         title={t('challengeCreate.recap.sections.categories')}
-        onEdit={() => goTo(CATEGORIES_STEP)}
+        onEdit={() => goTo('categories')}
       >
         <Row
           label={t('challengeCreate.fields.referenceSport.label')}
@@ -345,7 +347,7 @@ export function RecapStep({
         <Section
           id="recap-wods"
           title={t('challengeCreate.steps.wods')}
-          onEdit={() => goTo(WODS_STEP)}
+          onEdit={() => goTo('wods')}
         >
           <WodsRecap wods={wods} />
         </Section>

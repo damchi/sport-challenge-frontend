@@ -2,8 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { ApiError, errorMessage } from '../../api/errors';
-import { useUpdateMe, type Me } from '../../api/hooks/useMe';
+import { errorMessage } from '../../api/errors';
+import { useMe, useUpdateMe, type Me } from '../../api/hooks/useMe';
 import {
   identityUpdate,
   profileIdentitySchema,
@@ -21,10 +21,17 @@ import { PROFILE_CARD } from './profileCard';
  * onboarding's rules and errors; then the e-mail, read-only as
  * GET /me gives it (it comes from the sign-in), said missing when absent.
  */
-export function ProfileIdentity({ me }: { me: Me }) {
+export function ProfileIdentity() {
+  // The profile gate above has loaded it.
+  const { data: me } = useMe();
+  return me ? <IdentityForm me={me} /> : null;
+}
+
+function IdentityForm({ me }: { me: Me }) {
   const { t, i18n } = useTranslation();
   const updateMe = useUpdateMe();
-  const [formError, setFormError] = useState<string>();
+  // Translated when shown: it follows a change of language.
+  const [formError, setFormError] = useState<ReturnType<typeof errorMessage>>();
   const [saved, setSaved] = useState(false);
   const {
     register,
@@ -66,11 +73,7 @@ export function ProfileIdentity({ me }: { me: Me }) {
           setError(field, { message }, { shouldFocus: index === 0 }),
         );
       } else {
-        const { key, values } =
-          error instanceof ApiError
-            ? errorMessage(error, (candidate) => i18n.exists(candidate))
-            : { key: 'errors.unknown', values: {} };
-        setFormError(t(key, values));
+        setFormError(errorMessage(error, (candidate) => i18n.exists(candidate)));
       }
     }
   };
@@ -158,7 +161,7 @@ export function ProfileIdentity({ me }: { me: Me }) {
 
         {formError && (
           <p role="alert" className="text-sm text-risk-fg">
-            {formError}
+            {t(formError.key, formError.values)}
           </p>
         )}
         <div className="flex flex-col gap-3 md:flex-row-reverse md:items-center">

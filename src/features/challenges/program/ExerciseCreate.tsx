@@ -13,8 +13,8 @@ import {
   type ExerciseCreate as ExerciseCreateRequest,
   type ExerciseCreateInput,
 } from '../../../domain/schemas/exercise';
-import { FieldError } from '../create/FieldError';
-import { inputClass } from '../create/fields';
+import { FieldError } from '../../../components/FieldError';
+import { inputClass } from '../../../components/fields';
 
 /**
  * The form « Créer un exercice » (Q-AC; design.md, maquette « Créer un
@@ -72,10 +72,7 @@ export function ExerciseCreate({
         setError('name', { message: 'exerciseCreate.name.invalid' }, { shouldFocus: true });
         return;
       }
-      const { key, values } =
-        error instanceof ApiError
-          ? errorMessage(error, (candidate) => i18n.exists(candidate))
-          : { key: 'errors.unknown', values: {} };
+      const { key, values } = errorMessage(error, (candidate) => i18n.exists(candidate));
       setRefusal(t(key, values));
     }
   };

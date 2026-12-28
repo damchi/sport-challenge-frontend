@@ -320,7 +320,7 @@ describe('AdminChallengeParticipants', () => {
     await participantsTable();
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter un participant' }));
     const search = screen.getByRole('searchbox', {
-      name: 'Rechercher le compte à ajouter par pseudo, nom ou e-mail',
+      name: 'Rechercher le compte à ajouter par pseudo, nom ou courriel',
     });
     expect(search).toHaveFocus();
     fireEvent.change(search, { target: { value: 'ami_5' } });

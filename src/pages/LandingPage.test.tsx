@@ -53,7 +53,7 @@ describe('LandingPage', () => {
       'Un podium par catégorie',
       'Du yoga à l’aviron, tout compte',
       'Questions fréquentes',
-      'Prêt à lancer ton premier défi ?',
+      'Prêt à lancer ton premier défi\u00a0?',
     ]) {
       expect(
         screen.getByRole('heading', { level: 2, name: name.replace(/’/g, "'") }),
@@ -180,10 +180,13 @@ describe('LandingPage', () => {
     expect(document.body).not.toHaveTextContent(/Strava|Garmin|Polar|Coros/);
   });
 
-  it('starts the sign-in from « Commencer » and « Se connecter », back to /', () => {
+  it.each([
+    ['Commencer', () => startButtons()[0]],
+    ['Se connecter', () => screen.getByRole('button', { name: 'Se connecter' })],
+  ])('starts the sign-in from « %s », back to the challenges', (_name, button) => {
     const auth = renderLanding();
 
-    fireEvent.click(startButtons()[0]);
+    fireEvent.click(button());
     expect(auth.signIn).toHaveBeenCalledWith('/challenges');
   });
 

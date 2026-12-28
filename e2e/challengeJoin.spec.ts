@@ -28,7 +28,7 @@ test('a user joins a public challenge from its page', async ({ network, page }) 
   await signInAt(page, `/challenges/${open.id}`);
 
   await page.getByRole('button', { name: 'Rejoindre le défi' }).click();
-  const dialog = page.getByRole('dialog', { name: `Rejoindre « ${open.title} » ?` });
+  const dialog = page.getByRole('dialog', { name: `Rejoindre «\u00a0${open.title}\u00a0»\u00a0?` });
   await dialog.getByRole('button', { name: 'Rejoindre', exact: true }).click();
 
   await expect(page.getByText('Tu participes', { exact: true })).toBeVisible();

@@ -7,6 +7,7 @@ import { mockChallengeDetail, mockChallenges, mockMe } from '../../mocks/handler
 import { server } from '../../mocks/server';
 import { routes } from '../../routes/routes';
 import { AppProviders } from '../../test/AppProviders';
+import { deviceIn } from '../../test/deviceIn';
 import { createFakeAuth } from '../../test/fakeAuth';
 
 type ParticipantActivity = components['schemas']['ParticipantActivity'];
@@ -91,15 +92,6 @@ function refuse(status: number, code: string) {
   );
 }
 
-function deviceIn(timeZone: string) {
-  const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-    this: Intl.DateTimeFormat,
-  ) {
-    return { ...resolved.call(this), timeZone };
-  });
-}
-
 function renderAt(initialPath: string) {
   const router = createMemoryRouter(routes, { initialEntries: [initialPath] });
   render(
@@ -137,6 +129,29 @@ describe('ParticipantActivities', () => {
     await vi.waitFor(() =>
       expect(router.state.location.pathname).toBe(`/challenges/${id}/participants`),
     );
+  });
+
+  it("finds the name of a woman of a CrossFit challenge, not in the first ranking (men's)", async () => {
+    answer();
+    listing([run]);
+    const wod = (division: 'men' | 'women', userId: string, pseudo: string) => ({
+      type: 'wod',
+      division,
+      entries: [{ rank: 1, user: { id: userId, pseudo, first_name: null, last_name: null } }],
+    });
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/leaderboard', () =>
+        HttpResponse.json({
+          computed_at: '2026-11-18T15:00:00Z',
+          categories: [wod('men', mockMe.id, 'paul'), wod('women', USER_ID, 'marie_92')],
+        }),
+      ),
+    );
+    renderAt(path);
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Activités de marie_92' }),
+    ).toBeInTheDocument();
   });
 
   it('says "Tes activités" for the user', async () => {
@@ -248,7 +263,7 @@ describe('ParticipantActivities', () => {
     renderAt(path);
 
     const activity = within(await list()).getByRole('article');
-    expect(within(activity).getByRole('heading', { level: 3, name: 'Fran' })).toBeInTheDocument();
+    expect(within(activity).getByRole('heading', { level: 5, name: 'Fran' })).toBeInTheDocument();
     expect(within(activity).getByText('mardi 1 déc.')).toBeInTheDocument();
     expect(within(activity).getAllByText('For Time')).toHaveLength(2);
     expect(within(activity).getByText('5:42')).toBeInTheDocument();

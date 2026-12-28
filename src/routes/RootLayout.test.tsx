@@ -5,11 +5,18 @@ import { createMemoryRouter, Link, Outlet, RouterProvider } from 'react-router';
 import { mockMe } from '../mocks/handlers';
 import { server } from '../mocks/server';
 import { ApiError } from '../api/errors';
+import { HomePage } from '../pages/HomePage';
 import { GlobalErrorContext } from '../lib/globalError';
 import { createFakeAuth } from '../test/fakeAuth';
 import { AppProviders } from '../test/AppProviders';
 import { RootLayout } from './RootLayout';
 import { routes } from './routes';
+
+// Itself, but for the test that makes it fail.
+vi.mock('../pages/HomePage', async (original) => {
+  const { HomePage: page } = await original<typeof import('../pages/HomePage')>();
+  return { HomePage: vi.fn(page) };
+});
 
 const signedIn = createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } });
 
@@ -138,6 +145,27 @@ describe('RootLayout', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Other page' })).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();
+    consoleError.mockRestore();
+  });
+
+  it('keeps the navigation above a page of the shell that failed, tried again in place', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let failing = true;
+    vi.mocked(HomePage).mockImplementation(() => {
+      if (failing) throw new Error('render failure');
+      return <h1>home</h1>;
+    });
+    render(<AppWithError path="/challenges" />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Une erreur est survenue.');
+    expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument();
+    // Already there: a link home would change nothing.
+    expect(screen.queryByRole('link', { name: "Retour à l'accueil" })).not.toBeInTheDocument();
+
+    failing = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'home' })).toBeInTheDocument();
+    vi.mocked(HomePage).mockReset();
     consoleError.mockRestore();
   });
 

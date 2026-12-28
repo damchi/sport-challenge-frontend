@@ -1,6 +1,7 @@
 // What the card of a WOD says of its exercises (README §2, Q-AB to Q-AH),
 // as values; the words are the caller's.
 import type { Division } from './schemas/profile';
+import type { WodScaledEntry } from './schemas/wod';
 
 /** A value for the men, and for the women when it differs (WODQuantity, WODLoad, WODHeight). */
 export interface MenWomen {
@@ -172,6 +173,48 @@ export function scaledExercise<Exercise extends ExerciseValues & { scaled?: Exer
     load: measured ? scaled.load : exercise.load,
     height: measured ? scaled.height : exercise.height,
   };
+}
+
+/**
+ * Whether a scaled version asks for a load or a height (Q-AE): the one it came
+ * with, else what the exercise that replaces its own takes (`replacing`, as
+ * listed), or, for the same exercise, what that one shows (`shown`).
+ */
+export function scaledAsks(
+  measure: 'load' | 'height',
+  scaled: { code?: string; name?: string; asks: { load: boolean; height: boolean } } | undefined,
+  replacing: { takes_load: boolean; takes_height: boolean } | undefined,
+  shown: boolean,
+): boolean {
+  if (scaled?.asks[measure]) return true;
+  const replaced = scaled?.code !== undefined || scaled?.name !== undefined;
+  return replaced ? (replacing?.[`takes_${measure}`] ?? false) : shown;
+}
+
+/**
+ * Whether the base exercise of a scaled version refuses `unit`, the one just
+ * chosen (`units`, those that base exercise takes): the version goes back to
+ * « Le même », as the server would refuse it.
+ */
+export function scaledRefusesUnit<Unit extends string>(
+  scaled: { code?: string; name?: string } | undefined,
+  units: readonly Unit[] | undefined,
+  unit: Unit,
+): boolean {
+  return scaled?.code !== undefined && !units?.includes(unit);
+}
+
+/**
+ * A scaled version whose exercise changed: the load or the height its box no
+ * longer shows (`shown`, what its exercise takes) is emptied, never sent unseen.
+ */
+export function hiddenEmptied(
+  scaled: WodScaledEntry,
+  shown: { load: boolean; height: boolean },
+): WodScaledEntry {
+  const kept = (measure: 'load' | 'height') =>
+    scaled.asks[measure] || shown[measure] ? scaled[measure] : { men: '', women: '' };
+  return { ...scaled, load: kept('load'), height: kept('height') };
 }
 
 /** A value as `division` does it (the women's when given, else the men's); both without one. */

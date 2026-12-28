@@ -38,6 +38,15 @@ describe('SignInCallback', () => {
     expect(auth.signIn).toHaveBeenCalledWith(undefined, { chooseAccount: true });
   });
 
+  it('signs in again for the page the failed sign-in was for', () => {
+    const auth = createFakeAuth({ hasError: true, failedReturnTo: '/invite#token-123' });
+    renderCallback(auth);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+
+    expect(auth.signIn).toHaveBeenCalledWith('/invite#token-123', { chooseAccount: true });
+  });
+
   it('asks to sign in when opened directly while signed out', () => {
     const auth = createFakeAuth();
     renderCallback(auth);

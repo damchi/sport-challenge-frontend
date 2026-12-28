@@ -57,7 +57,7 @@ const deleteButton = async () => {
 
 const openConfirmation = async () => {
   fireEvent.click(await deleteButton());
-  return screen.getByRole('dialog', { name: `Supprimer « ${summary.title} » ?` });
+  return screen.getByRole('dialog', { name: `Supprimer «\u00a0${summary.title}\u00a0»\u00a0?` });
 };
 
 beforeEach(() => {
@@ -92,7 +92,7 @@ describe('ChallengeDelete', () => {
     const dialog = await openConfirmation();
 
     expect(dialog).toHaveAccessibleDescription(
-      "C'est définitif : le défi et ses classements disparaissent pour tous ses participants. Personne ne pourra plus l'ouvrir.",
+      "C'est définitif\u00a0: le défi et ses classements disparaissent pour tous ses participants. Personne ne pourra plus l'ouvrir.",
     );
     const confirm = within(dialog).getByRole('button', { name: 'Supprimer le défi' });
     expect(confirm).toHaveAttribute('aria-disabled', 'true');
@@ -128,6 +128,23 @@ describe('ChallengeDelete', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/challenges'));
     expect(deletes).toBe(1);
+  });
+
+  it.each([
+    ['two spaces', 'Course  du lundi', 'Course du lundi'],
+    ['a non-breaking space', 'Course du lundi\u00a0!', 'Course du lundi !'],
+    ['decomposed letters', 'De\u0301fi du lundi', 'Défi du lundi'],
+  ])('is confirmed by the title as it reads, with %s', async (_, title, typed) => {
+    answer({ title });
+    renderAt();
+    fireEvent.click(await deleteButton());
+    const dialog = screen.getByRole('dialog');
+    const confirm = within(dialog).getByRole('button', { name: 'Supprimer le défi' });
+
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Course du mardi' } });
+    expect(confirm).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: typed } });
+    expect(confirm).not.toHaveAttribute('aria-disabled');
   });
 
   it('counts a challenge already deleted as deleted', async () => {

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { SessionEndPage } from './SessionEndPage';
 
 describe('SessionEndPage', () => {
@@ -48,6 +48,20 @@ describe('SessionEndPage', () => {
     expect(button).toBeDisabled();
   });
 
+  it('enables the button again when the page comes back from the browser cache', () => {
+    render(
+      <SessionEndPage reason="unavailable" onAction={() => new Promise<void>(() => undefined)} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeDisabled();
+
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeEnabled();
+  });
+
   it('keeps the button when the action cannot start', async () => {
     render(
       <SessionEndPage reason="unavailable" onAction={() => Promise.reject(new Error('offline'))} />,
@@ -56,7 +70,23 @@ describe('SessionEndPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
 
     expect(await screen.findByText("La connexion n'a pas abouti. Réessaie.")).toBeInTheDocument();
+    expect(screen.getByText(/La connexion n'a pas pu être rétablie\./)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['account_deleted', 'Terminer', /Ce compte a été supprimé/],
+    ['account_blocked', 'Se déconnecter', /a bloqué ton compte/],
+  ] as const)('keeps the explanation when the sign-out fails (%s)', async (reason, name, text) => {
+    render(
+      <SessionEndPage reason={reason} onAction={() => Promise.reject(new Error('offline'))} />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name }));
+
+    expect(await screen.findByText("La déconnexion n'a pas abouti. Réessaie.")).toBeInTheDocument();
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name })).toBeEnabled();
   });
 
   it('offers to retry when the session could not be restored', () => {

@@ -9,7 +9,6 @@ import type { Auth } from './auth';
 export function sessionFromAuth(auth: Auth): Session {
   return {
     getAccessToken: () => auth.getAccessToken(),
-    renew: async () =>
-      (await auth.getAccessToken({ forceRefresh: true }).catch(() => undefined)) !== undefined,
+    renew: async () => (await auth.getAccessToken({ forceRefresh: true })) !== undefined,
   };
 }

@@ -6,8 +6,9 @@ import type { ChallengeDetail } from '../../api/hooks/useChallenges';
 import { useCreateInvitation } from '../../api/hooks/useInvitations';
 import { challengeInstant, otherTimeZoneName } from '../../domain/format/challengeDates';
 import { canInvite, invitationLink } from '../../domain/invitation';
-import { inputClass } from '../challenges/create/fields';
+import { inputClass } from '../../components/fields';
 import { deviceTimeZone } from '../../domain/timeZones';
+import { useTickingNow } from '../../lib/useNow';
 
 type Notice = 'copied' | 'copyFailed' | 'shareFailed';
 
@@ -35,7 +36,8 @@ export function ChallengeInvite({
   primary?: boolean;
 }) {
   const { t, i18n } = useTranslation();
-  const [now] = useState(() => givenNow ?? new Date());
+  const clock = useTickingNow();
+  const now = givenNow ?? clock;
   const create = useCreateInvitation(challenge.id);
   const [notice, setNotice] = useState<Notice | null>(null);
   const linkField = useRef<HTMLInputElement>(null);
@@ -54,11 +56,9 @@ export function ChallengeInvite({
   const errorKey =
     error instanceof ApiError && error.code === 'forbidden'
       ? { key: 'invitations.forbidden', values: {} }
-      : error instanceof ApiError
+      : error
         ? errorMessage(error, (candidate) => i18n.exists(candidate))
-        : error
-          ? { key: 'errors.unknown', values: {} }
-          : undefined;
+        : undefined;
 
   if (!created) {
     return (

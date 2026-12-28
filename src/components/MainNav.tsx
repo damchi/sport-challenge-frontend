@@ -1,12 +1,14 @@
 import { Activity, Trophy, User, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
+import { useMe } from '../api/hooks/useMe';
 import { AppMark } from './AppMark';
 import { HOME_PATH } from '../lib/paths';
 
 // A tab stays active on the pages under it (design.md, « Barre de
 // navigation »): the challenges tab on a challenge and on its creation, the
-// profile tab on the admin section, opened from the profile.
+// profile tab on the admin section, opened from the profile (for an admin only:
+// anyone else gets the not found page there, which has no tab).
 const TABS: { to: string; labelKey: string; Icon: LucideIcon; under: string[] }[] = [
   { to: HOME_PATH, labelKey: 'nav.challenges', Icon: Trophy, under: [HOME_PATH] },
   { to: '/activities', labelKey: 'nav.activities', Icon: Activity, under: ['/activities'] },
@@ -24,6 +26,8 @@ const isUnder = (pathname: string, path: string) =>
 export function MainNav() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
+  const { data: me } = useMe();
+  const notFound = isUnder(pathname, '/admin') && !me?.is_admin;
   return (
     <nav
       aria-label={t('nav.label')}
@@ -39,7 +43,7 @@ export function MainNav() {
         </Link>
         <ul className="flex flex-1 md:flex-none md:gap-1">
           {TABS.map(({ to, labelKey, Icon, under }) => {
-            const isActive = under.some((path) => isUnder(pathname, path));
+            const isActive = !notFound && under.some((path) => isUnder(pathname, path));
             return (
               <li key={to} className="flex-1 md:flex-none">
                 <Link

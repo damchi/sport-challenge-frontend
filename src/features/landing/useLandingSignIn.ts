@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { useAuth } from '../../lib/auth/auth';
 import { useOnline } from '../../lib/online';
 import { HOME_PATH } from '../../lib/paths';
+import { usePageRestored } from '../../lib/usePageRestored';
 
 /** Where the sign-in was asked from: its message shows there. */
 export type SignInSource = 'top' | 'bottom';
@@ -36,17 +37,11 @@ export function useLandingSignIn() {
     });
   }, [asked, online, request, auth]);
 
-  // Back from the sign-in page, a page restored from the browser's cache
-  // keeps its state: the buttons must not stay disabled.
-  useEffect(() => {
-    const restored = (event: PageTransitionEvent) => {
-      if (!event.persisted) return;
-      started.current = false;
-      setRequest(undefined);
-    };
-    window.addEventListener('pageshow', restored);
-    return () => window.removeEventListener('pageshow', restored);
-  }, []);
+  // Back from the sign-in page: the buttons must not stay disabled.
+  usePageRestored(() => {
+    started.current = false;
+    setRequest(undefined);
+  });
 
   const pending = asked && online;
   return {

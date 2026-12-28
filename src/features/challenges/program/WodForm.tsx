@@ -16,15 +16,16 @@ import {
 } from '../../../domain/schemas/wod';
 import type { WodInput, WodValues } from '../../../domain/schemas/wod';
 import { deviceTimeZone } from '../../../domain/timeZones';
-import { FieldError } from '../create/FieldError';
-import { describedBy, inputClass } from '../create/fields';
-import { useLeaveWarning } from '../create/useLeaveWarning';
+import { FieldError } from '../../../components/FieldError';
+import { describedBy, inputClass } from '../../../components/fields';
+import { useLeaveWarning } from '../../../lib/useLeaveWarning';
 import { WodAside } from './WodAside';
 import { WodDelete } from './WodDelete';
 import { WodExercisesField } from './WodExercisesField';
 import { WodFormatField } from './WodFormatField';
 import { WodFormatSettings } from './WodFormatSettings';
 import { WodPartsField } from './WodPartsField';
+import { ExerciseListsError } from './ExerciseListsError';
 import { useMaxUnits } from './useMaxUnits';
 
 // The fields in the order of the screen: the first one refused takes the
@@ -159,7 +160,8 @@ export function WodForm({
   });
   const zone = otherTimeZoneName(timeZone, deviceTimeZone(), locale);
   // The chosen day stays listed once it is no longer offered (midnight passed),
-  // at its place: the list shows the value checked.
+  // in order among the days still offered, alone if none is left: the list
+  // shows the value checked.
   const chosenDay = useWatch({ control, name: 'day' });
   const format = useWatch({ control, name: 'format' });
   const offeredMaxUnits = useMaxUnits(control, setValue);
@@ -217,10 +219,11 @@ export function WodForm({
         entry.format,
         true,
       );
-      const { key, values } =
-        error instanceof ApiError
-          ? errorMessage(error, (candidate) => i18n.exists(candidate), errorScope)
-          : { key: 'errors.unknown', values: {} };
+      const { key, values } = errorMessage(
+        error,
+        (candidate) => i18n.exists(candidate),
+        errorScope,
+      );
       setRefusal(t(key, values));
     }
   });
@@ -268,6 +271,7 @@ export function WodForm({
         error={errors.format?.message}
         locked={scored}
       />
+      <ExerciseListsError control={control} />
       {/* A Max's exercise first: its units follow it. */}
       {format === 'max' && (
         <WodExercisesField control={control} error={errors.parts?.message} locked={scored} />

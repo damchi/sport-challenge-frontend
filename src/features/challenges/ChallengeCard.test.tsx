@@ -5,6 +5,7 @@ import type { ChallengeSummary } from '../../api/hooks/useChallenges';
 import { otherTimeZoneName } from '../../domain/format/challengeDates';
 import { mockChallenges } from '../../mocks/handlers';
 import { AppProviders } from '../../test/AppProviders';
+import { deviceIn } from '../../test/deviceIn';
 import { createFakeAuth } from '../../test/fakeAuth';
 import { ChallengeCard } from './ChallengeCard';
 
@@ -45,16 +46,15 @@ function ongoing(week: number, rankings: Ranking[]): ChallengeSummary {
   };
 }
 
-/** Renders the card on a device set to the given time zone. */
-function renderCard(challenge: ChallengeSummary, deviceTimeZone = 'America/Montreal') {
-  const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-    this: Intl.DateTimeFormat,
-  ) {
-    return { ...resolved.call(this), timeZone: deviceTimeZone };
-  });
+/** Renders the card at `now`, on a device set to the given time zone. */
+function renderCard(
+  challenge: ChallengeSummary,
+  deviceTimeZone = 'America/Montreal',
+  now = new Date('2026-11-20T12:00:00Z'),
+) {
+  deviceIn(deviceTimeZone);
   const router = createMemoryRouter([
-    { path: '/', element: <ChallengeCard challenge={challenge} /> },
+    { path: '/', element: <ChallengeCard challenge={challenge} now={now} /> },
   ]);
   render(
     <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>
@@ -65,7 +65,6 @@ function renderCard(challenge: ChallengeSummary, deviceTimeZone = 'America/Montr
 }
 
 afterEach(async () => {
-  vi.useRealTimers();
   vi.restoreAllMocks();
   await i18n.changeLanguage('fr');
 });
@@ -304,19 +303,22 @@ describe('ChallengeCard', () => {
   });
 
   it('counts the days before an upcoming challenge, and says I abandoned it', () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
     // Sunday 22 November, 23:00 in Montréal (already the 23rd in UTC).
-    vi.setSystemTime(new Date('2026-11-23T04:00:00Z'));
-    const card = renderCard({
-      ...base,
-      title: 'Challenge des braves',
-      status: 'upcoming',
-      starts_at: '2026-12-01T05:00:00Z',
-      ends_at: '2027-01-12T05:00:00Z',
-      participant_count: 1,
-      my_status: 'abandoned',
-      my_week: null,
-    });
+    const now = new Date('2026-11-23T04:00:00Z');
+    const card = renderCard(
+      {
+        ...base,
+        title: 'Challenge des braves',
+        status: 'upcoming',
+        starts_at: '2026-12-01T05:00:00Z',
+        ends_at: '2027-01-12T05:00:00Z',
+        participant_count: 1,
+        my_status: 'abandoned',
+        my_week: null,
+      },
+      'America/Montreal',
+      now,
+    );
 
     expect(within(card).getByText('Abandonné')).toBeInTheDocument();
     expect(within(card).getByText('Tu as abandonné')).toBeInTheDocument();
@@ -327,10 +329,13 @@ describe('ChallengeCard', () => {
   });
 
   it('says an upcoming challenge starts today once its first day has come', () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
     // Just past the start, before the server says it is ongoing.
-    vi.setSystemTime(new Date('2026-12-01T05:00:30Z'));
-    const card = renderCard({ ...base, status: 'upcoming', starts_at: '2026-12-01T05:00:00Z' });
+    const now = new Date('2026-12-01T05:00:30Z');
+    const card = renderCard(
+      { ...base, status: 'upcoming', starts_at: '2026-12-01T05:00:00Z' },
+      'America/Montreal',
+      now,
+    );
 
     expect(card).toHaveTextContent("Commence mardi 1 déc. · aujourd'hui");
   });

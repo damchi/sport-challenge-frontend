@@ -11,7 +11,8 @@
       "title": "Accounts",
       "total": "Total",
       "new": "New in the last 7 days",
-      "active": "Active in the last 7 days"
+      "active": "Active in the last 7 days",
+      "blocked": "Blocked"
     },
     "challenges": {
       "title": "Challenges",
@@ -23,7 +24,8 @@
     "activity": {
       "title": "Activity",
       "activities": "Activities in the last 7 days",
-      "pendingDeletions": "Auth0 deletions pending"
+      "pendingDeletions": "Auth0 deletions pending",
+      "blockedDeletions": "Deletions refused by Auth0"
     },
     "worker": {
       "title": "Worker",
@@ -165,8 +167,8 @@
   "users": {
     "listLabel": "All accounts",
     "search": {
-      "label": "Search an account by nickname, name or email",
-      "placeholder": "Nickname, name or email",
+      "label": "Search an account by username, name or email",
+      "placeholder": "Username, name or email",
       "submit": "Search"
     },
     "columns": {
@@ -194,7 +196,7 @@
     "notFound": "This account does not exist.",
     "sheet": {
       "state": "State",
-      "pseudo": "Nickname",
+      "pseudo": "Username",
       "firstName": "First name",
       "lastName": "Last name",
       "email": "Email",
@@ -237,7 +239,7 @@
   "reason": {
     "label": "Reason",
     "hint": "{{min}} to {{max}} characters. It is kept in the log.",
-    "privacy": "Don't name anyone: no name, nickname or email.",
+    "privacy": "Don't name anyone: no name, username or email.",
     "count": "{{count}} / {{max}}",
     "cancel": "Cancel",
     "short": "The reason needs at least {{min}} characters.",
@@ -296,7 +298,6 @@
   },
   "recompute": {
     "none": "This change touches no ranking.",
-    "challenge": "Challenge",
     "noBefore": "No ranking before: the challenge is deleted.",
     "noAfter": "No ranking after: the challenge will be deleted.",
     "participant": "Participant",
@@ -405,8 +406,8 @@
     "menu": "Changes for {{name}}",
     "account": "Open their account",
     "help": {
-      "exclude": "Once excluded, they are eliminated from every category and shown as having left. You can reinstate them.",
-      "excludeCreator": "Once excluded, they are eliminated from every category and shown as having left, but keep the creator role: remove it separately. You can reinstate them.",
+      "exclude": "Once excluded, they are eliminated from every category and shown as “Abandoned”. You can reinstate them.",
+      "excludeCreator": "Once excluded, they are eliminated from every category and shown as “Abandoned”, but keep the creator role: remove it separately. You can reinstate them.",
       "reinstate": "Once reinstated, they are active again: the weeks already locked are judged again with them.",
       "division": "The division is used in the WOD rankings of this challenge. The current one is not shown here, and the one in the account's profile does not change."
     },
@@ -473,7 +474,6 @@
       "participation_abandoned": "This account left this challenge or was excluded from it: reinstate it from the participant list.",
       "profile_incomplete": "This account's profile is incomplete: it cannot join any challenge. Complete it from the account sheet.",
       "profile_incomplete_fields": "This account's profile lacks {{fields, profileFields}}: complete it from the account sheet, then add the account.",
-      "user_not_found": "This account no longer exists.",
       "not_active_participant": "This account does not take part in this challenge.",
       "last_creator": "This is the last creator of the challenge: make someone else a creator first.",
       "not_found": "This account no longer takes part in this challenge.",
@@ -506,7 +506,6 @@
     "errors": {
       "activity_overlap": "This activity overlaps another activity of this account. Check the start and the duration.",
       "profile_incomplete": "This account has not completed its profile yet (first name, last name and division): no activity can be added to it.",
-      "user_not_found": "This account no longer exists.",
       "activity_not_found": "This activity no longer exists: it may have been deleted in the meantime.",
       "wod_already_entered": "This account already entered this WOD in another activity: it is entered only once."
     },
@@ -559,7 +558,20 @@
       "title": "Restore “{{title}}”",
       "reasonTitle": "Confirm the restore",
       "confirm": "Restore the challenge",
-      "made": "“{{title}}” is restored and its rankings are recalculated."
+      "made": "“{{title}}” is restored and its rankings are recalculated.",
+      "creator": {
+        "title": "Name a creator",
+        "label": "Search for the creator by username, name or email",
+        "hint": "A participant of the challenge, or an account with a complete profile that has not joined it: it will be added.",
+        "found": "Accounts found",
+        "choose": "Make creator",
+        "chooseNamed": "Make {{name}} the creator"
+      },
+      "errors": {
+        "no_creator": "Once restored, this challenge would be upcoming or ongoing without any creator who still has an account: make someone its creator below.",
+        "profile_incomplete": "The account chosen as creator has not completed its profile: it cannot join this challenge. Choose another account or first complete its profile from its sheet.",
+        "user_not_found": "The account chosen as creator no longer exists."
+      }
     }
   },
   "wods": {
@@ -605,7 +617,7 @@
     "update": {
       "button": "Edit profile",
       "save": "Save",
-      "pseudoHint": "3 to 20 characters: letters, digits, _, . or -. Left empty, the nickname is removed.",
+      "pseudoHint": "3 to 20 characters: letters, digits, _, . or -. Left empty, the username is removed.",
       "divisionHint": "In CrossFit challenges already joined, the division stays the same.",
       "field": "{{label}}: {{before}} → {{after}}",
       "reasonTitle": "Edit the profile?",
@@ -622,8 +634,7 @@
       "confirm": "Block the account",
       "made": "The account of {{name}} is blocked.",
       "errors": {
-        "forbidden": "You cannot block your own account.",
-        "user_not_found": "This account no longer exists."
+        "forbidden": "You cannot block your own account."
       }
     },
     "unblock": {
@@ -637,17 +648,16 @@
     },
     "delete": {
       "title": "Delete the account",
-      "help": "Same effect as if its owner deleted it: their ongoing challenges are abandoned, their activities erased, and the account deleted at Auth0.",
+      "help": "Same effect as if its owner deleted it: their upcoming and ongoing challenges are abandoned, their activities erased, and the account deleted at Auth0.",
       "button": "Delete the account",
       "reasonTitle": "Delete the account?",
-      "summary": "The account of {{name}} will be deleted: their ongoing challenges are abandoned and their activities erased. This cannot be undone.",
+      "summary": "The account of {{name}} will be deleted: their upcoming and ongoing challenges are abandoned and their activities erased. This cannot be undone.",
       "confirm": "Delete the account",
       "made": "The account is deleted."
     },
     "errors": {
       "forbidden": "You cannot make this change to this account.",
-      "last_creator": "This account is the last creator of an ongoing challenge: first name another creator, or delete the challenge.",
-      "user_not_found": "This account no longer exists."
+      "last_creator": "This account is the last creator of an upcoming or ongoing challenge: first name another creator, or delete the challenge."
     }
   }
 }

@@ -1,5 +1,5 @@
 import { Flag, Timer } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useChallenge, useLeaderboard, type ChallengeDetail } from '../../api/hooks/useChallenges';
 import {
@@ -12,33 +12,33 @@ import {
 } from '../../domain/format/challengeDates';
 import { countdown } from '../../domain/format/countdown';
 import { deviceTimeZone } from '../../domain/timeZones';
+import { useTickingNow } from '../../lib/useNow';
+import { isProvisional } from './medals';
 
 /**
  * Where a challenge stands in time, below its header. During its weeks (the
  * server's current_week), a dark banner: the current week and its end, then
  * when the leaderboards were computed. Once finished (the server's status),
- * its results are final: it says so, with its last day. Upcoming: the time
+ * its last day, and whether its results are final (FinishedBanner). Upcoming: the time
  * left before the start (ChallengeStartBanner).
  * Every date is in the challenge's time zone, named when the user's differs.
  */
-export function ChallengeWeekBanner({ challenge }: { challenge: ChallengeDetail }) {
-  const { t, i18n } = useTranslation();
+export function ChallengeWeekBanner({
+  challenge,
+  rowsComputedAt,
+}: {
+  challenge: ChallengeDetail;
+  /** When the ranking on screen was computed, if there is one. */
+  rowsComputedAt?: string;
+}) {
+  const { i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const { timezone } = challenge;
   const zone = otherTimeZoneName(timezone, deviceTimeZone(), locale);
 
   if (challenge.status === 'upcoming') return <ChallengeStartBanner challenge={challenge} />;
   if (challenge.status === 'finished') {
-    return (
-      <p className="mt-4 flex items-start gap-2 font-semibold">
-        <Flag aria-hidden="true" size={18} strokeWidth={2} className="mt-0.5 flex-none" />
-        {t('leaderboard.final', {
-          date: challengeLastDay(challenge.ends_at, timezone, locale),
-          zone,
-          context: zone && 'zone',
-        })}
-      </p>
-    );
+    return <FinishedBanner challenge={challenge} zone={zone} rowsComputedAt={rowsComputedAt} />;
   }
   if (challenge.current_week === null || challenge.week_ends_at === null) return null;
   return (
@@ -47,30 +47,69 @@ export function ChallengeWeekBanner({ challenge }: { challenge: ChallengeDetail 
       week={challenge.current_week}
       weekEndsAt={challenge.week_ends_at}
       zone={zone}
+      rowsComputedAt={rowsComputedAt}
     />
   );
 }
 
 /**
- * The current week and its end, then when the leaderboards were computed:
- * the leaderboard is read only here, for an ongoing challenge.
+ * The last day of a finished challenge: its results are final once computed
+ * after the lock of the last week (README §2), before it says when they will be.
+ */
+function FinishedBanner({
+  challenge,
+  zone,
+  rowsComputedAt,
+}: {
+  challenge: ChallengeDetail;
+  zone: string | undefined;
+  rowsComputedAt: string | undefined;
+}) {
+  const { t, i18n } = useTranslation();
+  const leaderboard = useLeaderboard(challenge.id);
+  const locale = i18n.resolvedLanguage ?? 'fr';
+  const { timezone, weeks } = challenge;
+  const computedAt = rowsComputedAt ?? leaderboard.data?.computed_at;
+  const locksAt = weeks.at(-1)?.locks_at;
+  const provisional =
+    computedAt !== undefined && locksAt !== undefined && isProvisional(null, computedAt, weeks);
+  // Without a leaderboard (still loading, failed), nothing tells: only the last day.
+  const text = computedAt === undefined ? 'ended' : provisional ? 'finalAt' : 'final';
+  return (
+    <p className="mt-4 flex items-start gap-2 font-semibold">
+      <Flag aria-hidden="true" size={18} strokeWidth={2} className="mt-0.5 flex-none" />
+      {t(`leaderboard.${text}`, {
+        date: challengeLastDay(challenge.ends_at, timezone, locale),
+        lock: provisional ? challengeInstant(locksAt, timezone, locale) : undefined,
+        zone,
+        context: zone && 'zone',
+      })}
+    </p>
+  );
+}
+
+/**
+ * The current week and its end, then when the leaderboards were computed.
  */
 function WeekBanner({
   challenge,
   week,
   weekEndsAt,
   zone,
+  rowsComputedAt,
 }: {
   challenge: ChallengeDetail;
   week: number;
   weekEndsAt: string;
   zone: string | undefined;
+  rowsComputedAt: string | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const leaderboard = useLeaderboard(challenge.id);
   const locale = i18n.resolvedLanguage ?? 'fr';
   const { timezone } = challenge;
-  const computedAt = leaderboard.data?.computed_at;
+  // The rows on screen may be read later than the whole leaderboard.
+  const computedAt = rowsComputedAt ?? leaderboard.data?.computed_at;
   return (
     <div className="mt-5 flex items-start gap-3 rounded-row border border-raised-border bg-surface-raised px-4 py-3 text-on-raised">
       <Timer
@@ -105,16 +144,6 @@ function WeekBanner({
 /** How many times an upcoming challenge is read again once its start is reached. */
 const MAX_START_RELOADS = 10;
 
-/** The clock, read again every 30 s: the countdown shows minutes. */
-function useNow(): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
-  return now;
-}
-
 /**
  * Before an upcoming challenge: the time left before its start, the start
  * in its time zone (named when the user's differs), how many weeks it lasts
@@ -125,7 +154,7 @@ function useNow(): Date {
  */
 function ChallengeStartBanner({ challenge }: { challenge: ChallengeDetail }) {
   const { t, i18n } = useTranslation();
-  const now = useNow();
+  const now = useTickingNow();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const { timezone } = challenge;
   const zone = otherTimeZoneName(timezone, deviceTimeZone(), locale);

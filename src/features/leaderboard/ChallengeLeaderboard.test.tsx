@@ -15,6 +15,7 @@ import { server } from '../../mocks/server';
 import { pages } from '../../routes/pages';
 import { routes } from '../../routes/routes';
 import { AppProviders } from '../../test/AppProviders';
+import { deviceIn } from '../../test/deviceIn';
 import { createFakeAuth } from '../../test/fakeAuth';
 
 const found = mockChallenges[1];
@@ -368,7 +369,7 @@ describe('ChallengeLeaderboard', () => {
 
     it.each([
       ['fr', 'Général', 'Semaine', /provisoires jusqu'à 7.h/, 'Ils sont acquis.'],
-      ['en', 'Overall', 'Week', /provisional until 7 am/, 'They are secured.'],
+      ['en', 'Overall', 'Week', /provisional until 7 a\.m\./, 'They are secured.'],
     ])('ranks a started week (%s)', async (language, general, name, provisional, locked) => {
       server.use(
         http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language })),
@@ -490,7 +491,7 @@ describe('ChallengeLeaderboard', () => {
         );
         renderAt(`/challenges/${id}?category=wod${address}`);
 
-        // The whole leaderboard says whether there is an overall ranking.
+        // The ranking shown waits for the whole leaderboard: the cards and the user's division.
         await screen.findByRole('status', { busy: true });
         expect(screen.queryByRole('heading', { name: 'Classement · WOD' })).toBeNull();
         expect(asked).toEqual([]);
@@ -801,16 +802,6 @@ describe('ChallengeLeaderboard', () => {
   });
 });
 
-/** The device in a time zone: the challenge's one, unless said otherwise. */
-function deviceIn(timeZone: string) {
-  const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-    this: Intl.DateTimeFormat,
-  ) {
-    return { ...resolved.call(this), timeZone };
-  });
-}
-
 describe('ChallengeLeaderboard, refresh', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -843,6 +834,25 @@ describe('ChallengeLeaderboard, refresh', () => {
         'Classements mis à jour : 18 nov., 10:00, heure de l’Est nord-américain',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('says the time of the rows on screen once another category is chosen', async () => {
+    deviceIn(summary.timezone);
+    answer({ my_role: 'outsider', my_status: null });
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) => {
+        const later = new URL(request.url).searchParams.get('category') === 'cumulative_distance';
+        return HttpResponse.json<Leaderboard>(
+          served(request, threeCategories, later ? '2026-11-18T15:05:00Z' : undefined),
+        );
+      }),
+    );
+    renderAt(`/challenges/${id}`);
+    expect(await screen.findByText('Classements mis à jour : 18 nov., 10:00')).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Distance cumulée' }));
+
+    expect(await screen.findByText('Classements mis à jour : 18 nov., 10:05')).toBeInTheDocument();
   });
 
   it('reloads when the page comes back into view, not before it is stale', async () => {
@@ -886,11 +896,13 @@ describe('ChallengeLeaderboard, finished challenge', () => {
   });
 
   const finished = { status: 'finished', current_week: null, week_ends_at: null } as const;
+  // The lock of the last week, Monday 30 November at 7:00 in Montréal.
+  const LOCKED = '2026-11-30T12:00:00Z';
 
   it('says the results are final, with the last day and its year in the challenge time zone', async () => {
     deviceIn(summary.timezone);
     answer(finished);
-    leaderboard(threeCategories);
+    leaderboard(threeCategories, LOCKED);
     renderAt(`/challenges/${id}?category=cumulative_time`);
 
     expect(
@@ -904,14 +916,17 @@ describe('ChallengeLeaderboard, finished challenge', () => {
   it('shows the frozen meters of the total elevation gain once the challenge is finished', async () => {
     deviceIn(summary.timezone);
     answer({ ...finished, ...timeAnd('cumulative_elevation') });
-    leaderboard([
-      { type: 'cumulative_time', ranked_count: 0, entries: time },
-      {
-        type: 'cumulative_elevation',
-        ranked_count: 2,
-        entries: [entry('julie', 1, 2_300), entry('marc', 2, 900)],
-      },
-    ]);
+    leaderboard(
+      [
+        { type: 'cumulative_time', ranked_count: 0, entries: time },
+        {
+          type: 'cumulative_elevation',
+          ranked_count: 2,
+          entries: [entry('julie', 1, 2_300), entry('marc', 2, 900)],
+        },
+      ],
+      LOCKED,
+    );
     renderAt(`/challenges/${id}?category=cumulative_elevation`);
 
     expect(
@@ -923,7 +938,7 @@ describe('ChallengeLeaderboard, finished challenge', () => {
   it('names the challenge time zone when the device is elsewhere', async () => {
     deviceIn('Europe/Paris');
     answer(finished);
-    leaderboard(threeCategories);
+    leaderboard(threeCategories, LOCKED);
     renderAt(`/challenges/${id}`);
 
     expect(
@@ -940,12 +955,44 @@ describe('ChallengeLeaderboard, finished challenge', () => {
   ] as const)('offers neither joining nor abandoning to %s, read only', async (_, detail) => {
     deviceIn(summary.timezone);
     answer({ ...finished, ...detail, can_join: false });
-    leaderboard(threeCategories);
+    leaderboard(threeCategories, LOCKED);
     renderAt(`/challenges/${id}`);
 
     expect(await screen.findByText(/Résultats définitifs/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Rejoindre le défi' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Abandonner le défi' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['America/Montreal', ''],
+    ['Europe/Paris', ', heure de l’Est nord-américain'],
+  ])('says when the results become final until the last week locks (%s)', async (device, zone) => {
+    deviceIn(device);
+    answer(finished);
+    leaderboard(threeCategories, '2026-11-30T11:59:59Z');
+    renderAt(`/challenges/${id}`);
+
+    expect(
+      await screen.findByText(
+        `Le défi s'est terminé le 29 nov. 2026. Les résultats deviennent définitifs lundi 30 novembre à 07 h${zone}.`,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Résultats définitifs/)).not.toBeInTheDocument();
+  });
+
+  it('says nothing of the results when the leaderboard fails', async () => {
+    deviceIn(summary.timezone);
+    answer(finished);
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/leaderboard', () =>
+        HttpResponse.json({ error: { code: 'internal_error', message: '' } }, { status: 500 }),
+      ),
+    );
+    renderAt(`/challenges/${id}`);
+
+    expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+    expect(screen.getByText("Le défi s'est terminé le 29 nov. 2026.")).toBeInTheDocument();
+    expect(screen.queryByText(/définitifs/)).not.toBeInTheDocument();
   });
 
   it('shows no final mention while the challenge is ongoing', async () => {
@@ -1281,12 +1328,7 @@ describe('ChallengeLeaderboard, elimination', () => {
   ])(
     'names the time zone of the week end only when the device is elsewhere (%s)',
     async (device, text) => {
-      const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
-      vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-        this: Intl.DateTimeFormat,
-      ) {
-        return { ...resolved.call(this), timeZone: device };
-      });
+      deviceIn(device);
       answer({ current_week: 3 });
       leaderboard([
         {

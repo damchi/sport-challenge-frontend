@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
 import { PageTitle } from '../../../components/Page';
 import { StatusPill } from '../../../components/StatusPill';
+import { canAddActivity } from '../../../domain/challenge';
 import { HOME_PATH } from '../../../lib/paths';
 import { AddActivityLink } from '../../activities/AddActivityLink';
 
@@ -40,7 +41,7 @@ export function ChallengeHeader({
   }
 
   const upcoming = challenge.status === 'upcoming';
-  const canAddActivity = challenge.my_status === 'active' && challenge.status === 'ongoing';
+  const addsActivity = canAddActivity(challenge);
   const participating = challenge.my_status === 'active' && (
     <StatusPill label={t('challengeDetail.participating')} Icon={Check} tone="neutral" />
   );
@@ -50,7 +51,7 @@ export function ChallengeHeader({
       {/* The actions are cells of this grid (display: contents): on a phone
           in the first row, from `md` right of the title. */}
       <div
-        className={`grid grid-cols-[1fr_auto_auto] items-start ${canAddActivity ? 'md:grid-cols-[1fr_auto_auto_auto]' : ''} gap-x-2 gap-y-2 md:gap-x-3`}
+        className={`grid grid-cols-[1fr_auto_auto] items-start ${addsActivity ? 'md:grid-cols-[1fr_auto_auto_auto]' : ''} gap-x-2 gap-y-2 md:gap-x-3`}
       >
         <Link
           to={HOME_PATH}
@@ -77,7 +78,7 @@ export function ChallengeHeader({
           )}
           <PageTitle>{challenge.title}</PageTitle>
         </div>
-        {canAddActivity && (
+        {addsActivity && (
           <div className="col-span-full row-start-3 md:col-span-1 md:col-start-2 md:row-start-2">
             <AddActivityLink challengeId={challenge.id} />
           </div>

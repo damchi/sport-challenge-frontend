@@ -93,14 +93,27 @@ export function searchTimeZones(
 }
 
 /**
- * The zones the runtime knows, with the given ones always in. Below the
+ * The zones the runtime knows, with the given ones always in. UTC is not
+ * offered, a challenge being somewhere (decision of 2026-12-28). Below the
  * supported browsers (README §3) the runtime cannot list them: the device's
  * zone, the given ones and UTC.
  */
 export function supportedTimeZones(always: readonly string[] = []): string[] {
   const known =
     typeof Intl.supportedValuesOf === 'function'
-      ? Intl.supportedValuesOf('timeZone')
+      ? Intl.supportedValuesOf('timeZone').filter((id) => id !== 'UTC')
       : [deviceTimeZone(), 'UTC'];
   return [...new Set([...known, ...always])];
+}
+
+/**
+ * The runtime's own name of a zone, to compare two of them: one zone may have
+ * several (Asia/Kolkata and Asia/Calcutta). One it does not know keeps its name.
+ */
+export function canonicalTimeZone(timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions().timeZone;
+  } catch {
+    return timeZone;
+  }
 }

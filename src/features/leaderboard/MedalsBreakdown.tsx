@@ -1,10 +1,10 @@
 import { Trophy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import type { ChallengeDetail, OverallEntry } from '../../api/hooks/useChallenges';
 import { Sheet } from '../../components/Sheet';
 import { EmptyState } from '../../components/states/EmptyState';
 import { useCategoryName } from '../challenges/detail/categoryNames';
+import { ActivitiesLink } from './ActivitiesLink';
 import { isProvisional, MEDAL_COLORS, medalsByWeek, type MedalWeek } from './medals';
 
 /** The participant whose medals are detailed, as the overall ranking names them. */
@@ -29,8 +29,8 @@ const PLACES = ['gold', 'silver', 'bronze'] as const;
  * sheet over the leaderboard: their counts, then one line per week, the
  * most recent first (« en cours » for the challenge's current week,
  * « provisoire » for the others that may still change), the final medals
- * last, each medal with its place and the category of its podium. Nothing
- * is counted again here.
+ * last, each medal with its place and the category of its podium. The totals
+ * only add up what the server gives: no medal is worked out here.
  */
 export function MedalsBreakdownSheet({
   participant,
@@ -138,14 +138,7 @@ function Breakdown({
         </>
       )}
 
-      {participant.href && (
-        <Link
-          to={participant.href}
-          className="flex h-11 items-center justify-center rounded-full border border-border bg-surface px-5 font-bold hover-fill"
-        >
-          {t('pointsBreakdown.activities')}
-        </Link>
-      )}
+      <ActivitiesLink href={participant.href} />
     </div>
   );
 }

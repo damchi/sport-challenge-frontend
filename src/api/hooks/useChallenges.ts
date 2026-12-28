@@ -118,6 +118,15 @@ async function reloadChallengeIfLocked(
   });
 }
 
+// A WOD changed or deleted: the activities show it. The challenge's key holds
+// its program, its activities and its participants' ones.
+function reloadChallengeAndActivities(queryClient: QueryClient, challengeId: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.challenges.detail(challengeId) }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.activities.all }),
+  ]);
+}
+
 /**
  * Adds a WOD to a CrossFit challenge, or changes the one of `wodId` (creators
  * only; every field replaced): its program reloads, as it does when a refusal
@@ -130,12 +139,6 @@ export function useSaveWod(challengeId: string, wodId?: string) {
   const queryClient = useQueryClient();
   const reload = () =>
     queryClient.invalidateQueries({ queryKey: queryKeys.challenges.wods(challengeId) });
-  // The challenge's key holds its program, its activities and its participants' ones.
-  const reloadChanged = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: queryKeys.challenges.detail(challengeId) }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.activities.all }),
-    ]);
   return useMutation({
     meta: { handlesError: true },
     // A creation and a change send the same body (WODCreate).
@@ -152,7 +155,7 @@ export function useSaveWod(challengeId: string, wodId?: string) {
         body: wod,
       });
     },
-    onSuccess: () => (wodId ? reloadChanged() : reload()),
+    onSuccess: () => (wodId ? reloadChallengeAndActivities(queryClient, challengeId) : reload()),
     onError: async (error) => {
       await reloadChallengeIfLocked(queryClient, challengeId, error);
       if (error instanceof ApiError && STALE_PROGRAM.has(error.code)) void reload();
@@ -162,7 +165,9 @@ export function useSaveWod(challengeId: string, wodId?: string) {
 
 /**
  * Deletes a WOD (creators only): it leaves the program at once, which then
- * reloads, after a refusal too. Its errors are shown by the form.
+ * reloads, after a refusal too. The challenge and the activities reload once
+ * it is deleted: the results of those who left go with it. Its errors are
+ * shown by the form.
  */
 export function useDeleteWod(challengeId: string) {
   const client = useApiClient();
@@ -178,10 +183,13 @@ export function useDeleteWod(challengeId: string) {
     onSuccess: async (_data, deleted) => {
       await queryClient.cancelQueries({ queryKey: key }); // A load sent before would bring it back.
       queryClient.setQueryData<WOD[]>(key, (wods) => wods?.filter(({ id }) => id !== deleted.id));
+      void reloadChallengeAndActivities(queryClient, challengeId);
     },
-    // Awaited: the program reloads once the challenge is back.
-    onError: (error) => reloadChallengeIfLocked(queryClient, challengeId, error),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: key }),
+    onError: async (error) => {
+      // Awaited: the program reloads once the challenge is back.
+      await reloadChallengeIfLocked(queryClient, challengeId, error);
+      void queryClient.invalidateQueries({ queryKey: key });
+    },
   });
 }
 
@@ -325,9 +333,9 @@ export function useParticipantWeeks(
 /**
  * The ranking of one category, page by page (cursor) of `size` after its
  * podium, which every page gives whole (ties included), with the user's line
- * (`me`) wherever it is; the WOD has a ranking per `division`, always given
- * with it. With `week`, the ranking of that week, each page with the week
- * ranked (`locked`: no longer provisional). Each size of each ranking is
+ * (`me`) wherever it is, and the instant it was computed at; the WOD has a
+ * ranking per `division`, always given with it. With `week`, the ranking of
+ * that week, each page with the week ranked (`locked`: no longer provisional). Each size of each ranking is
  * cached on its own, under the leaderboard (reloaded with it). The ranking
  * changed since a cursor was given (`cursor_invalid`): it starts again from
  * the first page, without a banner.
@@ -348,12 +356,7 @@ export function useCategoryLeaderboard(
  * challenge without one (CrossFit) never asks it.
  */
 export function useOverallLeaderboard(challengeId: string, size: PageSize) {
-  return usePagedRanking(
-    challengeId,
-    'overall',
-    size,
-    (data) => data.overall && { ...data.overall, computed_at: data.computed_at },
-  );
+  return usePagedRanking(challengeId, 'overall', size, (data) => data.overall);
 }
 
 function usePagedRanking<Page extends { next_cursor: string | null }>(
@@ -387,7 +390,7 @@ function usePagedRanking<Page extends { next_cursor: string | null }>(
       });
       const ranking = data && pageOf(data);
       if (!ranking) throw new Error('Empty leaderboard page');
-      return { ...ranking, week: data.week };
+      return { ...ranking, week: data.week, computed_at: data.computed_at };
     },
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   });

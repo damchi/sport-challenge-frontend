@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { useMe } from '../api/hooks/useMe';
 import { AppMark } from '../components/AppMark';
 import { OnboardingForm } from '../features/profile/OnboardingForm';
 
@@ -9,8 +8,6 @@ import { OnboardingForm } from '../features/profile/OnboardingForm';
  */
 export function OnboardingPage() {
   const { t } = useTranslation();
-  // The profile gate above has loaded it.
-  const { data: me } = useMe();
   return (
     <div className="min-h-dvh bg-surface md:bg-bg">
       <main className="mx-auto w-full px-5 py-6 md:max-w-140 md:py-10">
@@ -23,7 +20,7 @@ export function OnboardingPage() {
             {t('onboarding.title')}
           </h1>
           <p className="mt-2 text-muted">{t('onboarding.subtitle')}</p>
-          {me && <OnboardingForm me={me} />}
+          <OnboardingForm />
         </div>
       </main>
     </div>

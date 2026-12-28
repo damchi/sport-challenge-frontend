@@ -130,13 +130,15 @@ describe('supportedTimeZones', () => {
   });
 
   it('lists the zones the runtime knows, with the given ones', () => {
-    vi.spyOn(Intl, 'supportedValuesOf').mockReturnValue(['America/Toronto', 'Europe/Paris']);
+    vi.spyOn(Intl, 'supportedValuesOf').mockReturnValue(['America/Toronto', 'Europe/Paris', 'UTC']);
 
     expect(supportedTimeZones(['Europe/Paris', 'Asia/Tokyo'])).toEqual([
       'America/Toronto',
       'Europe/Paris',
       'Asia/Tokyo',
     ]);
+    // Only for who has it already.
+    expect(supportedTimeZones(['UTC'])).toContain('UTC');
   });
 
   it('falls back to the device zone, the given ones and UTC without Intl.supportedValuesOf', () => {

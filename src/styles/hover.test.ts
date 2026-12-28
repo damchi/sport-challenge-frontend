@@ -36,6 +36,8 @@ describe('hover styles', () => {
     ['hover-accent', 'background-color: var(--color-accent-hover)'],
     ['hover-danger', 'background-color: var(--color-danger-hover)'],
     ['hover-fill', 'background-color: var(--color-segment)'],
+    ['hover-fill-accent', 'background-color: var(--color-segment)'],
+    ['hover-fill-accent', ' color: var(--color-ink)'],
     ['hover-fill-raised', 'background-color: var(--color-track-raised)'],
     ['hover-border', 'border-color: var(--color-muted)'],
     ['hover-ink', 'color: var(--color-ink)'],

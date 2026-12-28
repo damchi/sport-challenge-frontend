@@ -10,8 +10,8 @@ import { carriedWods, crossfitChallengesAt, weekAt } from '../../domain/activity
 import { weekDays } from '../../domain/challengeWindow';
 import { activityStart, challengeDay, otherTimeZoneName } from '../../domain/format/challengeDates';
 import type { ActivityCreateInput, ChosenWod } from '../../domain/schemas/activity';
-import { FieldError } from '../challenges/create/FieldError';
-import { choiceFrameClass } from '../challenges/create/fields';
+import { FieldError } from '../../components/FieldError';
+import { choiceFrameClass } from '../../components/fields';
 import { useWodName } from '../challenges/program/useWodName';
 import { useWodSummary } from '../challenges/program/useWodSummary';
 import type { Division } from '../../domain/schemas/profile';

@@ -16,6 +16,7 @@ import { useMe } from '../../api/hooks/useMe';
 import { LoadMore } from '../../components/LoadMore';
 import { PageSizeChoice } from '../../components/PageSizeChoice';
 import { Segmented } from '../../components/Segmented';
+import { SEGMENT_OFF, SEGMENT_ON } from '../../components/segment';
 import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
@@ -28,7 +29,7 @@ import {
 import { sharedRanks } from '../../domain/format/rank';
 import type { PageSize } from '../../domain/pageSize';
 import { usePageSize } from '../../lib/pageSize';
-import { inputClass } from '../challenges/create/fields';
+import { inputClass } from '../../components/fields';
 import { useCategoryExplanation, useCategoryName } from '../challenges/detail/categoryNames';
 import { isOut } from '../../domain/rankingChanges';
 import { WeekPicker } from '../challenges/program/WeekPicker';
@@ -36,6 +37,7 @@ import { EliminationContext } from './EliminationProgress';
 import { LeaderboardRow, MY_ROW, OFFSCREEN_ROW, OutRow, PodiumCard } from './LeaderboardEntries';
 import { PointsBreakdownSheet, type PointsParticipant } from './PointsBreakdown';
 import { OverallLeaderboard } from './OverallLeaderboard';
+import { useTellComputedAt } from './rowsComputedAt';
 import {
   askedDivision,
   hasStandings,
@@ -52,8 +54,6 @@ import { hasWeeks } from './weeksCategory';
 
 const SEGMENT =
   'min-h-11 min-w-fit flex-1 rounded-tab px-2 py-1 text-sm leading-tight font-semibold';
-const SEGMENT_ON = 'bg-segment-active text-ink shadow-[0_1px_3px_rgba(22,24,29,.12)]';
-const SEGMENT_OFF = 'text-muted hover-ink';
 
 /**
  * Leaderboard tab of a challenge: one ranking at a time, the overall one (by
@@ -378,6 +378,7 @@ function CategoryLeaderboard({
 
   const pages = ranking.data?.pages;
   const first = pages?.[0];
+  useTellComputedAt(first?.computed_at);
   const podiumLines = first?.podium ?? [];
   const lines = pages?.flatMap((page) => page.entries) ?? [];
   const empty = first !== undefined && podiumLines.length === 0 && lines.length === 0;

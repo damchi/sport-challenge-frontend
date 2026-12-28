@@ -20,6 +20,19 @@ describe('Sheet', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('stays open after a press in the room kept for its scrollbar', () => {
+    const onClose = renderSheet();
+    const dialog = screen.getByRole('dialog', { name: 'Points' });
+    vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue(new DOMRect(300, 50, 400, 400));
+    fireEvent.pointerDown(dialog, { clientX: 695, clientY: 200 });
+    fireEvent.click(dialog, { clientX: 695, clientY: 200 });
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(dialog, { clientX: 705, clientY: 200 });
+    fireEvent.click(dialog, { clientX: 705, clientY: 200 });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('stays open after a press that began inside the panel', () => {
     const onClose = renderSheet();
     fireEvent.pointerDown(screen.getByText('Content'));

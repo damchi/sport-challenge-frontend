@@ -17,11 +17,11 @@ import { formatKm } from '../../../domain/format/distance';
 import { POINTS_CRITERIA, type ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { CATEGORY_ICONS } from '../detail/categoryIcons';
 import { type EliminationRanking, useCategoryExplanation } from '../detail/categoryNames';
-import { ChangedPill } from './ChangedPill';
-import { FieldError } from './FieldError';
-import { choiceCardClass, describedBy, inputClass } from './fields';
+import { ChangedPill } from '../../../components/ChangedPill';
+import { FieldError } from '../../../components/FieldError';
+import { choiceCardClass, describedBy, inputClass, unitClass } from '../../../components/fields';
 import { Switch } from './Switch';
-import { useSportName } from './useSportName';
+import { useSportName } from '../../../lib/useSportName';
 
 // X of the example while the field holds no valid increment.
 const EXAMPLE_STEP_KM = 2;
@@ -349,10 +349,7 @@ function Categories({
                   className={`${inputClass} mt-0! h-13 w-full pr-12`}
                   {...register('elimination_step_km', { valueAsNumber: true })}
                 />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 right-4 flex items-center font-semibold text-muted"
-                >
+                <span aria-hidden="true" className={unitClass}>
                   {t('challengeCreate.fields.eliminationStep.unit')}
                 </span>
               </span>

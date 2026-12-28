@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { mockMe } from '../mocks/handlers';
+import { mockAdminChallengeDetail, mockAdminChallenges, mockMe } from '../mocks/handlers';
 import { server } from '../mocks/server';
 import type { Auth } from '../lib/auth/auth';
 import { createFakeAuth } from '../test/fakeAuth';
@@ -152,6 +152,8 @@ describe('routes', () => {
       ['/admin/challenges', 'Défis'],
       ['/admin/challenges/c-1', 'Défis'],
       ['/admin/challenges/c-1/settings', 'Défis'],
+      ['/admin/challenges/c-1/wods/new', 'Défis'],
+      ['/admin/challenges/c-1/wods/w-1/edit', 'Défis'],
       ['/admin/users', 'Comptes'],
       ['/admin/users/u-1', 'Comptes'],
       ['/admin/users/u-1/activities/new', 'Comptes'],
@@ -164,7 +166,9 @@ describe('routes', () => {
       expect(
         await screen.findByRole('heading', { level: 1, name: 'Administration' }),
       ).toBeInTheDocument();
-      const parts = screen.getByRole('navigation', { name: "Sections de l'administration" });
+      const parts = await screen.findByRole('navigation', {
+        name: "Sections de l'administration",
+      });
       expect(within(parts).getByRole('link', { name: part })).toHaveAttribute(
         'aria-current',
         'page',
@@ -172,12 +176,33 @@ describe('routes', () => {
       await waitFor(() => expect(document.title).toBe(`${part} · Olympish`));
     });
 
+    it.each([
+      ['wods/new', 'Ajouter un WOD'],
+      // Not among the WODs of the challenge.
+      ['wods/w-1/edit', "Ce WOD n'existe plus."],
+    ])('opens on %s its own page', async (path, text) => {
+      const [challenge] = mockAdminChallenges;
+      if (!challenge) throw new Error('No mock challenge');
+      server.use(
+        http.get('*/api/v1/admin/challenges/:challengeId', () =>
+          HttpResponse.json({
+            ...mockAdminChallengeDetail(challenge),
+            reference_sport: 'crossfit',
+          }),
+        ),
+      );
+      asAdmin();
+      renderAt(`/admin/challenges/${challenge.id}/${path}`);
+
+      expect(await screen.findByText(text)).toBeInTheDocument();
+    });
+
     it('goes from part to part', async () => {
       asAdmin();
       renderAt('/admin');
       // The page is drawn again at each address: the parts are looked up anew.
       const parts = () => screen.getByRole('navigation', { name: "Sections de l'administration" });
-      await screen.findByRole('heading', { level: 1, name: 'Administration' });
+      await screen.findByRole('navigation', { name: "Sections de l'administration" });
       expect(
         within(parts())
           .getAllByRole('link')

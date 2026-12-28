@@ -5,8 +5,8 @@ import type { WOD } from '../../api/hooks/useChallenges';
 import { formatStopwatch } from '../../domain/format/duration';
 import type { ActivityCreateInput } from '../../domain/schemas/activity';
 import { setTimesTotal } from '../../domain/schemas/score';
-import { FieldError } from '../challenges/create/FieldError';
-import { inputClass } from '../challenges/create/fields';
+import { FieldError } from '../../components/FieldError';
+import { inputClass } from '../../components/fields';
 import { spokenDuration } from './wodResultValue';
 
 /**

@@ -103,6 +103,7 @@ describe('application shell', () => {
             {
               path: '/challenges/:challengeId',
               element: challenge,
+              handle: { titleKey: 'challengeDetail.title', sections: true },
               children: [
                 { index: true, element: <p>first section</p> },
                 { path: 'participants', lazy: () => new Promise((resolve) => (loaded = resolve)) },
@@ -127,6 +128,38 @@ describe('application shell', () => {
 
     await act(async () => loaded({ Component: () => <p>participants section</p> }));
     expect(await screen.findByText('participants section')).toBeInTheDocument();
+  });
+
+  it('shows the loading state on the way back from a WOD page to its challenge', async () => {
+    let loaded: (page: { Component: () => ReactNode }) => void = () => undefined;
+    const router = createMemoryRouter(
+      [
+        {
+          element: <AppShell />,
+          children: [
+            {
+              path: '/challenges/:challengeId',
+              lazy: () => new Promise((resolve) => (loaded = resolve)),
+              handle: { titleKey: 'challengeDetail.title', sections: true },
+            },
+            { path: '/challenges/:challengeId/program/new', element: <p>WOD form</p> },
+          ],
+        },
+      ],
+      { initialEntries: ['/challenges/5/program/new'] },
+    );
+    render(
+      <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>
+        <RouterProvider router={router} />
+      </AppProviders>,
+    );
+
+    act(() => void router.navigate('/challenges/5'));
+    expect(await screen.findByRole('status')).toHaveTextContent(/^Chargement…$/);
+    expect(screen.queryByText('WOD form')).not.toBeInTheDocument();
+
+    await act(async () => loaded({ Component: () => <p>challenge page</p> }));
+    expect(await screen.findByText('challenge page')).toBeInTheDocument();
   });
 
   it('keeps the page, with its state, on a navigation within it', async () => {

@@ -4,12 +4,14 @@ import { useRef, useState, type ReactNode } from 'react';
 import { FormProvider, useForm, useWatch, type FieldPath } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
-import { ApiError } from '../../api/errors';
 import {
   updateAdminChallenge,
+  type AdminChallengeSettingsUpdate,
+} from '../../api/admin/adminChallenges';
+import { ApiError } from '../../api/errors';
+import {
   useAdminChallenge,
   type AdminChallengeDetail,
-  type AdminChallengeSettingsUpdate,
 } from '../../api/hooks/admin/useAdminChallenges';
 import type { CorrectionBody } from '../../api/hooks/admin/useAdminCorrection';
 import type { ApiClient } from '../../api/client';
@@ -32,7 +34,7 @@ import {
 } from '../../domain/schemas/challenge';
 import { supportedTimeZones } from '../../domain/timeZones';
 import { CategoriesStep } from '../challenges/create/CategoriesStep';
-import { PreviousValueProvider } from '../challenges/create/ChangedPill';
+import { PreviousValueProvider } from '../../components/ChangedPill';
 import { DurationStep } from '../challenges/create/DurationStep';
 import { InfoStep } from '../challenges/create/InfoStep';
 import { LeaveWarning } from './LeaveWarning';
@@ -63,6 +65,11 @@ export function AdminChallengeSettings({
   // An address that cannot be a challenge asks nothing of the server.
   const challenge = useAdminChallenge(valid ? challengeId : '', valid);
   const sports = useSports();
+  // The form opens on a sheet read since the page did: the categories are sent
+  // whole, and a cached sheet would undo what another admin changed. The hook
+  // reads it at each opening (staleTime 0): without that, it would wait forever.
+  const [cachedAt] = useState(challenge.dataUpdatedAt);
+  const reread = challenge.dataUpdatedAt !== cachedAt;
 
   let content: ReactNode;
   if (
@@ -70,10 +77,10 @@ export function AdminChallengeSettings({
     (challenge.error instanceof ApiError && challenge.error.code === 'challenge_not_found')
   ) {
     content = <p className={`${CARD} text-muted`}>{t('admin.challenges.notFound')}</p>;
-  } else if (challenge.isPending || sports.isPending) {
+  } else if (challenge.isPending || sports.isPending || (!reread && !challenge.isError)) {
     content = <LoadingState />;
-  } else if (!challenge.data) {
-    // Only with nothing loaded: a failed refresh keeps the form and its
+  } else if (!challenge.data || !reread) {
+    // Only before the form opens: a failed refresh keeps the form and its
     // changes, and the global banner says so.
     content = <ErrorState error={challenge.error} onRetry={() => void challenge.refetch()} />;
   } else if (!sports.data) {

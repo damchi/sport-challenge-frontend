@@ -86,14 +86,15 @@ const QUANTITY: Record<WodExercise['unit'], Bounds> = {
   calories: whole(10000, 'wodForm.quantity.range'),
   meters: whole(100000, 'wodForm.quantity.rangeMeters'),
 };
-const LOAD: Record<LoadUnit, Bounds> = {
+/** The bounds of a load, a Max's result included, as those of a height (`HEIGHT`). */
+export const LOAD: Record<LoadUnit, Bounds> = {
   lbs: halves(1000, 'wodForm.load.range'),
   kg: halves(1000, 'wodForm.load.range'),
 };
 // A part's sets (WODPart.rounds) and the reps of each (reps_scheme).
 const SETS = whole(50, 'wodForm.sets.range');
 const SET_REPS = whole(10000, 'wodForm.sets.repsRange');
-const HEIGHT: Record<HeightUnit, Bounds> = {
+export const HEIGHT: Record<HeightUnit, Bounds> = {
   in: halves(200, 'wodForm.height.rangeIn'),
   cm: whole(500, 'wodForm.height.rangeCm'),
 };
@@ -605,6 +606,10 @@ export type WodValues = z.output<WodSchema>;
 // The exercises of an entry, read before the rest is valid.
 const exercisesRead = z.object({ parts: z.array(z.object({ exercises: z.array(z.unknown()) })) });
 
+// The exercises a part, then a WOD, hold at most (WODPart, WODParts).
+const MAX_PART_EXERCISES = 20;
+const MAX_EXERCISES = 30;
+
 /**
  * WOD entry input. `days` gives the days a WOD may be added to (wodDays) at
  * each check: one may have passed since the form opened.
@@ -634,6 +639,19 @@ export function wodCreateSchema(days: () => readonly string[]) {
           when: ({ value }) => exercisesRead.safeParse(value).success,
         },
       )
+      // The last part of an AMRAP repeats: left empty, the one before would take
+      // its place and lose its sets (decision of 2026-12-28).
+      .refine(
+        ({ format, parts }) =>
+          format !== 'amrap' ||
+          parts.at(-1)?.exercises.length !== 0 ||
+          parts.every(({ exercises }) => exercises.length === 0),
+        {
+          path: ['parts'],
+          message: 'wodForm.parts.lastEmpty',
+          when: ({ value }) => exercisesRead.safeParse(value).success,
+        },
+      )
       .superRefine((entry, context) => {
         const interval = startInterval(entry);
         for (const { field, message } of formatSettings(entry.format, uncapped(entry, interval))
@@ -647,15 +665,24 @@ export function wodCreateSchema(days: () => readonly string[]) {
             message: 'wodForm.interval.range',
           });
         }
+        const counts = shownParts(entry.parts, entry.format).map(
+          ({ exercises }) => exercises.length,
+        );
+        const total = counts.reduce((sum, count) => sum + count, 0);
         // A Max is of a single exercise (Q-AF).
-        if (
-          entry.format === 'max' &&
-          shownParts(entry.parts, entry.format).flatMap(({ exercises }) => exercises).length > 1
-        ) {
+        const tooMany =
+          entry.format === 'max' && total > 1
+            ? 'maxOne'
+            : counts.some((count) => count > MAX_PART_EXERCISES)
+              ? 'maxInPart'
+              : total > MAX_EXERCISES
+                ? 'maxInAll'
+                : undefined;
+        if (tooMany) {
           context.addIssue({
             code: 'custom',
             path: ['parts'],
-            message: 'wodForm.exercises.maxOne',
+            message: `wodForm.exercises.${tooMany}`,
           });
         }
         for (const { path, message } of [

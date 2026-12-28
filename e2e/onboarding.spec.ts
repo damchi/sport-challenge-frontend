@@ -26,7 +26,7 @@ test('a new user signs in, fills in the profile and reaches the challenges', asy
 
   await signInAt(page, '/challenges');
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Bienvenue !' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Bienvenue\u00a0!' })).toBeVisible();
   await expect(page).toHaveURL('/onboarding');
   await page.getByLabel('Pseudo (facultatif)').fill('marie_92');
   await page.getByLabel('Prénom').fill('Marie');

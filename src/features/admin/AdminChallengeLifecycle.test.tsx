@@ -2,7 +2,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { http, HttpResponse, type HttpResponseResolver } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { AdminCorrection } from '../../api/hooks/admin/useAdminCorrection';
-import { mockAdminChallengeDetail, mockAdminChallenges } from '../../mocks/handlers';
+import {
+  mockAdminChallengeDetail,
+  mockAdminChallenges,
+  mockAdminUsers,
+} from '../../mocks/handlers';
 import { server } from '../../mocks/server';
 import { AppProviders } from '../../test/AppProviders';
 import { createFakeAuth } from '../../test/fakeAuth';
@@ -16,7 +20,7 @@ const DELETED_AT = '2026-11-20T15:00:00Z';
 interface Sent {
   method: string;
   path: string;
-  body: { reason?: string; dry_run?: boolean };
+  body: { reason?: string; dry_run?: boolean; creator_user_id?: string };
 }
 
 /**
@@ -87,7 +91,7 @@ describe('AdminChallengeLifecycle', () => {
     renderSheet();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Supprimer le défi' }));
-    const dialog = screen.getByRole('dialog', { name: 'Supprimer le défi ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Supprimer le défi\u00a0?' });
     const confirm = within(dialog).getByRole('button', { name: 'Supprimer le défi' });
     expect(confirm).toHaveClass('bg-danger');
     expect(confirm).toHaveAttribute('aria-disabled', 'true');
@@ -108,15 +112,20 @@ describe('AdminChallengeLifecycle', () => {
   it('says in the dialog why a deletion was refused', async () => {
     serveChallenge(
       false,
-      HttpResponse.json({ code: 'challenge_not_found', message: 'gone' }, { status: 404 }),
+      HttpResponse.json(
+        { error: { code: 'challenge_not_found', message: 'gone' } },
+        { status: 404 },
+      ),
     );
     renderSheet();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Supprimer le défi' }));
-    const dialog = screen.getByRole('dialog', { name: 'Supprimer le défi ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Supprimer le défi\u00a0?' });
     giveReason(dialog, 'Supprimer le défi');
 
-    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      "Ce défi n'existe pas ou tu n'y as pas accès.",
+    );
     expect(within(dialog).queryByText('gone')).toBeNull();
   });
 
@@ -125,7 +134,7 @@ describe('AdminChallengeLifecycle', () => {
     renderSheet();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Supprimer le défi' }));
-    const dialog = screen.getByRole('dialog', { name: 'Supprimer le défi ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Supprimer le défi\u00a0?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
 
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -136,15 +145,37 @@ describe('AdminChallengeLifecycle', () => {
   it('says by its button why the preview of a restore was refused', async () => {
     serveChallenge(
       true,
-      HttpResponse.json({ code: 'challenge_not_found', message: 'gone' }, { status: 404 }),
+      HttpResponse.json(
+        { error: { code: 'challenge_not_found', message: 'gone' } },
+        { status: 404 },
+      ),
     );
     renderSheet();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Restaurer le défi' }));
 
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Ce défi n'existe pas ou tu n'y as pas accès.",
+    );
     expect(screen.queryByText('gone')).toBeNull();
     expect(screen.queryByRole('heading', { level: 2, name: 'Aperçu des changements' })).toBeNull();
+  });
+
+  it.each([
+    [422, 'no_creator', /sans aucun créateur qui ait encore un compte/],
+    [422, 'profile_incomplete', /n'a pas complété son profil/],
+    [404, 'user_not_found', /Le compte choisi comme créateur n'existe plus/],
+  ])('says a %i %s refusal of a restore in its own words', async (status, code, expectedText) => {
+    serveChallenge(
+      true,
+      HttpResponse.json({ error: { code, message: 'raw server text' } }, { status }),
+    );
+    renderSheet();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Restaurer le défi' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(expectedText);
+    expect(screen.queryByText('raw server text')).toBeNull();
   });
 
   it('shows a deleted challenge with what its restore does, and no deletion', async () => {
@@ -186,5 +217,71 @@ describe('AdminChallengeLifecycle', () => {
         body: { reason: 'Demande du créateur', dry_run: false },
       },
     ]);
+  });
+
+  it('names a creator when the restore has none, an incomplete account refused by its row', async () => {
+    const [, , , , named, incomplete] = mockAdminUsers;
+    if (!named || !incomplete) throw new Error('Missing mocks');
+    const sent: Sent['body'][] = [];
+    const searched: unknown[] = [];
+    let deletedAt: string | null = DELETED_AT;
+    const refusal = (code: string) =>
+      HttpResponse.json({ error: { code, message: 'raw server text' } }, { status: 422 });
+    const base = '*/api/v1/admin/challenges/:challengeId';
+    server.use(
+      http.get(base, () =>
+        HttpResponse.json({ ...mockAdminChallengeDetail(challenge), deleted_at: deletedAt }),
+      ),
+      http.post('*/api/v1/admin/users/search', async ({ request }) => {
+        // Read only: the default handler answers.
+        searched.push(await request.clone().json());
+      }),
+      http.post(`${base}/restore`, async ({ request }) => {
+        const body = (await request.json()) as Sent['body'];
+        sent.push(body);
+        if (!body.creator_user_id) return refusal('no_creator');
+        if (body.creator_user_id === incomplete.id) return refusal('profile_incomplete');
+        if (!body.dry_run) deletedAt = null;
+        return HttpResponse.json<AdminCorrection>({
+          dry_run: body.dry_run === true,
+          challenges: [],
+        });
+      }),
+    );
+    renderSheet();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Restaurer le défi' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/nomme-lui un créateur ci-dessous/);
+    fireEvent.change(
+      screen.getByRole('searchbox', { name: 'Rechercher le créateur par pseudo, nom ou courriel' }),
+      { target: { value: 'ami' } },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Nommer ami_5 créateur' }));
+    const found = screen.getByRole('list', { name: 'Comptes trouvés' });
+    expect(await within(found).findByRole('alert')).toHaveTextContent(
+      /n'a pas complété son profil/,
+    );
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nommer ami_4 créateur' }));
+    await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    giveReason(
+      screen.getByRole('dialog', { name: 'Confirmer la restauration' }),
+      'Restaurer le défi',
+    );
+
+    expect(
+      await screen.findByText('« Défi 1 » est restauré et ses classements sont recalculés.'),
+    ).toBeInTheDocument();
+    expect(sent).toEqual([
+      { dry_run: true },
+      { dry_run: true, creator_user_id: incomplete.id },
+      { dry_run: true, creator_user_id: named.id },
+      { reason: 'Demande du créateur', dry_run: false, creator_user_id: named.id },
+    ]);
+    // Any account may be named, members of the challenge included.
+    expect(searched).toEqual([{ q: 'ami', limit: 10 }]);
   });
 });

@@ -11,8 +11,8 @@ import {
   type WodInput,
   type WodValues,
 } from '../../../domain/schemas/wod';
-import { FieldError } from '../create/FieldError';
-import { inputClass, unitClass } from '../create/fields';
+import { FieldError } from '../../../components/FieldError';
+import { inputClass, unitClass } from '../../../components/fields';
 import { WodChoiceCards } from './WodFormatField';
 import { WodSeriesSettings } from './WodSeriesSettings';
 
@@ -107,14 +107,17 @@ export function WodFormatSettings({
   if (format === 'max') {
     return (
       <>
-        <WodChoiceCards
-          {...field}
-          name="max_unit"
-          group="maxUnit"
-          options={offeredUnits}
-          legend={t('wodForm.maxUnit.label')}
-          error={errors.max_unit?.message}
-        />
+        {/* No unit known yet (useMaxUnits): no empty group, but for its error. */}
+        {(offeredUnits.length > 0 || errors.max_unit) && (
+          <WodChoiceCards
+            {...field}
+            name="max_unit"
+            group="maxUnit"
+            options={offeredUnits}
+            legend={t('wodForm.maxUnit.label')}
+            error={errors.max_unit?.message}
+          />
+        )}
         <WodSeriesSettings control={control} interval={intervalField} locked={locked} />
         <TimeField
           {...field}

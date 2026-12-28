@@ -230,4 +230,29 @@ describe('InvitationView', () => {
 
     await landsOnChallenge(router);
   });
+
+  it.each([
+    ['fails to reload', () => new HttpResponse(null, { status: 500 })],
+    ['still says complete', () => HttpResponse.json(mockMe)],
+  ])('offers a retry when the refused profile %s', async (_case, reloaded) => {
+    let refused = false;
+    server.use(
+      http.get('*/api/v1/me', () => (refused ? reloaded() : HttpResponse.json(mockMe))),
+      http.post('*/api/v1/invitations/accept', () => {
+        // Falls through to the mock's answer the second time.
+        if (refused) return undefined;
+        refused = true;
+        return HttpResponse.json(
+          { error: { code: 'profile_incomplete', message: 'Incomplete' } },
+          { status: 422 },
+        );
+      }),
+    );
+    const { router } = renderAt(path);
+
+    expect(await screen.findByText('Une erreur est survenue. Réessaie.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+
+    await landsOnChallenge(router);
+  });
 });

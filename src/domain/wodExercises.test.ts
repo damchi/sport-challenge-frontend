@@ -4,10 +4,13 @@ import {
   exerciseAt,
   formatMenWomen,
   forTimeReps,
+  hiddenEmptied,
   isMaxReps,
   isScaledMaxReps,
   partHeading,
   roundReps,
+  scaledAsks,
+  scaledRefusesUnit,
   summaryLead,
   wodSets,
 } from './wodExercises';
@@ -21,6 +24,68 @@ describe('formatMenWomen', () => {
     [{ men: 10000 }, 'en', '10,000'],
   ])('writes %o in %s as %s', (value, locale, text) => {
     expect(formatMenWomen(value, locale)).toBe(text);
+  });
+});
+
+describe('scaledAsks', () => {
+  const asks = { load: false, height: false };
+  const takesLoad = { takes_load: true, takes_height: false };
+
+  it.each([
+    ['nothing without a scaled version, but what is shown', undefined, undefined, true, true],
+    ['what the same exercise shows', { asks }, undefined, true, true],
+    ['nothing the same exercise does not show', { asks }, undefined, false, false],
+    ['what the other exercise takes', { code: 'thruster', asks }, takesLoad, false, true],
+    ['nothing of another one not listed', { name: 'Sled', asks }, undefined, true, false],
+    [
+      'the value it came with',
+      { name: 'Sled', asks: { ...asks, load: true } },
+      undefined,
+      false,
+      true,
+    ],
+  ])('asks for a load: %s', (_, scaled, replacing, shown, expected) => {
+    expect(scaledAsks('load', scaled, replacing, shown)).toBe(expected);
+  });
+
+  it('reads the height apart from the load', () => {
+    expect(scaledAsks('height', { code: 'thruster', asks }, takesLoad, true)).toBe(false);
+  });
+});
+
+describe('scaledRefusesUnit', () => {
+  it.each([
+    ['another base exercise without the unit', { code: 'run' }, ['meters'], true],
+    ['another base exercise with it', { code: 'run' }, ['meters', 'reps'], false],
+    ['a base exercise not listed', { code: 'run' }, undefined, true],
+    ['the same exercise', {}, undefined, false],
+    ['an exercise of the user', { name: 'Sled' }, undefined, false],
+    ['no scaled version', undefined, undefined, false],
+  ])('%s: %o, %o', (_, scaled, units, expected) => {
+    expect(scaledRefusesUnit(scaled, units, 'reps')).toBe(expected);
+  });
+});
+
+describe('hiddenEmptied', () => {
+  const typed = {
+    code: 'thruster',
+    quantity: { men: '15', women: '' },
+    load: { men: '95', women: '65' },
+    height: { men: '24', women: '20' },
+    asks: { load: false, height: false },
+  };
+  const empty = { men: '', women: '' };
+
+  it('empties the load and the height no longer shown, and nothing else', () => {
+    const shown = { load: true, height: false };
+    expect(hiddenEmptied(typed, shown)).toEqual({ ...typed, height: empty });
+    expect(hiddenEmptied(typed, { load: false, height: true })).toEqual({ ...typed, load: empty });
+  });
+
+  it('keeps a value the version came with, always shown', () => {
+    const came = { ...typed, asks: { load: true, height: false } };
+    const shown = { load: false, height: false };
+    expect(hiddenEmptied(came, shown)).toEqual({ ...came, height: empty });
   });
 });
 

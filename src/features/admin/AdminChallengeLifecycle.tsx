@@ -4,12 +4,14 @@ import { useTranslation } from 'react-i18next';
 import {
   sendAdminChallengeLifecycleChange,
   type AdminChallengeLifecycleChange,
-} from '../../api/hooks/admin/adminChallengeLifecycle';
+} from '../../api/admin/adminChallengeLifecycle';
 import type { AdminChallengeDetail } from '../../api/hooks/admin/useAdminChallenges';
 import { useAdminCorrection, type CorrectionBody } from '../../api/hooks/admin/useAdminCorrection';
 import type { ApiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
+import { AccountSearchForm, FoundAccounts } from './AdminChallengeParticipants';
 import { ReasonDialog } from './ReasonDialog';
-import { RecomputeFlow } from './RecomputeFlow';
+import { RecomputeFlow, type PreviewOutcome } from './RecomputeFlow';
 
 const RESTORE_POINTS = ['found', 'weeks', 'links', 'preview'] as const;
 
@@ -40,12 +42,33 @@ export function AdminChallengeLifecycle({
   // Each restore made starts a new flow, back on the sheet.
   const [round, setRound] = useState(0);
   const outcome = useRef<HTMLParagraphElement>(null);
+  // Restored upcoming or ongoing without a creator: the admin names one.
+  const [needsCreator, setNeedsCreator] = useState(false);
+  const [creatorSearch, setCreatorSearch] = useState<string | undefined>(undefined);
+  const [creator, setCreator] = useState<string | undefined>(undefined);
+  // The last refusal is about the chosen account: said by its row.
+  const [accountRefused, setAccountRefused] = useState(false);
+  // Read by `send` when the preview is asked, before the state is.
+  const creatorId = useRef<string | undefined>(undefined);
   const { id, title } = challenge;
 
   const send =
     (change: AdminChallengeLifecycleChange) => (client: ApiClient, body: CorrectionBody) =>
       sendAdminChallengeLifecycleChange(client, change, id, body);
   const deletion = useAdminCorrection(send('delete'));
+  const restore = (client: ApiClient, body: CorrectionBody) =>
+    sendAdminChallengeLifecycleChange(client, 'restore', id, {
+      ...body,
+      creator_user_id: creatorId.current,
+    });
+  const restoreOutcome: PreviewOutcome = {
+    onShown: () => undefined,
+    onRefused: (error) => {
+      const code = error instanceof ApiError ? error.code : undefined;
+      if (code === 'no_creator') setNeedsCreator(true);
+      setAccountRefused(code === 'profile_incomplete' || code === 'user_not_found');
+    },
+  };
 
   // Back on the sheet after a change: the focus goes to what it says.
   useEffect(() => {
@@ -82,9 +105,14 @@ export function AdminChallengeLifecycle({
         change={{ title: t('admin.lifecycle.restore.title', { title }) }}
         reasonTitle={t('admin.lifecycle.restore.reasonTitle')}
         confirmLabel={t('admin.lifecycle.restore.confirm')}
-        send={send('restore')}
+        errorScope="admin.lifecycle.restore.errors"
+        send={restore}
         onDone={() => {
           setMade('restore');
+          setNeedsCreator(false);
+          setCreatorSearch(undefined);
+          setCreator(undefined);
+          creatorId.current = undefined;
           setRound((value) => value + 1);
         }}
       >
@@ -103,12 +131,53 @@ export function AdminChallengeLifecycle({
               <RestorePanel
                 deletedAt={at(challenge.deleted_at)}
                 pending={pending}
-                error={error}
+                error={creator && accountRefused ? undefined : error}
                 onRestore={() => {
                   setMade(null);
-                  showPreview();
+                  showPreview(restoreOutcome);
                 }}
-              />
+              >
+                {needsCreator && (
+                  <section
+                    aria-labelledby="admin-restore-creator"
+                    className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4"
+                  >
+                    <h3 id="admin-restore-creator" className="font-display text-lg font-bold">
+                      {t('admin.lifecycle.restore.creator.title')}
+                    </h3>
+                    <AccountSearchForm
+                      id="admin-restore-creator-search"
+                      label={t('admin.lifecycle.restore.creator.label')}
+                      q={creatorSearch}
+                      onSearch={(search) => {
+                        // A new search drops the chosen account, whose refusal shows by its row.
+                        creatorId.current = undefined;
+                        setCreator(undefined);
+                        setAccountRefused(false);
+                        setCreatorSearch(search);
+                      }}
+                    />
+                    {creatorSearch ? (
+                      <FoundAccounts
+                        q={creatorSearch}
+                        words="admin.lifecycle.restore.creator"
+                        pending={pending}
+                        refusedUserId={creator}
+                        error={creator && accountRefused ? error : undefined}
+                        onChoose={(userId) => {
+                          creatorId.current = userId;
+                          setCreator(userId);
+                          showPreview(restoreOutcome);
+                        }}
+                      />
+                    ) : (
+                      <p className="text-sm text-muted">
+                        {t('admin.lifecycle.restore.creator.hint')}
+                      </p>
+                    )}
+                  </section>
+                )}
+              </RestorePanel>
             ),
           )
         }
@@ -161,12 +230,15 @@ function RestorePanel({
   pending,
   error,
   onRestore,
+  children,
 }: {
   deletedAt: string;
   pending: boolean;
   /** Why the preview was refused. */
   error: string | undefined;
   onRestore: () => void;
+  /** The choice of a creator, when the restore needs one. */
+  children: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
@@ -204,6 +276,7 @@ function RestorePanel({
           )}
         </div>
       </div>
+      {children}
       <section
         aria-labelledby="admin-challenge-restore"
         className="rounded-card border border-border bg-surface p-4 lg:p-5"

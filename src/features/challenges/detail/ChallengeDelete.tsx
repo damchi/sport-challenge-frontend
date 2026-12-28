@@ -1,11 +1,12 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { ApiError, errorMessage } from '../../../api/errors';
+import { errorMessage } from '../../../api/errors';
 import { useDeleteChallenge, type ChallengeDetail } from '../../../api/hooks/useChallenges';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { asRead } from '../../../domain/text';
 import { focusOnMount } from '../../../lib/focusOnMount';
-import { inputClass } from '../create/fields';
+import { inputClass } from '../../../components/fields';
 import { HOME_PATH } from '../../../lib/paths';
 
 /**
@@ -38,13 +39,10 @@ export function ChallengeDelete({
 
   if (challenge.my_role !== 'creator') return null;
 
-  const message =
-    remove.error instanceof ApiError
-      ? errorMessage(remove.error, (candidate) => i18n.exists(candidate))
-      : remove.error
-        ? { key: 'errors.unknown', values: {} }
-        : undefined;
-  const matches = typed.trim() === challenge.title.trim();
+  const message = remove.error
+    ? errorMessage(remove.error, (candidate) => i18n.exists(candidate))
+    : undefined;
+  const matches = asRead(typed) === asRead(challenge.title);
 
   return (
     <>

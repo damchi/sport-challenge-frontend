@@ -14,13 +14,14 @@ import { challengeDay } from '../../domain/format/challengeDates';
 import { activityClock, activityDay } from '../../domain/format/activityDates';
 import { formatKm, formatSpeed } from '../../domain/format/distance';
 import { formatActivityDuration, formatPace } from '../../domain/format/duration';
+import { formatList } from '../../domain/format/list';
 import { StatusPill } from '../../components/StatusPill';
 import { usePageSize } from '../../lib/pageSize';
 import { ActivityMenu } from '../activities/ActivityMenu';
 import { WeekGroup } from '../activities/ActivityList';
 import { ElevationGain } from '../activities/ElevationGain';
 import { SportIcon } from '../activities/SportIcon';
-import { useSportName } from '../challenges/create/useSportName';
+import { useSportName } from '../../lib/useSportName';
 import { AdminTable } from './AdminTable';
 import { CELL } from './adminCells';
 import { PagedPart } from './PagedPart';
@@ -264,13 +265,14 @@ function AdminActivityCard({
         {activity.contributions.length > 0 && (
           <p className="text-sm text-muted break-words">
             {t('activities.countsFor', {
-              challenges: activity.contributions
-                .map(({ challenge_title, distance_meters }) =>
+              challenges: formatList(
+                activity.contributions.map(({ challenge_title, distance_meters }) =>
                   distance_meters === null
                     ? `${challenge_title} ${t('activities.timeOnly')}`
                     : challenge_title,
-                )
-                .join(', '),
+                ),
+                locale,
+              ),
             })}
           </p>
         )}

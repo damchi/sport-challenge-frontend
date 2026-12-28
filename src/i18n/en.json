@@ -26,7 +26,7 @@
     "invalid_token": "Your session has ended. Sign in again.",
     "invitation_invalid": "This invitation link is not valid or has expired.",
     "language_unavailable": "This language could not be loaded. Check your connection and try again.",
-    "last_creator": "You're the last creator of a challenge in progress. Add another creator or delete the challenge.",
+    "last_creator": "You're the last creator of an upcoming or ongoing challenge. Add another creator or delete the challenge.",
     "network_error": "Unable to connect. Check your internet connection, then try again.",
     "not_active_participant": "Only an active participant can become a creator.",
     "not_crossfit_challenge": "This challenge is not a CrossFit challenge: it has no WOD.",
@@ -40,6 +40,7 @@
     "token_expired": "Your session has ended. Sign in again.",
     "unauthenticated": "Your session has ended. Sign in again.",
     "unknown": "Something went wrong. Try again.",
+    "user_not_found": "This account no longer exists.",
     "validation_failed": "Some details are invalid. Check them, then try again.",
     "week_locked": "The week of this activity has ended in one of your challenges: it can no longer be added. Check the start date.",
     "wod_already_entered": "You already entered this WOD in another activity: it is entered only once.",
@@ -69,6 +70,7 @@
       "error": "Signing in didn't work. Try again."
     },
     "signInRequired": "Sign in to continue.",
+    "signOutError": "Signing out didn't work. Try again.",
     "accountBlocked": {
       "title": "Account blocked",
       "message": "The app's administrator blocked your account: you can no longer use the app. “Sign out” ends your session.",
@@ -93,9 +95,9 @@
       "empty": "Your name will appear here"
     },
     "pseudo": {
-      "label": "Nickname (optional)",
+      "label": "Username (optional)",
       "hint": "3 to 20 characters: letters, digits, _, . or -.",
-      "name": "Nickname",
+      "name": "Username",
       "optional": "(optional)",
       "placeholder": "e.g. sunday_runner",
       "help": "If set, it replaces your name in challenges. 3 to 20 characters: letters, digits, _, . or -"
@@ -114,10 +116,10 @@
   "profile": {
     "loading": "Loading your profile…",
     "pseudo": {
-      "length": "The nickname must be 3 to 20 characters long.",
+      "length": "The username must be 3 to 20 characters long.",
       "characters": "Only letters, digits, _, . or -.",
-      "taken": "This nickname is already taken. Try another one.",
-      "invalid": "This nickname is not accepted. Try another one."
+      "taken": "This username is already taken. Try another one.",
+      "invalid": "This username is not accepted. Try another one."
     },
     "name": {
       "required": "This field is required.",
@@ -171,7 +173,7 @@
       "message": "Here's what will happen:",
       "consequences": {
         "challenges": "You leave all your challenges, and your activities are erased.",
-        "profile": "Your profile is anonymized: first name, last name, nickname and email are erased.",
+        "profile": "Your profile is anonymized: first name, last name, username and email are erased.",
         "signIn": "Your sign-in account is deleted: you won't be able to sign in with it again.",
         "final": "It's final: nothing can be recovered."
       },
@@ -325,7 +327,7 @@
   },
   "wodRanking": {
     "title": "WOD ranking",
-    "rx": "Rx comes before Scaled.",
+    "rx": "Rx always ranks ahead of Scaled.",
     "score": "Result:",
     "empty": "No one has a result in this ranking yet.",
     "provisional": "provisional points",
@@ -360,12 +362,12 @@
     "load": {
       "label": "Load",
       "unitLabel": "Load unit, {{name}}",
-      "range": "Enter a load from 0.5 to 1,000, to the nearest 0.5."
+      "range": "Enter a load from 0.5 to 1,000, in steps of 0.5."
     },
     "height": {
       "label": "Height",
       "unitLabel": "Height unit, {{name}}",
-      "rangeIn": "Enter a height from 0.5 to 200 in, to the nearest 0.5.",
+      "rangeIn": "Enter a height from 0.5 to 200 inches, in steps of 0.5.",
       "rangeCm": "Enter a height from 1 to 500 cm, as a whole number."
     },
     "units": {
@@ -401,6 +403,8 @@
       "maxHint": "Only one for a Max. Its load or height is the result everyone enters.",
       "choose": "Choose the exercise",
       "maxOne": "A Max has a single exercise: remove the others.",
+      "maxInPart": "20 exercises at most per part: remove some.",
+      "maxInAll": "30 exercises at most in a WOD, all parts included: remove some.",
       "scored": "A result of this WOD already counts: its exercises no longer change."
     },
     "parts": {
@@ -411,6 +415,7 @@
       "add": "Add a part",
       "addBefore": "Add a part before the rounds",
       "example": "E.g. 1 km run, then 3 sets.",
+      "lastEmpty": "Add an exercise to the last part, or remove it.",
       "untilEnd": "As many rounds as possible in the time left.",
       "resultForTime": "One result: the total time of the WOD, all parts included.",
       "resultAmrap": "One result: the rounds and reps of the last part."
@@ -539,7 +544,6 @@
       "button": "Delete the WOD",
       "title": "Delete this WOD?",
       "message": "It disappears from every participant's program. This can't be undone.",
-      "scored": "A result of this WOD already counts: the WOD can't be deleted anymore.",
       "wod_scored": "A result of this WOD already counts: it can't be deleted anymore.",
       "week_locked": "The week of this WOD is over: it can't be deleted anymore."
     },
@@ -688,6 +692,7 @@
         "hint": "Start date and time, {{zone}}. Neither the start nor the end can be in the future.",
         "challengeTime": "That is {{start}} ({{zone}}), the time of your ongoing challenges.",
         "required": "Enter the start date and time.",
+        "skipped": "This time does not exist on that day: the clocks go forward for daylight saving time. Enter another time.",
         "range": "The start cannot be in the future, nor before 2000.",
         "timeFormat": "Enter the hour on 24 hours (0 to 23) and the minutes from 0 to 59, for example 8:00 or 18:45."
       },
@@ -1028,7 +1033,6 @@
       "membersCanInvite": "Participants can invite",
       "creatorsInvite": "Only creators invite",
       "period": "Period",
-      "step": "Increment X: {{step}}",
       "final": "Once the challenge is created, only the title and description can be changed: categories, reference sport, settings, dates and visibility are fixed.",
       "finalWods": "The WODs, though, are added and changed later from the Program.",
       "weeks_one": "Week {{weeks}}",
@@ -1118,6 +1122,10 @@
       "full_one": "You've added {{count}} WOD, the most a new challenge takes. Add the next ones from the Program.",
       "full_other": "You've added {{count}} WODs, the most a new challenge takes. Add the next ones from the Program.",
       "tooLong": "The WODs are too long to go in one go. Remove some, then add them from the Program.",
+      "startPassed": {
+        "text": "The start date has passed. Choose a new first day at the “Dates” step.",
+        "change": "Change the dates"
+      },
       "out": {
         "heading_one": "{{count}} WOD outside the challenge dates",
         "heading_other": "{{count}} WODs outside the challenge dates",
@@ -1153,6 +1161,7 @@
       "elimination": "{{sport}} with elimination",
       "points": "Grand Prix",
       "eliminationGeneric": "Elimination",
+      "eliminationStep": "Minimum increase from one week to the next: {{step}}",
       "pointsParams": {
         "criteria": {
           "longest_duration": "Longest session by time",
@@ -1219,7 +1228,13 @@
       "saving": "Saving…",
       "cancel": "Cancel",
       "saved": "Title and description saved.",
-      "serverInvalid": "Value refused. Check it, then try again."
+      "serverInvalid": "Value refused. Check it, then try again.",
+      "leave": {
+        "title": "Leave the edit?",
+        "message": "Your changes are not saved: they will be lost.",
+        "confirm": "Leave",
+        "cancel": "Keep editing"
+      }
     },
     "participants": {
       "label": "Challenge participants",
@@ -1239,6 +1254,7 @@
           "busy": "Adding…",
           "title": "Add {{name}} as a creator?",
           "message": "Like you, this person will be able to edit the title and description, invite friends, add other creators, exclude participants and delete the challenge.",
+          "message_crossfit": "Like you, this person will be able to edit the title and description, add WODs, invite friends, add other creators, exclude participants and delete the challenge.",
           "confirm": "Add as creator",
           "done": "{{name}} now has creator rights."
         },
@@ -1352,18 +1368,22 @@
     "points_other": "{{count}} pts",
     "provisional_one": "+ {{count}} pt provisional",
     "provisional_other": "+ {{count}} pts provisional",
-    "pointsRule": "A week's points are secured at 7 am on the first day of the next week, challenge time ({{zone}}). Until then, they are provisional and do not count in the rank.",
+    "pointsRule": "A week's points are secured at 7 a.m. on the first day of the next week, challenge time ({{zone}}). Until then, they are provisional and do not count in the rank.",
     "empty": "No one is ranked in this challenge yet.",
     "divisions": "Leaderboard division",
     "scratch": "Scratch",
     "period": "Ranking period",
     "general": "Overall",
     "byWod": "By WOD",
-    "wodWeekProvisional": "Here, the rank is on the points of week {{week}} only. They are provisional until 7 am on the first day of the next week, challenge time ({{zone}}).",
+    "wodWeekProvisional": "Here, the rank is on the points of week {{week}} only. They are provisional until 7 a.m. on the first day of the next week, challenge time ({{zone}}).",
     "wodWeekLocked": "Here, the rank is on the points of week {{week}} only. They are secured.",
     "emptyDivision": "No one is in this ranking yet.",
     "noWod": "No WOD in week {{week}}.",
     "final": "Final results: the challenge ended on {{date}}",
+    "ended": "The challenge ended on {{date}}.",
+    "ended_zone": "The challenge ended on {{date}}, {{zone}}.",
+    "finalAt": "The challenge ended on {{date}}. The results become final on {{lock}}.",
+    "finalAt_zone": "The challenge ended on {{date}}. The results become final on {{lock}}, {{zone}}.",
     "final_zone": "Final results: the challenge ended on {{date}}, {{zone}}",
     "updated": "Leaderboards updated {{date}}",
     "updated_zone": "Leaderboards updated {{date}}, {{zone}}",
@@ -1435,7 +1455,7 @@
     "titleMine": "Your points",
     "acquired_one": "{{count}} pt secured",
     "acquired_other": "{{count}} pts secured",
-    "rule": "Each week, one ranking per criterion: the top places score points. A week's points are provisional until 7 am, challenge time, on the first day of the next week.",
+    "rule": "Each week, one ranking per criterion: the top places score points. A week's points are provisional until 7 a.m., challenge time, on the first day of the next week.",
     "frozen": "Final results: these points won't change.",
     "abandoned": "Abandoned: only the points secured before abandoning count.",
     "zone": "Weeks in the challenge time zone: {{zone}}.",

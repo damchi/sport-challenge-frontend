@@ -6,6 +6,7 @@ import { mockChallengeDetail, mockChallenges } from '../../../mocks/handlers';
 import { server } from '../../../mocks/server';
 import { routes } from '../../../routes/routes';
 import { AppProviders } from '../../../test/AppProviders';
+import { deviceIn } from '../../../test/deviceIn';
 import { createFakeAuth } from '../../../test/fakeAuth';
 
 const summary = mockChallenges[1];
@@ -25,6 +26,7 @@ const base: ChallengeDetail = {
 };
 
 const OPEN = 'Modifier le titre et la description';
+const DELETE = 'Supprimer le défi';
 const MENU = "Plus d'actions";
 
 let updates: ChallengeUpdate[] = [];
@@ -48,10 +50,7 @@ function updateAnswers(response: (update: ChallengeUpdate) => Response) {
 }
 
 function renderChallenge(deviceTimeZone = 'America/Montreal') {
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
-    ...new Intl.DateTimeFormat('fr').resolvedOptions(),
-    timeZone: deviceTimeZone,
-  });
+  deviceIn(deviceTimeZone);
   const router = createMemoryRouter(routes, { initialEntries: [`/challenges/${id}`] });
   render(
     <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>
@@ -161,7 +160,7 @@ describe('ChallengeEdit', () => {
     fireEvent.click(within(form).getByRole('button', { name: 'Enregistrer' }));
 
     expect(
-      await within(form).findByText('La description doit faire 2000 caractères au plus.'),
+      await within(form).findByText('La description doit faire 2 000 caractères au plus.'),
     ).toBeInTheDocument();
     expect(updates).toHaveLength(0);
 
@@ -215,6 +214,38 @@ describe('ChallengeEdit', () => {
     // The focus is back on the menu's button.
     expect(screen.getByRole('button', { name: MENU })).toHaveFocus();
     expect(updates).toHaveLength(0);
+  });
+
+  it('asks before another action of the menu drops a changed entry', async () => {
+    const form = await openForm();
+    const title = within(form).getByRole('textbox', { name: 'Titre' });
+    fireEvent.change(title, { target: { value: 'Autre titre' } });
+    const chooseDelete = async () => {
+      fireEvent.click(screen.getByRole('button', { name: MENU }));
+      fireEvent.click(await screen.findByRole('button', { name: DELETE }));
+    };
+
+    await chooseDelete();
+    const dialog = screen.getByRole('dialog', { name: 'Quitter la modification\u00a0?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Continuer la modification' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(title).toBeInTheDocument();
+    expect(title).toHaveValue('Autre titre');
+    expect(screen.getByRole('button', { name: MENU })).toHaveFocus();
+
+    await chooseDelete();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitter' }));
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /Supprimer/ })).toBeInTheDocument();
+  });
+
+  it('opens another action of the menu at once without a change', async () => {
+    await openForm();
+    fireEvent.click(screen.getByRole('button', { name: MENU }));
+    fireEvent.click(screen.getByRole('button', { name: DELETE }));
+
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /Supprimer/ })).toBeInTheDocument();
   });
 
   it('translates a frozen field refused by the server', async () => {

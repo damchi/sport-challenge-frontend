@@ -2,7 +2,8 @@ import { z } from 'zod';
 import type { RecordedResult } from '../activity';
 import { CROSSFIT } from '../challengeCreate';
 import { localDate, toZonedDateTime, zonedDateTime } from '../challengeWindow';
-import { typedSets, wodResultSchema, type ResultWod } from './score';
+import { twoDigits } from '../format/duration';
+import { typedSetTimes, wodResultSchema, type ResultWod } from './score';
 import { characterCount, hasOnlyAllowedCharacters, visibleCount } from './text';
 
 // Activity entry rules of the API contract (ActivityCreate). The form holds
@@ -77,7 +78,7 @@ const typedResult = z
     reps: z.string(),
     value: z.string(),
     // A time per set of a `set_times` WOD (Q-AG).
-    sets: typedSets,
+    sets: typedSetTimes,
     // None for a Max (Q-T).
     rx: z.boolean(),
   })
@@ -139,8 +140,7 @@ export function clockTime(hour: string, minute: string): string | undefined {
   const hours = clockPart(hour, 23, undefined);
   const minutes = clockPart(minute, 59, 0);
   if (hours === undefined || minutes === undefined) return undefined;
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${pad(hours)}:${pad(minutes)}`;
+  return `${twoDigits(hours)}:${twoDigits(minutes)}`;
 }
 
 /**
@@ -218,11 +218,15 @@ export function activityCreateSchema(
         const unreadTime =
           (input.start_hour.trim() !== '' && clockPart(input.start_hour, 23, 0) === undefined) ||
           clockPart(input.start_minute, 59, 0) === undefined;
+        // A time every day has but this one: the clocks go forward over it.
+        const skipped = startOf(input, 'UTC') !== undefined;
         issue(
           'start_date',
           unreadTime
             ? 'activityForm.fields.startedAt.timeFormat'
-            : 'activityForm.fields.startedAt.required',
+            : skipped
+              ? 'activityForm.fields.startedAt.skipped'
+              : 'activityForm.fields.startedAt.required',
         );
       } else if (start.getTime() < EARLIEST_START || start.getTime() > current) {
         issue('start_date', 'activityForm.fields.startedAt.range');

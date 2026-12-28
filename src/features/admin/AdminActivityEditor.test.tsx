@@ -3,14 +3,10 @@ import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { AdminCorrection } from '../../api/hooks/admin/useAdminCorrection';
-import {
-  mockActivities,
-  mockAdminChallengeDetail,
-  mockAdminChallenges,
-  mockAdminUsers,
-} from '../../mocks/handlers';
+import { mockActivities, mockAdminChallenges, mockAdminUsers } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
 import { AppProviders } from '../../test/AppProviders';
+import { deviceIn } from '../../test/deviceIn';
 import { createFakeAuth } from '../../test/fakeAuth';
 import { failure, refreshAll } from '../../test/refresh';
 import { createTestQueryClient } from '../../test/render';
@@ -76,6 +72,21 @@ function serve(answer?: (sent: Sent) => Response | undefined) {
   return sent;
 }
 
+/** The account has these activities, listed or read one by one. */
+function listing<Item extends { id: string }>(items: Item[]) {
+  return [
+    http.get('*/api/v1/admin/users/:userId/activities', () =>
+      HttpResponse.json({ items, next_cursor: null }),
+    ),
+    http.get('*/api/v1/admin/activities/:activityId', ({ params }) =>
+      HttpResponse.json({
+        user_id: marie?.id,
+        ...items.find((item) => item.id === params.activityId),
+      }),
+    ),
+  ];
+}
+
 function renderEditor(path: string, queryClient = createTestQueryClient()) {
   const auth = createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } });
   let keys = 0;
@@ -133,11 +144,7 @@ async function confirm(dialogTitle: string, confirmLabel: string) {
 
 // The device is in Tokyo: the account's zone (Montréal) is named.
 beforeEach(() => {
-  const options = Intl.DateTimeFormat().resolvedOptions();
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
-    ...options,
-    timeZone: 'Asia/Tokyo',
-  });
+  deviceIn('Asia/Tokyo');
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -238,11 +245,7 @@ describe('AdminActivityEditor', () => {
       wod_results: [],
     };
     beforeEach(() => {
-      server.use(
-        http.get('*/api/v1/admin/users/:userId/activities', () =>
-          HttpResponse.json({ items: [crossfit], next_cursor: null }),
-        ),
-      );
+      server.use(...listing([crossfit]));
     });
 
     it('says why the server refuses its WOD (wod_already_entered)', async () => {
@@ -301,11 +304,7 @@ describe('AdminActivityEditor', () => {
     it('changes an activity that still carries some, and sends none', async () => {
       const kept = { ...locked, admin_change: null, created_at: locked.started_at };
       const repetitions = [{ exercise: 'burpee', repetitions: 80 }];
-      server.use(
-        http.get('*/api/v1/admin/users/:userId/activities', () =>
-          HttpResponse.json({ items: [{ ...kept, repetitions }], next_cursor: null }),
-        ),
-      );
+      server.use(...listing([{ ...kept, repetitions }]));
       const sent = serve();
       renderEditor(`/admin/users/${marie.id}/activities/${locked.id}`);
       fireEvent.click(await screen.findByRole('button', { name: "Voir l'aperçu" }));
@@ -366,8 +365,10 @@ describe('AdminActivityEditor', () => {
       started_at: '2026-11-03T12:30:00Z',
       wod_results: session.wod_results.map((result) => ({ ...result, wod_id: 'murph' })),
     };
+    let weeksAsked: string[][] = [];
     beforeEach(() => {
       if (!third || !fourth) throw new Error('No mocks');
+      weeksAsked = [];
       server.use(
         http.get('*/api/v1/admin/users/:userId/challenges', () =>
           HttpResponse.json({
@@ -380,9 +381,18 @@ describe('AdminActivityEditor', () => {
             next_cursor: null,
           }),
         ),
-        http.get('*/api/v1/admin/users/:userId/activities', () =>
-          HttpResponse.json({ items: [session, before], next_cursor: null }),
-        ),
+        http.get('*/api/v1/admin/users/:userId/activities', ({ request }) => {
+          const query = new URL(request.url).searchParams;
+          const [from, to] = [query.get('from'), query.get('to')];
+          if (from === null || to === null) return undefined;
+          weeksAsked.push([from, to]);
+          const items = [session, before].filter(({ started_at }) => {
+            const start = Date.parse(started_at);
+            return start >= Date.parse(from) && start < Date.parse(to);
+          });
+          return HttpResponse.json({ items, next_cursor: null });
+        }),
+        ...listing([session, before]),
         http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods })),
       );
     });
@@ -408,6 +418,12 @@ describe('AdminActivityEditor', () => {
           .map((box) => box.closest('label')?.textContent),
       ).toEqual(['Murph']);
       expect(choices).toHaveTextContent(/Fran · déjà saisi dans sa séance du/);
+      // Only the week of the session is read, in one request.
+      expect(weeksAsked).toHaveLength(1);
+      expect(weeksAsked[0]?.map((instant) => Date.parse(instant))).toEqual([
+        Date.parse('2026-11-09T05:00:00Z'),
+        Date.parse('2026-11-16T05:00:00Z'),
+      ]);
     });
 
     it.each([
@@ -516,10 +532,10 @@ describe('AdminActivityEditor', () => {
       renderEditor(`/admin/users/${marie.id}/activities/new`);
       await fillSession();
       fireEvent.click(await screen.findByRole('checkbox', { name: /Murph/ }));
-      type(textbox('Série 1 : minutes'), '2');
-      type(textbox('Série 1 : secondes'), '18');
-      type(textbox('Série 2 : minutes'), '2');
-      type(textbox('Série 2 : secondes'), '24');
+      type(textbox('Série 1\u00a0: minutes'), '2');
+      type(textbox('Série 1\u00a0: secondes'), '18');
+      type(textbox('Série 2\u00a0: minutes'), '2');
+      type(textbox('Série 2\u00a0: secondes'), '24');
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
 
       await waitFor(() => expect(sent).toHaveLength(1));
@@ -671,7 +687,7 @@ describe('AdminActivityEditor', () => {
         fireEvent.click(screen.getByRole('radio', { name: 'Course' }));
         type(textbox('Distance en kilomètres'), '8,2');
         fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
-        const dialog = await screen.findByRole('dialog', { name: 'Retirer le WOD ?' });
+        const dialog = await screen.findByRole('dialog', { name: 'Retirer le WOD\u00a0?' });
         expect(dialog).toHaveTextContent("Cette activité n'est plus du CrossFit");
         return dialog;
       };
@@ -723,11 +739,7 @@ describe('AdminActivityEditor', () => {
           ],
           wod_results: [...session.wod_results, murph],
         };
-        server.use(
-          http.get('*/api/v1/admin/users/:userId/activities', () =>
-            HttpResponse.json({ items: [both, before], next_cursor: null }),
-          ),
-        );
+        server.use(...listing([both, before]));
         const sent = serve(({ body }) =>
           Array.isArray(body.wod_results) && body.wod_results.length === 2
             ? HttpResponse.json(
@@ -747,7 +759,7 @@ describe('AdminActivityEditor', () => {
         fireEvent.click(screen.getByRole('radio', { name: 'Course' }));
         type(textbox('Distance en kilomètres'), '8,2');
         fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
-        const dialog = await screen.findByRole('dialog', { name: 'Retirer le WOD ?' });
+        const dialog = await screen.findByRole('dialog', { name: 'Retirer le WOD\u00a0?' });
         expect(dialog).toHaveTextContent('Ce WOD ne compte plus à cette date');
         // Fran only, with its challenge: Murph, of the challenge left, stays.
         expect(dialog).toHaveAccessibleDescription(new RegExp(`Fran, ${first.title}\\.\\s*À l'`));
@@ -881,6 +893,54 @@ describe('AdminActivityEditor', () => {
       expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
       expect(keys).toEqual(['key-1', 'key-2', 'key-2', 'key-2']);
     });
+
+    it('is new for an entry corrected after no clear answer', async () => {
+      const answers = [
+        undefined,
+        HttpResponse.json({ error: { code: 'internal_error', message: 'Boom' } }, { status: 500 }),
+      ];
+      const sent = serve(() => answers.shift());
+      const keys = keysSent();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fill();
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      const dialog = await confirm("Confirmer l'ajout de l'activité", "Ajouter l'activité");
+      await within(dialog).findByRole('alert');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier la saisie' }));
+      type(await screen.findByRole('textbox', { name: 'Distance en kilomètres' }), '12');
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      await confirm("Confirmer l'ajout de l'activité", "Ajouter l'activité");
+
+      expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+      expect(keys).toEqual(['key-1', 'key-1', 'key-2', 'key-2']);
+      expect(sent.map(({ body }) => body.distance_meters)).toEqual([8200, 8200, 12000, 12000]);
+    });
+
+    it('is the first one again, back to the entry that got no clear answer', async () => {
+      const answers = [
+        undefined,
+        HttpResponse.json({ error: { code: 'internal_error', message: 'Boom' } }, { status: 500 }),
+      ];
+      serve(() => answers.shift());
+      const keys = keysSent();
+      renderEditor(`/admin/users/${marie.id}/activities/new`);
+      await fill();
+      fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+      const dialog = await confirm("Confirmer l'ajout de l'activité", "Ajouter l'activité");
+      await within(dialog).findByRole('alert');
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
+      for (const distance of ['12', '8,2']) {
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier la saisie' }));
+        type(await screen.findByRole('textbox', { name: 'Distance en kilomètres' }), distance);
+        fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
+        await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
+      }
+      await confirm("Confirmer l'ajout de l'activité", "Ajouter l'activité");
+
+      expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
+      expect(keys).toEqual(['key-1', 'key-1', 'key-2', 'key-1', 'key-1']);
+    });
   });
 
   it('says the refusal of the preview in the admin words, the entry kept', async () => {
@@ -938,7 +998,7 @@ describe('AdminActivityEditor', () => {
 
     void router.navigate(`/admin/users/${marie.id}`);
     const leave = await screen.findByRole('dialog', {
-      name: 'Quitter sans appliquer le changement ?',
+      name: 'Quitter sans appliquer le changement\u00a0?',
     });
     fireEvent.click(within(leave).getByRole('button', { name: 'Rester' }));
     await waitFor(() => expect(leave).not.toBeVisible());
@@ -947,7 +1007,7 @@ describe('AdminActivityEditor', () => {
     void router.navigate(`/admin/users/${marie.id}`);
     fireEvent.click(
       within(
-        await screen.findByRole('dialog', { name: 'Quitter sans appliquer le changement ?' }),
+        await screen.findByRole('dialog', { name: 'Quitter sans appliquer le changement\u00a0?' }),
       ).getByRole('button', { name: 'Quitter' }),
     );
     expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();
@@ -971,17 +1031,22 @@ describe('AdminActivityEditor', () => {
   });
   it("reads the start on the device when the account's ongoing challenges share no zone", async () => {
     server.use(
-      http.get('*/api/v1/admin/challenges/:challengeId', ({ params }) => {
-        const summary = mockAdminChallenges.find(
-          (challenge) => challenge.id === params.challengeId,
-        );
-        if (!summary) return HttpResponse.json({}, { status: 404 });
-        // Défi 5 and Défi 8 are ongoing, the account active in both.
-        const timezone =
-          summary.id === mockAdminChallenges[4]?.id ? 'Europe/Paris' : 'America/Montreal';
-        return HttpResponse.json(mockAdminChallengeDetail({ ...summary, timezone }));
-      }),
+      http.get('*/api/v1/admin/users/:userId/challenges', () =>
+        HttpResponse.json({
+          items: ['Europe/Paris', 'America/Montreal'].map((timezone) => ({
+            ...first,
+            timezone,
+            status: 'ongoing',
+            deleted_at: null,
+            participant_status: 'active',
+          })),
+          next_cursor: null,
+        }),
+      ),
     );
+    // The zones come with the list: no challenge is read on its own.
+    const read = vi.fn(() => failure(500));
+    server.use(http.get('*/api/v1/admin/challenges/:challengeId', read));
     const sent = serve();
     renderEditor(`/admin/users/${marie.id}/activities/new`);
     await fill();
@@ -990,6 +1055,7 @@ describe('AdminActivityEditor', () => {
     await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
     // 18:30 in Tokyo, the device given to the editor.
     expect(sent[0]?.body.started_at).toBe('2026-11-12T09:30:00.000Z');
+    expect(read).not.toHaveBeenCalled();
   });
 
   it('says when the account cannot have an activity yet', async () => {
@@ -1038,7 +1104,7 @@ describe('AdminActivityEditor', () => {
 
     server.use(
       http.get('*/api/v1/admin/users/:userId', () => failure(500)),
-      http.get('*/api/v1/admin/users/:userId/activities', () => failure(500)),
+      http.get('*/api/v1/admin/activities/:activityId', () => failure(500)),
     );
     await refreshAll(queryClient);
 
@@ -1048,7 +1114,6 @@ describe('AdminActivityEditor', () => {
   it.each([
     ['the account', '*/api/v1/admin/users/:userId'],
     ['its challenges', '*/api/v1/admin/users/:userId/challenges'],
-    ['an ongoing challenge of the account', '*/api/v1/admin/challenges/:challengeId'],
     ['the sports', '*/api/v1/sports'],
   ])('offers a retry when %s cannot be read at first', async (_, route) => {
     let calls = 0;
@@ -1065,17 +1130,50 @@ describe('AdminActivityEditor', () => {
     expect(await screen.findByRole('radio', { name: 'Course' })).toBeInTheDocument();
   });
 
-  it.each([
-    [
-      'the activities looked through for the one changed',
-      '*/api/v1/admin/users/:userId/activities',
-    ],
-    ['the challenges giving the zone', '*/api/v1/admin/users/:userId/challenges'],
-  ])('offers a retry, not a missing activity, when a next page of %s fails', async (_, route) => {
-    // An empty first page, then a next page failing once: the activity may be there.
+  it('reads the activity changed in one request, with a retry', async () => {
+    const paths: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      const { pathname } = new URL(request.url);
+      if (pathname.includes('/activities')) paths.push(pathname);
+    });
     let failed = false;
     server.use(
-      http.get(route, ({ request }) => {
+      http.get('*/api/v1/admin/activities/:activityId', () => {
+        if (failed) return undefined;
+        failed = true;
+        return failure(500);
+      }),
+    );
+    renderEditor(`/admin/users/${marie.id}/activities/${locked.id}`);
+
+    try {
+      fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+
+      expect(await screen.findByRole('textbox', { name: 'Minutes' })).toBeInTheDocument();
+      const path = `/api/v1/admin/activities/${locked.id}`;
+      expect(paths).toEqual([path, path]);
+    } finally {
+      server.events.removeAllListeners();
+    }
+  });
+
+  it('does not open the activity of another account', async () => {
+    server.use(...listing([{ ...locked, user_id: deleted.id }]));
+    renderEditor(`/admin/users/${marie.id}/activities/${locked.id}`);
+
+    expect(
+      await screen.findByText(
+        "Cette activité n'existe plus : elle a peut-être été supprimée entre-temps.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Minutes' })).not.toBeInTheDocument();
+  });
+
+  it('offers a retry when a next page of the challenges giving the zone fails', async () => {
+    // An empty first page, then a next page failing once.
+    let failed = false;
+    server.use(
+      http.get('*/api/v1/admin/users/:userId/challenges', ({ request }) => {
         if (new URL(request.url).searchParams.get('cursor') === null) {
           return HttpResponse.json({ items: [], next_cursor: '0' });
         }

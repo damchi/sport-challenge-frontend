@@ -7,6 +7,7 @@ import type { Leaderboard, LeaderboardEntry, WodDivision } from '../../api/hooks
 import { mockMe } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
 import { AppProviders } from '../../test/AppProviders';
+import { deviceIn } from '../../test/deviceIn';
 import { createFakeAuth } from '../../test/fakeAuth';
 import { failure, refreshAll } from '../../test/refresh';
 import { createTestQueryClient } from '../../test/render';
@@ -145,16 +146,6 @@ function open(lock?: Lock, queryClient?: QueryClient) {
 const lock = { at: '2026-12-07T12:00:00Z', timeZone: 'America/Montreal' };
 const person = (pseudo: string, id: string = crypto.randomUUID()) => line(pseudo, 1, null, id).user;
 
-/** The time zone of the device. */
-const device = (timeZone: string) => {
-  const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-    this: Intl.DateTimeFormat,
-  ) {
-    return { ...resolved.call(this), timeZone };
-  });
-};
-
 /** The lines under a heading: the podium, or the rest of the ranking. */
 const rows = async (heading = 'Podium') =>
   (
@@ -193,9 +184,9 @@ describe('WodLeaderboard', () => {
 
     // The podium, ties included, with the result and Rx or Scaled.
     expect(await rows()).toEqual([
-      '1erex æquoJUjulieRésultat : 11:4211 minutes 42 secondesRx25 pts',
-      '1erex æquoMAToiRésultat : 11:4211 minutes 42 secondesRx25 pts',
-      '3eSOsofiaRésultat : 9:519 minutes 51 secondesScaled15 pts',
+      '1erex æquoJUjulieRésultat\u00a0: 11:4211 minutes 42 secondesRx25 pts',
+      '1erex æquoMAToiRésultat\u00a0: 11:4211 minutes 42 secondesRx25 pts',
+      '3eSOsofiaRésultat\u00a0: 9:519 minutes 51 secondesScaled15 pts',
     ]);
     // A time read out as a duration, as on an activity card, its written form hidden.
     expect(screen.getAllByText('11:42')[0]).toHaveAttribute('aria-hidden', 'true');
@@ -209,7 +200,7 @@ describe('WodLeaderboard', () => {
   });
 
   it('lists who has no result yet in the server order, until the lock in its time zone', async () => {
-    device('Europe/Paris');
+    deviceIn('Europe/Paris');
     answer(
       { scratch: [line('marc', 1, null)] },
       { unscored: [person('zoe'), person('marie_92', mockMe.id)] },
@@ -245,7 +236,7 @@ describe('WodLeaderboard', () => {
   });
 
   it('lists who has no result yet when no one has one, naming the time zone', async () => {
-    device('Europe/Paris');
+    deviceIn('Europe/Paris');
     answer({ scratch: [] }, { unscored: [person('leo')] });
     open(lock);
 
@@ -281,8 +272,8 @@ describe('WodLeaderboard', () => {
 
     // The server's order: the finished time first, then the reps at the cap.
     expect(await rows()).toEqual([
-      '1erMAmarcRésultat : 11:4211 minutes 42 secondesRx25 pts',
-      '2eLEleaRésultat : Pas fini · 92\u00a0repsPas fini au cap, 92\u00a0repsRx15 pts',
+      '1erMAmarcRésultat\u00a0: 11:4211 minutes 42 secondesRx25 pts',
+      '2eLEleaRésultat\u00a0: Pas fini · 92\u00a0repsPas fini au cap, 92\u00a0repsRx15 pts',
     ]);
     expect(screen.getByText('Pas fini · 92 reps')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByRole('radio', { name: 'Scratch' })).toBeChecked();
@@ -464,7 +455,7 @@ describe('WodLeaderboard', () => {
   });
 
   it('reads in English', async () => {
-    device('America/Montreal');
+    deviceIn('America/Montreal');
     answer({ scratch: longRanking(1) }, { unscored: [person('leo')] });
     await i18n.changeLanguage('en');
     open(lock);

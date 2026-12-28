@@ -123,7 +123,7 @@ describe('AdminAccountChanges', () => {
     });
     fireEvent.click(save);
 
-    const dialog = await screen.findByRole('dialog', { name: 'Modifier le profil ?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Modifier le profil\u00a0?' });
     expect(within(dialog).getByText('Pseudo : marcd → marc_d')).toBeInTheDocument();
     giveReason(dialog, 'Enregistrer');
 
@@ -168,7 +168,10 @@ describe('AdminAccountChanges', () => {
       target: { value: 'Marc' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    giveReason(await screen.findByRole('dialog', { name: 'Modifier le profil ?' }), 'Enregistrer');
+    giveReason(
+      await screen.findByRole('dialog', { name: 'Modifier le profil\u00a0?' }),
+      'Enregistrer',
+    );
 
     await said('Le profil de marcd est modifié.');
     expect(sent[0]?.body).toEqual({ pseudo: null, reason: 'Demande du titulaire' });
@@ -183,7 +186,10 @@ describe('AdminAccountChanges', () => {
       target: { value: 'marie_92' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    giveReason(await screen.findByRole('dialog', { name: 'Modifier le profil ?' }), 'Enregistrer');
+    giveReason(
+      await screen.findByRole('dialog', { name: 'Modifier le profil\u00a0?' }),
+      'Enregistrer',
+    );
 
     const field = await screen.findByRole('textbox', { name: 'Pseudo (facultatif)' });
     expect(
@@ -208,7 +214,7 @@ describe('AdminAccountChanges', () => {
     fireEvent.click(within(division).getByRole('radio', { name: 'Femmes' }));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
-    const dialog = await screen.findByRole('dialog', { name: 'Modifier le profil ?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Modifier le profil\u00a0?' });
     expect(within(dialog).getByText('Division : Hommes → Femmes')).toBeInTheDocument();
     giveReason(dialog, 'Enregistrer');
 
@@ -227,7 +233,7 @@ describe('AdminAccountChanges', () => {
     fireEvent.click(within(division).getByRole('radio', { name: 'Hommes' }));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
-    const dialog = await screen.findByRole('dialog', { name: 'Modifier le profil ?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Modifier le profil\u00a0?' });
     expect(within(dialog).getByText('Division : Aucune → Hommes')).toBeInTheDocument();
     giveReason(dialog, 'Enregistrer');
 
@@ -244,7 +250,10 @@ describe('AdminAccountChanges', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Modifier le profil' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Femmes' }));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    giveReason(await screen.findByRole('dialog', { name: 'Modifier le profil ?' }), 'Enregistrer');
+    giveReason(
+      await screen.findByRole('dialog', { name: 'Modifier le profil\u00a0?' }),
+      'Enregistrer',
+    );
 
     expect(
       await screen.findByText("Cette division n'est pas acceptée. Choisis-en une autre."),
@@ -257,7 +266,7 @@ describe('AdminAccountChanges', () => {
     renderSheet();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Bloquer' }));
-    const dialog = screen.getByRole('dialog', { name: 'Bloquer le compte ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Bloquer le compte\u00a0?' });
     expect(within(dialog).getByRole('button', { name: 'Bloquer le compte' })).toHaveClass(
       'bg-danger',
     );
@@ -275,7 +284,7 @@ describe('AdminAccountChanges', () => {
     renderSheet();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Débloquer' }));
-    const dialog = screen.getByRole('dialog', { name: 'Débloquer le compte ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Débloquer le compte\u00a0?' });
     expect(within(dialog).getByRole('button', { name: 'Débloquer le compte' })).not.toHaveClass(
       'bg-danger',
     );
@@ -291,7 +300,7 @@ describe('AdminAccountChanges', () => {
     renderSheet();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Bloquer' }));
-    const dialog = screen.getByRole('dialog', { name: 'Bloquer le compte ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Bloquer le compte\u00a0?' });
     giveReason(dialog, 'Bloquer le compte');
 
     expect(
@@ -305,7 +314,7 @@ describe('AdminAccountChanges', () => {
     renderSheet();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Supprimer le compte' }));
-    const dialog = screen.getByRole('dialog', { name: 'Supprimer le compte ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Supprimer le compte\u00a0?' });
     giveReason(dialog, 'Supprimer le compte');
 
     expect(
@@ -319,7 +328,7 @@ describe('AdminAccountChanges', () => {
     renderSheet();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Supprimer le compte' }));
-    const dialog = screen.getByRole('dialog', { name: 'Supprimer le compte ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Supprimer le compte\u00a0?' });
     const confirm = within(dialog).getByRole('button', { name: 'Supprimer le compte' });
     expect(confirm).toHaveClass('bg-danger');
     giveReason(dialog, 'Supprimer le compte');
@@ -338,12 +347,12 @@ describe('AdminAccountChanges', () => {
     renderSheet();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Supprimer le compte' }));
-    const dialog = screen.getByRole('dialog', { name: 'Supprimer le compte ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Supprimer le compte\u00a0?' });
     giveReason(dialog, 'Supprimer le compte');
 
     expect(
       await within(dialog).findByText(
-        "Ce compte est le dernier créateur d'un défi en cours : nomme d'abord un autre créateur, ou supprime le défi.",
+        "Ce compte est le dernier créateur d'un défi à venir ou en cours : nomme d'abord un autre créateur, ou supprime le défi.",
       ),
     ).toBeInTheDocument();
   });

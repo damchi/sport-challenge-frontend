@@ -1,7 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError, errorMessage } from '../../../api/errors';
+import { errorMessage } from '../../../api/errors';
 import type { WOD } from '../../../api/hooks/useChallenges';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { focusOnMount } from '../../../lib/focusOnMount';
@@ -25,10 +25,11 @@ export function WodDelete({ wod, remove }: { wod: WOD; remove: () => Promise<unk
       // Deleted: the caller leaves the form, this one with it.
       await remove();
     } catch (error) {
-      const { key, values } =
-        error instanceof ApiError
-          ? errorMessage(error, (candidate) => i18n.exists(candidate), 'wodForm.delete')
-          : { key: 'errors.unknown', values: {} };
+      const { key, values } = errorMessage(
+        error,
+        (candidate) => i18n.exists(candidate),
+        'wodForm.delete',
+      );
       setRefusal(t(key, values));
       setBusy(false);
     }
@@ -37,7 +38,7 @@ export function WodDelete({ wod, remove }: { wod: WOD; remove: () => Promise<unk
   return (
     <div className="flex flex-col gap-2 border-t border-border pt-6">
       {wod.has_counting_result ? (
-        <p className="text-sm text-muted">{t('wodForm.delete.scored')}</p>
+        <p className="text-sm text-muted">{t('wodForm.delete.wod_scored')}</p>
       ) : (
         <button
           type="button"

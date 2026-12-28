@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatMenWomen, isMaxReps, summaryLead, wodSets } from '../../../domain/wodExercises';
+import { formatList } from '../../../domain/format/list';
 import { exerciseName, setsText, type ShownExercises } from './exerciseText';
 
 /**
@@ -24,15 +25,16 @@ export function useWodSummary(): (wod: ShownExercises) => string {
     }
     const texts = parts.map((part, index) => {
       const maxReps = isMaxReps(wod.format, part.exercises);
-      const list = part.exercises
-        .map((exercise) => {
+      const list = formatList(
+        part.exercises.map((exercise) => {
           const name = exerciseName(t, exercise);
           if (maxReps) return `${t('challengeProgram.card.maxReps')} ${name}`;
           if (!exercise.quantity) return name;
           const value = formatMenWomen(exercise.quantity, locale);
           return `${t(`challengeProgram.unit.${exercise.unit}`, { value })} ${name}`;
-        })
-        .join(', ');
+        }),
+        locale,
+      );
       const lead = summaryLead(wod.format, part, index === parts.length - 1, parts.length > 1);
       if (!lead) return list;
       const what =

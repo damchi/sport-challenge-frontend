@@ -12,6 +12,21 @@ import { failure, refreshAll } from '../../../test/refresh';
 import { createTestQueryClient } from '../../../test/render';
 import { ChallengeCreateWizard } from './ChallengeCreateWizard';
 
+// A title the steps let through and the last check refuses, which the real
+// rules never do: the recap's safety net needs it.
+const refused = vi.hoisted(() => ({ title: false }));
+vi.mock('../../../domain/schemas/challenge', async (original) => {
+  const actual = await original<typeof import('../../../domain/schemas/challenge')>();
+  return {
+    ...actual,
+    challengeCreateSchema: (now: Date) =>
+      actual.challengeCreateSchema(now).superRefine((_values, context) => {
+        if (refused.title)
+          context.addIssue({ code: 'custom', path: ['title'], message: 'refused' });
+      }),
+  };
+});
+
 // Wednesday 30 September 2026, 11:00 in Montréal.
 const NOW = new Date('2026-09-30T15:00:00Z');
 const ZONES = ['America/Toronto', 'Europe/Paris', 'Asia/Tokyo'];
@@ -197,7 +212,7 @@ describe('ChallengeCreateWizard', () => {
       await screen.findByText('Le titre doit faire entre 3 et 80 caractères.'),
     ).toBeInTheDocument();
 
-    type(title(), 'Spring​run');
+    type(title(), 'Spring\u200brun');
     expect(
       await screen.findByText(/Le titre contient un caractère non autorisé/),
     ).toBeInTheDocument();
@@ -209,10 +224,10 @@ describe('ChallengeCreateWizard', () => {
     type(description(), 'a'.repeat(2001));
 
     expect(
-      await screen.findByText('La description doit faire 2000 caractères au plus.'),
+      await screen.findByText('La description doit faire 2 000 caractères au plus.'),
     ).toBeInTheDocument();
     expect(description()).toHaveAccessibleDescription(
-      '2000 caractères au plus. La description doit faire 2000 caractères au plus.',
+      '2\u00a0000 caractères au plus. La description doit faire 2\u00a0000 caractères au plus.',
     );
   });
 
@@ -545,9 +560,9 @@ describe('ChallengeCreateWizard', () => {
     type(title(), 'Défi de printemps');
 
     fireEvent.click(screen.getByRole('link', { name: 'Accueil' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Quitter la création ?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Quitter la création\u00a0?' });
     expect(dialog).toHaveAccessibleDescription(
-      "Ta saisie n'est pas enregistrée : elle sera perdue.",
+      "Ta saisie n'est pas enregistrée\u00a0: elle sera perdue.",
     );
     expect(screen.getByRole('button', { name: 'Continuer la saisie' })).toHaveFocus();
 
@@ -711,7 +726,7 @@ describe('ChallengeCreateWizard', () => {
       }
     });
 
-    it('adds the total distance without settings: every km counts as one', async () => {
+    it('adds the total distance without settings', async () => {
       renderWizard();
       await fillInfoStep();
       await fillDurationStep();
@@ -757,7 +772,7 @@ describe('ChallengeCreateWizard', () => {
       fireEvent.click(criterion('Nombre de séances'));
       expect(minSession()).toHaveValue(20);
       expect(minSession()).toHaveAccessibleDescription(
-        'De 1 à 180 min : une séance plus courte ne compte pas.',
+        'De 1 à 180 min\u00a0: une séance plus courte ne compte pas.',
       );
       fireEvent.click(criterion('Nombre de séances'));
       expect(minSession()).not.toBeInTheDocument();
@@ -980,14 +995,10 @@ describe('ChallengeCreateWizard', () => {
     });
 
     it("names the challenge's time zone when it is not the device's", async () => {
-      const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
-      vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-        this: Intl.DateTimeFormat,
-      ) {
-        return { ...resolved.call(this), timeZone: 'Europe/Paris' };
-      });
-      renderWizard();
+      renderWizard({ deviceZone: 'Europe/Paris' });
       await fillInfoStep();
+      searchZone('toronto');
+      fireEvent.keyDown(timeZone(), { key: 'Enter' });
       type(weeks(), '6');
       type(startDate(), '2026-10-05');
 
@@ -1062,7 +1073,7 @@ describe('ChallengeCreateWizard', () => {
     it('goes back to a part of the recap, then on to the recap again without loss', async () => {
       await reachRecap();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Modifier : Dates' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier\u00a0: Dates' }));
 
       expect(
         await screen.findByRole('heading', { level: 2, name: 'Quand ça se passe' }),
@@ -1074,7 +1085,7 @@ describe('ChallengeCreateWizard', () => {
       await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
       expect(row('Élimination')).toHaveTextContent('+2,5 km par semaine');
 
-      fireEvent.click(screen.getByRole('button', { name: 'Modifier : Infos' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier\u00a0: Infos' }));
       expect(await screen.findByRole('heading', { level: 2, name: 'Le défi' })).toBeInTheDocument();
       expect(title()).toHaveValue('Défi de printemps');
     });
@@ -1436,8 +1447,8 @@ describe('ChallengeCreateWizard', () => {
             .getAllByRole('definition')
             .map((value) => value.textContent),
         ).toEqual([
-          '2 WODslundi 12 oct. : Fran, Cindy',
-          '1 WODlundi 26 oct. : Grace',
+          '2 WODslundi 12 oct.\u00a0: Fran, Cindy',
+          '1 WODlundi 26 oct.\u00a0: Grace',
           'Pas encore de WODÀ ajouter quand tu veux, depuis le Programme',
         ]);
         expect(
@@ -1452,7 +1463,7 @@ describe('ChallengeCreateWizard', () => {
           'sauf le titre, la description et les WODs',
         );
 
-        fireEvent.click(screen.getByRole('button', { name: 'Modifier : WODs' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier\u00a0: WODs' }));
         await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
       });
 
@@ -1532,6 +1543,40 @@ describe('ChallengeCreateWizard', () => {
           vi.setSystemTime(NOW);
         });
         afterEach(() => vi.useRealTimers());
+
+        it('says that the first day passed, with a way back to the dates', async () => {
+          // One minute before midnight in Toronto.
+          vi.setSystemTime(new Date('2026-10-02T03:59:00Z'));
+          renderWizard({ systemClock: true });
+          await fillInfoStep();
+          type(weeks(), '2');
+          type(startDate(), '2026-10-01');
+          next();
+          await screen.findByRole('heading', { level: 2, name: 'Comment on gagne' });
+          fireEvent.change(reference(), { target: { value: 'crossfit' } });
+          next();
+          await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+          expect(screen.getByRole('button', { name: 'S2' })).toBeInTheDocument();
+          expect(screen.queryByText(/La date de début est passée/)).not.toBeInTheDocument();
+          fireEvent.click(screen.getByRole('button', { name: 'Retour' }));
+          await screen.findByRole('heading', { level: 2, name: 'Comment on gagne' });
+
+          vi.setSystemTime(new Date('2026-10-02T04:01:00Z'));
+          next();
+          await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
+          expect(
+            screen.getByText(
+              "La date de début est passée. Choisis un nouveau premier jour à l'étape « Dates ».",
+            ),
+          ).toBeInTheDocument();
+          fireEvent.click(screen.getByRole('button', { name: 'Changer les dates' }));
+          await screen.findByRole('heading', { level: 2, name: 'Quand ça se passe' });
+
+          type(startDate(), '2026-10-05');
+          await forwardToWods();
+          expect(screen.queryByText(/La date de début est passée/)).not.toBeInTheDocument();
+          expect(screen.getByRole('button', { name: 'S2' })).toBeInTheDocument();
+        });
 
         it('flags a WOD whose day passed, in the time zone of the challenge', async () => {
           const bodies = answerCreation();
@@ -1683,11 +1728,11 @@ describe('ChallengeCreateWizard', () => {
           ),
         ).toBeInTheDocument();
         expect(marked()).toEqual([
-          'Le WOD « Fran » a été refusé. Corrige-le, puis réessaie.',
-          'Le WOD « Cindy » a été refusé. Corrige-le, puis réessaie.',
+          'Le WOD «\u00a0Fran\u00a0» a été refusé. Corrige-le, puis réessaie.',
+          'Le WOD «\u00a0Cindy\u00a0» a été refusé. Corrige-le, puis réessaie.',
         ]);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Modifier : WODs' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier\u00a0: WODs' }));
         await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
         expect(marked()).toHaveLength(2);
         fireEvent.click(screen.getByRole('button', { name: 'Modifier le WOD Cindy' }));
@@ -1699,7 +1744,9 @@ describe('ChallengeCreateWizard', () => {
         );
         type(wodName(), 'Cindy 2');
         await save('Enregistrer');
-        expect(marked()).toEqual(['Le WOD « Fran » a été refusé. Corrige-le, puis réessaie.']);
+        expect(marked()).toEqual([
+          'Le WOD «\u00a0Fran\u00a0» a été refusé. Corrige-le, puis réessaie.',
+        ]);
 
         fireEvent.click(screen.getByRole('button', { name: 'Modifier le WOD Fran' }));
         await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD' });
@@ -1802,7 +1849,7 @@ describe('ChallengeCreateWizard', () => {
         await screen.findByText(`Le WOD « ${untitled} » a été refusé. Corrige-le, puis réessaie.`);
         expect(marked()).toHaveLength(1);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Modifier : WODs' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier\u00a0: WODs' }));
         await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
         fireEvent.click(screen.getByRole('button', { name: `Modifier le WOD ${untitled}` }));
         await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD' });
@@ -1916,7 +1963,7 @@ describe('ChallengeCreateWizard', () => {
     it('offers and sends the elimination for a one-week challenge', async () => {
       const bodies = answerCreation();
       await reachRecap({ distance: false });
-      fireEvent.click(screen.getByRole('button', { name: 'Modifier : Dates' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier\u00a0: Dates' }));
       await screen.findByRole('heading', { level: 2, name: 'Quand ça se passe' });
 
       type(weeks(), '1');
@@ -1926,7 +1973,7 @@ describe('ChallengeCreateWizard', () => {
       const elimination = screen.getByRole('switch', { name: 'Course avec élimination' });
       expect(elimination).toBeChecked();
       expect(elimination).toHaveAccessibleDescription(
-        /En semaine 1, il faut au moins 1\skm, sauf si l'on arrive après le début du défi\. La plus forte progression gagne : chaque semaine, les km au-dessus de la semaine d'avant s'additionnent ; une semaine en dessous ne retire rien\.$/,
+        /En semaine 1, il faut au moins 1\skm, sauf si l'on arrive après le début du défi\. La plus forte progression gagne\u00a0: chaque semaine, les km au-dessus de la semaine d'avant s'additionnent\u00a0; une semaine en dessous ne retire rien\.$/,
       );
       next();
       await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
@@ -2063,6 +2110,22 @@ describe('ChallengeCreateWizard', () => {
       expect(alert).toHaveTextContent(message);
       await waitFor(() => expect(alert).toHaveFocus());
       expect(screen.getByRole('button', { name: 'Créer le défi' })).toBeEnabled();
+    });
+
+    it('names a field refused by the last check, and sends nothing', async () => {
+      const bodies = answerCreation();
+      await reachRecap();
+
+      refused.title = true;
+      onTestFinished(() => {
+        refused.title = false;
+      });
+      send();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Vérifie ces informations : Titre.',
+      );
+      expect(bodies).toEqual([]);
     });
 
     it('leaves without asking once created', async () => {

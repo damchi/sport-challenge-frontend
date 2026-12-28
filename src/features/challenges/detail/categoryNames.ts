@@ -3,7 +3,7 @@ import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
 import { useSports } from '../../../api/hooks/useSports';
 import { cappedSports, weightedSports } from '../../../domain/challengeCreate';
 import { formatKm, formatSpeed } from '../../../domain/format/distance';
-import { useSportName } from '../create/useSportName';
+import { useSportName } from '../../../lib/useSportName';
 
 type CategoryType = ChallengeDetail['categories'][number]['type'];
 /** How the survivors of the elimination are ranked, frozen on the challenge. */

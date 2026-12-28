@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError, errorMessage } from '../../../api/errors';
+import { errorMessage } from '../../../api/errors';
 import {
   useAbandonChallenge,
   useJoinChallenge,
@@ -38,11 +38,7 @@ export function ChallengeParticipation({
   const focusedOutcome = useRef<string | null>(null);
   const { deadline, reason } = useJoinCopy(challenge);
   const translateError = (error: Error | null) =>
-    error instanceof ApiError
-      ? errorMessage(error, (candidate) => i18n.exists(candidate))
-      : error
-        ? { key: 'errors.unknown', values: {} }
-        : undefined;
+    error ? errorMessage(error, (candidate) => i18n.exists(candidate)) : undefined;
   const focusOnce = (element: HTMLElement | null, outcome: string) => {
     if (!element || focusedOutcome.current === outcome) return;
     focusedOutcome.current = outcome;

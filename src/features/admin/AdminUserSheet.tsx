@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import type { ApiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
-import { sendAdminActivityChange } from '../../api/hooks/admin/adminActivities';
+import { sendAdminActivityChange } from '../../api/admin/adminActivities';
 import type { CorrectionBody } from '../../api/hooks/admin/useAdminCorrection';
 import {
   useAdminUser,

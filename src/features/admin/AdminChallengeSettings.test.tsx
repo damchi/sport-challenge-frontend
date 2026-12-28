@@ -3,6 +3,8 @@ import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { AdminCorrection } from '../../api/hooks/admin/useAdminCorrection';
+import { staleTimes } from '../../api/queryClient';
+import { queryKeys } from '../../api/queryKeys';
 import { timeZoneName } from '../../domain/format/challengeDates';
 import { mockAdminChallengeDetail, mockAdminChallenges } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
@@ -102,7 +104,7 @@ describe('AdminChallengeSettings', () => {
     expect(screen.queryByText(/^Modifié/)).not.toBeInTheDocument();
   });
 
-  it('shows no distance factor: every km counts as one', async () => {
+  it('offers no setting of the distance factors', async () => {
     renderSettings(first.id);
     await stepField();
 
@@ -191,7 +193,7 @@ describe('AdminChallengeSettings', () => {
     const dialog = screen.getByRole('dialog', { name: 'Confirmer la modification des réglages' });
     // The distances keep their non-breaking space.
     expect(dialog).toHaveAccessibleDescription(
-      /^Modifier les réglages de « Défi 1 » : Hausse minimale d'une semaine à l'autre : 2\skm → 3\skm$/,
+      /^Modifier les réglages de «\u00a0Défi 1\u00a0»\u00a0: Hausse minimale d'une semaine à l'autre\u00a0: 2\skm → 3\skm$/,
     );
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Motif' }), {
       target: { value: 'Mauvais incrément à la création' },
@@ -226,7 +228,7 @@ describe('AdminChallengeSettings', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Annuler' }));
 
     const dialog = await screen.findByRole('dialog', {
-      name: 'Quitter sans appliquer le changement ?',
+      name: 'Quitter sans appliquer le changement\u00a0?',
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Rester' }));
 
@@ -237,7 +239,7 @@ describe('AdminChallengeSettings', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Défi 1' }));
     fireEvent.click(
       within(
-        await screen.findByRole('dialog', { name: 'Quitter sans appliquer le changement ?' }),
+        await screen.findByRole('dialog', { name: 'Quitter sans appliquer le changement\u00a0?' }),
       ).getByRole('button', { name: 'Quitter' }),
     );
     expect(await screen.findByText('Fiche du défi')).toBeInTheDocument();
@@ -263,7 +265,7 @@ describe('AdminChallengeSettings', () => {
 
     void router.navigate('/admin/challenges');
     const leave = await screen.findByRole('dialog', {
-      name: 'Quitter sans appliquer le changement ?',
+      name: 'Quitter sans appliquer le changement\u00a0?',
     });
     fireEvent.click(within(leave).getByRole('button', { name: 'Rester' }));
     await waitFor(() => expect(leave).not.toBeVisible());
@@ -271,7 +273,7 @@ describe('AdminChallengeSettings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     void router.navigate('/admin/challenges');
     expect(
-      await screen.findByRole('dialog', { name: 'Quitter sans appliquer le changement ?' }),
+      await screen.findByRole('dialog', { name: 'Quitter sans appliquer le changement\u00a0?' }),
     ).toBeVisible();
     expect(router.state.location.pathname).toBe(`/admin/challenges/${first.id}/settings`);
   });
@@ -499,6 +501,37 @@ describe('AdminChallengeSettings', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(words);
     },
   );
+
+  it('opens on the sheet read again, not on a cached one, even after a failure', async () => {
+    const withStep = (meters: number) => {
+      const detail = mockAdminChallengeDetail(first);
+      return {
+        ...detail,
+        categories: detail.categories.map((category) =>
+          category.type === 'elimination'
+            ? { ...category, params: { ...category.params, step_meters: meters } }
+            : category,
+        ),
+      };
+    };
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(queryKeys.admin.challenges.detail(first.id), withStep(1000), {
+      updatedAt: Date.now(),
+    });
+    // As in the app, where a sheet just read would not be read again by default.
+    queryClient.setDefaultOptions({ queries: { retry: false, staleTime: staleTimes.default } });
+    let calls = 0;
+    server.use(
+      http.get('*/api/v1/admin/challenges/:challengeId', () => {
+        calls += 1;
+        return calls === 1 ? failure(500) : HttpResponse.json(withStep(2000));
+      }),
+    );
+    renderSettings(first.id, queryClient);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+    expect(await stepField()).toHaveValue(2);
+  });
 
   it('offers to retry when the challenge cannot be read', async () => {
     let calls = 0;

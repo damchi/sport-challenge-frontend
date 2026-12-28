@@ -5,13 +5,18 @@ import type { Config } from '../config';
 import { AuthContext, safeReturnTo, type Auth } from './auth';
 import { forgetReturningUser, isReturningUser, rememberReturningUser } from './returningUser';
 
-// Errors meaning there is no session to get a token from: the user is signed
-// out. Any other failure (network, timeout) is thrown, not taken for a sign-out.
+// Errors meaning there is no session to get a token from, or that only a new
+// sign-in gives one (a second factor asked for, a renewal refused by an Auth0
+// Action): the user is signed out. Any other failure (network, timeout) is
+// thrown, not taken for a sign-out.
 const SIGNED_OUT_ERRORS = new Set([
   'login_required',
   'consent_required',
   'missing_refresh_token',
   'invalid_grant',
+  'interaction_required',
+  'mfa_required',
+  'access_denied',
 ]);
 
 function isSignedOutError(error: unknown): boolean {
@@ -22,6 +27,15 @@ function isSignedOutError(error: unknown): boolean {
     typeof error.error === 'string' &&
     SIGNED_OUT_ERRORS.has(error.error)
   );
+}
+
+/** The page a failed sign-in was for: the SDK gives its `appState` back with Auth0's refusal. */
+function failedReturnTo(error: Error | undefined): string | undefined {
+  if (!error || !('appState' in error)) return undefined;
+  const { appState } = error;
+  return typeof appState === 'object' && appState !== null && 'returnTo' in appState
+    ? safeReturnTo(appState.returnTo, window.location.origin)
+    : undefined;
 }
 
 // Longest wait for the session to load before a token request fails (the
@@ -78,6 +92,7 @@ function Auth0Bridge({ children }: { children: ReactNode }) {
       isAuthenticated,
       user: user?.sub ? { id: user.sub } : undefined,
       hasError: error !== undefined,
+      failedReturnTo: failedReturnTo(error),
       isReturning: isAuthenticated || isReturningUser(),
       signIn: (returnTo, { chooseAccount = false } = {}) =>
         loginWithRedirect({

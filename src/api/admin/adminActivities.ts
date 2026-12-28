@@ -1,6 +1,6 @@
-import type { ApiClient } from '../../client';
-import type { components } from '../../generated/schema';
-import type { CorrectionBody } from './useAdminCorrection';
+import type { ApiClient } from '../client';
+import type { components } from '../generated/schema';
+import type { CorrectionBody } from '../hooks/admin/useAdminCorrection';
 
 /** The fields of an activity an admin writes, besides the reason and the preview. */
 export type AdminActivityFields = Omit<
