@@ -1,7 +1,7 @@
 import { Activity, ChevronRight, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import type { Me } from '../../api/hooks/useMe';
+import { useMe } from '../../api/hooks/useMe';
 import { Avatar } from '../../components/Avatar';
 import { displayName, fullName } from '../../domain/displayName';
 import { PROFILE_CARD } from './profileCard';
@@ -12,8 +12,11 @@ import { ProfileStats } from './ProfileStats';
  * pseudo under them, the user's numbers, then the way to their activities,
  * and to the admin section for an admin.
  */
-export function ProfileHeader({ me }: { me: Me }) {
+export function ProfileHeader() {
   const { t } = useTranslation();
+  // The profile gate above has loaded it.
+  const { data: me } = useMe();
+  if (!me) return null;
   const name = fullName(me) ?? displayName(me);
   return (
     <div className={`${PROFILE_CARD} flex flex-col items-center text-center`}>

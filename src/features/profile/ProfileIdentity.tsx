@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { ApiError, errorMessage } from '../../api/errors';
-import { useUpdateMe, type Me } from '../../api/hooks/useMe';
+import { useMe, useUpdateMe, type Me } from '../../api/hooks/useMe';
 import {
   identityUpdate,
   profileIdentitySchema,
@@ -21,7 +21,13 @@ import { PROFILE_CARD } from './profileCard';
  * onboarding's rules and errors; then the e-mail, read-only as
  * GET /me gives it (it comes from the sign-in), said missing when absent.
  */
-export function ProfileIdentity({ me }: { me: Me }) {
+export function ProfileIdentity() {
+  // The profile gate above has loaded it.
+  const { data: me } = useMe();
+  return me ? <IdentityForm me={me} /> : null;
+}
+
+function IdentityForm({ me }: { me: Me }) {
   const { t, i18n } = useTranslation();
   const updateMe = useUpdateMe();
   // Translated when shown: it follows a change of language.
