@@ -25,9 +25,9 @@ import { deviceTimeZone } from '../../domain/timeZones';
  * 10, 50 or all of them (kept on the device), page by page, their starts in
  * the challenge's time zone (named when it is not the device's). Neither an id that cannot be one nor a user whose role
  * keeps them out (the API would answer 404) is sent to the API. Titled with
- * the participant's name, read from the leaderboard (every participant is in
- * it; the activities route gives no name), with a way back to the
- * participants. Rendered under the challenge page, which has already loaded
+ * the participant's name, read from every category of the leaderboard (the
+ * men's and women's WOD rankings leave some out; the activities route gives
+ * no name), with a way back to the participants. Rendered under the challenge page, which has already loaded
  * the challenge.
  */
 export function ParticipantActivities() {
@@ -56,9 +56,9 @@ function ParticipantHeading({ challengeId, userId }: { challengeId: string; user
   const { t } = useTranslation();
   const leaderboard = useLeaderboard(challengeId);
   const me = useMe();
-  const user = leaderboard.data?.categories[0]?.entries.find(
-    (entry) => entry.user.id === userId,
-  )?.user;
+  const user = leaderboard.data?.categories
+    .flatMap((category) => category.entries)
+    .find((entry) => entry.user.id === userId)?.user;
   let title: ReactNode = t('participantActivities.label');
   if (userId === me.data?.id) title = t('participantActivities.mine');
   else if (user) {
