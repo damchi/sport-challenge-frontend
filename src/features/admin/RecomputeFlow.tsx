@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, Info } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatList } from '../../domain/format/list';
 import {
   useAdminCorrection,
   type AdminCorrection,
@@ -118,7 +119,7 @@ export function RecomputeFlow({
     error: string | undefined;
   }) => ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const correction = useAdminCorrection(send);
   const [step, setStep] = useState<Step>('input');
   const [preview, setPreview] = useState<AdminCorrection | null>(null);
@@ -242,7 +243,10 @@ export function RecomputeFlow({
               <span className="font-bold">
                 {t('admin.recompute.touched', { count: touched.length })}
               </span>{' '}
-              {touched.map(({ title }) => title).join(', ')}
+              {formatList(
+                touched.map(({ title }) => title),
+                i18n.resolvedLanguage ?? 'fr',
+              )}
             </p>
           )
         }

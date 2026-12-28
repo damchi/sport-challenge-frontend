@@ -13,6 +13,7 @@ import {
 } from '../../../domain/challengeCreate';
 import { challengeStartDay, timeZoneName } from '../../../domain/format/challengeDates';
 import { formatKm } from '../../../domain/format/distance';
+import { formatList } from '../../../domain/format/list';
 import type { ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { timeZoneCity } from '../../../domain/timeZones';
 import { useWodName } from '../program/useWodName';
@@ -98,11 +99,12 @@ function WodsRecap({ wods }: { wods: readonly CreationWod[] }) {
   const weekLabel = (numbers: readonly number[]) =>
     t('challengeCreate.recap.weeks', {
       count: numbers.length,
-      weeks: weekRanges(numbers)
-        .map(([first, last]) =>
-          first === last ? first : t('challengeCreate.recap.weekRange', { first, last }),
-        )
-        .join(', '),
+      weeks: formatList(
+        weekRanges(numbers).map(([first, last]) =>
+          first === last ? String(first) : t('challengeCreate.recap.weekRange', { first, last }),
+        ),
+        locale,
+      ),
     });
   const weekWods = (week: number) => wods.filter(({ rank }) => Math.floor(rank / 7) + 1 === week);
   const empty = weekNumbers.filter((week) => weekWods(week).length === 0);
@@ -130,10 +132,12 @@ function WodsRecap({ wods }: { wods: readonly CreationWod[] }) {
                       i18nKey="challengeCreate.recap.wodDay"
                       values={{
                         day: challengeStartDay(day, 'UTC', locale),
-                        wods: wods
-                          .filter((creation) => creation.rank === rank)
-                          .map(({ wod }) => name({ ...wod, day }))
-                          .join(', '),
+                        wods: formatList(
+                          wods
+                            .filter((creation) => creation.rank === rank)
+                            .map(({ wod }) => name({ ...wod, day })),
+                          locale,
+                        ),
                       }}
                       components={{ b: <strong className="text-fg" /> }}
                     />
@@ -190,9 +194,12 @@ export function RecapStep({
   const eliminationStep =
     values.elimination_step_km !== undefined && formatKm(values.elimination_step_km, locale);
   const zone = timeZoneName(values.timezone, locale);
-  const criteria = values.points_criteria
-    .map((criterion) => t(`challengeCreate.recap.criteriaNames.${criterion}`))
-    .join(', ');
+  const criteria = formatList(
+    values.points_criteria.map((criterion) =>
+      t(`challengeCreate.recap.criteriaNames.${criterion}`),
+    ),
+    locale,
+  );
   // A failed sending disables then frees the button: the focus goes to the
   // error, so the keyboard is not lost.
   const errorRef = useRef<HTMLParagraphElement>(null);
