@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { Activity, ActivityCreate } from '../../api/hooks/useActivities';
 import type { components } from '../../api/generated/schema';
+import { queryKeys } from '../../api/queryKeys';
 import { mockChallenges } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
 import { AppProviders } from '../../test/AppProviders';
@@ -781,6 +782,10 @@ describe('ActivityEdit', () => {
     renderEdit(RUN_ID, queryClient);
     expect(await screen.findByRole('textbox', { name: 'Minutes' })).toHaveValue('45');
     cleanup();
+    // Left: nothing of it is kept, whatever the other queries keep.
+    const kept = () =>
+      queryClient.getQueryCache().findAll({ queryKey: queryKeys.activities.one(RUN_ID) });
+    await waitFor(() => expect(kept()).toEqual([]));
 
     listing([{ ...run, duration_seconds: 3000 }]);
     renderEdit(RUN_ID, queryClient);
