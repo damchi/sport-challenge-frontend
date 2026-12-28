@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation } from 'react-router';
 import { useAuth } from '../lib/auth/auth';
 import { useOnline } from '../lib/online';
+import { usePageRestored } from '../lib/usePageRestored';
 import { Page } from '../components/Page';
 import { signInReturnTo } from './onboarding';
 
@@ -18,41 +19,53 @@ export function RequireAuth() {
   const auth = useAuth();
   const online = useOnline();
   const redirecting = useRef(false);
-  // The redirect to Auth0 could not start (network...): show a retry.
-  const [failed, setFailed] = useState(false);
+  // The redirect to Auth0 could not start (network...), or the user came back
+  // from it: show a button.
+  const [stopped, setStopped] = useState<'failed' | 'restored'>();
   const returnTo = signInReturnTo(useLocation());
 
   const mustSignIn =
-    online && !auth.isLoading && !auth.isAuthenticated && !auth.hasError && !failed;
+    online && !auth.isLoading && !auth.isAuthenticated && !auth.hasError && !stopped;
   useEffect(() => {
     if (!mustSignIn || redirecting.current) return;
     redirecting.current = true;
     auth.signIn(returnTo).catch(() => {
       redirecting.current = false;
-      setFailed(true);
+      setStopped('failed');
     });
   }, [mustSignIn, auth, returnTo]);
 
   // One redirect at a time: a double click must not start two sign-ins.
   const [pending, setPending] = useState(false);
   const retry = () => {
-    setFailed(false);
+    // Before the effect above, which would start a second redirect.
+    redirecting.current = true;
+    setStopped(undefined);
     setPending(true);
     // After a refused or failed sign-in, let the user pick the account.
     auth.signIn(returnTo, { chooseAccount: auth.hasError }).catch(() => {
-      setFailed(true);
+      redirecting.current = false;
+      setStopped('failed');
       setPending(false);
     });
   };
+
+  // Back from the sign-in page: offer the button rather than leave again at once.
+  usePageRestored(() => {
+    if (!redirecting.current) return;
+    redirecting.current = false;
+    setPending(false);
+    setStopped('restored');
+  });
 
   if (auth.isAuthenticated) return <Outlet />;
 
   return (
     <Page>
-      {auth.hasError || failed ? (
+      {auth.hasError || stopped ? (
         <>
           <p role="alert" className="text-muted">
-            {t('auth.callback.error')}
+            {t(stopped === 'restored' ? 'auth.signInRequired' : 'auth.callback.error')}
           </p>
           <button
             type="button"

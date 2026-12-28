@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SessionEnd as SessionEndState } from '../../lib/auth/useHandleLostSession';
+import { usePageRestored } from '../../lib/usePageRestored';
 import { DocumentTitle } from '../../components/DocumentTitle';
 import { PageTitle } from '../../components/Page';
 
@@ -17,6 +18,7 @@ export function SessionEnd({ reason, onAction }: SessionEndProps) {
   const [failed, setFailed] = useState(false);
   // One action at a time: a double click must not sign out or redirect twice.
   const [pending, setPending] = useState(false);
+  usePageRestored(() => setPending(false));
   const act = () => {
     setFailed(false);
     setPending(true);
