@@ -976,7 +976,12 @@ export const handlers = [
     const index = mockAdminUsers.findIndex((account) => account.id === params.userId);
     if (index < 0) return userNotFound();
     const query = new URL(request.url).searchParams;
-    const activities = index === 0 ? mockActivities : [];
+    const from = Date.parse(query.get('from') ?? '1970-01-01');
+    const to = Date.parse(query.get('to') ?? '2100-01-01');
+    const activities = (index === 0 ? mockActivities : []).filter(({ started_at }) => {
+      const start = Date.parse(started_at);
+      return start >= from && start < to;
+    });
     const items = activities.map((activity) => ({
       id: activity.id,
       sport_code: activity.sport_code,

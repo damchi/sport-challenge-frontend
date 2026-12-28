@@ -358,8 +358,10 @@ describe('AdminActivityEditor', () => {
       started_at: '2026-11-03T12:30:00Z',
       wod_results: session.wod_results.map((result) => ({ ...result, wod_id: 'murph' })),
     };
+    let weeksAsked: string[][] = [];
     beforeEach(() => {
       if (!third || !fourth) throw new Error('No mocks');
+      weeksAsked = [];
       server.use(
         http.get('*/api/v1/admin/users/:userId/challenges', () =>
           HttpResponse.json({
@@ -372,9 +374,19 @@ describe('AdminActivityEditor', () => {
             next_cursor: null,
           }),
         ),
-        http.get('*/api/v1/admin/users/:userId/activities', () =>
-          HttpResponse.json({ items: [session, before], next_cursor: null }),
-        ),
+        http.get('*/api/v1/admin/users/:userId/activities', ({ request }) => {
+          const query = new URL(request.url).searchParams;
+          const [from, to] = [query.get('from'), query.get('to')];
+          if (from === null || to === null) {
+            return HttpResponse.json({ items: [session, before], next_cursor: null });
+          }
+          weeksAsked.push([from, to]);
+          const items = [session, before].filter(({ started_at }) => {
+            const start = Date.parse(started_at);
+            return start >= Date.parse(from) && start < Date.parse(to);
+          });
+          return HttpResponse.json({ items, next_cursor: null });
+        }),
         http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods })),
       );
     });
@@ -400,6 +412,12 @@ describe('AdminActivityEditor', () => {
           .map((box) => box.closest('label')?.textContent),
       ).toEqual(['Murph']);
       expect(choices).toHaveTextContent(/Fran · déjà saisi dans sa séance du/);
+      // Only the week of the session is read, in one request.
+      expect(weeksAsked).toHaveLength(1);
+      expect(weeksAsked[0]?.map((instant) => Date.parse(instant))).toEqual([
+        Date.parse('2026-11-09T05:00:00Z'),
+        Date.parse('2026-11-16T05:00:00Z'),
+      ]);
     });
 
     it.each([
