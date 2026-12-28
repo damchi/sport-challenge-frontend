@@ -4,7 +4,13 @@ import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { createApiClient } from '../api/client';
 import type { ChallengeCreate } from '../api/hooks/useChallenges';
-import { mockChallenges, mockMe, mockParticipants, mockRideChallengeId } from './handlers';
+import {
+  mockChallenges,
+  mockCrossfitChallengeId,
+  mockMe,
+  mockParticipants,
+  mockRideChallengeId,
+} from './handlers';
 import { server } from './server';
 import { createTestQueryClient, renderWithProviders } from '../test/render';
 
@@ -144,13 +150,13 @@ describe('the activity summary mock', () => {
 });
 
 describe('the leaderboard mock', () => {
-  const leaderboard = async (query: {
-    category?: 'overall' | 'cumulative_time';
-    limit?: number;
-  }) => {
+  const leaderboard = async (
+    query: { category?: 'overall' | 'cumulative_time'; limit?: number },
+    challengeId = mockRideChallengeId,
+  ) => {
     const { data } = await createApiClient({ baseUrl: 'https://api.test', session: signedOut }).GET(
       '/api/v1/challenges/{challengeId}/leaderboard',
-      { params: { path: { challengeId: mockRideChallengeId }, query } },
+      { params: { path: { challengeId }, query } },
     );
     return data;
   };
@@ -190,6 +196,10 @@ describe('the leaderboard mock', () => {
     ]);
     expect(data?.overall?.entries).toHaveLength(2);
     expect(data?.overall?.next_cursor).toBe('2');
+  });
+
+  it('has no overall ranking in a CrossFit challenge', async () => {
+    expect((await leaderboard({}, mockCrossfitChallengeId))?.overall).toBeNull();
   });
 
   it('has no overall ranking when another category is asked for', async () => {
