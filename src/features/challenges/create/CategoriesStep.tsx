@@ -19,7 +19,7 @@ import { CATEGORY_ICONS } from '../detail/categoryIcons';
 import { type EliminationRanking, useCategoryExplanation } from '../detail/categoryNames';
 import { ChangedPill } from './ChangedPill';
 import { FieldError } from './FieldError';
-import { choiceCardClass, describedBy, inputClass } from './fields';
+import { choiceCardClass, describedBy, inputClass, unitClass } from './fields';
 import { Switch } from './Switch';
 import { useSportName } from './useSportName';
 
@@ -349,10 +349,7 @@ function Categories({
                   className={`${inputClass} mt-0! h-13 w-full pr-12`}
                   {...register('elimination_step_km', { valueAsNumber: true })}
                 />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 right-4 flex items-center font-semibold text-muted"
-                >
+                <span aria-hidden="true" className={unitClass}>
                   {t('challengeCreate.fields.eliminationStep.unit')}
                 </span>
               </span>
