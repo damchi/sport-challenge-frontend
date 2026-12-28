@@ -10,8 +10,9 @@ import { createTestQueryClient } from '../test/render';
 import { MainNav } from './MainNav';
 
 function renderAt(path: string, isAdmin = false) {
-  // The profile gate above has loaded it.
+  // The profile gate above has loaded it: not read again.
   const queryClient = createTestQueryClient();
+  queryClient.setQueryDefaults(queryKeys.me, { staleTime: Infinity });
   queryClient.setQueryData(queryKeys.me, { ...mockMe, is_admin: isAdmin });
   const router = createMemoryRouter([{ path: '*', element: <MainNav /> }], {
     initialEntries: [path],
