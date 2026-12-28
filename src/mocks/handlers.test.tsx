@@ -40,14 +40,10 @@ describe('the challenge creation mock', () => {
     );
   const elimination = { elimination: { step_meters: 2000 } };
 
-  it.each([
-    [0, undefined, 'weeks'],
-    [1.5, undefined, 'weeks'],
-    [53, undefined, 'weeks'],
-  ])('refuses %d week(s) with %o on %s', async (weeks, categories, fields) => {
-    await expect(create(weeks, categories)).rejects.toMatchObject({
+  it.each([0, 1.5, 53])('refuses %d week(s)', async (weeks) => {
+    await expect(create(weeks)).rejects.toMatchObject({
       code: 'validation_failed',
-      params: { fields },
+      params: { fields: 'weeks' },
     });
   });
 
@@ -105,8 +101,7 @@ describe('the activity change mock', () => {
   });
 });
 
-// Stand-in hook of this test only (the real sports hook comes with its screen,
-// with its key in src/api/queryKeys.ts).
+// Stand-in hook of this test only, simpler than `useSports`: the codes alone.
 function useSportCodes() {
   const client = createApiClient({ baseUrl: 'https://api.test', session: signedOut });
   return useQuery({

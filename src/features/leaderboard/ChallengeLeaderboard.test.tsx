@@ -490,7 +490,7 @@ describe('ChallengeLeaderboard', () => {
         );
         renderAt(`/challenges/${id}?category=wod${address}`);
 
-        // The whole leaderboard says whether there is an overall ranking.
+        // The ranking shown waits for the whole leaderboard: the cards and the user's division.
         await screen.findByRole('status', { busy: true });
         expect(screen.queryByRole('heading', { name: 'Classement · WOD' })).toBeNull();
         expect(asked).toEqual([]);

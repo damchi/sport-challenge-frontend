@@ -21,8 +21,8 @@ interface EntryProps {
   /** Address of the participant's activities, for those who may open them. */
   href: string | undefined;
   /**
-   * Opens where the participant's points come from (grand prix), with the
-   * name the entry shows: the entry is then a button.
+   * Opens the participant's detail (points of the grand prix, weeks of the
+   * other categories), with the name the entry shows: the entry is then a button.
    */
   onOpen?: ((name: string) => void) | undefined;
   /** The ranking of one week: in the elimination, its value is the week's progress. */

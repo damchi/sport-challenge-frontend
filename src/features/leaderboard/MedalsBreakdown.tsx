@@ -29,8 +29,8 @@ const PLACES = ['gold', 'silver', 'bronze'] as const;
  * sheet over the leaderboard: their counts, then one line per week, the
  * most recent first (« en cours » for the challenge's current week,
  * « provisoire » for the others that may still change), the final medals
- * last, each medal with its place and the category of its podium. Nothing
- * is counted again here.
+ * last, each medal with its place and the category of its podium. The totals
+ * only add up what the server gives: no medal is worked out here.
  */
 export function MedalsBreakdownSheet({
   participant,
