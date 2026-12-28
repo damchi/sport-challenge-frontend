@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { ChallengeDetail, WOD } from '../../../api/hooks/useChallenges';
@@ -199,7 +199,8 @@ describe('WodCreate', () => {
     const note = await screen.findByRole('textbox', { name: 'Note du coach (facultatif)' });
     // A WOD has no nature any more (Q-X).
     expect(screen.queryByRole('group', { name: /Nature/ })).not.toBeInTheDocument();
-    // Nothing checked before a field is left.
+    // Nothing checked before a field is left, once a check at the opening would have ended.
+    await act(async () => {});
     expect(screen.queryAllByText(required)).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
     await waitFor(() =>
