@@ -162,7 +162,7 @@ describe('ChallengeEdit', () => {
     fireEvent.click(within(form).getByRole('button', { name: 'Enregistrer' }));
 
     expect(
-      await within(form).findByText('La description doit faire 2000 caractères au plus.'),
+      await within(form).findByText('La description doit faire 2 000 caractères au plus.'),
     ).toBeInTheDocument();
     expect(updates).toHaveLength(0);
 

@@ -216,7 +216,7 @@ describe('ActivityEdit', () => {
     fireEvent.change(distance, { target: { value: '10' } });
     fireEvent.click(screen.getByRole('link', { name: 'Annuler' }));
 
-    const dialog = await screen.findByRole('dialog', { name: 'Quitter la saisie ?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Quitter la saisie\u00a0?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Quitter' }));
     expect(await screen.findByText('Mes activités (page)')).toBeInTheDocument();
   });
@@ -519,7 +519,7 @@ describe('ActivityEdit', () => {
     });
 
     describe('no longer allowed by the change', () => {
-      const removal = (name = 'Retirer le WOD ?') => screen.findByRole('dialog', { name });
+      const removal = (name = 'Retirer le WOD\u00a0?') => screen.findByRole('dialog', { name });
 
       /**
        * The first change of `activity`, to yoga, refused with `code` naming
@@ -612,7 +612,7 @@ describe('ActivityEdit', () => {
             activity: both,
             wods: '',
           });
-          const dialog = await removal('Retirer les WOD ?');
+          const dialog = await removal('Retirer les WOD\u00a0?');
           expect(dialog).toHaveAccessibleDescription(
             /de ses WOD\.\s*Grace, Défi de décembre\.\s*Murph\.\s*.*scores de ces WOD/,
           );

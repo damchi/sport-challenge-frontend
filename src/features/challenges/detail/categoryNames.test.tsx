@@ -100,7 +100,7 @@ describe('useCategoryExplanation', () => {
 
   it('explains the double or nothing of a first missed minimum', async () => {
     expect(explain()('elimination', 'run')).toMatch(
-      /hausse\. Un premier minimum manqué donne un quitte ou double : la semaine suivante, il faut faire le double de l'objectif manqué, sinon on est éliminé de cette catégorie\. Une seule chance par défi ; manquer le minimum de la dernière semaine élimine directement\.$/,
+      /hausse\. Un premier minimum manqué donne un quitte ou double\u00a0: la semaine suivante, il faut faire le double de l'objectif manqué, sinon on est éliminé de cette catégorie\. Une seule chance par défi\u00a0; manquer le minimum de la dernière semaine élimine directement\.$/,
     );
     await i18n.changeLanguage('en');
     expect(explain()('elimination', 'run')).toMatch(
@@ -110,7 +110,7 @@ describe('useCategoryExplanation', () => {
 
   it('says the biggest total progress wins, after week 1', () => {
     expect(explain()('elimination', 'run', 1000, 'total_progress')).toMatch(
-      /du défi\. La plus forte progression gagne : chaque semaine, les km au-dessus de la semaine d'avant s'additionnent ; une semaine en dessous ne retire rien\.$/,
+      /du défi\. La plus forte progression gagne\u00a0: chaque semaine, les km au-dessus de la semaine d'avant s'additionnent\u00a0; une semaine en dessous ne retire rien\.$/,
     );
   });
 

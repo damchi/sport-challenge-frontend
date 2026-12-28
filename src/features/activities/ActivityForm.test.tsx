@@ -232,7 +232,7 @@ describe('ActivityForm', () => {
     await pick('Yoga');
     expect(within(summary).queryByText('Distance')).not.toBeInTheDocument();
     await pick('Autre');
-    type(screen.getByRole('textbox', { name: 'Quel sport ?' }), '  Padel ');
+    type(screen.getByRole('textbox', { name: 'Quel sport\u00a0?' }), '  Padel ');
     expect(within(summary).getByText('Padel')).toBeInTheDocument();
     // CrossFit without a CrossFit challenge: its duration.
     await pick('CrossFit');
@@ -253,7 +253,7 @@ describe('ActivityForm', () => {
     await pick('Course');
     fireEvent.click(screen.getByRole('link', { name: 'Annuler' }));
 
-    const dialog = await screen.findByRole('dialog', { name: 'Quitter la saisie ?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Quitter la saisie\u00a0?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Continuer la saisie' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByRole('radio', { name: 'Course' })).toBeChecked();
@@ -627,7 +627,7 @@ describe('ActivityForm', () => {
     expect(distanceField()).toHaveAccessibleDescription(
       "facultative Si tu l'indiques, l'activité compte aussi pour la distance.",
     );
-    expect(screen.queryByRole('textbox', { name: 'Quel sport ?' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Quel sport\u00a0?' })).not.toBeInTheDocument();
     fireEvent.click(save());
 
     await waitFor(() => expect(sent).toHaveLength(1));
@@ -738,7 +738,7 @@ describe('ActivityForm', () => {
       const sent = recordWith(() => recorded());
       renderForm();
       await fill({ sport: 'Autre', km: '' });
-      type(screen.getByRole('textbox', { name: 'Quel sport ?' }), 'Kayak');
+      type(screen.getByRole('textbox', { name: 'Quel sport\u00a0?' }), 'Kayak');
       expect(elevation()).not.toBeInTheDocument();
       type(distanceField(), '3');
       typeElevation('12');
@@ -771,7 +771,7 @@ describe('ActivityForm', () => {
     await fill({ sport: 'Autre', km: '' });
     expect(screen.getByText('facultative')).toBeInTheDocument();
     expect(screen.getByText(/compte aussi pour la distance/)).toBeInTheDocument();
-    const label = screen.getByRole('textbox', { name: 'Quel sport ?' });
+    const label = screen.getByRole('textbox', { name: 'Quel sport\u00a0?' });
     type(label, 'a');
     expect(await screen.findByText('Écris entre 2 et 40 caractères.')).toBeInTheDocument();
 
@@ -2252,7 +2252,8 @@ describe('ActivityForm', () => {
           start_interval_seconds: 180,
           parts: [{ rounds: 5, exercises: [{ name: 'Burpees', unit: 'reps', quantity: 10 }] }],
         };
-        const setField = (number: number, part = 'minutes') => field(`Série ${number} : ${part}`);
+        const setField = (number: number, part = 'minutes') =>
+          field(`Série ${number}\u00a0: ${part}`);
         const typeSets = (...times: string[]) =>
           times.forEach((time, index) => {
             const [minutesValue = '', secondsValue = ''] = time.split(':');

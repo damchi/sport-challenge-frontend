@@ -616,12 +616,12 @@
     "rx": "Rx",
     "scaled": "Scaled",
     "setTimes": {
-      "text": "Saisis le temps de chaque série : l'app les additionne, le plus petit total gagne.",
+      "text": "Saisis le temps de chaque série : l'app les additionne, le plus petit total gagne.",
       "notFinished": "Je n'ai pas fini toutes les séries à temps",
       "leaveEmpty": "Laisse vides les séries pas finies.",
       "set": "Série {{number}}",
-      "minutes": "Série {{number}} : minutes",
-      "seconds": "Série {{number}} : secondes",
+      "minutes": "Série {{number}} : minutes",
+      "seconds": "Série {{number}} : secondes",
       "unit": { "minutes": "min", "seconds": "s" },
       "total": "Total",
       "partialTotal": "Total ({{done}} sur {{count}})",
@@ -633,16 +633,16 @@
   },
   "wodResult": {
     "setTime": {
-      "required": "Saisis le temps de cette série, ou coche « Je n'ai pas fini toutes les séries à temps ».",
+      "required": "Saisis le temps de cette série, ou coche « Je n'ai pas fini toutes les séries à temps ».",
       "range": "Indique un temps entre 1 s et l'intervalle de départ, en minutes et secondes (59 s au plus)."
     },
     "max": {
-      "load": "Indique une charge de 0,5 à 1 000, au 0,5 près.",
+      "load": "Indique une charge de 0,5 à 1 000, au 0,5 près.",
       "height": "Indique une hauteur entière de 1 à 500 cm.",
       "inches": "Indique une hauteur de 0,5 à 200 pouces, au 0,5 près."
     },
-    "reps": "Indique un nombre entier de reps, de 0 à 10 000.",
-    "rounds": "Indique un nombre entier de tours, de 0 à 10 000.",
+    "reps": "Indique un nombre entier de reps, de 0 à 10 000.",
+    "rounds": "Indique un nombre entier de tours, de 0 à 10 000.",
     "minutes": "Indique un nombre entier de minutes réussies, au plus la durée de l'EMOM.",
     "time": {
       "range": "Indique un temps de 1 s à 240 min, en minutes et secondes (59 s au plus).",
@@ -693,7 +693,7 @@
         "required": "Choisis un sport."
       },
       "sportLabel": {
-        "label": "Quel sport ?",
+        "label": "Quel sport ?",
         "hint": "Entre 2 et 40 caractères.",
         "length": "Écris entre 2 et 40 caractères.",
         "characters": "Ce nom contient des caractères invisibles ou de contrôle. Retire-les."
@@ -717,9 +717,9 @@
         "minutes": "Minutes",
         "seconds": "Secondes",
         "hint": "Obligatoire, 24 h au plus.",
-        "invalid": "Indique des nombres entiers : 24 heures au plus, minutes et secondes de 0 à 59.",
+        "invalid": "Indique des nombres entiers : 24 heures au plus, minutes et secondes de 0 à 59.",
         "range": "Indique une durée entre 1 seconde et 24 heures.",
-        "future": "L'activité doit être terminée : son début plus sa durée dépasse l'heure actuelle.",
+        "future": "L'activité doit être terminée : son début plus sa durée dépasse l'heure actuelle.",
         "unitHours": "h",
         "unitMinutes": "min",
         "unitSeconds": "s",
@@ -734,14 +734,14 @@
         "tagOptional": "facultative",
         "hintOptional": "Si tu l'indiques, l'activité compte aussi pour la distance.",
         "required": "Indique la distance.",
-        "range": "Indique une distance en km, de 0,001 à 1000, avec 3 décimales au plus."
+        "range": "Indique une distance en km, de 0,001 à 1 000, avec 3 décimales au plus."
       },
       "elevation": {
         "label": "Dénivelé positif",
         "unitLong": "en mètres",
         "unit": "m",
         "tagOptional": "facultatif",
-        "range": "Indique un dénivelé en mètres, nombre entier de 0 à 20 000."
+        "range": "Indique un dénivelé en mètres, nombre entier de 0 à 20 000."
       },
       "serverInvalid": "Valeur refusée. Vérifie-la."
     },
@@ -761,19 +761,19 @@
       "scoresUntil": "Scores modifiables jusqu'à {{deadline}}."
     },
     "leave": {
-      "title": "Quitter la saisie ?",
-      "message": "Ta saisie n'est pas enregistrée : elle sera perdue.",
+      "title": "Quitter la saisie ?",
+      "message": "Ta saisie n'est pas enregistrée : elle sera perdue.",
       "confirm": "Quitter",
       "cancel": "Continuer la saisie"
     },
     "saved": {
       "title": "Activité enregistrée.",
-      "counts_one": "Elle compte dans {{count}} défi :",
-      "counts_many": "Elle compte dans {{count}} défis :",
-      "counts_other": "Elle compte dans {{count}} défis :",
+      "counts_one": "Elle compte dans {{count}} défi :",
+      "counts_many": "Elle compte dans {{count}} défis :",
+      "counts_other": "Elle compte dans {{count}} défis :",
       "none": "Elle ne compte encore dans aucun défi. Elle comptera dans un défi rejoint plus tard, si elle a lieu pendant ses dates.",
       "leaderboard": "Voir le classement",
-      "correctionRefused": "Elle avait déjà été enregistrée avec d'autres valeurs : ta correction n'a pas été appliquée. {{reason}}"
+      "correctionRefused": "Elle avait déjà été enregistrée avec d'autres valeurs : ta correction n'a pas été appliquée. {{reason}}"
     },
     "back": "Retour à mes activités",
     "backToChallenge": "Retour au défi"
@@ -797,23 +797,23 @@
       "busy": "Enregistrement…"
     },
     "saved": "Activité modifiée.",
-    "weekLocked": "Une semaine terminée dans un de tes défis bloque ce changement : la nouvelle date est dans une semaine terminée, ou la semaine de cette activité vient de se terminer. Vérifie la date de début.",
+    "weekLocked": "Une semaine terminée dans un de tes défis bloque ce changement : la nouvelle date est dans une semaine terminée, ou la semaine de cette activité vient de se terminer. Vérifie la date de début.",
     "removeWod": {
-      "title_one": "Retirer le WOD ?",
-      "title_many": "Retirer les WOD ?",
-      "title_other": "Retirer les WOD ?",
-      "scores_not_allowed_one": "Cette activité n'est plus du CrossFit : elle ne peut plus garder les scores de son WOD.",
-      "scores_not_allowed_many": "Cette activité n'est plus du CrossFit : elle ne peut plus garder les scores de ses WOD.",
-      "scores_not_allowed_other": "Cette activité n'est plus du CrossFit : elle ne peut plus garder les scores de ses WOD.",
+      "title_one": "Retirer le WOD ?",
+      "title_many": "Retirer les WOD ?",
+      "title_other": "Retirer les WOD ?",
+      "scores_not_allowed_one": "Cette activité n'est plus du CrossFit : elle ne peut plus garder les scores de son WOD.",
+      "scores_not_allowed_many": "Cette activité n'est plus du CrossFit : elle ne peut plus garder les scores de ses WOD.",
+      "scores_not_allowed_other": "Cette activité n'est plus du CrossFit : elle ne peut plus garder les scores de ses WOD.",
       "wod_other_week_one": "La nouvelle date de début n'est plus dans la semaine de ce WOD.",
       "wod_other_week_many": "La nouvelle date de début n'est plus dans la semaine de ces WOD.",
       "wod_other_week_other": "La nouvelle date de début n'est plus dans la semaine de ces WOD.",
       "wod_part_unavailable_one": "Ce WOD ne compte plus à cette date, ou tu ne fais plus partie de son défi.",
       "wod_part_unavailable_many": "Ces WOD ne comptent plus à cette date, ou tu ne fais plus partie de leur défi.",
       "wod_part_unavailable_other": "Ces WOD ne comptent plus à cette date, ou tu ne fais plus partie de leur défi.",
-      "details_one": "Pour enregistrer la modification, les scores de ce WOD seront supprimés ; l'activité reste. Garde le WOD pour corriger ta saisie.",
-      "details_many": "Pour enregistrer la modification, seuls les scores de ces WOD seront supprimés ; l'activité reste. Garde les WOD pour corriger ta saisie.",
-      "details_other": "Pour enregistrer la modification, seuls les scores de ces WOD seront supprimés ; l'activité reste. Garde les WOD pour corriger ta saisie.",
+      "details_one": "Pour enregistrer la modification, les scores de ce WOD seront supprimés ; l'activité reste. Garde le WOD pour corriger ta saisie.",
+      "details_many": "Pour enregistrer la modification, seuls les scores de ces WOD seront supprimés ; l'activité reste. Garde les WOD pour corriger ta saisie.",
+      "details_other": "Pour enregistrer la modification, seuls les scores de ces WOD seront supprimés ; l'activité reste. Garde les WOD pour corriger ta saisie.",
       "confirm_one": "Retirer le WOD et enregistrer",
       "confirm_many": "Retirer les WOD et enregistrer",
       "confirm_other": "Retirer les WOD et enregistrer",
@@ -898,7 +898,7 @@
       "bestResult": "{{rank}} en {{category}}",
       "bestResultNote": "ton meilleur résultat",
       "noMinimumWeek1": "Pas de minimum en semaine 1",
-      "doubleOrNothing": "Quitte ou double : {{minimum}} pour rester en lice"
+      "doubleOrNothing": "Quitte ou double : {{minimum}} pour rester en lice"
     }
   },
   "wizard": {
@@ -926,16 +926,16 @@
       },
       "description": {
         "label": "Description (facultative)",
-        "hint": "2000 caractères au plus.",
-        "length": "La description doit faire 2000 caractères au plus.",
+        "hint": "2 000 caractères au plus.",
+        "length": "La description doit faire 2 000 caractères au plus.",
         "characters": "La description contient un caractère invisible non autorisé."
       },
       "visibility": {
-        "label": "Qui peut voir le défi ?",
+        "label": "Qui peut voir le défi ?",
         "private": "Privé",
         "privateHint": "Seules les personnes invitées le voient et peuvent le rejoindre.",
         "public": "Public",
-        "publicHint": "Listé dans l'onglet Publics : tout le monde peut le voir et s'inscrire jusqu'à la fin de la première semaine.",
+        "publicHint": "Listé dans l'onglet Publics : tout le monde peut le voir et s'inscrire jusqu'à la fin de la première semaine.",
         "required": "Choisis la visibilité du défi."
       },
       "membersCanInvite": {
@@ -962,7 +962,7 @@
       },
       "timezone": {
         "label": "Fuseau horaire",
-        "hint": "Celui d'où tu lances le défi : les semaines y commencent et s'y terminent pour tout le monde.",
+        "hint": "Celui d'où tu lances le défi : les semaines y commencent et s'y terminent pour tout le monde.",
         "placeholder": "Choisis un fuseau",
         "option": "{{city}} — {{name}}",
         "optionWithCountry": "{{city}} — {{name}} · {{country}}",
@@ -987,7 +987,7 @@
         "hint": "L'élimination se joue dans ce sport.",
         "required": "Choisis le sport de référence.",
         "crossfit": "Un défi CrossFit a sa propre catégorie, le WOD. Elle est toujours incluse.",
-        "withoutDistance": "Sport sans distance : pas de distance cumulée, de D+ cumulé ni d'élimination, et pas de critère de distance, de D+ ou de sortie course au Grand prix."
+        "withoutDistance": "Sport sans distance : pas de distance cumulée, de D+ cumulé ni d'élimination, et pas de critère de distance, de D+ ou de sortie course au Grand prix."
       },
       "eliminationStep": {
         "label": "Hausse minimale d'une semaine à l'autre",
@@ -1011,7 +1011,7 @@
       },
       "minSession": {
         "label": "Durée minimale d'une séance (en min)",
-        "hint": "De 1 à 180 min : une séance plus courte ne compte pas.",
+        "hint": "De 1 à 180 min : une séance plus courte ne compte pas.",
         "range": "La durée minimale doit être un nombre entier de minutes, de 1 à 180."
       }
     },
@@ -1021,11 +1021,11 @@
       "weeks_one": "{{count}} semaine",
       "weeks_many": "{{count}} semaines",
       "weeks_other": "{{count}} semaines",
-      "reference": "Sport de référence : {{sport}}"
+      "reference": "Sport de référence : {{sport}}"
     },
     "categories": {
       "intro": "Chaque catégorie a son propre classement et son podium.",
-      "waiting": "Les sports doivent s'afficher avant de continuer : patiente ou réessaie.",
+      "waiting": "Les sports doivent s'afficher avant de continuer : patiente ou réessaie.",
       "time": {
         "name": "Temps cumulé",
         "explanation": "Le temps total de toutes les activités, tous sports confondus.",
@@ -1039,15 +1039,15 @@
         "realKm": "Chaque km compte pour 1 km."
       },
       "elimination": {
-        "explanation": "{{sport}} seulement, en distance réelle. Chaque semaine, il faut au moins égaler la semaine précédente plus une hausse. Un premier minimum manqué donne un quitte ou double : la semaine suivante, il faut faire le double de l'objectif manqué, sinon on est éliminé de cette catégorie. Une seule chance par défi ; manquer le minimum de la dernière semaine élimine directement.",
+        "explanation": "{{sport}} seulement, en distance réelle. Chaque semaine, il faut au moins égaler la semaine précédente plus une hausse. Un premier minimum manqué donne un quitte ou double : la semaine suivante, il faut faire le double de l'objectif manqué, sinon on est éliminé de cette catégorie. Une seule chance par défi ; manquer le minimum de la dernière semaine élimine directement.",
         "firstWeekMinimum": "En semaine 1, il faut au moins {{minimum}}, sauf si l'on arrive après le début du défi.",
         "firstWeekFree": "Pas d'élimination en semaine 1.",
-        "totalProgress": "La plus forte progression gagne : chaque semaine, les km au-dessus de la semaine d'avant s'additionnent ; une semaine en dessous ne retire rien.",
+        "totalProgress": "La plus forte progression gagne : chaque semaine, les km au-dessus de la semaine d'avant s'additionnent ; une semaine en dessous ne retire rien.",
         "example": "{{done}} en semaine {{week}} → au moins <b>{{needed}}</b> en semaine {{next}}",
         "exampleTitle": "Exemple"
       },
       "points": {
-        "explanation": "Chaque semaine, un classement par critère : les premiers marquent des points. Le total des points acquis fait le classement."
+        "explanation": "Chaque semaine, un classement par critère : les premiers marquent des points. Le total des points acquis fait le classement."
       },
       "elevation": {
         "name": "D+ cumulé",
@@ -1061,13 +1061,13 @@
       "membersCanInvite": "Les participants peuvent inviter",
       "creatorsInvite": "Seuls les créateurs invitent",
       "period": "Période",
-      "final": "Après la création, seuls le titre et la description pourront être modifiés : catégories, sport de référence, réglages, dates et visibilité seront figés.",
+      "final": "Après la création, seuls le titre et la description pourront être modifiés : catégories, sport de référence, réglages, dates et visibilité seront figés.",
       "finalWods": "Les WODs, eux, s'ajoutent et se modifient ensuite depuis le Programme.",
       "weeks_one": "Semaine {{weeks}}",
       "weeks_many": "Semaines {{weeks}}",
       "weeks_other": "Semaines {{weeks}}",
       "weekRange": "{{first}} à {{last}}",
-      "wodDay": "<b>{{day}}</b> : {{wods}}",
+      "wodDay": "<b>{{day}}</b> : {{wods}}",
       "noWod": "Pas encore de WOD",
       "noWodDetail": "À ajouter quand tu veux, depuis le Programme",
       "sections": {
@@ -1076,7 +1076,7 @@
         "categories": "Catégories"
       },
       "edit": "Modifier",
-      "editSection": "Modifier : {{section}}",
+      "editSection": "Modifier : {{section}}",
       "visibility": "Visibilité",
       "privateDetail": "Sur invitation seulement",
       "publicDetail": "Listé dans l'onglet Publics",
@@ -1092,7 +1092,7 @@
       "elevationDetail": "Tous sports, en mètres réels",
       "podium_5": "Top 5 · 10 à 2 points",
       "podium_10": "Top 10 · 25 à 1 point",
-      "criteria": "Critères : {{criteria}}",
+      "criteria": "Critères : {{criteria}}",
       "stepPerWeek": "+{{step}} par semaine",
       "allInvite": "Tous les participants",
       "creatorsOnly": "Seuls les créateurs",
