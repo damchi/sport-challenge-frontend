@@ -1032,7 +1032,6 @@
       "membersCanInvite": "Participants can invite",
       "creatorsInvite": "Only creators invite",
       "period": "Period",
-      "step": "Increment X: {{step}}",
       "final": "Once the challenge is created, only the title and description can be changed: categories, reference sport, settings, dates and visibility are fixed.",
       "finalWods": "The WODs, though, are added and changed later from the Program.",
       "weeks_one": "Week {{weeks}}",
@@ -1161,6 +1160,7 @@
       "elimination": "{{sport}} with elimination",
       "points": "Grand Prix",
       "eliminationGeneric": "Elimination",
+      "eliminationStep": "Minimum increase from one week to the next: {{step}}",
       "pointsParams": {
         "criteria": {
           "longest_duration": "Longest session by time",

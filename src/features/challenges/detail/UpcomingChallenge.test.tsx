@@ -337,7 +337,9 @@ describe('UpcomingChallenge', () => {
 
     const howToWin = (await screen.findByRole('heading', { name: 'Comment on gagne' }))
       .parentElement as HTMLElement;
-    expect(within(howToWin).getByText('Incrément X : 2 km')).toBeInTheDocument();
+    expect(
+      within(howToWin).getByText("Hausse minimale d'une semaine à l'autre : 2 km"),
+    ).toBeInTheDocument();
     expect(within(howToWin).getByText('Séance la plus longue en temps')).toBeInTheDocument();
     expect(
       within(howToWin).getByText(
