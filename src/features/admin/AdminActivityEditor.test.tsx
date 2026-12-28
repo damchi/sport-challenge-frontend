@@ -511,10 +511,10 @@ describe('AdminActivityEditor', () => {
       renderEditor(`/admin/users/${marie.id}/activities/new`);
       await fillSession();
       fireEvent.click(await screen.findByRole('checkbox', { name: /Murph/ }));
-      type(textbox('Série 1 : minutes'), '2');
-      type(textbox('Série 1 : secondes'), '18');
-      type(textbox('Série 2 : minutes'), '2');
-      type(textbox('Série 2 : secondes'), '24');
+      type(textbox('Série 1\u00a0: minutes'), '2');
+      type(textbox('Série 1\u00a0: secondes'), '18');
+      type(textbox('Série 2\u00a0: minutes'), '2');
+      type(textbox('Série 2\u00a0: secondes'), '24');
       fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
 
       await waitFor(() => expect(sent).toHaveLength(1));

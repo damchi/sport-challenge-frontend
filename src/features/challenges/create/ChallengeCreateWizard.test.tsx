@@ -224,10 +224,10 @@ describe('ChallengeCreateWizard', () => {
     type(description(), 'a'.repeat(2001));
 
     expect(
-      await screen.findByText('La description doit faire 2000 caractères au plus.'),
+      await screen.findByText('La description doit faire 2 000 caractères au plus.'),
     ).toBeInTheDocument();
     expect(description()).toHaveAccessibleDescription(
-      '2000 caractères au plus. La description doit faire 2000 caractères au plus.',
+      '2\u00a0000 caractères au plus. La description doit faire 2\u00a0000 caractères au plus.',
     );
   });
 
@@ -772,7 +772,7 @@ describe('ChallengeCreateWizard', () => {
       fireEvent.click(criterion('Nombre de séances'));
       expect(minSession()).toHaveValue(20);
       expect(minSession()).toHaveAccessibleDescription(
-        'De 1 à 180 min : une séance plus courte ne compte pas.',
+        'De 1 à 180 min\u00a0: une séance plus courte ne compte pas.',
       );
       fireEvent.click(criterion('Nombre de séances'));
       expect(minSession()).not.toBeInTheDocument();
@@ -1073,7 +1073,7 @@ describe('ChallengeCreateWizard', () => {
     it('goes back to a part of the recap, then on to the recap again without loss', async () => {
       await reachRecap();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Modifier : Dates' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier\u00a0: Dates' }));
 
       expect(
         await screen.findByRole('heading', { level: 2, name: 'Quand ça se passe' }),
@@ -1085,7 +1085,7 @@ describe('ChallengeCreateWizard', () => {
       await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
       expect(row('Élimination')).toHaveTextContent('+2,5 km par semaine');
 
-      fireEvent.click(screen.getByRole('button', { name: 'Modifier : Infos' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier\u00a0: Infos' }));
       expect(await screen.findByRole('heading', { level: 2, name: 'Le défi' })).toBeInTheDocument();
       expect(title()).toHaveValue('Défi de printemps');
     });
@@ -1447,8 +1447,8 @@ describe('ChallengeCreateWizard', () => {
             .getAllByRole('definition')
             .map((value) => value.textContent),
         ).toEqual([
-          '2 WODslundi 12 oct. : Fran, Cindy',
-          '1 WODlundi 26 oct. : Grace',
+          '2 WODslundi 12 oct.\u00a0: Fran, Cindy',
+          '1 WODlundi 26 oct.\u00a0: Grace',
           'Pas encore de WODÀ ajouter quand tu veux, depuis le Programme',
         ]);
         expect(
@@ -1463,7 +1463,7 @@ describe('ChallengeCreateWizard', () => {
           'sauf le titre, la description et les WODs',
         );
 
-        fireEvent.click(screen.getByRole('button', { name: 'Modifier : WODs' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier\u00a0: WODs' }));
         await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
       });
 
@@ -1732,7 +1732,7 @@ describe('ChallengeCreateWizard', () => {
           'Le WOD « Cindy » a été refusé. Corrige-le, puis réessaie.',
         ]);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Modifier : WODs' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier\u00a0: WODs' }));
         await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
         expect(marked()).toHaveLength(2);
         fireEvent.click(screen.getByRole('button', { name: 'Modifier le WOD Cindy' }));
@@ -1847,7 +1847,7 @@ describe('ChallengeCreateWizard', () => {
         await screen.findByText(`Le WOD « ${untitled} » a été refusé. Corrige-le, puis réessaie.`);
         expect(marked()).toHaveLength(1);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Modifier : WODs' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Modifier\u00a0: WODs' }));
         await screen.findByRole('heading', { level: 2, name: 'Les WODs' });
         fireEvent.click(screen.getByRole('button', { name: `Modifier le WOD ${untitled}` }));
         await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD' });
@@ -1961,7 +1961,7 @@ describe('ChallengeCreateWizard', () => {
     it('offers and sends the elimination for a one-week challenge', async () => {
       const bodies = answerCreation();
       await reachRecap({ distance: false });
-      fireEvent.click(screen.getByRole('button', { name: 'Modifier : Dates' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier\u00a0: Dates' }));
       await screen.findByRole('heading', { level: 2, name: 'Quand ça se passe' });
 
       type(weeks(), '1');
@@ -1971,7 +1971,7 @@ describe('ChallengeCreateWizard', () => {
       const elimination = screen.getByRole('switch', { name: 'Course avec élimination' });
       expect(elimination).toBeChecked();
       expect(elimination).toHaveAccessibleDescription(
-        /En semaine 1, il faut au moins 1\skm, sauf si l'on arrive après le début du défi\. La plus forte progression gagne : chaque semaine, les km au-dessus de la semaine d'avant s'additionnent ; une semaine en dessous ne retire rien\.$/,
+        /En semaine 1, il faut au moins 1\skm, sauf si l'on arrive après le début du défi\. La plus forte progression gagne\u00a0: chaque semaine, les km au-dessus de la semaine d'avant s'additionnent\u00a0; une semaine en dessous ne retire rien\.$/,
       );
       next();
       await screen.findByRole('heading', { level: 2, name: 'Tout vérifier' });
