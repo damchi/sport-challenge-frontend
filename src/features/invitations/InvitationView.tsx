@@ -114,8 +114,17 @@ function JoinedInvitation({ token, challengeId }: { token: string; challengeId: 
     else if (already) void navigate(challengePath(challengeId), { replace: true });
   }, [joinedId, already, challengeId, navigate]);
 
-  // On the way: to the challenge, or to onboarding (the profile reloads).
-  if (already || code === 'profile_incomplete') return <Loading />;
+  // On the way to the challenge.
+  if (already) return <Loading />;
+  // The profile was read again before this error came: incomplete, the gate has
+  // left for onboarding. Still here, it failed or says complete: try again.
+  if (code === 'profile_incomplete') {
+    return (
+      <div className="mt-6">
+        <ErrorState error={undefined} onRetry={() => mutate(token)} />
+      </div>
+    );
+  }
   if (isInvalid(accept.error)) return <InvalidInvitation />;
   if (accept.error instanceof ApiError && isRefusal(accept.error, (key) => i18n.exists(key))) {
     const { key, values } = errorMessage(accept.error, (candidate) => i18n.exists(candidate));
