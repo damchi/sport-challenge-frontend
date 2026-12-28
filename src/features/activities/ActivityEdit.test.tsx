@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -37,21 +37,20 @@ const run: Activity = {
   locked: false,
 };
 
-/** The list answers these pages, one per cursor (none, then "2"...). */
-function listing(...pages: Activity[][]) {
-  const cursors: (string | null)[] = [];
+/** The user has these activities, read in one list page or one by one: the ids asked for. */
+function listing(items: Activity[]) {
+  const asked: string[] = [];
   server.use(
-    http.get('*/api/v1/me/activities', ({ request }) => {
-      const cursor = new URL(request.url).searchParams.get('cursor');
-      cursors.push(cursor);
-      const index = cursor === null ? 0 : Number(cursor) - 1;
-      return HttpResponse.json<ActivityPage>({
-        items: pages[index] ?? [],
-        next_cursor: index + 1 < pages.length ? String(index + 2) : null,
-      });
+    http.get('*/api/v1/me/activities', () =>
+      HttpResponse.json<ActivityPage>({ items, next_cursor: null }),
+    ),
+    http.get('*/api/v1/activities/:activityId', ({ params }) => {
+      asked.push(String(params.activityId));
+      const activity = items.find((item) => item.id === params.activityId);
+      return activity ? HttpResponse.json<Activity>(activity) : refusal('activity_not_found', 404);
     }),
   );
-  return cursors;
+  return asked;
 }
 
 /**
@@ -124,7 +123,7 @@ describe('ActivityEdit', () => {
       fireEvent.change(minutes, { target: { value: '50' } });
 
       server.use(
-        http.get('*/api/v1/me/activities', () => failure(status)),
+        http.get('*/api/v1/activities/:activityId', () => failure(status)),
         http.get('*/api/v1/challenges', () => failure(status)),
         http.get('*/api/v1/sports', () => failure(status)),
       );
@@ -153,20 +152,18 @@ describe('ActivityEdit', () => {
     expect(await screen.findByRole('radio', { name: 'Course' })).toBeChecked();
   });
 
-  it('finds an activity beyond the first page, by 100, whatever size the list shows', async () => {
-    localStorage.setItem('sport-challenge:page-size:activities', '10');
-    const limits: (string | null)[] = [];
+  it('reads that activity only, in one request', async () => {
+    const paths: string[] = [];
     server.events.on('request:start', ({ request }) => {
-      const url = new URL(request.url);
-      if (url.pathname.endsWith('/me/activities')) limits.push(url.searchParams.get('limit'));
+      const { pathname } = new URL(request.url);
+      if (pathname.includes('/activities')) paths.push(pathname);
     });
-    const cursors = listing([{ ...run, id: '00000000-0000-4000-8000-0000000001b2' }], [run]);
+    listing([{ ...run, id: '00000000-0000-4000-8000-0000000001b2' }, run]);
     renderEdit();
 
     try {
       expect(await screen.findByRole('radio', { name: 'Course' })).toBeChecked();
-      expect(cursors).toEqual([null, '2']);
-      expect(limits).toEqual(['100', '100']);
+      expect(paths).toEqual([`/api/v1/activities/${RUN_ID}`]);
     } finally {
       server.events.removeAllListeners();
     }
@@ -238,11 +235,8 @@ describe('ActivityEdit', () => {
   it('shows it locked once the server says so after a refusal', async () => {
     let refused = false;
     server.use(
-      http.get('*/api/v1/me/activities', () =>
-        HttpResponse.json<ActivityPage>({
-          items: [{ ...run, locked: refused }],
-          next_cursor: null,
-        }),
+      http.get('*/api/v1/activities/:activityId', () =>
+        HttpResponse.json<Activity>({ ...run, locked: refused }),
       ),
     );
     replaceWith(() => {
@@ -780,13 +774,30 @@ describe('ActivityEdit', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('looks for the activity in the next pages', async () => {
-    const other = { ...run, id: '00000000-0000-4000-8000-0000000009a1' };
-    const cursors = listing([other], [run]);
-    renderEdit();
+  it('opens with its values of now, not those read before', async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setDefaultOptions({ queries: { retry: false, gcTime: 60_000, staleTime: 60_000 } });
+    listing([run]);
+    renderEdit(RUN_ID, queryClient);
+    expect(await screen.findByRole('textbox', { name: 'Minutes' })).toHaveValue('45');
+    cleanup();
 
-    expect(await screen.findByRole('radio', { name: 'Course' })).toBeChecked();
-    expect(cursors).toEqual([null, '2']);
+    listing([{ ...run, duration_seconds: 3000 }]);
+    renderEdit(RUN_ID, queryClient);
+
+    expect(await screen.findByRole('textbox', { name: 'Minutes' })).toHaveValue('50');
+  });
+
+  it('says it is gone once reading it again answers so', async () => {
+    listing([run]);
+    const queryClient = createTestQueryClient();
+    renderEdit(RUN_ID, queryClient);
+    await screen.findByRole('radio', { name: 'Course' });
+
+    listing([]);
+    await refreshAll(queryClient);
+
+    expect(screen.getByText("Cette activité n'existe pas ou plus.")).toBeInTheDocument();
   });
 
   it('says so when the user has no such activity', async () => {
@@ -798,10 +809,10 @@ describe('ActivityEdit', () => {
   });
 
   it('asks nothing of the API for an id that cannot be one', async () => {
-    const cursors = listing([run]);
+    const asked = listing([run]);
     renderEdit('not-an-id');
 
     expect(await screen.findByText("Cette activité n'existe pas ou plus.")).toBeInTheDocument();
-    await waitFor(() => expect(cursors).toEqual([]));
+    await waitFor(() => expect(asked).toEqual([]));
   });
 });

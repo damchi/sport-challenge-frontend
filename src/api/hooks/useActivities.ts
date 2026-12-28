@@ -35,6 +35,26 @@ export function useMyActivities(sport: string | undefined, size: PageSize) {
 }
 
 /**
+ * One activity of the user, as their list gives it; 404 `activity_not_found`
+ * otherwise. Never opened from the cache: its form takes its values once.
+ */
+export function useMyActivity(activityId: string) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.activities.one(activityId),
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const { data } = await client.GET('/api/v1/activities/{activityId}', {
+        params: { path: { activityId } },
+        signal,
+      });
+      if (!data) throw new Error('Empty activity');
+      return data;
+    },
+  });
+}
+
+/**
  * The user's activities started in `[from, to)`, every page, each with its
  * WOD results. Waits while a bound is not known.
  */
