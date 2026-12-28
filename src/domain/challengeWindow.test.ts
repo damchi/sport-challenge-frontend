@@ -15,6 +15,8 @@ describe('isTimeZone', () => {
     expect(isTimeZone('America/Toronto')).toBe(true);
     expect(isTimeZone('UTC')).toBe(true);
     expect(isTimeZone('Mars/Olympus_Mons')).toBe(false);
+    expect(isTimeZone('+05:00')).toBe(false);
+    expect(isTimeZone('-0500')).toBe(false);
     expect(isTimeZone('')).toBe(false);
   });
 });
