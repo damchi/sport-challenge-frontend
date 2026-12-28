@@ -58,6 +58,7 @@ describe('scaledRefusesUnit', () => {
     ['another base exercise with it', { code: 'run' }, ['meters', 'reps'], false],
     ['a base exercise not listed', { code: 'run' }, undefined, true],
     ['the same exercise', {}, undefined, false],
+    ['an exercise of the user', { name: 'Sled' }, undefined, false],
     ['no scaled version', undefined, undefined, false],
   ])('%s: %o, %o', (_, scaled, units, expected) => {
     expect(scaledRefusesUnit(scaled, units, 'reps')).toBe(expected);

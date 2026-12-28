@@ -196,7 +196,7 @@ export function scaledAsks(
  * « Le même », as the server would refuse it.
  */
 export function scaledRefusesUnit<Unit extends string>(
-  scaled: { code?: string } | undefined,
+  scaled: { code?: string; name?: string } | undefined,
   units: readonly Unit[] | undefined,
   unit: Unit,
 ): boolean {
