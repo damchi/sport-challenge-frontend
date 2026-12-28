@@ -296,7 +296,6 @@
   },
   "recompute": {
     "none": "This change touches no ranking.",
-    "challenge": "Challenge",
     "noBefore": "No ranking before: the challenge is deleted.",
     "noAfter": "No ranking after: the challenge will be deleted.",
     "participant": "Participant",

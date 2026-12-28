@@ -1,7 +1,6 @@
 import { ArrowLeft, ArrowRight, Check, Info } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAdminChallenge } from '../../api/hooks/admin/useAdminChallenges';
 import {
   useAdminCorrection,
   type AdminCorrection,
@@ -27,13 +26,6 @@ type Step = 'input' | 'preview' | 'reason';
 export interface PreviewOutcome {
   onShown: () => void;
   onRefused: (error: unknown) => void;
-}
-
-/** The title of a challenge the change touches, from its admin sheet. */
-function ChallengeTitle({ challengeId }: { challengeId: string }) {
-  const { t } = useTranslation();
-  const challenge = useAdminChallenge(challengeId);
-  return <>{challenge.data?.title ?? t('admin.recompute.challenge')}</>;
 }
 
 const STEPS = [
@@ -250,12 +242,7 @@ export function RecomputeFlow({
               <span className="font-bold">
                 {t('admin.recompute.touched', { count: touched.length })}
               </span>{' '}
-              {touched.map((challenge, index) => (
-                <span key={challenge.challenge_id}>
-                  {index > 0 && ', '}
-                  <ChallengeTitle challengeId={challenge.challenge_id} />
-                </span>
-              ))}
+              {touched.map(({ title }) => title).join(', ')}
             </p>
           )
         }
