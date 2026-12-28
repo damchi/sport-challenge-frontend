@@ -1088,6 +1088,28 @@ describe('WodCreate', () => {
         );
       });
 
+      it('sends no load typed before an exercise without one is created', async () => {
+        const sent = await forTime('Back squats');
+        type('Reps, hommes, Back squats', '100');
+        addScaled('Back squats');
+        type('Charge en Scaled, hommes, Back squats', '95');
+        fireEvent.change(scaledExercise('Back squats'), { target: { value: 'create' } });
+        const sheet = within(await screen.findByRole('dialog', { name: 'Créer un exercice' }));
+        fireEvent.change(sheet.getByRole('textbox', { name: "Nom de l'exercice" }), {
+          target: { value: 'Air squats' },
+        });
+        fireEvent.click(sheet.getByRole('button', { name: "Créer l'exercice" }));
+        await waitFor(() => expect(scaledExercise('Back squats')).toHaveDisplayValue('Air squats'));
+        expect(
+          screen.queryByRole('textbox', { name: 'Charge en Scaled, hommes, Back squats' }),
+        ).toBeNull();
+        publish();
+        await waitFor(() => expect(sent).toHaveBeenCalled());
+        expect(sent.mock.lastCall?.[0].parts[0].exercises[0].scaled).toEqual({
+          name: 'Air squats',
+        });
+      });
+
       it('removes the box by its cross, and in a Max', async () => {
         await forTime('Back squats');
         addScaled('Back squats');
