@@ -25,7 +25,8 @@ import { divisionError, fieldErrors } from './profileErrors';
 export function OnboardingForm({ me }: { me: Me }) {
   const { t, i18n } = useTranslation();
   const updateMe = useUpdateMe();
-  const [formError, setFormError] = useState<string>();
+  // Translated when shown: it follows a change of language.
+  const [formError, setFormError] = useState<ReturnType<typeof errorMessage>>();
   const languageChoice = useLanguageChoice();
   const {
     register,
@@ -61,11 +62,11 @@ export function OnboardingForm({ me }: { me: Me }) {
           setError(field, { message }, { shouldFocus: index === 0 }),
         );
       } else {
-        const { key, values } =
+        setFormError(
           error instanceof ApiError
             ? errorMessage(error, (candidate) => i18n.exists(candidate))
-            : { key: 'errors.unknown', values: {} };
-        setFormError(t(key, values));
+            : { key: 'errors.unknown', values: {} },
+        );
       }
     }
   };
@@ -169,7 +170,7 @@ export function OnboardingForm({ me }: { me: Me }) {
       <div>
         {formError && (
           <p role="alert" className="mb-4 text-sm text-risk-fg">
-            {formError}
+            {t(formError.key, formError.values)}
           </p>
         )}
         <button
