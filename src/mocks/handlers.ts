@@ -1500,6 +1500,7 @@ export const handlers = [
       started_at: body.started_at,
       duration_seconds: body.duration_seconds,
       distance_meters: distance,
+      elevation_gain_meters: body.elevation_gain_meters ?? null,
       speed_mps: distance === null ? null : distance / body.duration_seconds,
       pace_seconds_per_km: distance === null ? null : body.duration_seconds / (distance / 1000),
     });
@@ -1520,11 +1521,12 @@ export const handlers = [
     if (body.wods?.length && body.reference_sport !== 'crossfit') return validationFailed('wods');
     if ((body.wods?.length ?? 0) > 50) return validationFailed('wods');
     const { startsAt, endsAt } = challengeWindow(body.start_date, body.weeks, body.timezone);
+    const points = body.categories?.points;
     return HttpResponse.json<Challenge>(
       {
         id: '00000000-0000-4000-8000-000000000001',
         title: body.title.trim(),
-        description: body.description ?? '',
+        description: body.description || null,
         visibility: body.visibility,
         members_can_invite: body.members_can_invite ?? false,
         timezone: body.timezone,
@@ -1550,6 +1552,22 @@ export const handlers = [
                   },
                 },
               ]
+            : []),
+          ...(points
+            ? [
+                {
+                  type: 'points' as const,
+                  position: 4,
+                  params: {
+                    criteria: points.criteria,
+                    podium: points.podium,
+                    min_session_seconds: (points.min_session_minutes ?? 20) * 60,
+                  },
+                },
+              ]
+            : []),
+          ...(body.categories?.cumulative_elevation
+            ? [{ type: 'cumulative_elevation' as const, position: 5, params: {} }]
             : []),
         ],
         // A CrossFit challenge: the one of the mocks, with its own categories.
