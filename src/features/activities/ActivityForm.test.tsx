@@ -242,10 +242,9 @@ describe('ActivityForm', () => {
     expect(within(summary).queryByText('Présence')).not.toBeInTheDocument();
   });
 
-  it('asks before leaving a changed entry', async () => {
+  it('leaves at once when nothing was entered', async () => {
     renderForm();
     fireEvent.click(await screen.findByRole('link', { name: 'Annuler' }));
-    // Nothing entered: it leaves at once.
     expect(await screen.findByText('Mes activités (page)')).toBeInTheDocument();
   });
 
@@ -1293,7 +1292,6 @@ describe('ActivityForm', () => {
           'Check the WODs done during this session, as many as you like in each CrossFit challenge.',
         ),
       ).toBeInTheDocument();
-      await act(() => i18n.changeLanguage('fr'));
     });
 
     it('speaks of no attendance in the summary once the WODs show', async () => {
@@ -1816,7 +1814,6 @@ describe('ActivityForm', () => {
         expect(within(screen.getByRole('region', { name })).getByRole('alert')).toHaveTextContent(
           "This activity's WOD is in a different week from its start date. Check the date.",
         );
-        await act(() => i18n.changeLanguage('fr'));
       });
 
       it('asks for a result of each WOD checked, or to uncheck it', async () => {
@@ -2428,7 +2425,6 @@ describe('ActivityForm', () => {
           "This date's week is over in this challenge: the session can no longer be recorded " +
             'in it. Check the start date.',
         );
-        await act(() => i18n.changeLanguage('fr'));
       });
     });
 
@@ -2488,7 +2484,6 @@ describe('ActivityForm', () => {
       await waitFor(() => expect(titles()).toEqual(['Hiver à la box']));
       await act(() => i18n.changeLanguage('en'));
       expect(screen.getByRole('region', { name: 'WOD scores' })).toBeInTheDocument();
-      await act(() => i18n.changeLanguage('fr'));
     });
   });
 

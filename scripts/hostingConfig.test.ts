@@ -73,7 +73,9 @@ describe('contentSecurityPolicy', () => {
 
 describe('hostingConfig', () => {
   const { hosting } = hostingConfig(env, html);
-  const rewrite = new RegExp(hosting.rewrites[0].regex);
+  const [first] = hosting.rewrites;
+  if (!first) throw new Error('No rewrite');
+  const rewrite = new RegExp(first.regex);
 
   // The deploy workflow refuses any other key (step "Check firebase.json").
   it('writes only the keys the deploy workflow accepts', () => {

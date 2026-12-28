@@ -117,8 +117,8 @@ export function answerLeaderboard(
     (category) =>
       (!asked || category.type === asked) && (!division || category.division === division),
   );
-  // A CrossFit challenge (WOD) has no overall ranking.
-  const crossfit = categories.some(({ type }) => type === 'wod');
+  // A CrossFit challenge (WOD alone, or none given) has no overall ranking.
+  const crossfit = categories.every(({ type }) => type === 'wod');
   const overall = crossfit ? null : overallOf(categories);
   return {
     computed_at: computedAt,

@@ -365,6 +365,34 @@ describe('AdminUserSheet', () => {
     ]);
   });
 
+  it('says why the preview of a deletion was refused, and offers none', async () => {
+    const sent: unknown[] = [];
+    server.use(
+      http.delete('*/api/v1/admin/activities/:activityId', async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json(
+          { error: { code: 'activity_not_found', message: 'gone' } },
+          { status: 404 },
+        );
+      }),
+    );
+    renderSheet(marie.id);
+
+    const card = (await activityCards())[5];
+    if (!card) throw new Error('No card');
+    openMenu(card);
+    fireEvent.click(within(card).getByRole('button', { name: 'Supprimer' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Cette activité n'existe plus : elle a peut-être été supprimée entre-temps.",
+    );
+    expect(screen.queryByText('gone')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Continuer' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // The preview alone.
+    expect(sent).toEqual([{ dry_run: true }]);
+  });
+
   it('offers no change to the activities of a deleted account', async () => {
     renderSheet(deleted.id);
     await screen.findByText("Ce compte n'a aucune activité.");

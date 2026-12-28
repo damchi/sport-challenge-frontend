@@ -1,6 +1,6 @@
 // Checks of the translation files: the same keys in every language, and every
-// plural form a language needs. Plural keys are compared by their base key,
-// since languages need different forms (French has `many`, English not).
+// plural form a language needs. Plural keys are compared by their base key and
+// kind, since languages need different forms (French has `many`, English not).
 // Ordinal keys (`rank_ordinal_one`, i18next's `ordinal: true`) need the
 // language's ordinal forms (English has `two` and `few`, French not).
 
@@ -14,11 +14,16 @@ function keyPaths(messages: unknown, prefix = ''): string[] {
   );
 }
 
+/** The keys, a plural one once, with its kind: the code asks for a count or not. */
 function baseKeys(messages: unknown): Set<string> {
-  return new Set(keyPaths(messages).map((path) => path.replace(PLURAL_SUFFIX, '')));
+  return new Set(
+    keyPaths(messages).map((path) =>
+      path.replace(ORDINAL_SUFFIX, ' (ordinal)').replace(PLURAL_SUFFIX, ' (plural)'),
+    ),
+  );
 }
 
-/** Keys of `reference` that `other` lacks, plural forms compared by base key. */
+/** Keys of `reference` that `other` lacks, or has of another kind (simple, plural, ordinal). */
 export function missingKeys(reference: unknown, other: unknown): string[] {
   const present = baseKeys(other);
   return [...baseKeys(reference)].filter((key) => !present.has(key)).sort();

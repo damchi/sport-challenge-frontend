@@ -112,7 +112,10 @@ describe('AdminChallengeLifecycle', () => {
   it('says in the dialog why a deletion was refused', async () => {
     serveChallenge(
       false,
-      HttpResponse.json({ code: 'challenge_not_found', message: 'gone' }, { status: 404 }),
+      HttpResponse.json(
+        { error: { code: 'challenge_not_found', message: 'gone' } },
+        { status: 404 },
+      ),
     );
     renderSheet();
 
@@ -120,7 +123,9 @@ describe('AdminChallengeLifecycle', () => {
     const dialog = screen.getByRole('dialog', { name: 'Supprimer le défi ?' });
     giveReason(dialog, 'Supprimer le défi');
 
-    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      "Ce défi n'existe pas ou tu n'y as pas accès.",
+    );
     expect(within(dialog).queryByText('gone')).toBeNull();
   });
 
@@ -140,13 +145,18 @@ describe('AdminChallengeLifecycle', () => {
   it('says by its button why the preview of a restore was refused', async () => {
     serveChallenge(
       true,
-      HttpResponse.json({ code: 'challenge_not_found', message: 'gone' }, { status: 404 }),
+      HttpResponse.json(
+        { error: { code: 'challenge_not_found', message: 'gone' } },
+        { status: 404 },
+      ),
     );
     renderSheet();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Restaurer le défi' }));
 
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Ce défi n'existe pas ou tu n'y as pas accès.",
+    );
     expect(screen.queryByText('gone')).toBeNull();
     expect(screen.queryByRole('heading', { level: 2, name: 'Aperçu des changements' })).toBeNull();
   });
