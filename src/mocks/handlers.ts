@@ -644,7 +644,7 @@ const mockLeaderboard = {
   categories: [
     // Seconds; the first two are tied.
     mockRanking('cumulative_time', (index) => (index < 2 ? 36_000 : 30_000 - index * 600)),
-    // Meters; the second and third are tied.
+    // Meters; the first three are tied.
     mockRanking('cumulative_distance', (index) => 52_300 - Math.max(index, 2) * 1_000),
     mockRanking('elimination', (index) => 30_000 - index * 750),
   ],

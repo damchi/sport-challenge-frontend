@@ -33,9 +33,9 @@ export const CROSSFIT = 'crossfit';
 
 /**
  * Sports the challenge may be run in: those whose distance is required or
- * none, never the free "other" nor CrossFit (API
- * contract, `reference_sport`), but for `kept`, the reference the challenge
- * already has (admin settings) or CrossFit at creation. Catalogue order.
+ * none, never the free "other" (API contract, `reference_sport`). CrossFit
+ * only as `kept`: the reference the challenge already has (admin settings),
+ * or what the creation passes to offer it. Catalogue order.
  */
 export function referenceSports<S extends CatalogueSport>(
   sports: readonly S[],
