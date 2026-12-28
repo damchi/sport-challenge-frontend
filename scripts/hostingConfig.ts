@@ -19,17 +19,33 @@ export function inlineScriptHashes(html: string): string[] {
   );
 }
 
+/**
+ * The origin of an https address, its host a full name: anything else would
+ * be published, then stop the app at its startup (src/lib/config.ts).
+ */
 function origin(address: string, name: string): string {
+  let url: URL | undefined;
   try {
-    return new URL(address).origin;
+    url = new URL(address);
   } catch {
-    throw new Error(`${name} is not an address: ${address}`);
+    url = undefined;
   }
+  // `new URL` accepts a leading space or HTTPS://, which the app refuses.
+  if (!url || !address.startsWith('https://') || !url.hostname.includes('.')) {
+    throw new Error(`${name} is not an https address: ${address}`);
+  }
+  return url.origin;
 }
 
 /** The policy of every page: only this site, the API, Auth0 and Sentry. */
 export function contentSecurityPolicy(env: HostingEnv, scriptHashes: string[]): string {
   const api = origin(env.VITE_API_URL, 'VITE_API_URL');
+  // A bare host name, as the app requires it (src/lib/config.ts).
+  if (!/^[a-z0-9.-]+$/i.test(env.VITE_AUTH0_DOMAIN)) {
+    throw new Error(
+      `VITE_AUTH0_DOMAIN must be a host name, without protocol: ${env.VITE_AUTH0_DOMAIN}`,
+    );
+  }
   const auth0 = origin(`https://${env.VITE_AUTH0_DOMAIN}`, 'VITE_AUTH0_DOMAIN');
   // Errors go to the host of the DSN (https://key@o1.ingest.sentry.io/2).
   const sentry = env.VITE_SENTRY_DSN ? [origin(env.VITE_SENTRY_DSN, 'VITE_SENTRY_DSN')] : [];
