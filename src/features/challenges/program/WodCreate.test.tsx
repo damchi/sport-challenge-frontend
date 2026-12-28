@@ -665,6 +665,18 @@ describe('WodCreate', () => {
         expect(screen.getByRole('button', { name: /^1\. .*Row/ })).toBeVisible();
       });
 
+      it('offers every unit of a Max whose part shown is empty, whatever the hidden ones', async () => {
+        await forTime('Thrusters');
+        type('Charge, hommes, Thrusters', '43');
+        fireEvent.click(screen.getByRole('radio', { name: 'AMRAP' }));
+        // An empty part, first.
+        fireEvent.click(screen.getByRole('button', { name: 'Ajouter une partie avant les tours' }));
+        fireEvent.click(screen.getByRole('radio', { name: 'Max' }));
+        expect(screen.getByRole('button', { name: "Choisir l'exercice" })).toBeVisible();
+        const units = within(screen.getByRole('group', { name: 'Résultat en' }));
+        expect(units.getAllByRole('radio')).toHaveLength(4);
+      });
+
       it('sends the first part only with another type, the others back with a For Time', async () => {
         const sent = await forTime('Run');
         type('Distance, hommes, Run', '1000');
