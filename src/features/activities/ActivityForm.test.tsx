@@ -1659,13 +1659,80 @@ describe('ActivityForm', () => {
           return { sent, patched };
         }
 
-        it('sends the result by a change, the entry otherwise the same', async () => {
+        it('sends no change when the same entry comes again, its result included', async () => {
           await chooseFran();
           const { sent, patched } = echoedAfterNoAnswer();
           type(minutes(), '45');
           type(total(), '100');
           fireEvent.click(save());
           await screen.findByRole('alert');
+          fireEvent.click(save());
+
+          expect(await screen.findByText('Activité enregistrée.')).toBeInTheDocument();
+          expect(sent.map(({ key }) => key)).toEqual([KEY, KEY]);
+          expect(patched).toHaveLength(0);
+        });
+
+        it('tries the change of the result again when it fails, without speaking of other values', async () => {
+          await chooseFran();
+          const { patched } = echoedAfterNoAnswer();
+          server.use(
+            http.patch(
+              '*/api/v1/activities/:activityId',
+              () =>
+                HttpResponse.json(
+                  { error: { code: 'internal_error', message: 'Boom' } },
+                  { status: 500 },
+                ),
+              { once: true },
+            ),
+          );
+          type(minutes(), '45');
+          type(total(), '100');
+          fireEvent.click(save());
+          await screen.findByRole('alert');
+          type(total(), '90');
+          fireEvent.click(save());
+          await screen.findByText(/momentanément indisponible/);
+          expect(screen.queryByText(/avec d'autres valeurs/)).not.toBeInTheDocument();
+
+          fireEvent.click(save());
+          expect(await screen.findByText('Activité enregistrée.')).toBeInTheDocument();
+          expect(patched).toHaveLength(1);
+          expect(patched[0]?.wod_results).toEqual([{ wod_id: 'fran', rx: false, reps: 90 }]);
+        });
+
+        it('sends the first result by a change once the change to another got no clear answer', async () => {
+          await chooseFran();
+          const { patched } = echoedAfterNoAnswer();
+          server.use(
+            http.patch('*/api/v1/activities/:activityId', () => HttpResponse.error(), {
+              once: true,
+            }),
+          );
+          type(minutes(), '45');
+          for (const reps of ['100', '90']) {
+            type(total(), reps);
+            fireEvent.click(save());
+            await waitFor(() => expect(save()).toBeEnabled());
+            await screen.findByRole('alert');
+          }
+          type(total(), '100');
+          fireEvent.click(save());
+
+          expect(await screen.findByText('Activité enregistrée.')).toBeInTheDocument();
+          expect(patched).toHaveLength(1);
+          expect(patched[0]?.wod_results).toEqual([{ wod_id: 'fran', rx: false, reps: 100 }]);
+        });
+
+        it('sends the result by a change, the entry otherwise the same', async () => {
+          await chooseFran();
+          const { sent, patched } = echoedAfterNoAnswer();
+          type(minutes(), '45');
+          type(total(), '90');
+          fireEvent.click(save());
+          await screen.findByRole('alert');
+          type(total(), '100');
           fireEvent.click(save());
 
           expect(await screen.findByText('Activité enregistrée.')).toBeInTheDocument();
