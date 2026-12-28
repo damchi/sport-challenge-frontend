@@ -326,7 +326,7 @@
   },
   "wodRanking": {
     "title": "WOD ranking",
-    "rx": "Rx comes before Scaled.",
+    "rx": "Rx always ranks ahead of Scaled.",
     "score": "Result:",
     "empty": "No one has a result in this ranking yet.",
     "provisional": "provisional points",
@@ -361,12 +361,12 @@
     "load": {
       "label": "Load",
       "unitLabel": "Load unit, {{name}}",
-      "range": "Enter a load from 0.5 to 1,000, to the nearest 0.5."
+      "range": "Enter a load from 0.5 to 1,000, in steps of 0.5."
     },
     "height": {
       "label": "Height",
       "unitLabel": "Height unit, {{name}}",
-      "rangeIn": "Enter a height from 0.5 to 200 in, to the nearest 0.5.",
+      "rangeIn": "Enter a height from 0.5 to 200 inches, in steps of 0.5.",
       "rangeCm": "Enter a height from 1 to 500 cm, as a whole number."
     },
     "units": {
@@ -542,7 +542,6 @@
       "button": "Delete the WOD",
       "title": "Delete this WOD?",
       "message": "It disappears from every participant's program. This can't be undone.",
-      "scored": "A result of this WOD already counts: the WOD can't be deleted anymore.",
       "wod_scored": "A result of this WOD already counts: it can't be deleted anymore.",
       "week_locked": "The week of this WOD is over: it can't be deleted anymore."
     },

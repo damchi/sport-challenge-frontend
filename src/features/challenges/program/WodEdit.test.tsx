@@ -168,7 +168,7 @@ describe('WodEdit', () => {
     );
     expect(screen.queryByRole('button', { name: /^Supprimer/ })).not.toBeInTheDocument();
     expect(
-      screen.getByText(/Un résultat de ce WOD compte déjà : le WOD ne se/),
+      screen.getByText(/Un résultat de ce WOD compte déjà : il ne se supprime plus/),
     ).toBeInTheDocument();
     const formats = screen.getByRole('group', { name: 'Type du WOD' });
     expect(formats).toHaveAccessibleDescription(
@@ -594,7 +594,7 @@ describe('WodEdit', () => {
       'Un résultat de ce WOD compte déjà : il ne se supprime plus.',
     );
     expect(
-      await screen.findByText(/Un résultat de ce WOD compte déjà : le WOD ne se/),
+      await screen.findByText(/Un résultat de ce WOD compte déjà : il ne se supprime plus/),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: /^Supprimer/ })).not.toBeInTheDocument();
     expect(challengeLoaded).not.toHaveBeenCalled();
@@ -1044,7 +1044,7 @@ describe('WodEdit', () => {
     expect(await screen.findByRole('heading', { name: 'Edit the WOD' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument();
     expect(screen.getByText(/the day can't change anymore/)).toBeInTheDocument();
-    expect(screen.getByText(/the WOD can't be deleted anymore/)).toBeInTheDocument();
+    expect(screen.getByText(/it can't be deleted anymore/)).toBeInTheDocument();
     expect(screen.getByText(/^A result of this WOD already counts: its type/)).toBeInTheDocument();
   });
 
