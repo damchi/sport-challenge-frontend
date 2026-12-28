@@ -145,7 +145,8 @@ function PickerContent({
   let lists;
   if (base.isPending || mine.isPending) {
     lists = <LoadingState />;
-  } else if (base.isError || mine.isError) {
+  } else if (!base.data || !mine.data) {
+    // Only with nothing loaded: a failed refresh keeps the lists.
     lists = (
       <ErrorState
         error={base.error ?? mine.error}
