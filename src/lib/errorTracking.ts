@@ -109,12 +109,16 @@ let pending: unknown[] = [];
 let started = false;
 
 function capture(client: Sentry, error: unknown): void {
-  if (error instanceof ApiError) {
-    client.captureException(error, {
-      tags: { api_code: error.code, api_status: error.status, request_id: error.requestId },
-    });
-  } else {
-    client.captureException(error);
+  try {
+    if (error instanceof ApiError) {
+      client.captureException(error, {
+        tags: { api_code: error.code, api_status: error.status, request_id: error.requestId },
+      });
+    } else {
+      client.captureException(error);
+    }
+  } catch {
+    // A failing SDK loses this report, nothing more.
   }
 }
 
@@ -128,11 +132,7 @@ export function reportError(error: unknown): void {
     pending.push(error);
     return;
   }
-  try {
-    capture(sentry, error);
-  } catch {
-    // A failing SDK loses this report, nothing more.
-  }
+  capture(sentry, error);
 }
 
 export interface ErrorTrackingOptions {

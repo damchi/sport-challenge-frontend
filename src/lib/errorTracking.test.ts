@@ -232,6 +232,21 @@ describe('startErrorTracking', () => {
     expect(sdk.captureException).not.toHaveBeenCalled();
   });
 
+  it('sends the queued errors after one the SDK fails to capture', async () => {
+    const { sdk, load } = fakeSentry();
+    sdk.captureException.mockImplementationOnce(() => {
+      throw new Error('broken transport');
+    });
+    const second = new Error('second');
+
+    const started = startErrorTracking({ dsn: DSN, dev: false, load });
+    reportError(new Error('first'));
+    reportError(second);
+    await expect(started).resolves.toBeUndefined();
+
+    expect(sdk.captureException).toHaveBeenLastCalledWith(second);
+  });
+
   it('never throws when the SDK fails to capture', async () => {
     const { sdk, load } = fakeSentry();
     sdk.captureException.mockImplementation(() => {
