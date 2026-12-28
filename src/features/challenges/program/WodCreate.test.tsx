@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { ChallengeDetail, WOD } from '../../../api/hooks/useChallenges';
@@ -115,6 +115,7 @@ describe('WodCreate', () => {
   it('shows a missing challenge, or a program no longer open', async () => {
     open(refusal(404));
     expect(await screen.findByRole('heading', { name: 'Défi introuvable' })).toBeInTheDocument();
+    cleanup();
     open({}, refusal(404));
     expect(await screen.findByText("Ce programme n'est pas disponible.")).toBeInTheDocument();
   });
@@ -199,7 +200,7 @@ describe('WodCreate', () => {
     // A WOD has no nature any more (Q-X).
     expect(screen.queryByRole('group', { name: /Nature/ })).not.toBeInTheDocument();
     // Nothing checked before a field is left.
-    await expect(screen.findAllByText(required)).rejects.toThrow();
+    expect(screen.queryAllByText(required)).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Publier le WOD' }));
     await waitFor(() =>
       expect(screen.getByRole('group', { name: 'Exercices' })).toHaveAccessibleDescription(
