@@ -343,7 +343,7 @@ describe('AdminAccountChanges', () => {
 
     expect(
       await within(dialog).findByText(
-        "Ce compte est le dernier créateur d'un défi en cours : nomme d'abord un autre créateur, ou supprime le défi.",
+        "Ce compte est le dernier créateur d'un défi à venir ou en cours : nomme d'abord un autre créateur, ou supprime le défi.",
       ),
     ).toBeInTheDocument();
   });

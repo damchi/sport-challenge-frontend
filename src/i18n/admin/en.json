@@ -651,16 +651,16 @@
     },
     "delete": {
       "title": "Delete the account",
-      "help": "Same effect as if its owner deleted it: their ongoing challenges are abandoned, their activities erased, and the account deleted at Auth0.",
+      "help": "Same effect as if its owner deleted it: their upcoming and ongoing challenges are abandoned, their activities erased, and the account deleted at Auth0.",
       "button": "Delete the account",
       "reasonTitle": "Delete the account?",
-      "summary": "The account of {{name}} will be deleted: their ongoing challenges are abandoned and their activities erased. This cannot be undone.",
+      "summary": "The account of {{name}} will be deleted: their upcoming and ongoing challenges are abandoned and their activities erased. This cannot be undone.",
       "confirm": "Delete the account",
       "made": "The account is deleted."
     },
     "errors": {
       "forbidden": "You cannot make this change to this account.",
-      "last_creator": "This account is the last creator of an ongoing challenge: first name another creator, or delete the challenge.",
+      "last_creator": "This account is the last creator of an upcoming or ongoing challenge: first name another creator, or delete the challenge.",
       "user_not_found": "This account no longer exists."
     }
   }
