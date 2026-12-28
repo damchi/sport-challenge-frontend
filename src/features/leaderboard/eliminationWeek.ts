@@ -12,9 +12,7 @@ export const STATUS_BARS: Record<LiveStatus, string> = {
 };
 
 /** Share of the week's minimum done, from 0 to 1 (a minimum of 0 is met). */
-export function minimumShare(progress: Progress): number {
-  const { distance_meters: done, minimum_meters: minimum } = progress;
-  if (minimum === null) return 0;
+export function minimumShare(done: number, minimum: number): number {
   return minimum === 0 ? 1 : Math.min(done / minimum, 1);
 }
 
@@ -64,7 +62,7 @@ export function eliminationLine(progress: Progress): EliminationLine {
       status,
       done,
       minimum,
-      share: minimumShare(progress),
+      share: minimumShare(done, minimum),
       double: progress.double_or_nothing,
     };
   }
