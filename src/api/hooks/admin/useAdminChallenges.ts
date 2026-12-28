@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { AdminChallengeFilters } from '../../../domain/adminChallenges';
 import { pageLimit, type PageSize } from '../../../domain/pageSize';
 import { useApiClient } from '../../ApiClientContext';
@@ -40,12 +40,6 @@ export function useAdminChallenges(filters: AdminChallengeFilters, size: PageSiz
 export function useAdminChallenge(challengeId: string, enabled = true) {
   const client = useApiClient();
   return useQuery({ ...adminChallengeQuery(client, challengeId), enabled });
-}
-
-/** Several challenges as an admin sees them, each read as `useAdminChallenge` does. */
-export function useAdminChallengesById(challengeIds: readonly string[]) {
-  const client = useApiClient();
-  return useQueries({ queries: challengeIds.map((id) => adminChallengeQuery(client, id)) });
 }
 
 function adminChallengeQuery(client: ApiClient, challengeId: string) {

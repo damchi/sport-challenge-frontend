@@ -3,12 +3,7 @@ import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { AdminCorrection } from '../../api/hooks/admin/useAdminCorrection';
-import {
-  mockActivities,
-  mockAdminChallengeDetail,
-  mockAdminChallenges,
-  mockAdminUsers,
-} from '../../mocks/handlers';
+import { mockActivities, mockAdminChallenges, mockAdminUsers } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
 import { AppProviders } from '../../test/AppProviders';
 import { createFakeAuth } from '../../test/fakeAuth';
@@ -1019,17 +1014,22 @@ describe('AdminActivityEditor', () => {
   });
   it("reads the start on the device when the account's ongoing challenges share no zone", async () => {
     server.use(
-      http.get('*/api/v1/admin/challenges/:challengeId', ({ params }) => {
-        const summary = mockAdminChallenges.find(
-          (challenge) => challenge.id === params.challengeId,
-        );
-        if (!summary) return HttpResponse.json({}, { status: 404 });
-        // Défi 5 and Défi 8 are ongoing, the account active in both.
-        const timezone =
-          summary.id === mockAdminChallenges[4]?.id ? 'Europe/Paris' : 'America/Montreal';
-        return HttpResponse.json(mockAdminChallengeDetail({ ...summary, timezone }));
-      }),
+      http.get('*/api/v1/admin/users/:userId/challenges', () =>
+        HttpResponse.json({
+          items: ['Europe/Paris', 'America/Montreal'].map((timezone) => ({
+            ...first,
+            timezone,
+            status: 'ongoing',
+            deleted_at: null,
+            participant_status: 'active',
+          })),
+          next_cursor: null,
+        }),
+      ),
     );
+    // The zones come with the list: no challenge is read on its own.
+    const read = vi.fn(() => failure(500));
+    server.use(http.get('*/api/v1/admin/challenges/:challengeId', read));
     const sent = serve();
     renderEditor(`/admin/users/${marie.id}/activities/new`);
     await fill();
@@ -1038,6 +1038,7 @@ describe('AdminActivityEditor', () => {
     await screen.findByRole('heading', { level: 2, name: 'Aperçu des changements' });
     // 18:30 in Tokyo, the device given to the editor.
     expect(sent[0]?.body.started_at).toBe('2026-11-12T09:30:00.000Z');
+    expect(read).not.toHaveBeenCalled();
   });
 
   it('says when the account cannot have an activity yet', async () => {
@@ -1096,7 +1097,6 @@ describe('AdminActivityEditor', () => {
   it.each([
     ['the account', '*/api/v1/admin/users/:userId'],
     ['its challenges', '*/api/v1/admin/users/:userId/challenges'],
-    ['an ongoing challenge of the account', '*/api/v1/admin/challenges/:challengeId'],
     ['the sports', '*/api/v1/sports'],
   ])('offers a retry when %s cannot be read at first', async (_, route) => {
     let calls = 0;
