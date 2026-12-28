@@ -12,6 +12,21 @@ import { failure, refreshAll } from '../../../test/refresh';
 import { createTestQueryClient } from '../../../test/render';
 import { ChallengeCreateWizard } from './ChallengeCreateWizard';
 
+// A title the steps let through and the last check refuses, which the real
+// rules never do: the recap's safety net needs it.
+const refused = vi.hoisted(() => ({ title: false }));
+vi.mock('../../../domain/schemas/challenge', async (original) => {
+  const actual = await original<typeof import('../../../domain/schemas/challenge')>();
+  return {
+    ...actual,
+    challengeCreateSchema: (now: Date) =>
+      actual.challengeCreateSchema(now).superRefine((_values, context) => {
+        if (refused.title)
+          context.addIssue({ code: 'custom', path: ['title'], message: 'refused' });
+      }),
+  };
+});
+
 // Wednesday 30 September 2026, 11:00 in Montréal.
 const NOW = new Date('2026-09-30T15:00:00Z');
 const ZONES = ['America/Toronto', 'Europe/Paris', 'Asia/Tokyo'];
@@ -197,7 +212,7 @@ describe('ChallengeCreateWizard', () => {
       await screen.findByText('Le titre doit faire entre 3 et 80 caractères.'),
     ).toBeInTheDocument();
 
-    type(title(), 'Spring​run');
+    type(title(), 'Spring\u200brun');
     expect(
       await screen.findByText(/Le titre contient un caractère non autorisé/),
     ).toBeInTheDocument();
@@ -2097,6 +2112,22 @@ describe('ChallengeCreateWizard', () => {
       expect(alert).toHaveTextContent(message);
       await waitFor(() => expect(alert).toHaveFocus());
       expect(screen.getByRole('button', { name: 'Créer le défi' })).toBeEnabled();
+    });
+
+    it('names a field refused by the last check, and sends nothing', async () => {
+      const bodies = answerCreation();
+      await reachRecap();
+
+      refused.title = true;
+      onTestFinished(() => {
+        refused.title = false;
+      });
+      send();
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Vérifie ces informations : Titre.',
+      );
+      expect(bodies).toEqual([]);
     });
 
     it('leaves without asking once created', async () => {
