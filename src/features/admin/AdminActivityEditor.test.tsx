@@ -1146,11 +1146,15 @@ describe('AdminActivityEditor', () => {
     );
     renderEditor(`/admin/users/${marie.id}/activities/${locked.id}`);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+    try {
+      fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
 
-    expect(await screen.findByRole('textbox', { name: 'Minutes' })).toBeInTheDocument();
-    const path = `/api/v1/admin/activities/${locked.id}`;
-    expect(paths).toEqual([path, path]);
+      expect(await screen.findByRole('textbox', { name: 'Minutes' })).toBeInTheDocument();
+      const path = `/api/v1/admin/activities/${locked.id}`;
+      expect(paths).toEqual([path, path]);
+    } finally {
+      server.events.removeAllListeners();
+    }
   });
 
   it('does not open the activity of another account', async () => {
