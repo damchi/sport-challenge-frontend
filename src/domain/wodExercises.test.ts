@@ -4,6 +4,7 @@ import {
   exerciseAt,
   formatMenWomen,
   forTimeReps,
+  hiddenEmptied,
   isMaxReps,
   isScaledMaxReps,
   partHeading,
@@ -62,6 +63,29 @@ describe('scaledRefusesUnit', () => {
     ['no scaled version', undefined, undefined, false],
   ])('%s: %o, %o', (_, scaled, units, expected) => {
     expect(scaledRefusesUnit(scaled, units, 'reps')).toBe(expected);
+  });
+});
+
+describe('hiddenEmptied', () => {
+  const typed = {
+    code: 'thruster',
+    quantity: { men: '15', women: '' },
+    load: { men: '95', women: '65' },
+    height: { men: '24', women: '20' },
+    asks: { load: false, height: false },
+  };
+  const empty = { men: '', women: '' };
+
+  it('empties the load and the height no longer shown, and nothing else', () => {
+    const shown = { load: true, height: false };
+    expect(hiddenEmptied(typed, shown)).toEqual({ ...typed, height: empty });
+    expect(hiddenEmptied(typed, { load: false, height: true })).toEqual({ ...typed, load: empty });
+  });
+
+  it('keeps a value the version came with, always shown', () => {
+    const came = { ...typed, asks: { load: true, height: false } };
+    const shown = { load: false, height: false };
+    expect(hiddenEmptied(came, shown)).toEqual({ ...came, height: empty });
   });
 });
 

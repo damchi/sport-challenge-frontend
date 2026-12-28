@@ -1,6 +1,7 @@
 // What the card of a WOD says of its exercises (README §2, Q-AB to Q-AH),
 // as values; the words are the caller's.
 import type { Division } from './schemas/profile';
+import type { WodScaledEntry } from './schemas/wod';
 
 /** A value for the men, and for the women when it differs (WODQuantity, WODLoad, WODHeight). */
 export interface MenWomen {
@@ -201,6 +202,19 @@ export function scaledRefusesUnit<Unit extends string>(
   unit: Unit,
 ): boolean {
   return scaled?.code !== undefined && !units?.includes(unit);
+}
+
+/**
+ * A scaled version whose exercise changed: the load or the height its box no
+ * longer shows (`shown`, what its exercise takes) is emptied, never sent unseen.
+ */
+export function hiddenEmptied(
+  scaled: WodScaledEntry,
+  shown: { load: boolean; height: boolean },
+): WodScaledEntry {
+  const kept = (measure: 'load' | 'height') =>
+    scaled.asks[measure] || shown[measure] ? scaled[measure] : { men: '', women: '' };
+  return { ...scaled, load: kept('load'), height: kept('height') };
 }
 
 /** A value as `division` does it (the women's when given, else the men's); both without one. */
