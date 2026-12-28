@@ -178,6 +178,41 @@ export function wodDays(challenge: ChallengeDays, now: Date): string[] {
   return everyWodDay(challenge).filter((day) => day >= today);
 }
 
+type MyStatus = 'active' | 'abandoned' | null;
+
+/** Whether the user may add an activity from the challenge: an active participant, while it is ongoing. */
+export function canAddActivity(challenge: {
+  my_status: MyStatus;
+  status: ChallengeStatus;
+}): boolean {
+  return challenge.my_status === 'active' && challenge.status === 'ongoing';
+}
+
+/** Whether the participants link to their activities: no one has any before the start. */
+export function linksToParticipantActivities(challenge: {
+  my_role: ChallengeRole;
+  status: ChallengeStatus;
+}): boolean {
+  return canSeeParticipantActivities(challenge.my_role) && challenge.status !== 'upcoming';
+}
+
+/**
+ * Whether the user may make `participant` a creator or exclude them: a
+ * creator, of an active participant who is not one. The server refuses both on
+ * a finished challenge (challenge_ended).
+ */
+export function canManageParticipant(
+  challenge: { my_role: ChallengeRole; status: ChallengeStatus },
+  participant: { status: 'active' | 'abandoned'; is_creator: boolean },
+): boolean {
+  return (
+    challenge.my_role === 'creator' &&
+    challenge.status !== 'finished' &&
+    participant.status === 'active' &&
+    !participant.is_creator
+  );
+}
+
 /** An action of the challenge page's menu. */
 export type ChallengeAction = 'edit' | 'delete' | 'abandon';
 
@@ -189,7 +224,7 @@ export type ChallengeAction = 'edit' | 'delete' | 'abandon';
  */
 export function challengeActions(challenge: {
   my_role: ChallengeRole;
-  my_status: 'active' | 'abandoned' | null;
+  my_status: MyStatus;
   status: ChallengeStatus;
 }): ChallengeAction[] {
   const actions: ChallengeAction[] = [];

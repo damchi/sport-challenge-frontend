@@ -10,7 +10,7 @@ import { StatusPill } from '../../../components/StatusPill';
 import { EmptyState } from '../../../components/states/EmptyState';
 import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
-import { canSeeParticipantActivities } from '../../../domain/challenge';
+import { canManageParticipant, linksToParticipantActivities } from '../../../domain/challenge';
 import { displayName } from '../../../domain/displayName';
 import { challengeDay } from '../../../domain/format/challengeDates';
 import { usePageSize } from '../../../lib/pageSize';
@@ -66,12 +66,9 @@ export function ChallengeParticipants() {
     );
   }
 
-  // Before the start, no one has activities to open yet.
-  const linked =
-    canSeeParticipantActivities(challenge.data.my_role) && challenge.data.status !== 'upcoming';
-  // The server refuses both on a finished challenge (challenge_ended).
-  const manages = challenge.data.my_role === 'creator' && challenge.data.status !== 'finished';
-  const timeZone = challenge.data.timezone;
+  const { data } = challenge;
+  const linked = linksToParticipantActivities(data);
+  const timeZone = data.timezone;
   return (
     <section aria-label={t('challengeDetail.participants.label')}>
       {title}
@@ -107,7 +104,7 @@ export function ChallengeParticipants() {
                   ) : (
                     <div className={ROW_CONTENT}>{content}</div>
                   )}
-                  {manages && participant.status === 'active' && !participant.is_creator && (
+                  {canManageParticipant(data, participant) && (
                     <ParticipantActions participant={participant} actions={actions} />
                   )}
                 </li>
