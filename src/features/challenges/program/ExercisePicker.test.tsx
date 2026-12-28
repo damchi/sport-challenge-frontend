@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { mockMyExercises } from '../../../mocks/handlers';
 import { server } from '../../../mocks/server';
 import { AppProviders } from '../../../test/AppProviders';
@@ -329,6 +329,7 @@ describe('creating a missing exercise (SC-WEB-460)', () => {
     );
     const submitted = vi.fn((event: SubmitEvent) => event.preventDefault());
     document.addEventListener('submit', submitted);
+    onTestFinished(() => document.removeEventListener('submit', submitted));
     renderPicker();
     await screen.findByRole('region', { name: 'Mes exercices' });
     fireEvent.click(createButton(/^Créer un exercice/));
@@ -339,7 +340,6 @@ describe('creating a missing exercise (SC-WEB-460)', () => {
     expect(await screen.findByRole('checkbox', { name: 'Wall balls' })).toBeChecked();
     expect(calls).toBe(1);
     expect(submitted).not.toHaveBeenCalled();
-    document.removeEventListener('submit', submitted);
   });
 
   it('shows a name the server refuses under the name, and the 200 exercises limit above the button', async () => {
