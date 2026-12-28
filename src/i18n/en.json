@@ -1219,7 +1219,13 @@
       "saving": "Saving…",
       "cancel": "Cancel",
       "saved": "Title and description saved.",
-      "serverInvalid": "Value refused. Check it, then try again."
+      "serverInvalid": "Value refused. Check it, then try again.",
+      "leave": {
+        "title": "Leave the edit?",
+        "message": "Your changes are not saved: they will be lost.",
+        "confirm": "Leave",
+        "cancel": "Keep editing"
+      }
     },
     "participants": {
       "label": "Challenge participants",

@@ -25,6 +25,7 @@ const base: ChallengeDetail = {
 };
 
 const OPEN = 'Modifier le titre et la description';
+const DELETE = 'Supprimer le défi';
 const MENU = "Plus d'actions";
 
 let updates: ChallengeUpdate[] = [];
@@ -215,6 +216,38 @@ describe('ChallengeEdit', () => {
     // The focus is back on the menu's button.
     expect(screen.getByRole('button', { name: MENU })).toHaveFocus();
     expect(updates).toHaveLength(0);
+  });
+
+  it('asks before another action of the menu drops a changed entry', async () => {
+    const form = await openForm();
+    const title = within(form).getByRole('textbox', { name: 'Titre' });
+    fireEvent.change(title, { target: { value: 'Autre titre' } });
+    const chooseDelete = async () => {
+      fireEvent.click(screen.getByRole('button', { name: MENU }));
+      fireEvent.click(await screen.findByRole('button', { name: DELETE }));
+    };
+
+    await chooseDelete();
+    const dialog = screen.getByRole('dialog', { name: 'Quitter la modification ?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Continuer la modification' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(title).toBeInTheDocument();
+    expect(title).toHaveValue('Autre titre');
+    expect(screen.getByRole('button', { name: MENU })).toHaveFocus();
+
+    await chooseDelete();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitter' }));
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /Supprimer/ })).toBeInTheDocument();
+  });
+
+  it('opens another action of the menu at once without a change', async () => {
+    await openForm();
+    fireEvent.click(screen.getByRole('button', { name: MENU }));
+    fireEvent.click(screen.getByRole('button', { name: DELETE }));
+
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /Supprimer/ })).toBeInTheDocument();
   });
 
   it('translates a frozen field refused by the server', async () => {

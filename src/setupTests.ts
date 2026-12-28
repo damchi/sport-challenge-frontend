@@ -19,10 +19,15 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
-// jsdom has no modal dialog: open and close it, as a browser would.
+// jsdom has no modal dialog: open and close it, as a browser would, the focus
+// back where it was once closed.
+const focusedBefore = new WeakMap<HTMLDialogElement, Element | null>();
 HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+  focusedBefore.set(this, document.activeElement);
   this.open = true;
 };
 HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
   this.open = false;
+  const before = focusedBefore.get(this);
+  if (before instanceof HTMLElement) before.focus();
 };
