@@ -56,10 +56,18 @@ describe('contentSecurityPolicy', () => {
     expect(directive(csp, 'manifest-src')).toBe("manifest-src 'self'");
   });
 
-  it('refuses an address that is not one', () => {
-    expect(() => contentSecurityPolicy({ ...env, VITE_API_URL: 'api' }, [])).toThrow(
-      'VITE_API_URL is not an address: api',
-    );
+  it.each([
+    ['VITE_API_URL', 'api', 'VITE_API_URL is not an https address: api'],
+    ['VITE_API_URL', 'localhost:8080', 'VITE_API_URL is not an https address: localhost:8080'],
+    ['VITE_API_URL', 'http://api.example.com', 'VITE_API_URL is not an https address'],
+    ['VITE_API_URL', 'https://https://api.example.com', 'VITE_API_URL is not an https address'],
+    ['VITE_API_URL', ' https://api.example.com', 'VITE_API_URL is not an https address'],
+    ['VITE_AUTH0_DOMAIN', 'https://x.auth0.com', 'VITE_AUTH0_DOMAIN must be a host name'],
+    ['VITE_AUTH0_DOMAIN', 'x.auth0.com/login', 'VITE_AUTH0_DOMAIN must be a host name'],
+    ['VITE_AUTH0_DOMAIN', 'auth0', 'VITE_AUTH0_DOMAIN is not an https address: https://auth0'],
+    ['VITE_SENTRY_DSN', 'key@o1.ingest.sentry.io/2', 'VITE_SENTRY_DSN is not an https address'],
+  ])('refuses %s set to %s', (name, value, message) => {
+    expect(() => contentSecurityPolicy({ ...env, [name]: value }, [])).toThrow(message);
   });
 });
 
