@@ -85,7 +85,7 @@ describe('challengeTimeZone', () => {
         ],
         'Europe/Paris',
       ),
-    ).toMatch(/^America\/(Montreal|Toronto)$/);
+    ).toBe('America/Toronto');
   });
 });
 
