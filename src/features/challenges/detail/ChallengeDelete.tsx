@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { ApiError, errorMessage } from '../../../api/errors';
 import { useDeleteChallenge, type ChallengeDetail } from '../../../api/hooks/useChallenges';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { asRead } from '../../../domain/text';
 import { focusOnMount } from '../../../lib/focusOnMount';
 import { inputClass } from '../create/fields';
 import { HOME_PATH } from '../../../lib/paths';
@@ -44,7 +45,7 @@ export function ChallengeDelete({
       : remove.error
         ? { key: 'errors.unknown', values: {} }
         : undefined;
-  const matches = typed.trim() === challenge.title.trim();
+  const matches = asRead(typed) === asRead(challenge.title);
 
   return (
     <>
