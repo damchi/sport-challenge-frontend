@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import i18n from 'i18next';
-import { http, HttpResponse } from 'msw';
+import { http } from 'msw';
 import type {
   AdminChallengePreview,
   AdminCorrection,
@@ -10,7 +10,7 @@ import { mockAdminChallenges } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
 import { AppProviders } from '../../test/AppProviders';
 import { createFakeAuth } from '../../test/fakeAuth';
-import { failure, refreshAll } from '../../test/refresh';
+import { failure } from '../../test/refresh';
 import { createTestQueryClient } from '../../test/render';
 import { RecomputePreview } from './RecomputePreview';
 
@@ -47,7 +47,7 @@ function entry(
 
 function ranking(
   entries: LeaderboardEntry[],
-  type: 'cumulative_time' | 'wod' | 'points' = 'cumulative_time',
+  type: 'cumulative_time' | 'wod' | 'points' | 'elimination' = 'cumulative_time',
 ) {
   return {
     computed_at: '2026-11-24T12:00:00Z',
@@ -67,17 +67,17 @@ function ranking(
   };
 }
 
-function renderPreview(challenges: AdminChallengePreview[], queryClient = createTestQueryClient()) {
+function renderPreview(challenges: AdminChallengePreview[]) {
   const correction: AdminCorrection = { dry_run: true, challenges };
   const auth = createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } });
   render(
-    <AppProviders auth={auth} queryClient={queryClient}>
+    <AppProviders auth={auth} queryClient={createTestQueryClient()}>
       <RecomputePreview correction={correction} />
     </AppProviders>,
   );
 }
 
-/** A category's card, by its name, once the challenge's sheet is read. */
+/** A category's card, by its name. */
 async function category(name: string) {
   const heading = await screen.findByRole('heading', { level: 4, name });
   const card = heading.closest('section');
@@ -287,6 +287,7 @@ describe('RecomputePreview', () => {
       {
         challenge_id: mockAdminChallenges[1]?.id ?? '',
         ...unchanged,
+        title: 'Défi 2',
         before: ranking([entry('ami_1', 1, 7200)]),
         after: ranking([entry('ami_1', 1, 7200)]),
         eliminations: [],
@@ -468,35 +469,26 @@ describe('RecomputePreview', () => {
     expect(row(card, 'ami_1')[0]).toBe('Sort du classement : 1erPas dans le classement');
   });
 
-  it("waits for the challenge's sheet, then offers to read it again when it fails", async () => {
-    let fail = true;
-    server.use(
-      http.get('*/api/v1/admin/challenges/:challengeId', () =>
-        fail
-          ? HttpResponse.json(
-              { error: { code: 'internal_error', message: 'Boom' } },
-              { status: 500 },
-            )
-          : undefined,
-      ),
-    );
+  it('says the title, the status and the sport after the change, without the sheet', async () => {
+    server.use(http.get('*/api/v1/admin/challenges/:challengeId', () => failure(500)));
+    const board = ranking([entry('ami_1', 1, 7200)], 'elimination');
     renderPreview([
       {
         challenge_id: challenge.id,
         ...unchanged,
-        before: ranking([entry('ami_1', 1, 7200)]),
-        after: ranking([entry('ami_1', 1, 9000)]),
+        title: 'Défi vélo',
+        status: 'finished',
+        reference_sport: { before: 'run', after: 'ride' },
+        before: board,
+        after: board,
         eliminations: [],
       },
     ]);
 
-    expect(screen.getByRole('status')).toBeInTheDocument();
-    const retry = await screen.findByRole('button', { name: 'Réessayer' });
-    expect(screen.queryByRole('heading', { level: 4 })).not.toBeInTheDocument();
-    fail = false;
-    fireEvent.click(retry);
-
-    expect(await screen.findByRole('heading', { level: 3, name: 'Défi 1' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Défi vélo' })).toBeInTheDocument();
+    expect(screen.getByText('Terminé')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 4, name: /Vélo/ })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 4, name: /Course/ })).not.toBeInTheDocument();
   });
 
   it('says when the change touches no ranking', () => {
@@ -504,30 +496,4 @@ describe('RecomputePreview', () => {
 
     expect(screen.getByText('Cette modification ne touche aucun classement.')).toBeInTheDocument();
   });
-
-  it.each([500, 429] as const)(
-    "keeps the challenge's card when reading its sheet again fails (%i)",
-    async (status) => {
-      const queryClient = createTestQueryClient();
-      renderPreview(
-        [
-          {
-            challenge_id: challenge.id,
-            ...unchanged,
-            before: ranking([entry('ami_1', 1, 7200)]),
-            after: ranking([entry('ami_1', 1, 9000)]),
-            eliminations: [],
-          },
-        ],
-        queryClient,
-      );
-      await screen.findByRole('heading', { level: 3, name: 'Défi 1' });
-
-      server.use(http.get('*/api/v1/admin/challenges/:challengeId', () => failure(status)));
-      await refreshAll(queryClient);
-
-      expect(screen.getByRole('heading', { level: 3, name: 'Défi 1' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();
-    },
-  );
 });

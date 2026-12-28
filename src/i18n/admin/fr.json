@@ -296,7 +296,6 @@
   },
   "recompute": {
     "none": "Cette modification ne touche aucun classement.",
-    "challenge": "Défi",
     "noBefore": "Pas de classement avant : le défi est supprimé.",
     "noAfter": "Pas de classement après : le défi sera supprimé.",
     "participant": "Participant",

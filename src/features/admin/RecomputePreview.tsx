@@ -1,7 +1,6 @@
 import { ArrowDown, ArrowRight, ArrowUp, Flag } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAdminChallenge } from '../../api/hooks/admin/useAdminChallenges';
 import type {
   AdminChallengePreview,
   AdminCorrection,
@@ -10,8 +9,6 @@ import type {
 } from '../../api/hooks/admin/useAdminCorrection';
 import type { Leaderboard, LeaderboardEntry } from '../../api/hooks/useChallenges';
 import { EmptyState } from '../../components/states/EmptyState';
-import { ErrorState } from '../../components/states/ErrorState';
-import { LoadingState } from '../../components/states/LoadingState';
 import { displayName } from '../../domain/displayName';
 import { sharedRanks } from '../../domain/format/rank';
 import {
@@ -315,21 +312,14 @@ function EliminationNote({ change }: { change: AdminEliminationChange }) {
 }
 
 /**
- * One challenge the change touches, in a card: its title and status (from
- * its admin sheet, read first: loading, then an error with retry), each
- * category, and the eliminations that change.
+ * One challenge the change touches, in a card: its title, status and
+ * reference sport after the change, each category, and the eliminations that
+ * change.
  */
 function ChallengePreview({ preview }: { preview: AdminChallengePreview }) {
   const { t } = useTranslation();
   const headingId = useId();
-  const challenge = useAdminChallenge(preview.challenge_id);
-  // Its title and reference sport name the rankings: read before them.
-  if (challenge.isPending) return <LoadingState />;
-  // A failed refresh keeps the card: the global banner says so.
-  if (!challenge.data) {
-    return <ErrorState error={challenge.error} onRetry={() => void challenge.refetch()} />;
-  }
-  const { title, status, reference_sport: referenceSport } = challenge.data;
+  const { title, status, reference_sport: referenceSport } = preview;
   const showBefore = preview.before !== null;
   const showAfter = preview.after !== null;
   const categories = categoryChanges(
@@ -345,7 +335,7 @@ function ChallengePreview({ preview }: { preview: AdminChallengePreview }) {
         <h3 id={headingId} className="font-display text-xl font-bold">
           {title}
         </h3>
-        {status && <p className="text-sm text-muted">{t(`admin.challenges.status.${status}`)}</p>}
+        <p className="text-sm text-muted">{t(`admin.challenges.status.${status}`)}</p>
       </div>
       {!showBefore && <p className="text-sm text-muted">{t('admin.recompute.noBefore')}</p>}
       {!showAfter && <p className="text-sm text-muted">{t('admin.recompute.noAfter')}</p>}
@@ -360,7 +350,7 @@ function ChallengePreview({ preview }: { preview: AdminChallengePreview }) {
             points={pointsOf(category, preview.points)}
             showBefore={showBefore}
             showAfter={showAfter}
-            referenceSport={referenceSport}
+            referenceSport={referenceSport.after}
           />
         ))}
       </div>
