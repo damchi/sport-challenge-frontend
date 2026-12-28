@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import type { components } from '../../api/generated/schema';
 import type { AdminCorrection } from '../../api/hooks/admin/useAdminCorrection';
 import { mockAdminChallenges } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
@@ -93,9 +92,7 @@ function renderFlow() {
       send={async (client, body) => {
         const { data } = await client.POST('/api/v1/admin/challenges/{challengeId}/restore', {
           params: { path: { challengeId } },
-          // The contract still wants a reason on a preview, until SC-API-176
-          // (damchi/sport-challenge-api#337) makes it optional.
-          body: body as components['schemas']['AdminCorrectionReason'],
+          body,
         });
         return data;
       }}
