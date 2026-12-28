@@ -21,6 +21,7 @@ export const queryKeys = {
     // One cache per page size (10, 50, all).
     mine: (sport: string | undefined, size: string) =>
       ['activities', 'mine', sport ?? 'all', size] as const,
+    one: (activityId: string) => ['activities', 'one', activityId] as const,
     // Every zone's summary: it also counts the challenges joined, so joining,
     // accepting an invitation or deleting a challenge reloads it.
     summaries: ['activities', 'summary'] as const,

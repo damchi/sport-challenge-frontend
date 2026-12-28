@@ -1486,6 +1486,10 @@ export const handlers = [
       next_cursor: null,
     });
   }),
+  http.get('*/api/v1/activities/:activityId', ({ params }) => {
+    const activity = mockActivities.find((candidate) => candidate.id === params.activityId);
+    return activity ? HttpResponse.json<Activity>(activity) : activityNotFound();
+  }),
   // The activity as replaced, from the request; the list stays as it was.
   http.patch('*/api/v1/activities/:activityId', async ({ params, request }) => {
     const activity = mockActivities.find((candidate) => candidate.id === params.activityId);

@@ -1,8 +1,9 @@
 import { Lock } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
-import { useMyActivities, useUpdateActivity, type Activity } from '../../api/hooks/useActivities';
+import { ApiError } from '../../api/errors';
+import { useMyActivity, useUpdateActivity, type Activity } from '../../api/hooks/useActivities';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import { isActivityId, resultsToKeep } from '../../domain/activity';
@@ -30,10 +31,8 @@ export function ActivityEdit({
 }
 
 /**
- * The API gives an activity only in the user's list: it is looked for there,
- * page after page (one request per page for an old one, until the contract
- * offers a route for a single activity). It opens in the entry form while the server says it is
- * not locked; a locked one is read only and says why. Once changed, the
+ * The activity opens in the entry form while the server says it is not
+ * locked; a locked one is read only and says why. Once changed, the
  * challenges where it now counts are shown. A recorded WOD the change no
  * longer allows is removed only once the user agrees.
  */
@@ -47,32 +46,22 @@ function ActivityEditContent({
   deviceTimeZone?: string;
 }) {
   const { t, i18n } = useTranslation();
-  // Every page in turn until the activity is found: by 100, whatever size
-  // the list of activities shows.
-  const activities = useMyActivities(undefined, 'all');
+  const query = useMyActivity(activityId);
   const updateActivity = useUpdateActivity();
   const [saved, setSaved] = useState<Activity>();
   const { sendKeepingWod, dialog } = useWodRemoval('activityEdit.removeWod');
   const loaded = useActivityFormData(deviceTimeZone, saved !== undefined);
-  const activity = activities.data?.pages
-    .flatMap((page) => page.items)
-    .find((candidate) => candidate.id === activityId);
-  const { hasNextPage, isFetchingNextPage, isError, fetchNextPage } = activities;
-  const searching = !activity && hasNextPage && !isError;
-  useEffect(() => {
-    if (!saved && searching && !isFetchingNextPage) void fetchNextPage();
-  }, [saved, searching, isFetchingNextPage, fetchNextPage]);
 
   if (saved) {
     return <ActivitySaved title={t('activityEdit.saved')} contributions={saved.contributions} />;
   }
-  if (activities.isPending || searching) return <LoadingState />;
-  if (!activity) {
-    if (!activities.data || isError) {
-      return <ErrorState error={activities.error} onRetry={() => void activities.refetch()} />;
-    }
+  if (query.isPending) return <LoadingState />;
+  // Deleted meanwhile: said even with the one read before.
+  if (query.error instanceof ApiError && query.error.code === 'activity_not_found') {
     return <ActivityNotFound />;
   }
+  if (!query.data) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+  const activity = query.data;
   if (activity.locked) {
     return (
       <p className="mt-6 flex max-w-md items-start gap-2 text-muted">
