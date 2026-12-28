@@ -61,8 +61,8 @@
     cursor: pointer;
   }
 
-  /* A page title focused after a navigation is not a control: no ring. */
-  h1[tabindex='-1']:focus {
+  /* A title focused after a navigation or a change of step is not a control: no ring. */
+  :is(h1, h2, h3)[tabindex='-1']:focus {
     outline: none;
   }
 }
