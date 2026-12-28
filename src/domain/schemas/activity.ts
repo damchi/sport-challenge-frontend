@@ -2,7 +2,8 @@ import { z } from 'zod';
 import type { RecordedResult } from '../activity';
 import { CROSSFIT } from '../challengeCreate';
 import { localDate, toZonedDateTime, zonedDateTime } from '../challengeWindow';
-import { typedSets, wodResultSchema, type ResultWod } from './score';
+import { twoDigits } from '../format/duration';
+import { typedSetTimes, wodResultSchema, type ResultWod } from './score';
 import { characterCount, hasOnlyAllowedCharacters, visibleCount } from './text';
 
 // Activity entry rules of the API contract (ActivityCreate). The form holds
@@ -77,7 +78,7 @@ const typedResult = z
     reps: z.string(),
     value: z.string(),
     // A time per set of a `set_times` WOD (Q-AG).
-    sets: typedSets,
+    sets: typedSetTimes,
     // None for a Max (Q-T).
     rx: z.boolean(),
   })
@@ -139,8 +140,7 @@ export function clockTime(hour: string, minute: string): string | undefined {
   const hours = clockPart(hour, 23, undefined);
   const minutes = clockPart(minute, 59, 0);
   if (hours === undefined || minutes === undefined) return undefined;
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${pad(hours)}:${pad(minutes)}`;
+  return `${twoDigits(hours)}:${twoDigits(minutes)}`;
 }
 
 /**

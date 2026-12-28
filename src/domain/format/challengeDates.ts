@@ -7,7 +7,12 @@ function lastInstant(endsAt: string): Date {
   return new Date(new Date(endsAt).getTime() - 1);
 }
 
-function dayFormat(locale: string, timeZone: string, withYear: boolean): Intl.DateTimeFormat {
+/** Format of a day ("3 nov."), with its year when asked. */
+export function dayFormat(
+  locale: string,
+  timeZone: string,
+  withYear: boolean,
+): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat(locale, {
     timeZone,
     day: 'numeric',
