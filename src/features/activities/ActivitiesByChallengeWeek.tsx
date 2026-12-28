@@ -33,12 +33,7 @@ export function ActivitiesByChallengeWeek({
           <ul className="grid grid-cols-1 gap-3">
             {group.activities.map(({ user, ...activity }) => (
               <li key={activity.id}>
-                <ActivityCard
-                  activity={activity}
-                  timeZone={timeZone}
-                  author={user}
-                  headingLevel={4}
-                />
+                <ActivityCard activity={activity} timeZone={timeZone} author={user} />
               </li>
             ))}
           </ul>

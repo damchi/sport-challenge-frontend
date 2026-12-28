@@ -271,7 +271,7 @@ describe('ParticipantActivities', () => {
     renderAt(path);
 
     const activity = within(await list()).getByRole('article');
-    expect(within(activity).getByRole('heading', { level: 3, name: 'Fran' })).toBeInTheDocument();
+    expect(within(activity).getByRole('heading', { level: 5, name: 'Fran' })).toBeInTheDocument();
     expect(within(activity).getByText('mardi 1 déc.')).toBeInTheDocument();
     expect(within(activity).getAllByText('For Time')).toHaveLength(2);
     expect(within(activity).getByText('5:42')).toBeInTheDocument();
