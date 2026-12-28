@@ -1,5 +1,5 @@
 import { Flag, Timer } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useChallenge, useLeaderboard, type ChallengeDetail } from '../../api/hooks/useChallenges';
 import {
@@ -12,6 +12,7 @@ import {
 } from '../../domain/format/challengeDates';
 import { countdown } from '../../domain/format/countdown';
 import { deviceTimeZone } from '../../domain/timeZones';
+import { useTickingNow } from '../../lib/useNow';
 
 /**
  * Where a challenge stands in time, below its header. During its weeks (the
@@ -105,16 +106,6 @@ function WeekBanner({
 /** How many times an upcoming challenge is read again once its start is reached. */
 const MAX_START_RELOADS = 10;
 
-/** The clock, read again every 30 s: the countdown shows minutes. */
-function useNow(): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
-  return now;
-}
-
 /**
  * Before an upcoming challenge: the time left before its start, the start
  * in its time zone (named when the user's differs), how many weeks it lasts
@@ -125,7 +116,7 @@ function useNow(): Date {
  */
 function ChallengeStartBanner({ challenge }: { challenge: ChallengeDetail }) {
   const { t, i18n } = useTranslation();
-  const now = useNow();
+  const now = useTickingNow();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const { timezone } = challenge;
   const zone = otherTimeZoneName(timezone, deviceTimeZone(), locale);

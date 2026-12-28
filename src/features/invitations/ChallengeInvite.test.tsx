@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { components } from '../../api/generated/schema';
 import type { ChallengeDetail } from '../../api/hooks/useChallenges';
@@ -60,6 +60,7 @@ async function createLink() {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   Reflect.deleteProperty(navigator, 'clipboard');
   Reflect.deleteProperty(navigator, 'share');
@@ -87,6 +88,19 @@ describe('ChallengeInvite', () => {
 
   it('shows no invitation once week 1 has ended', () => {
     renderInvite({ my_role: 'creator' }, new Date('2026-11-09T05:00:00Z'));
+    expect(inviteButton()).not.toBeInTheDocument();
+  });
+
+  it('hides the invitation when week 1 ends while the page stays open', () => {
+    vi.useFakeTimers({ now: new Date('2026-11-09T04:59:00Z') });
+    render(
+      <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>
+        <ChallengeInvite challenge={base} />
+      </AppProviders>,
+    );
+    expect(inviteButton()).toBeInTheDocument();
+
+    act(() => vi.advanceTimersByTime(60_000));
     expect(inviteButton()).not.toBeInTheDocument();
   });
 

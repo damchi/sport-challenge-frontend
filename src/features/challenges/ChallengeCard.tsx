@@ -25,9 +25,9 @@ const CARD_HOVER = 'hover-border';
  * category while they take part (my_week). Upcoming: the start and the days left.
  * Finished: the user's best frozen rank (best_result). Every card ends with
  * its visibility, participants and the user's role; its dates are in the
- * challenge's time zone, named when the user's differs.
+ * challenge's time zone, named when the user's differs. `now` counts the days.
  */
-export function ChallengeCard({ challenge }: { challenge: ChallengeSummary }) {
+export function ChallengeCard({ challenge, now }: { challenge: ChallengeSummary; now: Date }) {
   const { t } = useTranslation();
   const atRisk =
     challenge.my_week?.rankings.some((ranking) => ranking.elimination?.status === 'at_risk') ??
@@ -67,7 +67,7 @@ export function ChallengeCard({ challenge }: { challenge: ChallengeSummary }) {
         )}
       </div>
       {challenge.status === 'ongoing' && <OngoingBody challenge={challenge} />}
-      {challenge.status === 'upcoming' && <UpcomingBody challenge={challenge} />}
+      {challenge.status === 'upcoming' && <UpcomingBody challenge={challenge} now={now} />}
       {challenge.status === 'finished' && <FinishedBody challenge={challenge} />}
     </Link>
   );
@@ -134,12 +134,12 @@ function OngoingBody({ challenge }: { challenge: ChallengeSummary }) {
 }
 
 /** The first day and the days left before it, then the period. */
-function UpcomingBody({ challenge }: { challenge: ChallengeSummary }) {
+function UpcomingBody({ challenge, now }: { challenge: ChallengeSummary; now: Date }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const { timezone } = challenge;
   const date = challengeStartDay(challenge.starts_at, timezone, locale);
-  const days = daysUntil(new Date(), challenge.starts_at, timezone);
+  const days = daysUntil(now, challenge.starts_at, timezone);
   return (
     <>
       <Highlight Icon={CalendarDays} iconClass="text-accent">
