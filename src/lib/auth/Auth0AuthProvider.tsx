@@ -29,6 +29,15 @@ function isSignedOutError(error: unknown): boolean {
   );
 }
 
+/** The page a failed sign-in was for: the SDK gives its `appState` back with Auth0's refusal. */
+function failedReturnTo(error: Error | undefined): string | undefined {
+  if (!error || !('appState' in error)) return undefined;
+  const { appState } = error;
+  return typeof appState === 'object' && appState !== null && 'returnTo' in appState
+    ? safeReturnTo(appState.returnTo, window.location.origin)
+    : undefined;
+}
+
 // Longest wait for the session to load before a token request fails (the
 // API client then reports network_error, which screens offer to retry).
 const SESSION_LOAD_TIMEOUT_MS = 15_000;
@@ -83,6 +92,7 @@ function Auth0Bridge({ children }: { children: ReactNode }) {
       isAuthenticated,
       user: user?.sub ? { id: user.sub } : undefined,
       hasError: error !== undefined,
+      failedReturnTo: failedReturnTo(error),
       isReturning: isAuthenticated || isReturningUser(),
       signIn: (returnTo, { chooseAccount = false } = {}) =>
         loginWithRedirect({

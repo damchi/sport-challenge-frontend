@@ -17,6 +17,8 @@ export interface Auth {
   user: AuthUser | undefined;
   /** The last sign-in attempt failed (cancelled, expired code...). */
   hasError: boolean;
+  /** The page of the app that sign-in was for, when Auth0 gives it back with the error. */
+  failedReturnTo?: string;
   /**
    * Someone signed in on this device and has not signed out since, even if
    * the session did not survive a reload: the landing page offers « Mon
