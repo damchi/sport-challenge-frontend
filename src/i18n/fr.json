@@ -1258,7 +1258,13 @@
       "saving": "Enregistrement…",
       "cancel": "Annuler",
       "saved": "Titre et description enregistrés.",
-      "serverInvalid": "Valeur refusée. Vérifie-la, puis réessaie."
+      "serverInvalid": "Valeur refusée. Vérifie-la, puis réessaie.",
+      "leave": {
+        "title": "Quitter la modification ?",
+        "message": "Tes changements ne sont pas enregistrés : ils seront perdus.",
+        "confirm": "Quitter",
+        "cancel": "Continuer la modification"
+      }
     },
     "participants": {
       "label": "Participants du défi",

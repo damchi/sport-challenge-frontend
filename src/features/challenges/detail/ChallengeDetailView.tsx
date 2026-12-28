@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation, useParams } from 'react-router';
 import { ApiError } from '../../../api/errors';
 import { useChallenge } from '../../../api/hooks/useChallenges';
+import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
 import { isChallengeId } from '../../../domain/challenge';
@@ -47,7 +48,17 @@ function ChallengeDetailContent({ challengeId }: { challengeId: string }) {
   // The action chosen in the header's menu; once done, the focus goes back
   // to the menu's button.
   const [action, setAction] = useState<MenuAction | null>(null);
+  // The edition holds changes not saved: another action asks before it closes it.
+  const [editChanged, setEditChanged] = useState(false);
+  const [waitingAction, setWaitingAction] = useState<MenuAction | null>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const chooseAction = (chosen: MenuAction) => {
+    if (editChanged && chosen !== 'edit') {
+      // The dialog gives the focus back where it was: not to the menu, closed.
+      menuButton.current?.focus();
+      setWaitingAction(chosen);
+    } else setAction(chosen);
+  };
   const closeAction = () => {
     setAction(null);
     menuButton.current?.focus();
@@ -83,11 +94,32 @@ function ChallengeDetailContent({ challengeId }: { challengeId: string }) {
         actions={
           <>
             <ChallengeInvite challenge={challenge.data} primary={upcoming} />
-            <ChallengeMenu challenge={challenge.data} buttonRef={menuButton} onSelect={setAction} />
+            <ChallengeMenu
+              challenge={challenge.data}
+              buttonRef={menuButton}
+              onSelect={chooseAction}
+            />
           </>
         }
       />
-      <ChallengeEdit challenge={challenge.data} open={action === 'edit'} onClose={closeAction} />
+      <ChallengeEdit
+        challenge={challenge.data}
+        open={action === 'edit'}
+        onClose={closeAction}
+        onChanged={setEditChanged}
+      />
+      <ConfirmDialog
+        open={waitingAction !== null}
+        title={t('challengeDetail.edit.leave.title')}
+        message={t('challengeDetail.edit.leave.message')}
+        confirmLabel={t('challengeDetail.edit.leave.confirm')}
+        cancelLabel={t('challengeDetail.edit.leave.cancel')}
+        onConfirm={() => {
+          setWaitingAction(null);
+          setAction(waitingAction);
+        }}
+        onCancel={() => setWaitingAction(null)}
+      />
       <ChallengeDelete
         challenge={challenge.data}
         open={action === 'delete'}
