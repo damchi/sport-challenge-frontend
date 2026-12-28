@@ -167,8 +167,8 @@
   "users": {
     "listLabel": "All accounts",
     "search": {
-      "label": "Search an account by nickname, name or email",
-      "placeholder": "Nickname, name or email",
+      "label": "Search an account by username, name or email",
+      "placeholder": "Username, name or email",
       "submit": "Search"
     },
     "columns": {
@@ -196,7 +196,7 @@
     "notFound": "This account does not exist.",
     "sheet": {
       "state": "State",
-      "pseudo": "Nickname",
+      "pseudo": "Username",
       "firstName": "First name",
       "lastName": "Last name",
       "email": "Email",
@@ -239,7 +239,7 @@
   "reason": {
     "label": "Reason",
     "hint": "{{min}} to {{max}} characters. It is kept in the log.",
-    "privacy": "Don't name anyone: no name, nickname or email.",
+    "privacy": "Don't name anyone: no name, username or email.",
     "count": "{{count}} / {{max}}",
     "cancel": "Cancel",
     "short": "The reason needs at least {{min}} characters.",
@@ -406,8 +406,8 @@
     "menu": "Changes for {{name}}",
     "account": "Open their account",
     "help": {
-      "exclude": "Once excluded, they are eliminated from every category and shown as having left. You can reinstate them.",
-      "excludeCreator": "Once excluded, they are eliminated from every category and shown as having left, but keep the creator role: remove it separately. You can reinstate them.",
+      "exclude": "Once excluded, they are eliminated from every category and shown as “Abandoned”. You can reinstate them.",
+      "excludeCreator": "Once excluded, they are eliminated from every category and shown as “Abandoned”, but keep the creator role: remove it separately. You can reinstate them.",
       "reinstate": "Once reinstated, they are active again: the weeks already locked are judged again with them.",
       "division": "The division is used in the WOD rankings of this challenge. The current one is not shown here, and the one in the account's profile does not change."
     },
@@ -561,7 +561,7 @@
       "made": "“{{title}}” is restored and its rankings are recalculated.",
       "creator": {
         "title": "Name a creator",
-        "label": "Search for the creator by pseudo, name or e-mail",
+        "label": "Search for the creator by username, name or email",
         "hint": "A participant of the challenge, or an account with a complete profile that has not joined it: it will be added.",
         "found": "Accounts found",
         "choose": "Make creator",
@@ -617,7 +617,7 @@
     "update": {
       "button": "Edit profile",
       "save": "Save",
-      "pseudoHint": "3 to 20 characters: letters, digits, _, . or -. Left empty, the nickname is removed.",
+      "pseudoHint": "3 to 20 characters: letters, digits, _, . or -. Left empty, the username is removed.",
       "divisionHint": "In CrossFit challenges already joined, the division stays the same.",
       "field": "{{label}}: {{before}} → {{after}}",
       "reasonTitle": "Edit the profile?",

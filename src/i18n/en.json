@@ -94,9 +94,9 @@
       "empty": "Your name will appear here"
     },
     "pseudo": {
-      "label": "Nickname (optional)",
+      "label": "Username (optional)",
       "hint": "3 to 20 characters: letters, digits, _, . or -.",
-      "name": "Nickname",
+      "name": "Username",
       "optional": "(optional)",
       "placeholder": "e.g. sunday_runner",
       "help": "If set, it replaces your name in challenges. 3 to 20 characters: letters, digits, _, . or -"
@@ -115,10 +115,10 @@
   "profile": {
     "loading": "Loading your profile…",
     "pseudo": {
-      "length": "The nickname must be 3 to 20 characters long.",
+      "length": "The username must be 3 to 20 characters long.",
       "characters": "Only letters, digits, _, . or -.",
-      "taken": "This nickname is already taken. Try another one.",
-      "invalid": "This nickname is not accepted. Try another one."
+      "taken": "This username is already taken. Try another one.",
+      "invalid": "This username is not accepted. Try another one."
     },
     "name": {
       "required": "This field is required.",
@@ -172,7 +172,7 @@
       "message": "Here's what will happen:",
       "consequences": {
         "challenges": "You leave all your challenges, and your activities are erased.",
-        "profile": "Your profile is anonymized: first name, last name, nickname and email are erased.",
+        "profile": "Your profile is anonymized: first name, last name, username and email are erased.",
         "signIn": "Your sign-in account is deleted: you won't be able to sign in with it again.",
         "final": "It's final: nothing can be recovered."
       },
@@ -1366,14 +1366,14 @@
     "points_other": "{{count}} pts",
     "provisional_one": "+ {{count}} pt provisional",
     "provisional_other": "+ {{count}} pts provisional",
-    "pointsRule": "A week's points are secured at 7 am on the first day of the next week, challenge time ({{zone}}). Until then, they are provisional and do not count in the rank.",
+    "pointsRule": "A week's points are secured at 7 a.m. on the first day of the next week, challenge time ({{zone}}). Until then, they are provisional and do not count in the rank.",
     "empty": "No one is ranked in this challenge yet.",
     "divisions": "Leaderboard division",
     "scratch": "Scratch",
     "period": "Ranking period",
     "general": "Overall",
     "byWod": "By WOD",
-    "wodWeekProvisional": "Here, the rank is on the points of week {{week}} only. They are provisional until 7 am on the first day of the next week, challenge time ({{zone}}).",
+    "wodWeekProvisional": "Here, the rank is on the points of week {{week}} only. They are provisional until 7 a.m. on the first day of the next week, challenge time ({{zone}}).",
     "wodWeekLocked": "Here, the rank is on the points of week {{week}} only. They are secured.",
     "emptyDivision": "No one is in this ranking yet.",
     "noWod": "No WOD in week {{week}}.",
@@ -1449,7 +1449,7 @@
     "titleMine": "Your points",
     "acquired_one": "{{count}} pt secured",
     "acquired_other": "{{count}} pts secured",
-    "rule": "Each week, one ranking per criterion: the top places score points. A week's points are provisional until 7 am, challenge time, on the first day of the next week.",
+    "rule": "Each week, one ranking per criterion: the top places score points. A week's points are provisional until 7 a.m., challenge time, on the first day of the next week.",
     "frozen": "Final results: these points won't change.",
     "abandoned": "Abandoned: only the points secured before abandoning count.",
     "zone": "Weeks in the challenge time zone: {{zone}}.",
