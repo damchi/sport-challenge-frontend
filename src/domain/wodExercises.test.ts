@@ -8,6 +8,8 @@ import {
   isScaledMaxReps,
   partHeading,
   roundReps,
+  scaledAsks,
+  scaledRefusesUnit,
   summaryLead,
   wodSets,
 } from './wodExercises';
@@ -21,6 +23,44 @@ describe('formatMenWomen', () => {
     [{ men: 10000 }, 'en', '10,000'],
   ])('writes %o in %s as %s', (value, locale, text) => {
     expect(formatMenWomen(value, locale)).toBe(text);
+  });
+});
+
+describe('scaledAsks', () => {
+  const asks = { load: false, height: false };
+  const takesLoad = { takes_load: true, takes_height: false };
+
+  it.each([
+    ['nothing without a scaled version, but what is shown', undefined, undefined, true, true],
+    ['what the same exercise shows', { asks }, undefined, true, true],
+    ['nothing the same exercise does not show', { asks }, undefined, false, false],
+    ['what the other exercise takes', { code: 'thruster', asks }, takesLoad, false, true],
+    ['nothing of another one not listed', { name: 'Sled', asks }, undefined, true, false],
+    [
+      'the value it came with',
+      { name: 'Sled', asks: { ...asks, load: true } },
+      undefined,
+      false,
+      true,
+    ],
+  ])('asks for a load: %s', (_, scaled, replacing, shown, expected) => {
+    expect(scaledAsks('load', scaled, replacing, shown)).toBe(expected);
+  });
+
+  it('reads the height apart from the load', () => {
+    expect(scaledAsks('height', { code: 'thruster', asks }, takesLoad, true)).toBe(false);
+  });
+});
+
+describe('scaledRefusesUnit', () => {
+  it.each([
+    ['another base exercise without the unit', { code: 'run' }, ['meters'], true],
+    ['another base exercise with it', { code: 'run' }, ['meters', 'reps'], false],
+    ['a base exercise not listed', { code: 'run' }, undefined, true],
+    ['the same exercise', {}, undefined, false],
+    ['no scaled version', undefined, undefined, false],
+  ])('%s: %o, %o', (_, scaled, units, expected) => {
+    expect(scaledRefusesUnit(scaled, units, 'reps')).toBe(expected);
   });
 });
 

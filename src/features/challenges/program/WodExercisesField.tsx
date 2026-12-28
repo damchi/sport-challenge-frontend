@@ -11,7 +11,13 @@ import { useController, useFormState, useWatch, type Control } from 'react-hook-
 import { ArrowDown, ArrowUp, ChevronDown, Copy, Plus, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useExercises, useMyExercises } from '../../../api/hooks/useExercises';
-import { isMaxReps, isScaledMaxReps, scaledExercise } from '../../../domain/wodExercises';
+import {
+  isMaxReps,
+  isScaledMaxReps,
+  scaledAsks,
+  scaledExercise,
+  scaledRefusesUnit,
+} from '../../../domain/wodExercises';
 import {
   changingReps,
   NO_MEASURES,
@@ -478,10 +484,6 @@ export function WodExercisesField({
             const scaledListed = scaled?.code
               ? catalogue.data?.find(({ code }) => code === scaled.code)
               : mine.data?.find((created) => created.name === scaled?.name);
-            const replaced = scaled?.code !== undefined || scaled?.name !== undefined;
-            const scaledAsks = (measure: 'load' | 'height', asked: boolean) =>
-              scaled?.asks[measure] ||
-              (replaced ? (scaledListed?.[`takes_${measure}`] ?? false) : asked);
             const fixedUnit = (unit: ShownUnit) => (
               <span className="text-sm text-muted">{unitText(unit)}</span>
             );
@@ -493,7 +495,7 @@ export function WodExercisesField({
                   fixedUnit(exercise.unit),
                   true,
                 ),
-              scaledAsks('load', loadShown) &&
+              scaledAsks('load', scaled, scaledListed, loadShown) &&
                 row(
                   'load',
                   t('wodForm.load.label'),
@@ -505,7 +507,7 @@ export function WodExercisesField({
                       ),
                   true,
                 ),
-              scaledAsks('height', heightShown) &&
+              scaledAsks('height', scaled, scaledListed, heightShown) &&
                 row(
                   'height',
                   t('wodForm.height.label'),
@@ -523,21 +525,18 @@ export function WodExercisesField({
                   'quantity',
                   t(`wodForm.quantity.label.${exercise.unit}`),
                   unitChoice('quantity', units, exercise.unit, (unit) => {
-                    // A base exercise of the scaled version that refuses the unit
-                    // goes back to « Le même »: the server would refuse it.
-                    const refusesUnit =
-                      scaled?.code !== undefined &&
-                      !catalogue.data
-                        ?.find(({ code }) => code === scaled.code)
-                        ?.units.includes(unit);
+                    const scaledUnits = catalogue.data?.find(
+                      ({ code }) => code === scaled?.code,
+                    )?.units;
                     change(partIndex, index, {
                       unit,
-                      ...(refusesUnit && {
-                        scaled: hiddenEmptied(
-                          { ...scaled, code: undefined },
-                          { load: loadShown, height: heightShown },
-                        ),
-                      }),
+                      ...(scaled &&
+                        scaledRefusesUnit(scaled, scaledUnits, unit) && {
+                          scaled: hiddenEmptied(
+                            { ...scaled, code: undefined },
+                            { load: loadShown, height: heightShown },
+                          ),
+                        }),
                     });
                   }),
                 ),
