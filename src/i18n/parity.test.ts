@@ -40,7 +40,17 @@ describe('missingKeys', () => {
     expect(missingPluralForms(english, 'en')).toEqual(['rank_ordinal_few', 'rank_ordinal_two']);
     // French ordinals have no `many`, unlike its cardinals.
     expect(missingPluralForms(french, 'fr')).toEqual([]);
-    expect(missingKeys(english, { rank: 'x' })).toEqual([]);
+  });
+
+  it('lists a key simple in one language and plural in the other, or of another plural', () => {
+    const simple = { rank: 'x' };
+    const cardinal = { rank_one: 'a', rank_other: 'b' };
+    const ordinal = { rank_ordinal_one: 'a', rank_ordinal_other: 'b' };
+
+    expect(missingKeys(simple, cardinal)).toEqual(['rank']);
+    expect(missingKeys(cardinal, simple)).toEqual(['rank (plural)']);
+    expect(missingKeys(ordinal, cardinal)).toEqual(['rank (ordinal)']);
+    expect(missingKeys(ordinal, simple)).toEqual(['rank (ordinal)']);
   });
 
   it('finds the same keys and every plural form in fr.json and en.json', () => {
