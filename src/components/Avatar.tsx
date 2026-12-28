@@ -32,7 +32,7 @@ export function Avatar({ userId, user, size = 'md', muted = false }: AvatarProps
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold ${SIZES[size]} ${muted ? 'bg-segment text-muted' : COLORS[avatarColor(userId)]}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold ${SIZES[size]} ${muted ? 'bg-out-bg text-out-fg' : COLORS[avatarColor(userId)]}`}
     >
       {avatarInitials(user) || '?'}
     </span>
