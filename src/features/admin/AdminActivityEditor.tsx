@@ -1,12 +1,12 @@
 import { ArrowLeft, Shield } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { sendAdminActivityChange, type AdminActivityFields } from '../../api/admin/adminActivities';
 import type { CorrectionBody } from '../../api/hooks/admin/useAdminCorrection';
 import {
+  useAdminActivity,
   useAdminUser,
-  useAdminUserActivities,
   type AdminActivity,
   type AdminUser,
 } from '../../api/hooks/admin/useAdminUsers';
@@ -127,8 +127,7 @@ export function AdminActivityEditor({
 
 /**
  * What the form needs: the sports, the account's time zone and, to change
- * one, the activity, looked for in the account's list page after page (the
- * API has no route for a single one).
+ * one, the activity.
  */
 function Entry({
   user,
@@ -147,17 +146,9 @@ function Entry({
   const sports = useSports();
   const zone = useAccountTimeZone(user.id, deviceTimeZone);
   const editing = activityId !== undefined;
-  const activities = useAdminUserActivities(user.id, 'all', editing);
-  const activity = activities.data?.pages
-    .flatMap((page) => page.items)
-    .find((candidate) => candidate.id === activityId);
-  const { hasNextPage, isFetchingNextPage, isError, fetchNextPage } = activities;
-  const searching = editing && !activity && hasNextPage && !isError;
-  useEffect(() => {
-    if (searching && !isFetchingNextPage) void fetchNextPage();
-  }, [searching, isFetchingNextPage, fetchNextPage]);
+  const activity = useAdminActivity(activityId);
 
-  if (sports.isPending || zone.isPending || (editing && (activities.isPending || searching))) {
+  if (sports.isPending || zone.isPending || (editing && activity.isPending)) {
     return <LoadingState />;
   }
   if (!sports.data || zone.timeZone === undefined) {
@@ -171,19 +162,23 @@ function Entry({
       />
     );
   }
-  if (editing && !activity) {
-    // Not found only once every page is read.
-    if (!activities.data || (isError && hasNextPage)) {
-      return <ErrorState error={activities.error} onRetry={() => void activities.refetch()} />;
-    }
+  // Another account's would open under this one's name and time zone.
+  const elsewhere = activity.data !== undefined && activity.data.user_id !== user.id;
+  if (
+    elsewhere ||
+    (activity.error instanceof ApiError && activity.error.code === 'activity_not_found')
+  ) {
     return (
       <p className={`${CARD} text-muted`}>{t('admin.activityForm.errors.activity_not_found')}</p>
     );
   }
+  if (editing && !activity.data) {
+    return <ErrorState error={activity.error} onRetry={() => void activity.refetch()} />;
+  }
   return (
     <Flow
       user={user}
-      activity={activity}
+      activity={activity.data}
       sports={sports.data}
       timeZone={zone.timeZone}
       now={now}

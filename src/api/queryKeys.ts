@@ -89,6 +89,7 @@ export const queryKeys = {
         ['admin', 'challenges', 'list', filters, { size }] as const,
       detail: (challengeId: string) => ['admin', 'challenges', challengeId] as const,
     },
+    activity: (activityId: string) => ['admin', 'activities', activityId] as const,
     users: {
       // The search (maybe an e-mail) stays in the memory cache, never stored.
       list: (q: string | undefined, size: string, notInChallengeId?: string) =>

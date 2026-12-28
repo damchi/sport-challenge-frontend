@@ -72,6 +72,21 @@ function serve(answer?: (sent: Sent) => Response | undefined) {
   return sent;
 }
 
+/** The account has these activities, listed or read one by one. */
+function listing<Item extends { id: string }>(items: Item[]) {
+  return [
+    http.get('*/api/v1/admin/users/:userId/activities', () =>
+      HttpResponse.json({ items, next_cursor: null }),
+    ),
+    http.get('*/api/v1/admin/activities/:activityId', ({ params }) =>
+      HttpResponse.json({
+        user_id: marie?.id,
+        ...items.find((item) => item.id === params.activityId),
+      }),
+    ),
+  ];
+}
+
 function renderEditor(path: string, queryClient = createTestQueryClient()) {
   const auth = createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } });
   let keys = 0;
@@ -230,11 +245,7 @@ describe('AdminActivityEditor', () => {
       wod_results: [],
     };
     beforeEach(() => {
-      server.use(
-        http.get('*/api/v1/admin/users/:userId/activities', () =>
-          HttpResponse.json({ items: [crossfit], next_cursor: null }),
-        ),
-      );
+      server.use(...listing([crossfit]));
     });
 
     it('says why the server refuses its WOD (wod_already_entered)', async () => {
@@ -293,11 +304,7 @@ describe('AdminActivityEditor', () => {
     it('changes an activity that still carries some, and sends none', async () => {
       const kept = { ...locked, admin_change: null, created_at: locked.started_at };
       const repetitions = [{ exercise: 'burpee', repetitions: 80 }];
-      server.use(
-        http.get('*/api/v1/admin/users/:userId/activities', () =>
-          HttpResponse.json({ items: [{ ...kept, repetitions }], next_cursor: null }),
-        ),
-      );
+      server.use(...listing([{ ...kept, repetitions }]));
       const sent = serve();
       renderEditor(`/admin/users/${marie.id}/activities/${locked.id}`);
       fireEvent.click(await screen.findByRole('button', { name: "Voir l'aperçu" }));
@@ -377,9 +384,7 @@ describe('AdminActivityEditor', () => {
         http.get('*/api/v1/admin/users/:userId/activities', ({ request }) => {
           const query = new URL(request.url).searchParams;
           const [from, to] = [query.get('from'), query.get('to')];
-          if (from === null || to === null) {
-            return HttpResponse.json({ items: [session, before], next_cursor: null });
-          }
+          if (from === null || to === null) return undefined;
           weeksAsked.push([from, to]);
           const items = [session, before].filter(({ started_at }) => {
             const start = Date.parse(started_at);
@@ -387,6 +392,7 @@ describe('AdminActivityEditor', () => {
           });
           return HttpResponse.json({ items, next_cursor: null });
         }),
+        ...listing([session, before]),
         http.get('*/api/v1/challenges/:challengeId/wods', () => HttpResponse.json({ wods })),
       );
     });
@@ -733,11 +739,7 @@ describe('AdminActivityEditor', () => {
           ],
           wod_results: [...session.wod_results, murph],
         };
-        server.use(
-          http.get('*/api/v1/admin/users/:userId/activities', () =>
-            HttpResponse.json({ items: [both, before], next_cursor: null }),
-          ),
-        );
+        server.use(...listing([both, before]));
         const sent = serve(({ body }) =>
           Array.isArray(body.wod_results) && body.wod_results.length === 2
             ? HttpResponse.json(
@@ -1102,7 +1104,7 @@ describe('AdminActivityEditor', () => {
 
     server.use(
       http.get('*/api/v1/admin/users/:userId', () => failure(500)),
-      http.get('*/api/v1/admin/users/:userId/activities', () => failure(500)),
+      http.get('*/api/v1/admin/activities/:activityId', () => failure(500)),
     );
     await refreshAll(queryClient);
 
@@ -1128,17 +1130,50 @@ describe('AdminActivityEditor', () => {
     expect(await screen.findByRole('radio', { name: 'Course' })).toBeInTheDocument();
   });
 
-  it.each([
-    [
-      'the activities looked through for the one changed',
-      '*/api/v1/admin/users/:userId/activities',
-    ],
-    ['the challenges giving the zone', '*/api/v1/admin/users/:userId/challenges'],
-  ])('offers a retry, not a missing activity, when a next page of %s fails', async (_, route) => {
-    // An empty first page, then a next page failing once: the activity may be there.
+  it('reads the activity changed in one request, with a retry', async () => {
+    const paths: string[] = [];
+    server.events.on('request:start', ({ request }) => {
+      const { pathname } = new URL(request.url);
+      if (pathname.includes('/activities')) paths.push(pathname);
+    });
     let failed = false;
     server.use(
-      http.get(route, ({ request }) => {
+      http.get('*/api/v1/admin/activities/:activityId', () => {
+        if (failed) return undefined;
+        failed = true;
+        return failure(500);
+      }),
+    );
+    renderEditor(`/admin/users/${marie.id}/activities/${locked.id}`);
+
+    try {
+      fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+
+      expect(await screen.findByRole('textbox', { name: 'Minutes' })).toBeInTheDocument();
+      const path = `/api/v1/admin/activities/${locked.id}`;
+      expect(paths).toEqual([path, path]);
+    } finally {
+      server.events.removeAllListeners();
+    }
+  });
+
+  it('does not open the activity of another account', async () => {
+    server.use(...listing([{ ...locked, user_id: deleted.id }]));
+    renderEditor(`/admin/users/${marie.id}/activities/${locked.id}`);
+
+    expect(
+      await screen.findByText(
+        "Cette activité n'existe plus : elle a peut-être été supprimée entre-temps.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Minutes' })).not.toBeInTheDocument();
+  });
+
+  it('offers a retry when a next page of the challenges giving the zone fails', async () => {
+    // An empty first page, then a next page failing once.
+    let failed = false;
+    server.use(
+      http.get('*/api/v1/admin/users/:userId/challenges', ({ request }) => {
         if (new URL(request.url).searchParams.get('cursor') === null) {
           return HttpResponse.json({ items: [], next_cursor: '0' });
         }

@@ -1928,7 +1928,9 @@ paths:
             A refusal `wod_part_unavailable` or `wod_other_week` has the
             code of the first result refused and lists in `params.wods`
             every `wod_id` refused, for either of these codes, in the order
-            sent, comma-separated; `scores_not_allowed` has no `params`.
+            sent, comma-separated; `params.reasons` gives the code refusing
+            each of them, in the same order, comma-separated.
+            `scores_not_allowed` has no `params`.
           content:
             application/json:
               schema:
@@ -2025,7 +2027,7 @@ paths:
             not be carried by the activity as replaced, as at the creation
             (`scores_not_allowed`, `wod_part_unavailable`, `wod_other_week`,
             `wod_already_entered`).
-            `params.wods` as at the creation.
+            `params.wods` and `params.reasons` as at the creation.
           content:
             application/json:
               schema:
@@ -4924,13 +4926,17 @@ components:
           description: Pass it as `cursor` for the next page; null on the last page.
     AdminActivity:
       type: object
-      required: [id, sport_code, sport_label, started_at, duration_seconds, distance_meters, elevation_gain_meters, source, speed_mps, pace_seconds_per_km, created_at, contributions, locked, wod_results, admin_change]
+      required: [id, user_id, sport_code, sport_label, started_at, duration_seconds, distance_meters, elevation_gain_meters, source, speed_mps, pace_seconds_per_km, created_at, contributions, locked, wod_results, admin_change]
       additionalProperties: false
       description: An activity as stored, with where it counts now.
       properties:
         id:
           type: string
           format: uuid
+        user_id:
+          type: string
+          format: uuid
+          description: The account the activity belongs to.
         sport_code:
           type: string
         sport_label:

@@ -2431,6 +2431,11 @@ export interface components {
         AdminActivity: {
             /** Format: uuid */
             id: string;
+            /**
+             * Format: uuid
+             * @description The account the activity belongs to.
+             */
+            user_id: string;
             sport_code: string;
             /** @description Label of the sport `other`; null for the others. */
             sport_label: string | null;
@@ -6169,7 +6174,9 @@ export interface operations {
              *     A refusal `wod_part_unavailable` or `wod_other_week` has the
              *     code of the first result refused and lists in `params.wods`
              *     every `wod_id` refused, for either of these codes, in the order
-             *     sent, comma-separated; `scores_not_allowed` has no `params`.
+             *     sent, comma-separated; `params.reasons` gives the code refusing
+             *     each of them, in the same order, comma-separated.
+             *     `scores_not_allowed` has no `params`.
              */
             422: {
                 headers: {
@@ -6285,7 +6292,7 @@ export interface operations {
              *     not be carried by the activity as replaced, as at the creation
              *     (`scores_not_allowed`, `wod_part_unavailable`, `wod_other_week`,
              *     `wod_already_entered`).
-             *     `params.wods` as at the creation.
+             *     `params.wods` and `params.reasons` as at the creation.
              */
             422: {
                 headers: {
