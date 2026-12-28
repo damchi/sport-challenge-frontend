@@ -81,6 +81,7 @@
       "Read(./**/*.keystore)",
       "Read(./**/*.p8)",
       "Read(./**/*.p12)",
+      "Bash(npx:*)",
       "Bash(rm -rf:*)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
