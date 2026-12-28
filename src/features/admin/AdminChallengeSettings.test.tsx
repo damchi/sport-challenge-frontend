@@ -3,6 +3,7 @@ import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { AdminCorrection } from '../../api/hooks/admin/useAdminCorrection';
+import { staleTimes } from '../../api/queryClient';
 import { queryKeys } from '../../api/queryKeys';
 import { timeZoneName } from '../../domain/format/challengeDates';
 import { mockAdminChallengeDetail, mockAdminChallenges } from '../../mocks/handlers';
@@ -515,8 +516,10 @@ describe('AdminChallengeSettings', () => {
     };
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(queryKeys.admin.challenges.detail(first.id), withStep(1000), {
-      updatedAt: Date.now() - 60_000,
+      updatedAt: Date.now(),
     });
+    // As in the app, where a sheet just read would not be read again by default.
+    queryClient.setDefaultOptions({ queries: { retry: false, staleTime: staleTimes.default } });
     let calls = 0;
     server.use(
       http.get('*/api/v1/admin/challenges/:challengeId', () => {
