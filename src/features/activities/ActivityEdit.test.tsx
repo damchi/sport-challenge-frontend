@@ -518,18 +518,22 @@ describe('ActivityEdit', () => {
 
       /**
        * The first change of `activity`, to yoga, refused with `code` naming
-       * the WODs `wods` (Grace by default), the next one saved.
+       * the WODs `wods` (Grace by default) for `reasons`, the next one saved.
        */
       async function refusedOnce(
         code: string,
         submit = 'Enregistrer les modifications',
         next = (body: Omit<ActivityCreate, 'wod_results'>): Response =>
           HttpResponse.json<Activity>({ ...run, ...body }),
-        { activity = crossfit, wods = 'grace' }: { activity?: Activity; wods?: string } = {},
+        {
+          activity = crossfit,
+          wods = 'grace',
+          ...reasons
+        }: { activity?: Activity; wods?: string; reasons?: string } = {},
       ) {
         listing([activity]);
         const sent = replaceWith((body) =>
-          sent.length === 1 ? refusal(code, 422, { wods }) : next(body),
+          sent.length === 1 ? refusal(code, 422, { wods, ...reasons }) : next(body),
         );
         renderEdit();
         fireEvent.click(await screen.findByRole('radio', { name: 'Yoga' }));
@@ -600,6 +604,38 @@ describe('ActivityEdit', () => {
             ['grace', 'murph'],
             ['murph'],
           ]);
+        });
+
+        it.each([
+          ['grace,murph', 'wod_part_unavailable,wod_other_week'],
+          // The first refused is a WOD chosen, not one to remove.
+          ['fran,grace,murph', 'wod_other_week,wod_part_unavailable,wod_other_week'],
+        ])('gives each WOD its own reason (%s)', async (wods, reasons) => {
+          const code = reasons.split(',')[0] ?? '';
+          const sent = await refusedOnce(code, undefined, saved, { activity: both, wods, reasons });
+
+          const dialog = await removal('Retirer les WOD\u00a0?');
+          expect(dialog).toHaveAccessibleDescription(
+            /^Ce WOD ne compte plus.*son défi\.\s*Grace, Défi de décembre\.\s*La nouvelle date.*semaine de ce WOD\.\s*Murph\.\s*Pour/,
+          );
+          fireEvent.click(
+            within(dialog).getByRole('button', { name: 'Retirer les WOD et enregistrer' }),
+          );
+
+          expect(await screen.findByText('Activité modifiée.')).toBeInTheDocument();
+          expect(sent[1]?.body).not.toHaveProperty('wod_results');
+        });
+
+        it('groups the WODs refused for the same reason, or for none given', async () => {
+          await refusedOnce('wod_other_week', undefined, saved, {
+            activity: both,
+            wods: 'grace,murph',
+            reasons: 'wod_other_week',
+          });
+
+          expect(await removal('Retirer les WOD\u00a0?')).toHaveAccessibleDescription(
+            /^La nouvelle date.*semaine de ces WOD\.\s*Grace, Défi de décembre\.\s*Murph\.\s*Pour/,
+          );
         });
 
         it('removes them all for another sport', async () => {
