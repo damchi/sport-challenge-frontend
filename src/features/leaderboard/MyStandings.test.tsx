@@ -9,6 +9,7 @@ import { server } from '../../mocks/server';
 import { routes } from '../../routes/routes';
 import { AppProviders } from '../../test/AppProviders';
 import { createFakeAuth } from '../../test/fakeAuth';
+import { failure } from '../../test/refresh';
 
 const found = mockChallenges[1];
 if (!found) throw new Error('No mock challenge');
@@ -329,6 +330,29 @@ describe('MyStandings', () => {
 
     const [overall] = (await cards()) as [HTMLElement];
     expect(overall).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('says a failed leaderboard in another section, with a retry', async () => {
+    answer();
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/leaderboard', () => failure(500), { once: true }),
+    );
+    renderAt(`/challenges/${id}/activities`);
+
+    const section = within(await standings());
+    expect(section.getByRole('alert')).toBeInTheDocument();
+    leaderboard(fourRankings);
+    fireEvent.click(section.getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findAllByRole('link', { name: /sur 8/ })).not.toHaveLength(0);
+  });
+
+  it('leaves a failed leaderboard to its own section, said once', async () => {
+    answer();
+    server.use(http.get('*/api/v1/challenges/:challengeId/leaderboard', () => failure(500)));
+    renderAt(`/challenges/${id}`);
+
+    expect(await screen.findAllByRole('alert')).toHaveLength(1);
+    expect(screen.queryByRole('region', { name: 'Où tu en es' })).not.toBeInTheDocument();
   });
 
   it('leads back to the leaderboard from another section, marking none there', async () => {
