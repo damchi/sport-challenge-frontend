@@ -37,6 +37,8 @@ pnpm api:generate        régénère src/api/generated
 pnpm e2e                 Playwright
 ```
 
+**Outils du projet** : lance-les avec `pnpm exec <outil>` (ex. `pnpm exec prettier --write <fichier>`) ou `pnpm vitest run <fichier>`, jamais avec `npx`, qui peut télécharger un paquet absent.
+
 **Avant de dire qu'une tâche est terminée** : `pnpm check` passe. Lance aussi les tests de bout en bout concernés si tu as touché à un parcours critique (connexion, création de challenge, saisie d'activité, invitation). La définition de terminé complète est dans `TASKS.md`, section Conventions.
 
 ## Architecture

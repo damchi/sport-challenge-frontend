@@ -58,7 +58,6 @@
       "Bash(pnpm add:*)",
       "Bash(pnpm remove:*)",
       "Bash(pnpm dlx:*)",
-      "Bash(npx:*)",
       "Bash(eas build:*)",
       "Bash(git tag:*)",
       "Bash(gh pr merge:*)",
