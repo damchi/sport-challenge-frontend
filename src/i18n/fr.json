@@ -1062,7 +1062,6 @@
       "membersCanInvite": "Les participants peuvent inviter",
       "creatorsInvite": "Seuls les créateurs invitent",
       "period": "Période",
-      "step": "Incrément X : {{step}}",
       "final": "Après la création, seuls le titre et la description pourront être modifiés : catégories, sport de référence, réglages, dates et visibilité seront figés.",
       "finalWods": "Les WODs, eux, s'ajoutent et se modifient ensuite depuis le Programme.",
       "weeks_one": "Semaine {{weeks}}",
@@ -1196,6 +1195,7 @@
       "elimination": "{{sport}} avec élimination",
       "points": "Grand prix",
       "eliminationGeneric": "Élimination",
+      "eliminationStep": "Hausse minimale d'une semaine à l'autre : {{step}}",
       "pointsParams": {
         "criteria": {
           "longest_duration": "Séance la plus longue en temps",

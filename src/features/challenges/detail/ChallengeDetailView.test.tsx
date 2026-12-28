@@ -581,7 +581,9 @@ describe('ChallengeDetailView', () => {
     expect(
       within(section).getByText('Le plus de temps cumulé, tous sports confondus, gagne'),
     ).toBeInTheDocument();
-    expect(within(section).getByText('Incrément X : 2 km')).toBeInTheDocument();
+    expect(
+      within(section).getByText("Hausse minimale d'une semaine à l'autre : 2 km"),
+    ).toBeInTheDocument();
     expect(within(section).queryByText(/×0,3/)).not.toBeInTheDocument();
     // Under the title on a phone, in « Détails » from md: one shown at a time.
     expect(screen.getAllByRole('navigation', { name: 'Sections du défi' })).toHaveLength(2);
@@ -646,7 +648,9 @@ describe('ChallengeDetailView', () => {
 
     const section = await howToWin();
     expect(categoryNames(section)).toEqual(['Général', 'Temps cumulé', 'Course avec élimination']);
-    expect(within(section).getByText('Incrément X : 3 km')).toBeInTheDocument();
+    expect(
+      within(section).getByText("Hausse minimale d'une semaine à l'autre : 3 km"),
+    ).toBeInTheDocument();
   });
 
   it('names the reference sport of a cycling challenge, in the elimination and the details', async () => {

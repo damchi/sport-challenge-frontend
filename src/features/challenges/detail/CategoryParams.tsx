@@ -18,7 +18,7 @@ export function CategoryParams({ category }: { category: Category }) {
   if (category.type === 'elimination' && params.step_meters !== undefined) {
     return (
       <p className="text-sm text-muted">
-        {t('challengeCreate.recap.step', {
+        {t('challengeDetail.categories.eliminationStep', {
           step: formatKm(params.step_meters / 1000, locale),
         })}
       </p>
