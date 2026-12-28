@@ -55,6 +55,12 @@ export default tseslint.config(
     },
   },
   {
+    // Served as it is written: no build checks it.
+    files: ['public/sw.js'],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: globals.serviceworker },
+  },
+  {
     // Playwright journeys run in Node, and their fixtures' `use` is not React's.
     files: ['e2e/**/*.ts', 'playwright.config.ts'],
     languageOptions: { globals: globals.node },
