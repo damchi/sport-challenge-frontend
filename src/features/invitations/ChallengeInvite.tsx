@@ -56,11 +56,9 @@ export function ChallengeInvite({
   const errorKey =
     error instanceof ApiError && error.code === 'forbidden'
       ? { key: 'invitations.forbidden', values: {} }
-      : error instanceof ApiError
+      : error
         ? errorMessage(error, (candidate) => i18n.exists(candidate))
-        : error
-          ? { key: 'errors.unknown', values: {} }
-          : undefined;
+        : undefined;
 
   if (!created) {
     return (

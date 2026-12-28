@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ApiError, errorMessage } from '../../api/errors';
+import { errorMessage } from '../../api/errors';
 import { useUpdateMe } from '../../api/hooks/useMe';
 import { Segmented } from '../../components/Segmented';
 import { SUPPORTED_LANGUAGES, type Language } from '../../i18n';
@@ -27,12 +27,9 @@ export function ProfilePreferences() {
 
   // The language could not be kept in the profile: the next load would bring
   // the previous one back.
-  const saveError =
-    updateMe.error instanceof ApiError
-      ? errorMessage(updateMe.error, (candidate) => i18n.exists(candidate))
-      : updateMe.error
-        ? { key: 'errors.unknown', values: {} }
-        : undefined;
+  const saveError = updateMe.error
+    ? errorMessage(updateMe.error, (candidate) => i18n.exists(candidate))
+    : undefined;
 
   return (
     <section aria-labelledby="preferences-title" className={PROFILE_CARD}>

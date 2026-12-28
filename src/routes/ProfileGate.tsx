@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { ApiError, errorMessage } from '../api/errors';
+import { errorMessage } from '../api/errors';
 import { useMe } from '../api/hooks/useMe';
 import { Page } from '../components/Page';
 import { changeLanguage } from '../i18n';
@@ -39,10 +39,7 @@ export function ProfileGate() {
   }
   // A failed refresh keeps the profile loaded: the global banner says so.
   if (!me.data) {
-    const { key, values } =
-      me.error instanceof ApiError
-        ? errorMessage(me.error, (candidate) => i18n.exists(candidate))
-        : { key: 'errors.unknown', values: {} };
+    const { key, values } = errorMessage(me.error, (candidate) => i18n.exists(candidate));
     return (
       <Page>
         <p role="alert" className="text-muted">

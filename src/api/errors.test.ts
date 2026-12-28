@@ -118,6 +118,12 @@ describe('error messages', () => {
     },
   );
 
+  it('says an error that is not of the API as unknown, whatever the scope', () => {
+    const unknown = { key: 'errors.unknown', values: {} };
+    expect(errorMessage(new TypeError('x is undefined'), () => true, 'admin')).toEqual(unknown);
+    expect(errorMessage(undefined, () => true)).toEqual(unknown);
+  });
+
   it('falls back on errors.unknown for a code without text', () => {
     const error = new ApiError('cursor_invalid', 400, { week: '3' });
 

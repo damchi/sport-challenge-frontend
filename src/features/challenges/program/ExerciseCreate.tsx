@@ -72,10 +72,7 @@ export function ExerciseCreate({
         setError('name', { message: 'exerciseCreate.name.invalid' }, { shouldFocus: true });
         return;
       }
-      const { key, values } =
-        error instanceof ApiError
-          ? errorMessage(error, (candidate) => i18n.exists(candidate))
-          : { key: 'errors.unknown', values: {} };
+      const { key, values } = errorMessage(error, (candidate) => i18n.exists(candidate));
       setRefusal(t(key, values));
     }
   };

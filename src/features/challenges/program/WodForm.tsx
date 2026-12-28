@@ -219,10 +219,11 @@ export function WodForm({
         entry.format,
         true,
       );
-      const { key, values } =
-        error instanceof ApiError
-          ? errorMessage(error, (candidate) => i18n.exists(candidate), errorScope)
-          : { key: 'errors.unknown', values: {} };
+      const { key, values } = errorMessage(
+        error,
+        (candidate) => i18n.exists(candidate),
+        errorScope,
+      );
       setRefusal(t(key, values));
     }
   });

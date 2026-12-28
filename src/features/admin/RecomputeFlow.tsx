@@ -8,7 +8,7 @@ import {
   type CorrectionBody,
 } from '../../api/hooks/admin/useAdminCorrection';
 import type { ApiClient } from '../../api/client';
-import { ApiError, errorMessage } from '../../api/errors';
+import { errorMessage } from '../../api/errors';
 import { LeaveWarning } from './LeaveWarning';
 import { ReasonDialog } from './ReasonDialog';
 import { RecomputePreview } from './RecomputePreview';
@@ -70,10 +70,7 @@ function Steps() {
 function useErrorText(error: unknown, scope: string | undefined): string | undefined {
   const { t, i18n } = useTranslation();
   if (!error) return undefined;
-  const { key, values } =
-    error instanceof ApiError
-      ? errorMessage(error, (candidate) => i18n.exists(candidate), scope)
-      : { key: 'errors.unknown', values: {} };
+  const { key, values } = errorMessage(error, (candidate) => i18n.exists(candidate), scope);
   return t(key, values);
 }
 

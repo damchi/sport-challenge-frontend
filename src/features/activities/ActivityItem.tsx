@@ -78,11 +78,9 @@ export function ActivityItem({
         return;
       }
       const { key, values } =
-        error instanceof ApiError
-          ? error.code === 'week_locked'
-            ? { key: 'activities.lockedRefused', values: {} }
-            : errorMessage(error, (candidate) => i18n.exists(candidate))
-          : { key: 'errors.unknown', values: {} };
+        error instanceof ApiError && error.code === 'week_locked'
+          ? { key: 'activities.lockedRefused', values: {} }
+          : errorMessage(error, (candidate) => i18n.exists(candidate));
       setDeleteError(t(key, values));
     }
   };
