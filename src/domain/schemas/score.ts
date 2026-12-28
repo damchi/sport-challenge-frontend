@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { components } from '../../api/generated/schema';
 import { durationPart } from './activity';
-import { timeSeconds } from './wod';
+import { HEIGHT, LOAD, timeSeconds } from './wod';
 
 // Entry rules of a typed WOD's result (WODResultCreate in the contract),
 // README backend §2.5. The form holds text, as typed; the schema gives the
@@ -27,11 +27,11 @@ export interface ResultWod {
 }
 
 /** The time of each set of a `set_times` result, as typed. */
-export const typedSets = z.array(
+export const typedSetTimes = z.array(
   z.object({ minutes: z.string(), seconds: z.string() }).partial().optional(),
 );
 
-type TypedSet = NonNullable<z.infer<typeof typedSets>[number]>;
+type TypedSet = NonNullable<z.infer<typeof typedSetTimes>[number]>;
 
 // Each set's time typed for a `set_times` WOD, one per set: null when empty,
 // undefined when it does not read as 1 s to the start interval.
@@ -66,10 +66,8 @@ function maxValue(value: string, unit: ResultWod['max_unit']): number | undefine
   const text = value.trim();
   if (!MAX_VALUE.test(text)) return undefined;
   const number = Number(text.replace(',', '.'));
-  if (unit === 'cm')
-    return Number.isInteger(number) && number >= 1 && number <= 500 ? number : undefined;
-  const max = unit === 'in' ? 200 : 1000;
-  return Number.isInteger(number * 2) && number >= 0.5 && number <= max ? number : undefined;
+  const { min, max, step } = unit === 'cm' || unit === 'in' ? HEIGHT[unit] : LOAD[unit ?? 'kg'];
+  return Number.isInteger(number / step) && number >= min && number <= max ? number : undefined;
 }
 
 /**
@@ -97,7 +95,7 @@ export function wodResultSchema(wod: ResultWod) {
       rounds: z.string().default(''),
       reps: z.string().default(''),
       value: z.string().default(''),
-      sets: typedSets.default([]),
+      sets: typedSetTimes.default([]),
       rx: z.boolean().default(false),
     })
     .transform(({ minutes, seconds, not_finished, rounds, reps, value, sets, rx }, context) => {

@@ -86,14 +86,15 @@ const QUANTITY: Record<WodExercise['unit'], Bounds> = {
   calories: whole(10000, 'wodForm.quantity.range'),
   meters: whole(100000, 'wodForm.quantity.rangeMeters'),
 };
-const LOAD: Record<LoadUnit, Bounds> = {
+/** The bounds of a load, a Max's result included, as those of a height (`HEIGHT`). */
+export const LOAD: Record<LoadUnit, Bounds> = {
   lbs: halves(1000, 'wodForm.load.range'),
   kg: halves(1000, 'wodForm.load.range'),
 };
 // A part's sets (WODPart.rounds) and the reps of each (reps_scheme).
 const SETS = whole(50, 'wodForm.sets.range');
 const SET_REPS = whole(10000, 'wodForm.sets.repsRange');
-const HEIGHT: Record<HeightUnit, Bounds> = {
+export const HEIGHT: Record<HeightUnit, Bounds> = {
   in: halves(200, 'wodForm.height.rangeIn'),
   cm: whole(500, 'wodForm.height.rangeCm'),
 };
