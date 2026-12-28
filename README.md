@@ -30,7 +30,7 @@ Résumé des règles décidées. Le détail complet est dans le README du backen
 - ✅ On peut rejoindre jusqu'à la fin de la **première semaine**.
 - ✅ Un participant est classé dans **toutes** les catégories.
 - ✅ Les activités détaillées (date, sport, durée, distance) de chaque participant sont visibles par les autres participants du challenge. ✅ L'app n'a plus à le dire avant de rejoindre : un lien d'invitation inscrit directement (décision du 2026-11-23, SC-WEB-107). ✅ Rejoindre un défi **depuis sa page** (en pratique un défi public) garde une confirmation qui le rappelle : on y rejoint des inconnus (décision du 2026-11-26, SC-WEB-124).
-- ✅ « Quitter » = **abandon** : éliminé de toutes les catégories, définitivement (affiché « a abandonné »). Un compte supprimé est **retiré** de tous ses défis, terminés compris : ni au classement, ni parmi les participants, ses activités ne sont plus visibles (README backend §2.2). Les créateurs peuvent supprimer le challenge, ajouter un créateur et exclure un participant.
+- ✅ « Quitter » = **abandon** : éliminé de toutes les catégories, définitivement (affiché « a abandonné »). Un compte supprimé est **retiré** de tous ses défis, terminés compris : ni au classement, ni parmi les participants, ses activités ne sont plus visibles (README backend §2.2 ; décision du 2026-12-28, SC-WEB-570). Les créateurs peuvent supprimer le challenge, ajouter un créateur et exclure un participant.
 
 **Catégories** (1 à 5, un podium chacune, affichées dans l'ordre du challenge : temps, distance, élimination, Grand prix, D+ cumulé ; un défi CrossFit a exactement le WOD, ✅ décision du 2026-12-13, Q-U, README backend §2.1, SC-WEB-411)
 - ✅ **1. Temps cumulé** : toutes les activités, tous sports confondus, **une marche comptant au plus le temps qu'elle aurait pris à 4 km/h, sauf dans un défi marche** (voir Activités) ; plus de temps cumulé.
@@ -87,11 +87,11 @@ Résumé des règles décidées. Le détail complet est dans le README du backen
 - ✅ **Web** : React avec Vite, application monopage (pas de besoin de référencement : les challenges publics sont découverts depuis l'app).
 - ✅ **Mobile (V2)** : React Native avec Expo, ajouté en V2 ; pas de code mobile en V1.
 - ✅ **Pas de monorepo en V1** : une seule application Vite, gérée avec pnpm. Monorepo pnpm à la V2.
-- ✅ **Données serveur** : TanStack Query. **Formulaires** : react-hook-form avec schémas `zod` partagés.
-- ✅ **Navigation** : React Router (web) ; 🟡 Expo Router (mobile, V2).
+- ✅ **Données serveur** : TanStack Query. **Formulaires** : react-hook-form avec schémas `zod` partagés (décision du 2026-12-28, SC-WEB-570).
+- ✅ **Navigation** : React Router (web, décision du 2026-12-28, SC-WEB-570) ; 🟡 Expo Router (mobile, V2).
 - ✅ **Langues** : i18next, français et anglais.
 - ✅ **Authentification** : **Auth0**, flux Authorization Code avec PKCE ; en V1 le SDK `@auth0/auth0-react` ; le SDK mobile (`react-native-auth0`, builds de développement Expo) viendra en V2. La connexion est obligatoire pour toute l'application, sauf la landing page (`/`) et `/callback`. Sign in with Apple devient obligatoire seulement avec l'application iOS (V2) si une autre connexion sociale y est proposée.
-- ✅ **Tests** : Vitest et Testing Library (composants), Playwright (web) ; 🟡 Maestro (parcours mobile, V2).
+- ✅ **Tests** : Vitest et Testing Library (composants), Playwright (web, décision du 2026-12-28, SC-WEB-570) ; 🟡 Maestro (parcours mobile, V2).
 - **Suivi d'erreurs** sur web et mobile (ex. Sentry) ; analytics produit plus tard, avec consentement.
 - ✅ **Navigateurs pris en charge** (décision du 2026-11-26) : Safari et iOS 15.4, Chrome et Edge 99, Firefox 93 (versions de mars 2022 au plus tard). C'est ce qu'exigent `Intl.supportedValuesOf` et l'option `timeZoneName: 'longGeneric'` ; en dessous, ces deux appels ont un repli (liste de fuseaux réduite, identifiant IANA à la place du nom du fuseau), comme `Intl.DisplayNames`, plus ancien (fuseaux sans pays). Les API plus récentes que ce plancher (`URL.canParse`, `URL.parse`) ne sont pas utilisées.
 
