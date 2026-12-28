@@ -1,19 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
-import { ApiError } from '../../api/errors';
 import { useChallengeActivities } from '../../api/hooks/useActivities';
 import { useChallenge } from '../../api/hooks/useChallenges';
-import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
-import { LoadMore } from '../../components/LoadMore';
-import { PageSizeChoice } from '../../components/PageSizeChoice';
 import { EmptyState } from '../../components/states/EmptyState';
-import { ErrorState } from '../../components/states/ErrorState';
-import { LoadingState } from '../../components/states/LoadingState';
 import { canSeeParticipantActivities } from '../../domain/challenge';
-import { otherTimeZoneName } from '../../domain/format/challengeDates';
 import { usePageSize } from '../../lib/pageSize';
-import { ActivitiesByChallengeWeek } from './ActivitiesByChallengeWeek';
-import { deviceTimeZone } from '../../domain/timeZones';
+import { ActivityFeed } from './ActivityFeed';
 
 /**
  * The Activities section of a challenge: every participant's activities
@@ -53,53 +45,19 @@ function ChallengeActivitiesContent({
   /** Null before the start and after the end: no week is then "current". */
   currentWeek: number | null;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [size, setSize] = usePageSize('challengeActivities');
-  const activities = useChallengeActivities(challengeId, size);
-  useFetchAllPages(activities, size === 'all');
-
-  // Never joined, or no longer visible: the API answers the same 404, and so
-  // does the section, even when a refresh finds it so after a first load.
-  if (activities.error instanceof ApiError && activities.error.status === 404) {
-    return <ChallengeActivitiesNotFound />;
-  }
-  const items = activities.data?.pages.flatMap((page) => page.items);
-  if (items?.length === 0) return <EmptyState message={t('challengeActivities.empty')} />;
-
-  const zone = otherTimeZoneName(timeZone, deviceTimeZone(), i18n.resolvedLanguage ?? 'fr');
   return (
-    <section aria-label={t('challengeActivities.label')}>
-      {/* Kept while the list reloads in its new size (the focus stays on it);
-          hidden when the list failed. */}
-      {(items || activities.isPending) && (
-        <div className="mb-4">
-          <PageSizeChoice size={size} onChange={setSize} />
-        </div>
-      )}
-      {activities.isPending ? (
-        <LoadingState />
-      ) : !items ? (
-        // Nothing loaded: the whole list failed (a failed "load more" keeps it).
-        <ErrorState error={activities.error} onRetry={() => void activities.refetch()} />
-      ) : (
-        <>
-          {zone && <p className="mb-3 text-sm text-muted">{t('activities.timeZone', { zone })}</p>}
-          <ActivitiesByChallengeWeek
-            activities={items}
-            timeZone={timeZone}
-            currentWeek={currentWeek}
-          />
-          <LoadMore
-            hasMore={activities.hasNextPage}
-            loading={activities.isFetchingNextPage}
-            // While every page is read, a failed reload also stops the reading.
-            failed={activities.isFetchNextPageError || (size === 'all' && activities.isError)}
-            auto={size === 'all'}
-            onLoadMore={() => void activities.fetchNextPage()}
-          />
-        </>
-      )}
-    </section>
+    <ActivityFeed
+      activities={useChallengeActivities(challengeId, size)}
+      size={size}
+      onSize={setSize}
+      label={t('challengeActivities.label')}
+      empty={t('challengeActivities.empty')}
+      notFound={<ChallengeActivitiesNotFound />}
+      timeZone={timeZone}
+      currentWeek={currentWeek}
+    />
   );
 }
 
