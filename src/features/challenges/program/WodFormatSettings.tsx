@@ -107,14 +107,17 @@ export function WodFormatSettings({
   if (format === 'max') {
     return (
       <>
-        <WodChoiceCards
-          {...field}
-          name="max_unit"
-          group="maxUnit"
-          options={offeredUnits}
-          legend={t('wodForm.maxUnit.label')}
-          error={errors.max_unit?.message}
-        />
+        {/* No unit known yet (useMaxUnits): no empty group, but for its error. */}
+        {(offeredUnits.length > 0 || errors.max_unit) && (
+          <WodChoiceCards
+            {...field}
+            name="max_unit"
+            group="maxUnit"
+            options={offeredUnits}
+            legend={t('wodForm.maxUnit.label')}
+            error={errors.max_unit?.message}
+          />
+        )}
         <WodSeriesSettings control={control} interval={intervalField} locked={locked} />
         <TimeField
           {...field}

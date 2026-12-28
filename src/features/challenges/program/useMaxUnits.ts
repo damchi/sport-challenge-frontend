@@ -8,6 +8,8 @@ import { MAX_UNITS, maxUnits, type WodInput, type WodValues } from '../../../dom
  * for, else what its list says (one read back asks for none, Q-AD). Another
  * exercise chosen, a unit it does not offer goes; the unit opened with stays
  * while its exercise does, never rewritten unasked, and shows with the others.
+ * Until its list loads, what an exercise read back takes is unknown: no other
+ * unit is offered.
  */
 export function useMaxUnits(
   control: Control<WodInput, unknown, WodValues>,
@@ -20,10 +22,14 @@ export function useMaxUnits(
   const listed = exercise?.code
     ? catalogue.data?.find(({ code }) => code === exercise.code)
     : mine.data?.find(({ name }) => name === exercise?.name);
-  const offered = maxUnits({
-    load: Boolean(exercise?.asks.load || listed?.takes_load),
-    height: Boolean(exercise?.asks.height || listed?.takes_height),
-  });
+  const asked = exercise?.asks.load || exercise?.asks.height;
+  const unknown = exercise && !asked && !(exercise.code ? catalogue.data : mine.data);
+  const offered = unknown
+    ? []
+    : maxUnits({
+        load: Boolean(exercise?.asks.load || listed?.takes_load),
+        height: Boolean(exercise?.asks.height || listed?.takes_height),
+      });
   const exerciseKey = exercise?.code ?? exercise?.name;
   const [opened] = useState({ exerciseKey, unit });
   const kept =
