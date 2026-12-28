@@ -242,10 +242,9 @@ describe('ActivityForm', () => {
     expect(within(summary).queryByText('Présence')).not.toBeInTheDocument();
   });
 
-  it('asks before leaving a changed entry', async () => {
+  it('leaves at once when nothing was entered', async () => {
     renderForm();
     fireEvent.click(await screen.findByRole('link', { name: 'Annuler' }));
-    // Nothing entered: it leaves at once.
     expect(await screen.findByText('Mes activités (page)')).toBeInTheDocument();
   });
 
