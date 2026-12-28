@@ -7,6 +7,7 @@ import { NotFoundPage } from '../pages/NotFoundPage';
 import { AdminPart } from './AdminPart';
 import { AppShell } from './AppShell';
 import { HOME_PATH } from '../lib/paths';
+import { PageBoundary } from './PageBoundary';
 import { pages } from './pages';
 import { ProfileGate } from './ProfileGate';
 import { RequireAdmin } from './RequireAdmin';
@@ -23,7 +24,7 @@ export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
     // A page whose code fails to load, outside the shell (the shell has its
-    // own); rendering errors stay in RootLayout's boundary.
+    // own); rendering errors stay in the boundary of RootLayout or PageBoundary.
     errorElement: <RouteError />,
     // While the code of the page opened first loads.
     hydrateFallbackElement: (
@@ -55,8 +56,10 @@ export const routes: RouteObject[] = [
                 element: <AppShell />,
                 children: [
                   {
-                    // Inside the shell: the navigation stays above the error page.
+                    // Inside the shell: the navigation stays above the error page,
+                    // of a code that fails to load as of a rendering error.
                     errorElement: <RouteError />,
+                    element: <PageBoundary />,
                     children: [
                       { path: HOME_PATH, element: <HomePage />, handle: title('nav.challenges') },
                       {
@@ -119,6 +122,9 @@ export const routes: RouteObject[] = [
                         // loads once the guard has let the admin in.
                         path: '/admin',
                         element: <RequireAdmin />,
+                        // Its parts load on render, and a failed `lazy` cannot
+                        // try again in place: the page is loaded again.
+                        errorElement: <RouteError />,
                         handle: sectioned('admin.title'),
                         children: [
                           {
