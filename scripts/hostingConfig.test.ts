@@ -118,6 +118,8 @@ describe('hostingConfig', () => {
       'X-Frame-Options',
       'X-Content-Type-Options',
       'Referrer-Policy',
+      'Permissions-Policy',
     ]);
+    expect(all?.headers.at(-1)?.value).toBe('camera=(), microphone=(), geolocation=()');
   });
 });
