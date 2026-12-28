@@ -2,22 +2,14 @@ import { useTranslation } from 'react-i18next';
 import { ChevronLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
-import { ApiError } from '../../api/errors';
 import { useParticipantActivities } from '../../api/hooks/useActivities';
 import { useChallenge, useLeaderboard } from '../../api/hooks/useChallenges';
-import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
 import { useMe } from '../../api/hooks/useMe';
-import { LoadMore } from '../../components/LoadMore';
-import { PageSizeChoice } from '../../components/PageSizeChoice';
 import { EmptyState } from '../../components/states/EmptyState';
-import { ErrorState } from '../../components/states/ErrorState';
-import { LoadingState } from '../../components/states/LoadingState';
 import { canSeeParticipantActivities, isUserId } from '../../domain/challenge';
 import { displayName } from '../../domain/displayName';
-import { otherTimeZoneName } from '../../domain/format/challengeDates';
 import { usePageSize } from '../../lib/pageSize';
-import { ActivitiesByChallengeWeek } from './ActivitiesByChallengeWeek';
-import { deviceTimeZone } from '../../domain/timeZones';
+import { ActivityFeed } from './ActivityFeed';
 
 /**
  * Activities of a participant in a challenge, read only, most recent first,
@@ -92,63 +84,22 @@ function ParticipantActivitiesContent({
   /** Null before the start and after the end: no week is then "current". */
   currentWeek: number | null;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [size, setSize] = usePageSize('participantActivities');
   const activities = useParticipantActivities(challengeId, userId, size);
-  useFetchAllPages(activities, size === 'all');
-
-  // Not found: the page says so with its own way back, untitled.
-  const heading = <ParticipantHeading challengeId={challengeId} userId={userId} />;
-  // Not a participant, or not one the user may see: the API answers the same
-  // 404, and so does the page, even when a refresh finds it so after a first load.
-  if (activities.error instanceof ApiError && activities.error.status === 404) {
-    return <ParticipantActivitiesNotFound challengeId={challengeId} />;
-  }
-  const items = activities.data?.pages.flatMap((page) => page.items);
-  if (items?.length === 0) {
-    return (
-      <>
-        {heading}
-        <EmptyState message={t('participantActivities.empty')} />
-      </>
-    );
-  }
-
-  const zone = otherTimeZoneName(timeZone, deviceTimeZone(), i18n.resolvedLanguage ?? 'fr');
   return (
-    <section aria-label={t('participantActivities.label')}>
-      {heading}
-      {/* Kept while the list reloads in its new size (the focus stays on it);
-          hidden when the list failed. */}
-      {(items || activities.isPending) && (
-        <div className="mb-4">
-          <PageSizeChoice size={size} onChange={setSize} />
-        </div>
-      )}
-      {activities.isPending ? (
-        <LoadingState />
-      ) : !items ? (
-        // Nothing loaded: the whole list failed (a failed "load more" keeps it).
-        <ErrorState error={activities.error} onRetry={() => void activities.refetch()} />
-      ) : (
-        <>
-          {zone && <p className="mb-3 text-sm text-muted">{t('activities.timeZone', { zone })}</p>}
-          <ActivitiesByChallengeWeek
-            activities={items}
-            timeZone={timeZone}
-            currentWeek={currentWeek}
-          />
-          <LoadMore
-            hasMore={activities.hasNextPage}
-            loading={activities.isFetchingNextPage}
-            // While every page is read, a failed reload also stops the reading.
-            failed={activities.isFetchNextPageError || (size === 'all' && activities.isError)}
-            auto={size === 'all'}
-            onLoadMore={() => void activities.fetchNextPage()}
-          />
-        </>
-      )}
-    </section>
+    <ActivityFeed
+      activities={activities}
+      size={size}
+      onSize={setSize}
+      label={t('participantActivities.label')}
+      heading={<ParticipantHeading challengeId={challengeId} userId={userId} />}
+      empty={t('participantActivities.empty')}
+      // The page says so with its own way back, untitled.
+      notFound={<ParticipantActivitiesNotFound challengeId={challengeId} />}
+      timeZone={timeZone}
+      currentWeek={currentWeek}
+    />
   );
 }
 
