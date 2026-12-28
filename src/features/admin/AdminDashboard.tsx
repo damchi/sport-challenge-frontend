@@ -63,6 +63,7 @@ export function AdminDashboard() {
             [t('admin.dashboard.accounts.total'), accounts.total],
             [t('admin.dashboard.accounts.new'), accounts.new_last_7_days],
             [t('admin.dashboard.accounts.active'), accounts.active_last_7_days],
+            [t('admin.dashboard.accounts.blocked'), accounts.blocked],
           ]}
         />
         <Figures
@@ -79,6 +80,7 @@ export function AdminDashboard() {
           figures={[
             [t('admin.dashboard.activity.activities'), stats.data.activities_last_7_days],
             [t('admin.dashboard.activity.pendingDeletions'), stats.data.pending_auth0_deletions],
+            [t('admin.dashboard.activity.blockedDeletions'), stats.data.blocked_auth0_deletions],
           ]}
         />
         <AdminWorker tasks={stats.data.worker_tasks} timeZone={timeZone} locale={locale} />

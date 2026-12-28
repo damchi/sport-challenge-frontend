@@ -11,7 +11,8 @@
       "title": "Comptes",
       "total": "Total",
       "new": "Nouveaux sur 7 jours",
-      "active": "Actifs sur 7 jours"
+      "active": "Actifs sur 7 jours",
+      "blocked": "Bloqués"
     },
     "challenges": {
       "title": "Défis",
@@ -23,7 +24,8 @@
     "activity": {
       "title": "Activité",
       "activities": "Activités sur 7 jours",
-      "pendingDeletions": "Suppressions Auth0 en attente"
+      "pendingDeletions": "Suppressions Auth0 en attente",
+      "blockedDeletions": "Suppressions refusées par Auth0"
     },
     "worker": {
       "title": "Worker",
