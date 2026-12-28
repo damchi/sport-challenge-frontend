@@ -68,7 +68,22 @@ const textPairs: [text: string, background: string][] = [
   ...[1, 2, 3, 4, 5, 6].map((n): [string, string] => [`avatar-${n}-fg`, `avatar-${n}-bg`]),
 ];
 
+const components = import.meta.glob<string>('../**/*.tsx', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
 describe('design tokens', () => {
+  // The accent on the hover's `segment` is under 4.5:1 in the light theme.
+  it('turns an accent text to ink on the hover of hover-fill', () => {
+    const texts = Object.values(components)
+      .flatMap((source) => source.match(/"[^"\n]*"/g) ?? [])
+      .filter((classes) => / text-accent\b/.test(classes) && /\bhover-fill\b/.test(classes));
+    expect(texts.length).toBeGreaterThan(0);
+    expect(texts.filter((classes) => !classes.includes('enabled-hover:text-ink'))).toEqual([]);
+  });
+
   it('redefines every light color in the dark theme', () => {
     expect(themes.light.size).toBeGreaterThan(0);
     expect([...themes.dark.keys()].sort()).toEqual([...themes.light.keys()].sort());
