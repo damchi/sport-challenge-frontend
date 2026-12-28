@@ -218,11 +218,15 @@ export function activityCreateSchema(
         const unreadTime =
           (input.start_hour.trim() !== '' && clockPart(input.start_hour, 23, 0) === undefined) ||
           clockPart(input.start_minute, 59, 0) === undefined;
+        // A time every day has but this one: the clocks go forward over it.
+        const skipped = startOf(input, 'UTC') !== undefined;
         issue(
           'start_date',
           unreadTime
             ? 'activityForm.fields.startedAt.timeFormat'
-            : 'activityForm.fields.startedAt.required',
+            : skipped
+              ? 'activityForm.fields.startedAt.skipped'
+              : 'activityForm.fields.startedAt.required',
         );
       } else if (start.getTime() < EARLIEST_START || start.getTime() > current) {
         issue('start_date', 'activityForm.fields.startedAt.range');

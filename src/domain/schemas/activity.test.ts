@@ -147,6 +147,14 @@ describe('activityCreateSchema', () => {
       });
     });
 
+    it('says a time skipped by the change to daylight saving time', () => {
+      const day = { start_date: '2026-03-08', start_minute: '30' };
+      expect(errorsOf({ ...day, start_hour: '2' })).toEqual({
+        start_date: 'activityForm.fields.startedAt.skipped',
+      });
+      expect(errorsOf({ ...day, start_hour: '3' })).toEqual({});
+    });
+
     it('takes the hour alone, with or without its zero', () => {
       const at8 = '2026-11-20T13:00:00.000Z';
       expect(schema.parse({ ...valid, start_hour: '8', start_minute: '' }).started_at).toBe(at8);
