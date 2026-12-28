@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { mockMe } from '../mocks/handlers';
@@ -7,25 +7,45 @@ import { AppProviders } from '../test/AppProviders';
 import { createFakeAuth } from '../test/fakeAuth';
 import { ProfileGate } from './ProfileGate';
 import { RequireAdmin } from './RequireAdmin';
+import { RootLayout } from './RootLayout';
 
-// Counts the loads of the admin code.
-const loaded = vi.hoisted(() => ({ count: 0 }));
-vi.mock('../pages/AdminPage', () => {
+// Counts the loads of the admin code, which arrives once `finish` is called.
+const loaded = vi.hoisted(() => {
+  let finish = () => {};
+  const code = new Promise<void>((resolve) => (finish = resolve));
+  return { count: 0, code, finish };
+});
+vi.mock('../pages/AdminPage', async () => {
   loaded.count += 1;
-  return { AdminPage: () => <h1>Admin</h1> };
+  await loaded.code;
+  return { AdminPage: () => <p>Sections</p> };
 });
 
-function renderAdmin() {
+function renderAdmin(from = '/admin') {
   const auth = createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } });
   const router = createMemoryRouter(
-    [{ element: <ProfileGate />, children: [{ path: '/admin', element: <RequireAdmin /> }] }],
-    { initialEntries: ['/admin'] },
+    [
+      {
+        element: <RootLayout />,
+        children: [
+          {
+            element: <ProfileGate />,
+            children: [
+              { path: '/me', element: <h1>Profil</h1> },
+              { path: '/admin', element: <RequireAdmin /> },
+            ],
+          },
+        ],
+      },
+    ],
+    { initialEntries: [from] },
   );
   render(
     <AppProviders auth={auth}>
       <RouterProvider router={router} />
     </AppProviders>,
   );
+  return router;
 }
 
 describe('RequireAdmin', () => {
@@ -38,11 +58,18 @@ describe('RequireAdmin', () => {
     expect(loaded.count).toBe(0);
   });
 
-  it('loads it for an admin', async () => {
+  it('loads it for an admin, the focus on the title meanwhile and after', async () => {
     server.use(http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, is_admin: true })));
-    renderAdmin();
+    const router = renderAdmin('/me');
+    await screen.findByRole('heading', { level: 1, name: 'Profil' });
+    await act(() => router.navigate('/admin'));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Admin' })).toBeInTheDocument();
+    const title = await screen.findByRole('heading', { level: 1, name: 'Administration' });
+    expect(screen.getByText('Chargement…')).toBeInTheDocument();
+    expect(title).toHaveFocus();
+    loaded.finish();
+    expect(await screen.findByText('Sections')).toBeInTheDocument();
+    expect(title).toHaveFocus();
     expect(loaded.count).toBe(1);
   });
 });
