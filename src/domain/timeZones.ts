@@ -93,14 +93,15 @@ export function searchTimeZones(
 }
 
 /**
- * The zones the runtime knows, with the given ones always in. Below the
+ * The zones the runtime knows, with the given ones always in. UTC is not
+ * offered, a challenge being somewhere (decision of 2026-12-28). Below the
  * supported browsers (README §3) the runtime cannot list them: the device's
  * zone, the given ones and UTC.
  */
 export function supportedTimeZones(always: readonly string[] = []): string[] {
   const known =
     typeof Intl.supportedValuesOf === 'function'
-      ? Intl.supportedValuesOf('timeZone')
+      ? Intl.supportedValuesOf('timeZone').filter((id) => id !== 'UTC')
       : [deviceTimeZone(), 'UTC'];
   return [...new Set([...known, ...always])];
 }
