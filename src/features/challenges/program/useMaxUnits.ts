@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useWatch, type Control, type UseFormSetValue } from 'react-hook-form';
 import { useExercises, useMyExercises } from '../../../api/hooks/useExercises';
-import { MAX_UNITS, maxUnits, type WodInput, type WodValues } from '../../../domain/schemas/wod';
+import {
+  MAX_UNITS,
+  maxUnits,
+  shownParts,
+  type WodInput,
+  type WodValues,
+} from '../../../domain/schemas/wod';
 
 /**
  * The units a Max offers (maxUnits) for its exercise: what its card asks
@@ -18,7 +24,8 @@ export function useMaxUnits(
   const [format, unit, parts] = useWatch({ control, name: ['format', 'max_unit', 'parts'] });
   const catalogue = useExercises();
   const mine = useMyExercises();
-  const exercise = parts.flatMap(({ exercises }) => exercises)[0];
+  // Of the part a Max shows: the others are kept, hidden (shownParts).
+  const exercise = shownParts(parts, 'max')[0]?.exercises[0];
   const listed = exercise?.code
     ? catalogue.data?.find(({ code }) => code === exercise.code)
     : mine.data?.find(({ name }) => name === exercise?.name);
