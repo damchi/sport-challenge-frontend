@@ -25,6 +25,7 @@ import { WodExercisesField } from './WodExercisesField';
 import { WodFormatField } from './WodFormatField';
 import { WodFormatSettings } from './WodFormatSettings';
 import { WodPartsField } from './WodPartsField';
+import { ExerciseListsError } from './ExerciseListsError';
 import { useMaxUnits } from './useMaxUnits';
 
 // The fields in the order of the screen: the first one refused takes the
@@ -268,6 +269,7 @@ export function WodForm({
         error={errors.format?.message}
         locked={scored}
       />
+      <ExerciseListsError control={control} />
       {/* A Max's exercise first: its units follow it. */}
       {format === 'max' && (
         <WodExercisesField control={control} error={errors.parts?.message} locked={scored} />

@@ -9,6 +9,7 @@ import { pages } from '../../../routes/pages';
 import { routes } from '../../../routes/routes';
 import { AppProviders } from '../../../test/AppProviders';
 import { createFakeAuth } from '../../../test/fakeAuth';
+import { failure } from '../../../test/refresh';
 import { createTestQueryClient } from '../../../test/render';
 
 const summary = mockChallenges[1];
@@ -734,6 +735,68 @@ describe('WodEdit', () => {
         start_interval_seconds: 120,
       },
     });
+  });
+
+  it('says once that the exercises could not load, and tries both lists again', async () => {
+    let failing = true;
+    const failed = () => (failing ? failure(500) : undefined);
+    server.use(http.get('*/api/v1/exercises', failed), http.get('*/api/v1/me/exercises', failed));
+    const part = {
+      exercises: [{ code: 'back_squat', unit: 'reps' as const, quantity: { men: 5 } }],
+    };
+    const squats: WOD = { ...wod('7', '2026-12-04'), parts: [part, part] };
+    open(`${programPath}/${squats.id}/edit`, challenge, [squats]);
+
+    expect(await screen.findAllByRole('alert')).toHaveLength(1);
+    const firstPart = within(screen.getByRole('region', { name: 'Partie 1' }));
+    fireEvent.click(firstPart.getByRole('button', { name: /^1\. / }));
+    expect(
+      screen.queryByRole('textbox', { name: 'Charge, hommes, Back squats' }),
+    ).not.toBeInTheDocument();
+
+    failing = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(
+      await screen.findByRole('textbox', { name: 'Charge, hommes, Back squats' }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  it('offers no other unit for a Max than its own while the exercises are missing', async () => {
+    let failing = true;
+    server.use(http.get('*/api/v1/exercises', () => (failing ? failure(500) : undefined)));
+    const squats: WOD = {
+      ...max,
+      has_counting_result: false,
+      parts: [{ exercises: [{ code: 'back_squat', unit: 'reps' }] }],
+    };
+    open(`${programPath}/${squats.id}/edit`, challenge, [squats]);
+    const unit = within(await screen.findByRole('group', { name: 'Résultat en' }));
+    const units = () => unit.getAllByRole('radio').map((radio) => radio.getAttribute('value'));
+
+    const retry = await screen.findByRole('button', { name: 'Réessayer' });
+    expect(units()).toEqual(['kg']);
+    expect(unit.getByRole('radio', { name: 'kg' })).toBeChecked();
+
+    failing = false;
+    fireEvent.click(retry);
+    await waitFor(() => expect(units()).toEqual(['lbs', 'kg']));
+    expect(unit.getByRole('radio', { name: 'kg' })).toBeChecked();
+  });
+
+  it('shows no empty group of units while they are unknown', async () => {
+    server.use(http.get('*/api/v1/exercises', () => failure(500)));
+    const squats: WOD = {
+      ...wod('8', '2026-12-04'),
+      parts: [{ exercises: [{ code: 'back_squat', unit: 'reps' }] }],
+    };
+    open(`${programPath}/${squats.id}/edit`, challenge, [squats]);
+    await screen.findByRole('button', { name: 'Réessayer' });
+
+    fireEvent.click(screen.getByRole('radio', { name: /^Max/ }));
+
+    expect(screen.getByRole('radio', { name: /^Max/ })).toBeChecked();
+    expect(screen.queryByRole('group', { name: 'Résultat en' })).not.toBeInTheDocument();
   });
 
   it('drops a unit the opening exercise does not offer, once back to it', async () => {
