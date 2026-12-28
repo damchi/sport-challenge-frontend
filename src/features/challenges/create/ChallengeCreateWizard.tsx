@@ -37,6 +37,7 @@ import { useLeaveWarning } from './useLeaveWarning';
 import { AddWod, WodsStep, type WodEntry } from './WodsStep';
 import { HOME_PATH } from '../../../lib/paths';
 
+const DATES_STEP = 1;
 // The WODs' step, a CrossFit challenge's: the fourth, after the categories.
 const WODS_STEP = 3;
 
@@ -323,7 +324,7 @@ export function ChallengeCreateWizard({
                 {
                   name: t('challengeCreate.steps.wods'),
                   title: t('challengeCreate.headings.wods'),
-                  content: (
+                  content: (goTo: (step: number) => void) => (
                     <WodsStep
                       now={checkedAt}
                       wods={wods}
@@ -334,6 +335,7 @@ export function ChallengeCreateWizard({
                       onRemove={(index) =>
                         setWods((list) => list.filter((_, position) => position !== index))
                       }
+                      onChangeDates={() => goTo(DATES_STEP)}
                       addButton={addButton}
                       outHeading={outHeading}
                     />

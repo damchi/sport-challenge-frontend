@@ -118,13 +118,16 @@ function WodItem({
  * `addButton` (at the bound, the text in its place); a WOD removed
  * (`onRemove`) is said, the focus on `addButton`.
  * Those out of the challenge (`wodOutOfChallenge`, today from `now`) are
- * listed apart, under `outHeading`, to change or remove.
+ * listed apart, under `outHeading`, to change or remove. The first day passed
+ * since the Dates step is said in place of the weeks, with the way back there
+ * (`onChangeDates`).
  */
 export function WodsStep({
   now,
   wods,
   onOpen,
   onRemove,
+  onChangeDates,
   addButton: addButtonRef,
   outHeading,
 }: {
@@ -132,6 +135,7 @@ export function WodsStep({
   wods: readonly CreationWod[];
   onOpen: (entry: WodEntry) => void;
   onRemove: (index: number) => void;
+  onChangeDates: () => void;
   addButton: RefObject<HTMLElement | null>;
   outHeading: RefObject<HTMLHeadingElement | null>;
 }) {
@@ -171,6 +175,20 @@ export function WodsStep({
   return (
     <>
       <p className="mt-2 text-muted">{t('challengeCreate.wods.intro')}</p>
+      {startDate < today && (
+        <div
+          role="note"
+          className="mt-6 rounded-row border border-risk-border bg-risk-bg p-4 text-risk-fg"
+        >
+          <p className="flex gap-2">
+            <TriangleAlert aria-hidden="true" size={20} className="mt-0.5 flex-none" />
+            {t('challengeCreate.wods.startPassed.text')}
+          </p>
+          <button type="button" onClick={onChangeDates} className={ACTION}>
+            {t('challengeCreate.wods.startPassed.change')}
+          </button>
+        </div>
+      )}
       {outWods.length > 0 && (
         <section
           aria-labelledby="wods-out"
