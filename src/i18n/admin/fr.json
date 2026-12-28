@@ -167,8 +167,8 @@
   "users": {
     "listLabel": "Tous les comptes",
     "search": {
-      "label": "Rechercher un compte par pseudo, nom ou e-mail",
-      "placeholder": "Pseudo, nom ou e-mail",
+      "label": "Rechercher un compte par pseudo, nom ou courriel",
+      "placeholder": "Pseudo, nom ou courriel",
       "submit": "Rechercher"
     },
     "columns": {
@@ -199,7 +199,7 @@
       "pseudo": "Pseudo",
       "firstName": "Prénom",
       "lastName": "Nom",
-      "email": "E-mail",
+      "email": "Courriel",
       "division": "Division",
       "noDivision": "Aucune",
       "missing": "Non renseigné",
@@ -239,7 +239,7 @@
   "reason": {
     "label": "Motif",
     "hint": "De {{min}} à {{max}} caractères. Il est gardé dans le journal.",
-    "privacy": "Ne nomme personne : ni nom, ni pseudo, ni e-mail.",
+    "privacy": "Ne nomme personne : ni nom, ni pseudo, ni courriel.",
     "count": "{{count}} / {{max}}",
     "cancel": "Annuler",
     "short": "Le motif doit faire au moins {{min}} caractères.",
@@ -415,8 +415,8 @@
       "division": "La division sert aux classements du WOD de ce défi. L'actuelle n'est pas affichée ici, et celle du profil du compte ne change pas."
     },
     "search": {
-      "label": "Rechercher le compte à ajouter par pseudo, nom ou e-mail",
-      "hint": "Cherche le compte par son pseudo, son nom ou son e-mail.",
+      "label": "Rechercher le compte à ajouter par pseudo, nom ou courriel",
+      "hint": "Cherche le compte par son pseudo, son nom ou son courriel.",
       "found": "Comptes trouvés",
       "choose": "Ajouter",
       "chooseNamed": "Ajouter {{name}} au défi",
@@ -571,7 +571,7 @@
       "made": "« {{title}} » est restauré et ses classements sont recalculés.",
       "creator": {
         "title": "Nommer un créateur",
-        "label": "Rechercher le créateur par pseudo, nom ou e-mail",
+        "label": "Rechercher le créateur par pseudo, nom ou courriel",
         "hint": "Un participant du défi, ou un compte au profil complet qui ne l'a pas rejoint : il y sera ajouté.",
         "found": "Comptes trouvés",
         "choose": "Nommer créateur",

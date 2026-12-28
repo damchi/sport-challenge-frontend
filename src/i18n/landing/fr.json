@@ -15,7 +15,7 @@
     "title": "Défie tes amis, semaine après semaine.",
     "lede": "Crée un défi de quelques semaines, invite ta gang par un lien et saisis tes séances : course, vélo, yoga, escalade… Chaque activité compte, et chaque catégorie a son podium.",
     "howLink": "Voir comment ça marche",
-    "noPassword": "Pas de mot de passe : on t'envoie un code par e-mail."
+    "noPassword": "Pas de mot de passe : on t'envoie un code par courriel."
   },
   "preview": {
     "title": "Défi d'automne",
@@ -109,11 +109,11 @@
     },
     "visibility": {
       "q": "Qui voit mes activités ?",
-      "a": "Dans un défi, les autres participants voient le détail de tes séances. Ton e-mail n'est visible que de toi et de l'administrateur de l'app."
+      "a": "Dans un défi, les autres participants voient le détail de tes séances. Ton courriel n'est visible que de toi et de l'administrateur de l'app."
     },
     "password": {
       "q": "Pourquoi pas de mot de passe ?",
-      "a": "Tu te connectes avec un code à usage unique envoyé par e-mail : rien à retenir, rien à se faire voler."
+      "a": "Tu te connectes avec un code à usage unique envoyé par courriel : rien à retenir, rien à se faire voler."
     },
     "join": {
       "q": "Je peux rejoindre un défi déjà commencé ?",
@@ -134,7 +134,7 @@
   },
   "final": {
     "title": "Prêt à lancer ton premier défi ?",
-    "text": "Connecte-toi avec ton e-mail, crée un défi et envoie le lien à ta gang."
+    "text": "Connecte-toi avec ton courriel, crée un défi et envoie le lien à ta gang."
   },
   "footer": {
     "tagline": "Des défis sportifs entre amis",

@@ -81,7 +81,7 @@ describe('AdminUserSheet', () => {
     expect(fact('État')).toHaveTextContent('Actif');
     expect(fact('Prénom')).toHaveTextContent('Marie');
     expect(fact('Nom')).toHaveTextContent('Tremblay');
-    expect(fact('E-mail')).toHaveTextContent('marie@example.com');
+    expect(fact('Courriel')).toHaveTextContent('marie@example.com');
     expect(fact('Division')).toHaveTextContent('Femmes');
     expect(fact('Inscrit le')).toHaveTextContent('20 nov. 2026, 09:00');
     expect(fact('Dernière activité')).toHaveTextContent('19 nov. 2026, 07:30');
@@ -174,7 +174,7 @@ describe('AdminUserSheet', () => {
       await screen.findByRole('heading', { level: 2, name: 'Compte supprimé' }),
     ).toBeInTheDocument();
     expect(fact('État')).toHaveTextContent('Supprimé');
-    expect(fact('E-mail')).toHaveTextContent('Non renseigné');
+    expect(fact('Courriel')).toHaveTextContent('Non renseigné');
     expect(fact('Division')).toHaveTextContent('Non renseigné');
     expect(fact('Supprimé le')).toHaveTextContent('21 nov. 2026, 05:00');
   });

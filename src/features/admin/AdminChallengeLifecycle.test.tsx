@@ -253,7 +253,7 @@ describe('AdminChallengeLifecycle', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Restaurer le défi' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/nomme-lui un créateur ci-dessous/);
     fireEvent.change(
-      screen.getByRole('searchbox', { name: 'Rechercher le créateur par pseudo, nom ou e-mail' }),
+      screen.getByRole('searchbox', { name: 'Rechercher le créateur par pseudo, nom ou courriel' }),
       { target: { value: 'ami' } },
     );
     fireEvent.click(screen.getByRole('button', { name: 'Rechercher' }));

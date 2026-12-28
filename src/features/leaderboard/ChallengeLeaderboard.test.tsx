@@ -368,7 +368,7 @@ describe('ChallengeLeaderboard', () => {
 
     it.each([
       ['fr', 'Général', 'Semaine', /provisoires jusqu'à 7.h/, 'Ils sont acquis.'],
-      ['en', 'Overall', 'Week', /provisional until 7 am/, 'They are secured.'],
+      ['en', 'Overall', 'Week', /provisional until 7 a\.m\./, 'They are secured.'],
     ])('ranks a started week (%s)', async (language, general, name, provisional, locked) => {
       server.use(
         http.get('*/api/v1/me', () => HttpResponse.json({ ...mockMe, language })),
