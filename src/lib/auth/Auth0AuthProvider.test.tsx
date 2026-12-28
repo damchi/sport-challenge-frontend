@@ -106,6 +106,18 @@ describe('Auth0AuthProvider', () => {
     expect(renderAuth().current.user).toStrictEqual({ id: 'auth0|123' });
   });
 
+  it.each([
+    ['its page', { returnTo: '/invite#token-123' }, '/invite#token-123'],
+    ['the home page for another site', { returnTo: 'https://evil.example/' }, '/challenges'],
+    ['nothing without the state of the app', undefined, undefined],
+  ])('gives back %s after a failed sign-in', (_case, appState, expected) => {
+    // As the SDK's AuthenticationError.
+    sdk.state.error = Object.assign(new Error('Denied'), { error: 'access_denied', appState });
+
+    expect(renderAuth().current).toMatchObject({ hasError: true });
+    expect(renderAuth().current.failedReturnTo).toBe(expected);
+  });
+
   it('signs in with the return path and the app language', async () => {
     await renderAuth().current.signIn('/challenges/42');
 
