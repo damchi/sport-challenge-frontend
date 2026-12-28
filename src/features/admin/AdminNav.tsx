@@ -28,7 +28,7 @@ export function AdminNav() {
               className={({ isActive }) =>
                 `flex min-h-11 flex-1 items-center justify-center rounded-tab px-2 text-sm md:px-3.5 ${
                   isActive
-                    ? 'bg-segment-active font-bold text-ink shadow-[0_1px_3px_rgba(22,24,29,.12)] md:bg-accent-soft md:text-accent md:shadow-none'
+                    ? 'bg-segment-active font-bold text-ink shadow-segment md:bg-accent-soft md:text-accent md:shadow-none'
                     : 'font-semibold text-muted hover-ink md:hover-fill'
                 }`
               }

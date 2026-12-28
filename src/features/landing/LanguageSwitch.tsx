@@ -31,7 +31,7 @@ export function LanguageSwitch() {
       {failed && (
         <p
           role="alert"
-          className="absolute right-0 top-full z-10 mt-2 w-max max-w-[calc(100vw-2.5rem)] rounded-card border border-border bg-surface p-3 text-sm text-risk-fg shadow-[0_4px_16px_rgba(22,24,29,.12)]"
+          className="absolute right-0 top-full z-10 mt-2 w-max max-w-[calc(100vw-2.5rem)] rounded-card border border-border bg-surface p-3 text-sm text-risk-fg shadow-menu"
         >
           {t('errors.language_unavailable')}
         </p>

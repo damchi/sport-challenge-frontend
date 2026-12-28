@@ -69,6 +69,19 @@ const textPairs: [text: string, background: string][] = [
 ];
 
 describe('design tokens', () => {
+  it('keeps a shadow in the dark theme for the floating button alone', () => {
+    const dark = blockBody(/:root\[data-theme='dark'\]\s*\{([^}]*)\}/);
+    const shades = [...dark.matchAll(/--shade-([a-z]+): ([^;]+);/g)].map(([, name, value]) => [
+      name,
+      value,
+    ]);
+    expect(shades).toEqual([
+      ['segment', 'transparent'],
+      ['menu', 'transparent'],
+      ['floating', 'rgba(0, 0, 0, 0.45)'],
+    ]);
+  });
+
   it('redefines every light color in the dark theme', () => {
     expect(themes.light.size).toBeGreaterThan(0);
     expect([...themes.dark.keys()].sort()).toEqual([...themes.light.keys()].sort());

@@ -53,7 +53,7 @@ import { hasWeeks } from './weeksCategory';
 
 const SEGMENT =
   'min-h-11 min-w-fit flex-1 rounded-tab px-2 py-1 text-sm leading-tight font-semibold';
-const SEGMENT_ON = 'bg-segment-active text-ink shadow-[0_1px_3px_rgba(22,24,29,.12)]';
+const SEGMENT_ON = 'bg-segment-active text-ink shadow-segment';
 const SEGMENT_OFF = 'text-muted hover-ink';
 
 /**

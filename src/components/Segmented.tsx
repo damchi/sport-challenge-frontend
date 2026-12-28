@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react';
 
 const SEGMENT =
   'flex h-11 flex-1 items-center justify-center rounded-tab px-2 text-sm font-semibold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent';
-const SEGMENT_ON = 'bg-segment-active text-ink shadow-[0_1px_3px_rgba(22,24,29,.12)]';
+const SEGMENT_ON = 'bg-segment-active text-ink shadow-segment';
 const SEGMENT_OFF = 'text-muted hover-ink';
 
 /**
