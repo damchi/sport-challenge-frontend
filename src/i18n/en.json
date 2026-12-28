@@ -401,6 +401,8 @@
       "maxHint": "Only one for a Max. Its load or height is the result everyone enters.",
       "choose": "Choose the exercise",
       "maxOne": "A Max has a single exercise: remove the others.",
+      "maxInPart": "20 exercises at most per part: remove some.",
+      "maxInAll": "30 exercises at most in a WOD, all parts included: remove some.",
       "scored": "A result of this WOD already counts: its exercises no longer change."
     },
     "parts": {

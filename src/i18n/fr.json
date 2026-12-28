@@ -411,6 +411,8 @@
       "maxHint": "Un seul pour un Max. Sa charge ou sa hauteur est le résultat que chacun saisit.",
       "choose": "Choisir l'exercice",
       "maxOne": "Un Max n'a qu'un exercice : retire les autres.",
+      "maxInPart": "20 exercices au plus par partie : retires-en.",
+      "maxInAll": "30 exercices au plus dans un WOD, toutes parties comprises : retires-en.",
       "scored": "Un résultat de ce WOD compte déjà : ses exercices ne changent plus."
     },
     "parts": {
