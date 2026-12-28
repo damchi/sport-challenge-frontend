@@ -532,7 +532,12 @@ export function WodExercisesField({
                         ?.units.includes(unit);
                     change(partIndex, index, {
                       unit,
-                      ...(refusesUnit && { scaled: { ...scaled, code: undefined } }),
+                      ...(refusesUnit && {
+                        scaled: hiddenEmptied(
+                          { ...scaled, code: undefined },
+                          { load: loadShown, height: heightShown },
+                        ),
+                      }),
                     });
                   }),
                 ),
@@ -629,20 +634,15 @@ export function WodExercisesField({
                             const listedNow = code
                               ? catalogue.data?.find((base) => base.code === code)
                               : mine.data?.find((created) => created.name === name);
-                            // A line the exercise chosen hides is emptied: never sent unseen.
-                            const kept = (measure: 'load' | 'height', asked: boolean) =>
-                              scaled.asks[measure] ||
-                              ((code ?? name) ? (listedNow?.[`takes_${measure}`] ?? false) : asked)
-                                ? scaled[measure]
-                                : { men: '', women: '' };
+                            const shown =
+                              (code ?? name)
+                                ? {
+                                    load: listedNow?.takes_load ?? false,
+                                    height: listedNow?.takes_height ?? false,
+                                  }
+                                : { load: loadShown, height: heightShown };
                             change(partIndex, index, {
-                              scaled: {
-                                ...scaled,
-                                code,
-                                name,
-                                load: kept('load', loadShown),
-                                height: kept('height', heightShown),
-                              },
+                              scaled: hiddenEmptied({ ...scaled, code, name }, shown),
                             });
                           }}
                           onRemove={() => {
@@ -725,7 +725,10 @@ export function WodExercisesField({
             creatingFor && parts[creatingFor.partIndex]?.exercises[creatingFor.index];
           if (creatingFor && scaledOf?.scaled) {
             change(creatingFor.partIndex, creatingFor.index, {
-              scaled: { ...scaledOf.scaled, code: undefined, name: created.name },
+              scaled: hiddenEmptied(
+                { ...scaledOf.scaled, code: undefined, name: created.name },
+                { load: created.takes_load, height: created.takes_height },
+              ),
             });
           }
           setCreatingFor(undefined);
@@ -733,6 +736,19 @@ export function WodExercisesField({
       />
     </div>
   );
+}
+
+/**
+ * A scaled version whose exercise changed: the load or the height its box no
+ * longer shows (`shown`, what its exercise takes) is emptied, never sent unseen.
+ */
+function hiddenEmptied(
+  scaled: WodScaledEntry,
+  shown: { load: boolean; height: boolean },
+): WodScaledEntry {
+  const kept = (measure: 'load' | 'height') =>
+    scaled.asks[measure] || shown[measure] ? scaled[measure] : { men: '', women: '' };
+  return { ...scaled, load: kept('load'), height: kept('height') };
 }
 
 /**
