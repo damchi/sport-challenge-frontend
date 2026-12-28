@@ -55,6 +55,21 @@ describe('ConfirmDialog', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
+  it('opens again when the browser closes it by itself, while its parent keeps it open', () => {
+    const { setOpen } = renderDialog(true);
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog');
+
+    dialog.close();
+    fireEvent(dialog, new Event('close'));
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Stay' })).toHaveFocus();
+
+    setOpen(false);
+    fireEvent(dialog, new Event('close'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('closes once its parent says so', () => {
     const { setOpen } = renderDialog(true);
 

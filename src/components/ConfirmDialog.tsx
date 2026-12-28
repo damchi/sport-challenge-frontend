@@ -43,6 +43,12 @@ export function ConfirmDialog({
   const titleId = useId();
   const messageId = useId();
 
+  const show = () => {
+    dialog.current?.showModal();
+    // The safe choice gets the focus.
+    cancel.current?.focus();
+  };
+
   // A layout effect, so the native dialog opens and closes in the same render
   // as `open`: never shown with `open` false, even for a moment.
   useLayoutEffect(() => {
@@ -51,9 +57,7 @@ export function ConfirmDialog({
       return;
     }
     if (open && !element.open) {
-      element.showModal();
-      // The safe choice gets the focus.
-      cancel.current?.focus();
+      show();
     } else if (!open && element.open) {
       element.close();
     }
@@ -68,6 +72,11 @@ export function ConfirmDialog({
         // The parent closes it through `open`.
         event.preventDefault();
         if (!cancelDisabled) onCancel();
+      }}
+      // Chrome closes it on a second Escape, whatever `onCancel` prevents: only
+      // the parent decides.
+      onClose={(event) => {
+        if (open && !event.currentTarget.open) show();
       }}
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2.5rem)] max-w-sm overflow-y-auto rounded-card bg-surface p-6 text-ink backdrop:bg-surface-raised/60"
     >
