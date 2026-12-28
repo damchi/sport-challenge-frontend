@@ -79,7 +79,7 @@ export function ChallengeMenu({
       <ul
         id={listId}
         hidden={!open}
-        className="absolute top-full right-0 z-10 mt-2 w-max max-w-[calc(100vw-2.5rem)] rounded-row border border-border bg-surface p-1 shadow-[0_4px_16px_rgba(22,24,29,.12)]"
+        className="absolute top-full right-0 z-10 mt-2 w-max max-w-[calc(100vw-2.5rem)] rounded-row border border-border bg-surface p-1 shadow-menu"
       >
         {actions.map((action, index) => (
           <li key={action}>

@@ -181,9 +181,12 @@ compteurs.
 - Rayons : badges et pastilles `999px` ; boutons d'onglet et onglets de la
   barre web 10 px ; lignes de liste 12–14 px ; cartes 18–20 px ; boutons
   ronds 22 px (44 × 44).
-- Ombres : aucune sur les cartes (bordure `--color-border` à la place) ;
-  `0 1px 3px rgba(22,24,29,.12)` sur l'onglet actif ;
-  `0 6px 16px rgba(22,24,29,.18)` sur le bouton d'action flottant seulement.
+- Ombres (jetons de `src/styles/tokens.css`, jamais en dur) : aucune sur les
+  cartes (bordure `--color-border` à la place) ; `shadow-segment`
+  (`0 1px 3px rgba(22,24,29,.12)`) sur l'onglet actif et le bouton d'un
+  interrupteur ; `shadow-menu` (`0 4px 16px rgba(22,24,29,.12)`) sur les menus ;
+  `shadow-floating` (`0 6px 16px rgba(22,24,29,.18)`) sur le bouton d'action
+  flottant seulement.
 - Toute zone cliquable fait au moins **44 × 44 px**, y compris en web.
 
 ## Icônes
