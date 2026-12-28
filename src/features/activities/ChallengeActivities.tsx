@@ -47,9 +47,10 @@ function ChallengeActivitiesContent({
 }) {
   const { t } = useTranslation();
   const [size, setSize] = usePageSize('challengeActivities');
+  const activities = useChallengeActivities(challengeId, size);
   return (
     <ActivityFeed
-      activities={useChallengeActivities(challengeId, size)}
+      activities={activities}
       size={size}
       onSize={setSize}
       label={t('challengeActivities.label')}
