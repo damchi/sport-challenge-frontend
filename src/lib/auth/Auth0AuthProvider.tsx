@@ -7,7 +7,8 @@ import { forgetReturningUser, isReturningUser, rememberReturningUser } from './r
 
 // Errors meaning there is no session to get a token from, or that only a new
 // sign-in gives one (a second factor asked for, a renewal refused by an Auth0
-// Action): the user is signed out. Any other failure (network, timeout) is thrown, not taken for a sign-out.
+// Action): the user is signed out. Any other failure (network, timeout) is
+// thrown, not taken for a sign-out.
 const SIGNED_OUT_ERRORS = new Set([
   'login_required',
   'consent_required',
