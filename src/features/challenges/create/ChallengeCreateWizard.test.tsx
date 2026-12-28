@@ -995,14 +995,10 @@ describe('ChallengeCreateWizard', () => {
     });
 
     it("names the challenge's time zone when it is not the device's", async () => {
-      const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
-      vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-        this: Intl.DateTimeFormat,
-      ) {
-        return { ...resolved.call(this), timeZone: 'Europe/Paris' };
-      });
-      renderWizard();
+      renderWizard({ deviceZone: 'Europe/Paris' });
       await fillInfoStep();
+      searchZone('toronto');
+      fireEvent.keyDown(timeZone(), { key: 'Enter' });
       type(weeks(), '6');
       type(startDate(), '2026-10-05');
 

@@ -27,7 +27,7 @@ import {
   type ChallengeCreateInput,
   type ChallengeCreateValues,
 } from '../../../domain/schemas/challenge';
-import { defaultTimeZone, supportedTimeZones } from '../../../domain/timeZones';
+import { defaultTimeZone, deviceTimeZone, supportedTimeZones } from '../../../domain/timeZones';
 import { CategoriesStep } from './CategoriesStep';
 import { CreationPreview, CreationTip } from './CreationAside';
 import { DurationStep } from './DurationStep';
@@ -89,7 +89,7 @@ const FIELD_LABELS: Record<string, string> = {
 export function ChallengeCreateWizard({
   now: givenNow,
   timeZones: givenTimeZones,
-  deviceZone,
+  deviceZone: givenDeviceZone,
 }: {
   now?: Date;
   timeZones?: readonly string[];
@@ -122,6 +122,7 @@ export function ChallengeCreateWizard({
   const [now] = useState(() => givenNow ?? new Date());
   // Read again at each step and WOD entry: a WOD's day passes at midnight.
   const [checkedAt, setCheckedAt] = useState(now);
+  const [deviceZone] = useState(() => givenDeviceZone ?? deviceTimeZone());
   const [timeZone] = useState(() => defaultTimeZone(deviceZone));
   // Read once: the picker's labels cost one Intl format per zone.
   const [timeZones] = useState(() => givenTimeZones ?? supportedTimeZones([timeZone]));
@@ -258,7 +259,7 @@ export function ChallengeCreateWizard({
   // Beside each step, from `lg`: the challenge as listed, and a tip.
   const aside = (tip: string) => (
     <>
-      <CreationPreview now={now} />
+      <CreationPreview now={now} deviceZone={deviceZone} />
       <CreationTip>{t(tip)}</CreationTip>
     </>
   );
