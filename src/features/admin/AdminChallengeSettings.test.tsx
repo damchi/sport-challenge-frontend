@@ -3,6 +3,7 @@ import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { AdminCorrection } from '../../api/hooks/admin/useAdminCorrection';
+import { queryKeys } from '../../api/queryKeys';
 import { timeZoneName } from '../../domain/format/challengeDates';
 import { mockAdminChallengeDetail, mockAdminChallenges } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
@@ -499,6 +500,35 @@ describe('AdminChallengeSettings', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(words);
     },
   );
+
+  it('opens on the sheet read again, not on a cached one, even after a failure', async () => {
+    const withStep = (meters: number) => {
+      const detail = mockAdminChallengeDetail(first);
+      return {
+        ...detail,
+        categories: detail.categories.map((category) =>
+          category.type === 'elimination'
+            ? { ...category, params: { ...category.params, step_meters: meters } }
+            : category,
+        ),
+      };
+    };
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(queryKeys.admin.challenges.detail(first.id), withStep(1000), {
+      updatedAt: Date.now() - 60_000,
+    });
+    let calls = 0;
+    server.use(
+      http.get('*/api/v1/admin/challenges/:challengeId', () => {
+        calls += 1;
+        return calls === 1 ? failure(500) : HttpResponse.json(withStep(2000));
+      }),
+    );
+    renderSettings(first.id, queryClient);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Réessayer' }));
+    expect(await stepField()).toHaveValue(2);
+  });
 
   it('offers to retry when the challenge cannot be read', async () => {
     let calls = 0;

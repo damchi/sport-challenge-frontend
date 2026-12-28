@@ -63,6 +63,11 @@ export function AdminChallengeSettings({
   // An address that cannot be a challenge asks nothing of the server.
   const challenge = useAdminChallenge(valid ? challengeId : '', valid);
   const sports = useSports();
+  // The form opens on a sheet read since the page did: the categories are sent
+  // whole, and a cached sheet would undo what another admin changed. The hook
+  // reads it at each opening (staleTime 0): without that, it would wait forever.
+  const [cachedAt] = useState(challenge.dataUpdatedAt);
+  const reread = challenge.dataUpdatedAt !== cachedAt;
 
   let content: ReactNode;
   if (
@@ -70,10 +75,10 @@ export function AdminChallengeSettings({
     (challenge.error instanceof ApiError && challenge.error.code === 'challenge_not_found')
   ) {
     content = <p className={`${CARD} text-muted`}>{t('admin.challenges.notFound')}</p>;
-  } else if (challenge.isPending || sports.isPending) {
+  } else if (challenge.isPending || sports.isPending || (!reread && !challenge.isError)) {
     content = <LoadingState />;
-  } else if (!challenge.data) {
-    // Only with nothing loaded: a failed refresh keeps the form and its
+  } else if (!challenge.data || !reread) {
+    // Only before the form opens: a failed refresh keeps the form and its
     // changes, and the global banner says so.
     content = <ErrorState error={challenge.error} onRetry={() => void challenge.refetch()} />;
   } else if (!sports.data) {
