@@ -36,6 +36,7 @@ import { EliminationContext } from './EliminationProgress';
 import { LeaderboardRow, MY_ROW, OFFSCREEN_ROW, OutRow, PodiumCard } from './LeaderboardEntries';
 import { PointsBreakdownSheet, type PointsParticipant } from './PointsBreakdown';
 import { OverallLeaderboard } from './OverallLeaderboard';
+import { useTellComputedAt } from './rowsComputedAt';
 import {
   askedDivision,
   hasStandings,
@@ -378,6 +379,7 @@ function CategoryLeaderboard({
 
   const pages = ranking.data?.pages;
   const first = pages?.[0];
+  useTellComputedAt(first?.computed_at);
   const podiumLines = first?.podium ?? [];
   const lines = pages?.flatMap((page) => page.entries) ?? [];
   const empty = first !== undefined && podiumLines.length === 0 && lines.length === 0;

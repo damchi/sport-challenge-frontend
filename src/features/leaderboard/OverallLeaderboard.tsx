@@ -24,6 +24,7 @@ import {
 } from './LeaderboardEntries';
 import { MedalsBreakdownSheet, type MedalsParticipant } from './MedalsBreakdown';
 import { hasMedal, MEDAL_COLUMN } from './medals';
+import { useTellComputedAt } from './rowsComputedAt';
 
 /** The title of those without a medal: with medallists or not, tied or not. */
 const NO_MEDAL_TITLES = {
@@ -70,6 +71,7 @@ export function OverallLeaderboard({
 
   const pages = ranking.data?.pages;
   const first = pages?.[0];
+  useTellComputedAt(first?.computed_at);
   // Ranked medallists only (openapi.yaml): never one who abandoned, even with medals.
   const podium = first?.podium ?? [];
   const loaded = [...podium, ...(pages?.flatMap((page) => page.entries) ?? [])];

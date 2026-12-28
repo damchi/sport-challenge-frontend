@@ -845,6 +845,25 @@ describe('ChallengeLeaderboard, refresh', () => {
     ).toBeInTheDocument();
   });
 
+  it('says the time of the rows on screen once another category is chosen', async () => {
+    deviceIn(summary.timezone);
+    answer({ my_role: 'outsider', my_status: null });
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/leaderboard', ({ request }) => {
+        const later = new URL(request.url).searchParams.get('category') === 'cumulative_distance';
+        return HttpResponse.json<Leaderboard>(
+          served(request, threeCategories, later ? '2026-11-18T15:05:00Z' : undefined),
+        );
+      }),
+    );
+    renderAt(`/challenges/${id}`);
+    expect(await screen.findByText('Classements mis à jour : 18 nov., 10:00')).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Distance cumulée' }));
+
+    expect(await screen.findByText('Classements mis à jour : 18 nov., 10:05')).toBeInTheDocument();
+  });
+
   it('reloads when the page comes back into view, not before it is stale', async () => {
     deviceIn(summary.timezone);
     // Only the clock is faked: the requests and the rendering keep their timers.

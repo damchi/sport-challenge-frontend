@@ -22,7 +22,14 @@ import { useTickingNow } from '../../lib/useNow';
  * left before the start (ChallengeStartBanner).
  * Every date is in the challenge's time zone, named when the user's differs.
  */
-export function ChallengeWeekBanner({ challenge }: { challenge: ChallengeDetail }) {
+export function ChallengeWeekBanner({
+  challenge,
+  rowsComputedAt,
+}: {
+  challenge: ChallengeDetail;
+  /** When the ranking on screen was computed, if there is one. */
+  rowsComputedAt?: string;
+}) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const { timezone } = challenge;
@@ -48,6 +55,7 @@ export function ChallengeWeekBanner({ challenge }: { challenge: ChallengeDetail 
       week={challenge.current_week}
       weekEndsAt={challenge.week_ends_at}
       zone={zone}
+      rowsComputedAt={rowsComputedAt}
     />
   );
 }
@@ -61,17 +69,20 @@ function WeekBanner({
   week,
   weekEndsAt,
   zone,
+  rowsComputedAt,
 }: {
   challenge: ChallengeDetail;
   week: number;
   weekEndsAt: string;
   zone: string | undefined;
+  rowsComputedAt: string | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const leaderboard = useLeaderboard(challenge.id);
   const locale = i18n.resolvedLanguage ?? 'fr';
   const { timezone } = challenge;
-  const computedAt = leaderboard.data?.computed_at;
+  // The rows on screen may be read later than the whole leaderboard.
+  const computedAt = rowsComputedAt ?? leaderboard.data?.computed_at;
   return (
     <div className="mt-5 flex items-start gap-3 rounded-row border border-raised-border bg-surface-raised px-4 py-3 text-on-raised">
       <Timer
