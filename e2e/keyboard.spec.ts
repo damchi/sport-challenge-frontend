@@ -138,9 +138,9 @@ test('a participant validates a WOD with the keyboard only', async ({ page }) =>
   await signInAt(page, `/activities/new?from=${mockCrossfitChallengeId}&wod=${wod.id}`);
   await expect(page.getByRole('checkbox', { name: '5 séries for time' })).toBeChecked();
   for (const number of [1, 2, 3, 4, 5]) {
-    await tabTo(page, `Série ${number} : minutes`);
+    await tabTo(page, `Série ${number}\u00a0: minutes`);
     await page.keyboard.type('2');
-    expect(await tabTo(page, `Série ${number} : secondes`)).toHaveLength(1);
+    expect(await tabTo(page, `Série ${number}\u00a0: secondes`)).toHaveLength(1);
     await page.keyboard.type('45');
   }
   await tabTo(page, 'Heures');
