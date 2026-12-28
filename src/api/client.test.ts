@@ -205,6 +205,27 @@ describe('createApiClient', () => {
     expect(error).toMatchObject({ code: 'token_expired', status: 401 });
   });
 
+  it('fails as network_error when the renewal cannot be tried, then renews again', async () => {
+    server.use(
+      http.get(SPORTS, ({ request }) =>
+        request.headers.get('authorization') === 'Bearer fresh'
+          ? HttpResponse.json({ items: [] })
+          : HttpResponse.json(errorBody('token_expired'), { status: 401 }),
+      ),
+    );
+    const session = fakeSession(['stale', 'fresh']);
+    session.renew.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const client = createApiClient({ baseUrl: BASE_URL, session });
+
+    const error = await failure(client.GET('/api/v1/sports'));
+    expect(error).toMatchObject({ code: 'network_error', status: 0 });
+
+    // The token is not taken for lost: the next request renews it.
+    const { data } = await client.GET('/api/v1/sports');
+    expect(data).toEqual({ items: [] });
+    expect(session.renew).toHaveBeenCalledTimes(2);
+  });
+
   it('renews once when concurrent 401 cannot be renewed', async () => {
     server.use(
       http.get(SPORTS, () => HttpResponse.json(errorBody('token_expired'), { status: 401 })),
