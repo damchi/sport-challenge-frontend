@@ -166,7 +166,9 @@ describe('routes', () => {
       expect(
         await screen.findByRole('heading', { level: 1, name: 'Administration' }),
       ).toBeInTheDocument();
-      const parts = screen.getByRole('navigation', { name: "Sections de l'administration" });
+      const parts = await screen.findByRole('navigation', {
+        name: "Sections de l'administration",
+      });
       expect(within(parts).getByRole('link', { name: part })).toHaveAttribute(
         'aria-current',
         'page',
@@ -200,7 +202,7 @@ describe('routes', () => {
       renderAt('/admin');
       // The page is drawn again at each address: the parts are looked up anew.
       const parts = () => screen.getByRole('navigation', { name: "Sections de l'administration" });
-      await screen.findByRole('heading', { level: 1, name: 'Administration' });
+      await screen.findByRole('navigation', { name: "Sections de l'administration" });
       expect(
         within(parts())
           .getAllByRole('link')

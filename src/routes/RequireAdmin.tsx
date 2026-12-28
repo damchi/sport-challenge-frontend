@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '../api/hooks/useMe';
 import { DocumentTitle } from '../components/DocumentTitle';
-import { Page } from '../components/Page';
+import { Page, PageTitle } from '../components/Page';
 import { LoadingState } from '../components/states/LoadingState';
 import { NotFoundPage } from '../pages/NotFoundPage';
 
@@ -28,15 +28,20 @@ export function RequireAdmin() {
       </>
     );
   }
+  // The title is out of the fallback: focused at the opening, it must stay
+  // when the code arrives.
   return (
-    <Suspense
-      fallback={
-        <Page>
-          <LoadingState />
-        </Page>
-      }
-    >
-      <AdminPage />
-    </Suspense>
+    <Page>
+      <PageTitle>{t('admin.title')}</PageTitle>
+      <Suspense
+        fallback={
+          <div className="mt-6">
+            <LoadingState />
+          </div>
+        }
+      >
+        <AdminPage />
+      </Suspense>
+    </Page>
   );
 }
