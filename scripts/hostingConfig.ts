@@ -20,8 +20,9 @@ export function inlineScriptHashes(html: string): string[] {
 }
 
 /**
- * The origin of an https address, its host a full name: anything else would
- * be published, then stop the app at its startup (src/lib/config.ts).
+ * The origin of an https address, its host a full name. Stricter than the app
+ * at its startup (src/lib/config.ts), as only production is published: a host
+ * without a dot is a typo there ("https://https://api…" has the host "https").
  */
 function origin(address: string, name: string): string {
   let url: URL | undefined;
