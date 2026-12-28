@@ -20,6 +20,7 @@ import { getConfig } from './lib/config';
 import { reportError } from './lib/errorTracking';
 import { GlobalErrorContext } from './lib/globalError';
 import { SessionEndPage } from './pages/SessionEndPage';
+import { signInReturnTo } from './routes/onboarding';
 import { routes } from './routes/routes';
 
 const router = createBrowserRouter(routes);
@@ -27,8 +28,7 @@ const router = createBrowserRouter(routes);
 const reauth = createReauthGuard();
 
 function currentPath(): string {
-  const { pathname, search, hash } = router.state.location;
-  return `${pathname}${search}${hash}`;
+  return signInReturnTo(router.state.location);
 }
 
 function AppContent() {

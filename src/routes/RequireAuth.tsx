@@ -4,6 +4,7 @@ import { Outlet, useLocation } from 'react-router';
 import { useAuth } from '../lib/auth/auth';
 import { useOnline } from '../lib/online';
 import { Page } from '../components/Page';
+import { signInReturnTo } from './onboarding';
 
 /**
  * Every page below it requires a signed-in user. Signed out, the user goes
@@ -16,11 +17,10 @@ export function RequireAuth() {
   const { t } = useTranslation();
   const auth = useAuth();
   const online = useOnline();
-  const { pathname, search, hash } = useLocation();
   const redirecting = useRef(false);
   // The redirect to Auth0 could not start (network...): show a retry.
   const [failed, setFailed] = useState(false);
-  const returnTo = `${pathname}${search}${hash}`;
+  const returnTo = signInReturnTo(useLocation());
 
   const mustSignIn =
     online && !auth.isLoading && !auth.isAuthenticated && !auth.hasError && !failed;

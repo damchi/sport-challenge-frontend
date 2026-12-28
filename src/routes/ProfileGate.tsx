@@ -3,25 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { ApiError, errorMessage } from '../api/errors';
 import { useMe } from '../api/hooks/useMe';
-import { safeReturnTo } from '../lib/auth/auth';
 import { Page } from '../components/Page';
-import { HOME_PATH } from '../lib/paths';
 import { changeLanguage } from '../i18n';
-
-const ONBOARDING = '/onboarding';
-const INVITE = '/invite';
-
-/**
- * Where a profile just completed goes: the home page, whatever page was first
- * asked for, unless onboarding broke into an invitation, which opens again
- * (its token in the fragment) to be accepted. The page asked for stays within
- * the app either way.
- */
-function afterOnboarding(returnTo: unknown): string {
-  const origin = window.location.origin;
-  const target = safeReturnTo(returnTo, origin);
-  return new URL(target, origin).pathname === INVITE ? target : HOME_PATH;
-}
+import { afterOnboarding, ONBOARDING } from './onboarding';
 
 /**
  * The app needs a complete profile, as the server says (first and last
@@ -80,12 +64,7 @@ export function ProfileGate() {
     return <Navigate to={ONBOARDING} replace state={{ returnTo }} />;
   }
   if (me.data.profile_complete && onOnboarding) {
-    const state: unknown = location.state;
-    const returnTo =
-      typeof state === 'object' && state !== null && 'returnTo' in state
-        ? state.returnTo
-        : HOME_PATH;
-    return <Navigate to={afterOnboarding(returnTo)} replace />;
+    return <Navigate to={afterOnboarding(location.state)} replace />;
   }
   return <Outlet />;
 }
