@@ -70,6 +70,19 @@ describe('wodCreateSchema', () => {
     });
   });
 
+  it('takes 20 exercises a part and 30 in all, at most', () => {
+    const partsOf = (...counts: number[]) =>
+      counts.map((count) => ({
+        ...ONE_SET,
+        exercises: Array.from({ length: count }, () => thrusters.exercises[0]),
+      }));
+    expect(errors({ parts: partsOf(20, 10) })).toEqual([]);
+    expect(errors({ parts: partsOf(21) })).toEqual(['parts: wodForm.exercises.maxInPart']);
+    expect(errors({ parts: partsOf(20, 11) })).toEqual(['parts: wodForm.exercises.maxInAll']);
+    // The parts another type hides are not sent, so not counted.
+    expect(errors({ format: 'tabata', parts: partsOf(20, 11) })).toEqual([]);
+  });
+
   it('checks the day against the days of the moment', () => {
     let days = ['2026-12-02'];
     const moving = wodCreateSchema(() => days);

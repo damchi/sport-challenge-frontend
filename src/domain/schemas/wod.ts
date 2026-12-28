@@ -605,6 +605,10 @@ export type WodValues = z.output<WodSchema>;
 // The exercises of an entry, read before the rest is valid.
 const exercisesRead = z.object({ parts: z.array(z.object({ exercises: z.array(z.unknown()) })) });
 
+// The exercises a part, then a WOD, hold at most (WODPart, WODParts).
+const MAX_PART_EXERCISES = 20;
+const MAX_EXERCISES = 30;
+
 /**
  * WOD entry input. `days` gives the days a WOD may be added to (wodDays) at
  * each check: one may have passed since the form opened.
@@ -647,15 +651,24 @@ export function wodCreateSchema(days: () => readonly string[]) {
             message: 'wodForm.interval.range',
           });
         }
+        const counts = shownParts(entry.parts, entry.format).map(
+          ({ exercises }) => exercises.length,
+        );
+        const total = counts.reduce((sum, count) => sum + count, 0);
         // A Max is of a single exercise (Q-AF).
-        if (
-          entry.format === 'max' &&
-          shownParts(entry.parts, entry.format).flatMap(({ exercises }) => exercises).length > 1
-        ) {
+        const tooMany =
+          entry.format === 'max' && total > 1
+            ? 'maxOne'
+            : counts.some((count) => count > MAX_PART_EXERCISES)
+              ? 'maxInPart'
+              : total > MAX_EXERCISES
+                ? 'maxInAll'
+                : undefined;
+        if (tooMany) {
           context.addIssue({
             code: 'custom',
             path: ['parts'],
-            message: 'wodForm.exercises.maxOne',
+            message: `wodForm.exercises.${tooMany}`,
           });
         }
         for (const { path, message } of [
