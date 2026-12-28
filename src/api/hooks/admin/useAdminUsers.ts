@@ -96,3 +96,33 @@ export function useAdminUserActivities(userId: string, size: PageSize, enabled =
     enabled,
   });
 }
+
+/**
+ * The activities of an account started in `[from, to)`, every page, each with
+ * its WOD results. Waits while a bound is not known.
+ */
+export function useAdminUserActivitiesBetween(
+  userId: string,
+  from: string | undefined,
+  to: string | undefined,
+) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.admin.users.activitiesBetween(userId, from ?? '', to ?? ''),
+    enabled: from !== undefined && to !== undefined,
+    queryFn: async ({ signal }) => {
+      const activities: AdminActivity[] = [];
+      let cursor: string | undefined;
+      do {
+        const { data } = await client.GET('/api/v1/admin/users/{userId}/activities', {
+          params: { path: { userId }, query: { from, to, cursor, limit: 100 } }, // the largest page
+          signal,
+        });
+        if (!data) throw new Error('Empty admin user activity page');
+        activities.push(...data.items);
+        cursor = data.next_cursor ?? undefined;
+      } while (cursor);
+      return activities;
+    },
+  });
+}

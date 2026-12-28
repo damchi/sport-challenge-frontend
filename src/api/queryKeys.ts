@@ -98,6 +98,9 @@ export const queryKeys = {
         ['admin', 'users', userId, 'challenges', size] as const,
       activities: (userId: string, size: string) =>
         ['admin', 'users', userId, 'activities', size] as const,
+      // Started in `[from, to)`.
+      activitiesBetween: (userId: string, from: string, to: string) =>
+        ['admin', 'users', userId, 'activities', 'between', from, to] as const,
     },
     // One cache per filters and page size; objects, never read as an id.
     actions: (filters: AdminActionFilters, size: string) =>
