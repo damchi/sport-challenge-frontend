@@ -11,7 +11,10 @@ export interface HostingEnv {
   VITE_SENTRY_DSN?: string;
 }
 
-/** CSP hashes of the inline scripts of index.html (the theme set before the first paint). */
+/**
+ * CSP hashes of the inline scripts of index.html: the redirect of the default
+ * Firebase domains to olympish.com, and the theme set before the first paint.
+ */
 export function inlineScriptHashes(html: string): string[] {
   const scripts = html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g);
   return [...scripts].map(
