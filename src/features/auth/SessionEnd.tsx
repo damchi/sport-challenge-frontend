@@ -54,8 +54,13 @@ export function SessionEnd({ reason, onAction }: SessionEndProps) {
       <DocumentTitle title={`${texts.title} · ${t('home.title')}`} />
       <PageTitle>{texts.title}</PageTitle>
       <p role="alert" className="mt-2 text-muted">
-        {failed ? t('auth.callback.error') : texts.message}
+        {texts.message}
       </p>
+      {failed && (
+        <p role="alert" className="mt-4 text-risk-fg">
+          {t(reason === 'unavailable' ? 'auth.callback.error' : 'auth.signOutError')}
+        </p>
+      )}
       <button
         type="button"
         onClick={act}

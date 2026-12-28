@@ -70,6 +70,7 @@
       "error": "Signing in didn't work. Try again."
     },
     "signInRequired": "Sign in to continue.",
+    "signOutError": "Signing out didn't work. Try again.",
     "accountBlocked": {
       "title": "Account blocked",
       "message": "The app's administrator blocked your account: you can no longer use the app. “Sign out” ends your session.",
