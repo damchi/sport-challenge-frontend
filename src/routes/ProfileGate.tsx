@@ -5,7 +5,7 @@ import { ApiError, errorMessage } from '../api/errors';
 import { useMe } from '../api/hooks/useMe';
 import { Page } from '../components/Page';
 import { changeLanguage } from '../i18n';
-import { afterOnboarding, ONBOARDING } from './onboarding';
+import { afterOnboarding, isOnboarding, ONBOARDING } from './onboarding';
 
 /**
  * The app needs a complete profile, as the server says (first and last
@@ -18,7 +18,7 @@ export function ProfileGate() {
   const { t, i18n } = useTranslation();
   const me = useMe();
   const location = useLocation();
-  const onOnboarding = location.pathname === ONBOARDING;
+  const onOnboarding = isOnboarding(location.pathname);
 
   // The language kept in the profile wins over the device's. Its texts may
   // fail to download (offline): the device's language stays meanwhile.
