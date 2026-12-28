@@ -1252,6 +1252,7 @@
           "busy": "Adding…",
           "title": "Add {{name}} as a creator?",
           "message": "Like you, this person will be able to edit the title and description, invite friends, add other creators, exclude participants and delete the challenge.",
+          "message_crossfit": "Like you, this person will be able to edit the title and description, add WODs, invite friends, add other creators, exclude participants and delete the challenge.",
           "confirm": "Add as creator",
           "done": "{{name}} now has creator rights."
         },

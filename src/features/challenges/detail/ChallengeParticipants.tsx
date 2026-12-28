@@ -10,6 +10,7 @@ import { StatusPill } from '../../../components/StatusPill';
 import { EmptyState } from '../../../components/states/EmptyState';
 import { ErrorState } from '../../../components/states/ErrorState';
 import { LoadingState } from '../../../components/states/LoadingState';
+import { CROSSFIT } from '../../../domain/challengeCreate';
 import { canManageParticipant, linksToParticipantActivities } from '../../../domain/challenge';
 import { displayName } from '../../../domain/displayName';
 import { challengeDay } from '../../../domain/format/challengeDates';
@@ -121,7 +122,7 @@ export function ChallengeParticipants() {
           />
         </>
       )}
-      <CreatorActionDialog actions={actions} />
+      <CreatorActionDialog actions={actions} crossfit={data.reference_sport === CROSSFIT} />
     </section>
   );
 }

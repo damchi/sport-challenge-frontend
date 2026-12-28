@@ -74,7 +74,14 @@ export function ParticipantActions({
 }
 
 /** The confirmation of the action asked for, named after the participant. */
-export function CreatorActionDialog({ actions }: { actions: CreatorActions }) {
+export function CreatorActionDialog({
+  actions,
+  crossfit,
+}: {
+  actions: CreatorActions;
+  /** Its creators add the WODs too. */
+  crossfit: boolean;
+}) {
   const { t } = useTranslation();
   // The last target stays while the dialog closes, so its text does not jump.
   const [shown, setShown] = useState<Target | null>(null);
@@ -86,7 +93,9 @@ export function CreatorActionDialog({ actions }: { actions: CreatorActions }) {
     <ConfirmDialog
       open={actions.confirming !== null}
       title={t(`${prefix}.title`, { name: target?.name ?? '' })}
-      message={t(`${prefix}.message`)}
+      message={t(`${prefix}.message`, {
+        context: crossfit && action === 'creator' ? 'crossfit' : undefined,
+      })}
       confirmLabel={t(`${prefix}.confirm`)}
       cancelLabel={t('challengeDetail.participants.manage.cancel')}
       variant={action === 'exclude' ? 'danger' : 'default'}

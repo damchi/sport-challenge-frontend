@@ -1287,6 +1287,7 @@
           "busy": "Ajout…",
           "title": "Ajouter {{name}} comme créateur ?",
           "message": "Cette personne pourra, comme toi, modifier le titre et la description, inviter des amis, ajouter d'autres créateurs, exclure des participants et supprimer le défi.",
+          "message_crossfit": "Cette personne pourra, comme toi, modifier le titre et la description, ajouter des WODs, inviter des amis, ajouter d'autres créateurs, exclure des participants et supprimer le défi.",
           "confirm": "Ajouter comme créateur",
           "done": "{{name}} a maintenant les droits de créateur."
         },

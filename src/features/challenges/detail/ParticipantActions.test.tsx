@@ -263,6 +263,16 @@ describe('ParticipantActions', () => {
       expect(screen.queryByRole('button', { name: 'Exclure sam' })).not.toBeInTheDocument();
     });
 
+    it('says that a creator of a CrossFit challenge adds the WODs too', async () => {
+      answer({ reference_sport: 'crossfit' });
+      renderAt();
+      fireEvent.click(
+        within(await rowOf('sam')).getByRole('button', { name: 'Ajouter comme créateur sam' }),
+      );
+
+      expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/, ajouter des WODs, inviter/);
+    });
+
     it('translates the refusal not_active_participant', async () => {
       addAnswers(() =>
         HttpResponse.json(
