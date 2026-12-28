@@ -25,15 +25,14 @@ export function useMaxUnits(
     height: Boolean(exercise?.asks.height || listed?.takes_height),
   });
   const exerciseKey = exercise?.code ?? exercise?.name;
-  const [openedExercise] = useState(exerciseKey);
-  const unfit =
-    format === 'max' &&
-    exerciseKey !== openedExercise &&
-    Boolean(unit) &&
-    !offered.some((one) => one === unit);
+  const [opened] = useState({ exerciseKey, unit });
+  const kept =
+    exerciseKey === opened.exerciseKey &&
+    MAX_UNITS.find((known) => known === opened.unit && !offered.includes(known));
+  const units = kept ? [...offered, kept] : offered;
+  const unfit = format === 'max' && Boolean(unit) && !units.some((one) => one === unit);
   useEffect(() => {
     if (unfit) setValue('max_unit', null, { shouldDirty: true });
   }, [unfit, setValue]);
-  const kept = MAX_UNITS.find((known) => known === unit && !offered.includes(known));
-  return kept && !unfit ? [...offered, kept] : offered;
+  return units;
 }

@@ -697,6 +697,34 @@ describe('WodEdit', () => {
     });
   });
 
+  it('drops a unit the opening exercise does not offer, once back to it', async () => {
+    const squats: WOD = {
+      ...max,
+      has_counting_result: false,
+      max_unit: 'lbs',
+      parts: [{ exercises: [{ code: 'back_squat', unit: 'reps' }] }],
+    };
+    open(`${programPath}/${squats.id}/edit`, challenge, [squats]);
+    const unit = within(await screen.findByRole('group', { name: 'Résultat en' }));
+    const units = () => unit.getAllByRole('radio').map((radio) => radio.getAttribute('value'));
+    const swap = async (from: string, to: string) => {
+      fireEvent.click(screen.getByRole('button', { name: `Retirer l'exercice 1, ${from}` }));
+      fireEvent.click(await screen.findByRole('button', { name: "Choisir l'exercice" }));
+      fireEvent.click(await screen.findByRole('radio', { name: to }));
+      fireEvent.click(screen.getByRole('button', { name: "Ajouter l'exercice" }));
+      await screen.findByRole('button', { name: `Retirer l'exercice 1, ${to}` });
+    };
+    await waitFor(() => expect(units()).toEqual(['lbs', 'kg']));
+
+    await swap('Back squats', 'Box jumps');
+    expect(units()).toEqual(['in', 'cm']);
+    fireEvent.click(unit.getByRole('radio', { name: 'in' }));
+    await swap('Box jumps', 'Back squats');
+
+    await waitFor(() => expect(units()).toEqual(['lbs', 'kg']));
+    unit.getAllByRole('radio').forEach((radio) => expect(radio).not.toBeChecked());
+  });
+
   it('reads back a For Time started every 3 min 30, without its time cap (SC-WEB-465)', async () => {
     const monday: WOD = {
       ...wod('7', '2026-12-03'),
