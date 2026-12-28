@@ -3,9 +3,9 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import { addToDate, isTimeZone, localDate } from '../../../domain/challengeWindow';
 import { MAX_WEEKS, MIN_WEEKS, type ChallengeCreateInput } from '../../../domain/schemas/challenge';
-import { ChangedPill } from './ChangedPill';
-import { FieldError } from './FieldError';
-import { describedBy, inputClass } from './fields';
+import { ChangedPill } from '../../../components/ChangedPill';
+import { FieldError } from '../../../components/FieldError';
+import { describedBy, inputClass } from '../../../components/fields';
 import { TimeZoneField } from './TimeZoneField';
 import { windowPreview } from './windowPreview';
 

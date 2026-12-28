@@ -6,9 +6,9 @@ import { timeZoneName } from '../../../domain/format/challengeDates';
 import type { ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { timeZoneCountryNamer } from '../../../domain/timeZoneCountries';
 import { groupTimeZones, searchTimeZones } from '../../../domain/timeZones';
-import { ChangedPill } from './ChangedPill';
-import { FieldError } from './FieldError';
-import { describedBy, inputClass } from './fields';
+import { ChangedPill } from '../../../components/ChangedPill';
+import { FieldError } from '../../../components/FieldError';
+import { describedBy, inputClass } from '../../../components/fields';
 
 const optionId = (zone: string) => `timezone-option-${zone}`;
 

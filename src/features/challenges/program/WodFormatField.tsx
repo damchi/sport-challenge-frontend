@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import type { UseFormRegister } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { WOD_FORMATS, type WodInput } from '../../../domain/schemas/wod';
-import { FieldError } from '../create/FieldError';
-import { choiceCardClass } from '../create/fields';
+import { FieldError } from '../../../components/FieldError';
+import { choiceCardClass } from '../../../components/fields';
 
 // Locked, the card greyed, without hover; the choice made keeps its accent.
 const LOCKED_CARD =

@@ -8,8 +8,8 @@ import {
   type WodPartEntry,
   type WodValues,
 } from '../../../domain/schemas/wod';
-import { FieldError } from '../create/FieldError';
-import { inputClass } from '../create/fields';
+import { FieldError } from '../../../components/FieldError';
+import { inputClass } from '../../../components/fields';
 import { setsFieldId } from './setsFieldId';
 
 /**

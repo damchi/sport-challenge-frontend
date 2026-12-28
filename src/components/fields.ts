@@ -1,4 +1,4 @@
-// Pieces shared by the fields of the creation steps.
+// Pieces shared by the fields of the forms.
 
 // No width: a field takes the whole line (w-full) or a fixed one (w-24).
 export const inputClass =

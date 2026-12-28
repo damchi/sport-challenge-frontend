@@ -6,8 +6,8 @@ import { formatKm } from '../../domain/format/distance';
 import type { ChallengeCreateInput } from '../../domain/schemas/challenge';
 import { timeZoneCity } from '../../domain/timeZones';
 import { formatList } from '../../domain/format/list';
-import type { PreviousValue } from '../challenges/create/ChangedPill';
-import { useSportName } from '../challenges/create/useSportName';
+import type { PreviousValue } from '../../components/ChangedPill';
+import { useSportName } from '../../lib/useSportName';
 
 /** A setting the form changes, as the admin reads it. */
 export interface SettingChange {

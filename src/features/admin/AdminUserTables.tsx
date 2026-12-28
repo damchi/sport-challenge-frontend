@@ -21,7 +21,7 @@ import { ActivityMenu } from '../activities/ActivityMenu';
 import { WeekGroup } from '../activities/ActivityList';
 import { ElevationGain } from '../activities/ElevationGain';
 import { SportIcon } from '../activities/SportIcon';
-import { useSportName } from '../challenges/create/useSportName';
+import { useSportName } from '../../lib/useSportName';
 import { AdminTable } from './AdminTable';
 import { CELL } from './adminCells';
 import { PagedPart } from './PagedPart';

@@ -27,10 +27,10 @@ import {
   type ActivityCreateInput,
   type ActivityCreateValues,
 } from '../../domain/schemas/activity';
-import { FieldError } from '../challenges/create/FieldError';
-import { describedBy, inputClass, unitClass } from '../challenges/create/fields';
-import { useLeaveWarning } from '../challenges/create/useLeaveWarning';
-import { useSportName } from '../challenges/create/useSportName';
+import { FieldError } from '../../components/FieldError';
+import { describedBy, inputClass, unitClass } from '../../components/fields';
+import { useLeaveWarning } from '../../lib/useLeaveWarning';
+import { useSportName } from '../../lib/useSportName';
 import { ActivitySaved } from './ActivitySaved';
 import { ActivitySummary } from './ActivitySummary';
 import {

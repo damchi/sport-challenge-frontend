@@ -16,9 +16,9 @@ import {
 } from '../../../domain/schemas/wod';
 import type { WodInput, WodValues } from '../../../domain/schemas/wod';
 import { deviceTimeZone } from '../../../domain/timeZones';
-import { FieldError } from '../create/FieldError';
-import { describedBy, inputClass } from '../create/fields';
-import { useLeaveWarning } from '../create/useLeaveWarning';
+import { FieldError } from '../../../components/FieldError';
+import { describedBy, inputClass } from '../../../components/fields';
+import { useLeaveWarning } from '../../../lib/useLeaveWarning';
 import { WodAside } from './WodAside';
 import { WodDelete } from './WodDelete';
 import { WodExercisesField } from './WodExercisesField';

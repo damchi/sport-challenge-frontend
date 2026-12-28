@@ -34,7 +34,7 @@ import {
 } from '../../domain/schemas/challenge';
 import { supportedTimeZones } from '../../domain/timeZones';
 import { CategoriesStep } from '../challenges/create/CategoriesStep';
-import { PreviousValueProvider } from '../challenges/create/ChangedPill';
+import { PreviousValueProvider } from '../../components/ChangedPill';
 import { DurationStep } from '../challenges/create/DurationStep';
 import { InfoStep } from '../challenges/create/InfoStep';
 import { LeaveWarning } from './LeaveWarning';

@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import type { WOD } from '../../api/hooks/useChallenges';
 import { Segmented } from '../../components/Segmented';
 import type { ActivityCreateInput } from '../../domain/schemas/activity';
-import { FieldError } from '../challenges/create/FieldError';
-import { inputClass } from '../challenges/create/fields';
+import { FieldError } from '../../components/FieldError';
+import { inputClass } from '../../components/fields';
 import type { Division } from '../../domain/schemas/profile';
 import {
   differsByDivision,

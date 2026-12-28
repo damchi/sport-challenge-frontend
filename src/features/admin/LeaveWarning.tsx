@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { useLeaveWarning } from '../challenges/create/useLeaveWarning';
+import { useLeaveWarning } from '../../lib/useLeaveWarning';
 
 /**
  * While `active`, leaving the page asks first (the tab's closing or reload
