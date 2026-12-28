@@ -612,7 +612,7 @@ describe('ActivityList', () => {
     const openConfirmation = async () => {
       await openMenu('Course');
       fireEvent.click(within(await item('Course')).getByRole('button', { name: 'Supprimer' }));
-      return screen.getByRole('dialog', { name: 'Supprimer cette activité ?' });
+      return screen.getByRole('dialog', { name: 'Supprimer cette activité\u00a0?' });
     };
 
     it('asks first, and deletes nothing when cancelled', async () => {
@@ -734,13 +734,13 @@ describe('ActivityList', () => {
         .getAllByRole('listitem')
         .map((bar) => bar.textContent);
       expect(bars).toEqual([
-        'Llundi 23 novembre : 1 heure 10 minutes',
-        'Mmardi 24 novembre : aucune activité',
-        'Mmercredi 25 novembre : 30 minutes',
-        'Jjeudi 26 novembre : aucune activité',
-        'Vvendredi 27 novembre : aucune activité',
-        'Ssamedi 28 novembre : aucune activité',
-        'Ddimanche 29 novembre : aucune activité',
+        'Llundi 23 novembre\u00a0: 1 heure 10 minutes',
+        'Mmardi 24 novembre\u00a0: aucune activité',
+        'Mmercredi 25 novembre\u00a0: 30 minutes',
+        'Jjeudi 26 novembre\u00a0: aucune activité',
+        'Vvendredi 27 novembre\u00a0: aucune activité',
+        'Ssamedi 28 novembre\u00a0: aucune activité',
+        'Ddimanche 29 novembre\u00a0: aucune activité',
       ]);
       // Today is Wednesday in Paris, the device's zone, the one of entry.
       expect(

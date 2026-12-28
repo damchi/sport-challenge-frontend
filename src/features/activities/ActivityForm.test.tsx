@@ -2117,8 +2117,8 @@ describe('ActivityForm', () => {
         const cumulative = { ...emom, variant: 'cumulative_time', scoring: 'time' };
         const notFinished = () => screen.queryByRole('checkbox', { name: 'Pas fini avant le cap' });
         const typeTime = (minutesValue: string, secondsValue: string, kind = 'Temps') => {
-          type(field(`${kind} : minutes`), minutesValue);
-          type(field(`${kind} : secondes`), secondsValue);
+          type(field(`${kind}\u00a0: minutes`), minutesValue);
+          type(field(`${kind}\u00a0: secondes`), secondsValue);
         };
 
         it.each([
@@ -2141,7 +2141,7 @@ describe('ActivityForm', () => {
           expect(notFinished()).toHaveAccessibleDescription(/^Time cap 10\smin$/);
           fireEvent.click(notFinished() as HTMLElement);
           expect(
-            screen.queryByRole('textbox', { name: 'Temps : minutes' }),
+            screen.queryByRole('textbox', { name: 'Temps\u00a0: minutes' }),
           ).not.toBeInTheDocument();
           type(field('Reps faites au cap'), '92');
           fireEvent.click(save());
@@ -2173,8 +2173,8 @@ describe('ActivityForm', () => {
             refuse('validation_failed', 400, { fields: serverField });
             typeTime('9', '30');
             fireEvent.click(save());
-            await waitFor(() => expect(field('Temps : minutes')).toHaveFocus());
-            expect(field('Temps : minutes')).toHaveAccessibleDescription(
+            await waitFor(() => expect(field('Temps\u00a0: minutes')).toHaveFocus());
+            expect(field('Temps\u00a0: minutes')).toHaveAccessibleDescription(
               'Valeur refusée. Vérifie-la.',
             );
             expect(screen.getByText(/Certaines informations sont invalides/)).toBeInTheDocument();
@@ -2207,7 +2207,7 @@ describe('ActivityForm', () => {
             await screen.findByText(/Certaines informations sont invalides/),
           ).toBeInTheDocument();
           expect(screen.getByRole('alert')).toHaveFocus();
-          expect(field('Temps : minutes')).toBeValid();
+          expect(field('Temps\u00a0: minutes')).toBeValid();
         });
 
         it('has no « not finished » box for a For Time without a time cap', async () => {
@@ -2236,8 +2236,8 @@ describe('ActivityForm', () => {
             else expect(notFinished()).not.toBeInTheDocument();
             typeTime(limitMinutes, '1', kind);
             fireEvent.click(save());
-            await waitFor(() => expect(field(`${kind} : minutes`)).toHaveFocus());
-            expect(field(`${kind} : minutes`)).toHaveAccessibleDescription(new RegExp(text));
+            await waitFor(() => expect(field(`${kind}\u00a0: minutes`)).toHaveFocus());
+            expect(field(`${kind}\u00a0: minutes`)).toHaveAccessibleDescription(new RegExp(text));
             expect(sent).toHaveLength(0);
           },
         );

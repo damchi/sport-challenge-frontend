@@ -164,7 +164,7 @@ describe('WodEdit', () => {
     const day = await screen.findByLabelText('Jour');
     expect(day).toBeDisabled();
     expect(day).toHaveAccessibleDescription(
-      /Un résultat de ce WOD compte déjà : le jour ne change plus/,
+      /Un résultat de ce WOD compte déjà\u00a0: le jour ne change plus/,
     );
     expect(screen.queryByRole('button', { name: /^Supprimer/ })).not.toBeInTheDocument();
     expect(
@@ -172,7 +172,7 @@ describe('WodEdit', () => {
     ).toBeInTheDocument();
     const formats = screen.getByRole('group', { name: 'Type du WOD' });
     expect(formats).toHaveAccessibleDescription(
-      /Un résultat de ce WOD compte déjà : son type ne change plus\.$/,
+      /Un résultat de ce WOD compte déjà\u00a0: son type ne change plus\.$/,
     );
     expect(within(formats).getByRole('radio', { name: 'For Time' })).toBeChecked();
     within(formats)
@@ -526,12 +526,12 @@ describe('WodEdit', () => {
     fireEvent.change(title, { target: { value: 'Grace' } });
     const button = screen.getByRole('button', { name: 'Supprimer le WOD' });
     fireEvent.click(button);
-    let dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
+    let dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD\u00a0?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(removed).not.toHaveBeenCalled();
     fireEvent.click(button);
-    dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
+    dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD\u00a0?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer le WOD' }));
     await waitFor(() => expect(opened.state.location.pathname).toBe(programPath));
     expect(opened.state.location.state).toEqual({ week: 2 });
@@ -561,7 +561,7 @@ describe('WodEdit', () => {
 
     await act(() => opened.navigate(`${programPath}/${later.id}/edit`));
     fireEvent.click(await screen.findByRole('button', { name: 'Supprimer le WOD' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD\u00a0?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer le WOD' }));
     await waitFor(() => expect(opened.state.location.pathname).toBe(programPath));
     expect(read).toHaveBeenCalledTimes(1);
@@ -588,7 +588,7 @@ describe('WodEdit', () => {
       }),
     );
     fireEvent.click(button);
-    const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD\u00a0?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer le WOD' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Un résultat de ce WOD compte déjà : il ne se supprime plus.',
@@ -629,7 +629,7 @@ describe('WodEdit', () => {
       vi.setSystemTime(new Date('2026-12-07T12:01:00Z'));
       fireEvent.click(button);
       if (method === 'delete') {
-        const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
+        const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD\u00a0?' });
         fireEvent.click(within(dialog).getByRole('button', { name: buttonName }));
       }
       // Its week locked, the WOD never reads as scored, challenge back or not.

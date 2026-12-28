@@ -84,7 +84,7 @@ describe('profile onboarding', () => {
     const router = renderApp('/challenges');
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Bienvenue !' }),
+      await screen.findByRole('heading', { level: 1, name: 'Bienvenue\u00a0!' }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/onboarding');
   });

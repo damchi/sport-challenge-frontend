@@ -193,9 +193,9 @@ describe('WodLeaderboard', () => {
 
     // The podium, ties included, with the result and Rx or Scaled.
     expect(await rows()).toEqual([
-      '1erex æquoJUjulieRésultat : 11:4211 minutes 42 secondesRx25 pts',
-      '1erex æquoMAToiRésultat : 11:4211 minutes 42 secondesRx25 pts',
-      '3eSOsofiaRésultat : 9:519 minutes 51 secondesScaled15 pts',
+      '1erex æquoJUjulieRésultat\u00a0: 11:4211 minutes 42 secondesRx25 pts',
+      '1erex æquoMAToiRésultat\u00a0: 11:4211 minutes 42 secondesRx25 pts',
+      '3eSOsofiaRésultat\u00a0: 9:519 minutes 51 secondesScaled15 pts',
     ]);
     // A time read out as a duration, as on an activity card, its written form hidden.
     expect(screen.getAllByText('11:42')[0]).toHaveAttribute('aria-hidden', 'true');
@@ -281,8 +281,8 @@ describe('WodLeaderboard', () => {
 
     // The server's order: the finished time first, then the reps at the cap.
     expect(await rows()).toEqual([
-      '1erMAmarcRésultat : 11:4211 minutes 42 secondesRx25 pts',
-      '2eLEleaRésultat : Pas fini · 92\u00a0repsPas fini au cap, 92\u00a0repsRx15 pts',
+      '1erMAmarcRésultat\u00a0: 11:4211 minutes 42 secondesRx25 pts',
+      '2eLEleaRésultat\u00a0: Pas fini · 92\u00a0repsPas fini au cap, 92\u00a0repsRx15 pts',
     ]);
     expect(screen.getByText('Pas fini · 92 reps')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByRole('radio', { name: 'Scratch' })).toBeChecked();
