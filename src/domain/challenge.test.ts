@@ -253,6 +253,7 @@ describe('linksToParticipantActivities', () => {
   it.each([
     ['participant', 'ongoing', true],
     ['abandoned', 'finished', true],
+    ['creator', 'ongoing', true],
     ['creator', 'upcoming', false],
     ['outsider', 'ongoing', false],
   ] as const)('%s of a challenge %s: %s', (my_role, status, expected) => {
