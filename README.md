@@ -30,7 +30,7 @@ Résumé des règles décidées. Le détail complet est dans le README du backen
 - ✅ On peut rejoindre jusqu'à la fin de la **première semaine**.
 - ✅ Un participant est classé dans **toutes** les catégories.
 - ✅ Les activités détaillées (date, sport, durée, distance) de chaque participant sont visibles par les autres participants du challenge. ✅ L'app n'a plus à le dire avant de rejoindre : un lien d'invitation inscrit directement (décision du 2026-11-23, SC-WEB-107). ✅ Rejoindre un défi **depuis sa page** (en pratique un défi public) garde une confirmation qui le rappelle : on y rejoint des inconnus (décision du 2026-11-26, SC-WEB-124).
-- ✅ « Quitter » = **abandon** : éliminé de toutes les catégories, définitivement (affiché « a abandonné »). Un compte supprimé est traité de la même façon. Les créateurs peuvent supprimer le challenge, ajouter un créateur et exclure un participant.
+- ✅ « Quitter » = **abandon** : éliminé de toutes les catégories, définitivement (affiché « a abandonné »). Un compte supprimé est **retiré** de tous ses défis, terminés compris : ni au classement, ni parmi les participants, ses activités ne sont plus visibles (README backend §2.2 ; décision du 2026-12-28, SC-WEB-570). Les créateurs peuvent supprimer le challenge, ajouter un créateur et exclure un participant.
 
 **Catégories** (1 à 5, un podium chacune, affichées dans l'ordre du challenge : temps, distance, élimination, Grand prix, D+ cumulé ; un défi CrossFit a exactement le WOD, ✅ décision du 2026-12-13, Q-U, README backend §2.1, SC-WEB-411)
 - ✅ **1. Temps cumulé** : toutes les activités, tous sports confondus, **une marche comptant au plus le temps qu'elle aurait pris à 4 km/h, sauf dans un défi marche** (voir Activités) ; plus de temps cumulé.
@@ -87,11 +87,11 @@ Résumé des règles décidées. Le détail complet est dans le README du backen
 - ✅ **Web** : React avec Vite, application monopage (pas de besoin de référencement : les challenges publics sont découverts depuis l'app).
 - ✅ **Mobile (V2)** : React Native avec Expo, ajouté en V2 ; pas de code mobile en V1.
 - ✅ **Pas de monorepo en V1** : une seule application Vite, gérée avec pnpm. Monorepo pnpm à la V2.
-- 🟡 **Données serveur** : TanStack Query. **Formulaires** : react-hook-form avec schémas de validation partagés.
-- 🟡 **Navigation** : React Router (web) ; Expo Router (mobile, V2).
+- ✅ **Données serveur** : TanStack Query. **Formulaires** : react-hook-form avec schémas `zod` partagés (décision du 2026-12-28, SC-WEB-570).
+- ✅ **Navigation** : React Router (web, décision du 2026-12-28, SC-WEB-570) ; 🟡 Expo Router (mobile, V2).
 - ✅ **Langues** : i18next, français et anglais.
 - ✅ **Authentification** : **Auth0**, flux Authorization Code avec PKCE ; en V1 le SDK `@auth0/auth0-react` ; le SDK mobile (`react-native-auth0`, builds de développement Expo) viendra en V2. La connexion est obligatoire pour toute l'application, sauf la landing page (`/`) et `/callback`. Sign in with Apple devient obligatoire seulement avec l'application iOS (V2) si une autre connexion sociale y est proposée.
-- 🟡 **Tests** : Vitest et Testing Library (composants), Playwright (web), Maestro (parcours mobile).
+- ✅ **Tests** : Vitest et Testing Library (composants), Playwright (web, décision du 2026-12-28, SC-WEB-570) ; 🟡 Maestro (parcours mobile, V2).
 - **Suivi d'erreurs** sur web et mobile (ex. Sentry) ; analytics produit plus tard, avec consentement.
 - ✅ **Navigateurs pris en charge** (décision du 2026-11-26) : Safari et iOS 15.4, Chrome et Edge 99, Firefox 93 (versions de mars 2022 au plus tard). C'est ce qu'exigent `Intl.supportedValuesOf` et l'option `timeZoneName: 'longGeneric'` ; en dessous, ces deux appels ont un repli (liste de fuseaux réduite, identifiant IANA à la place du nom du fuseau), comme `Intl.DisplayNames`, plus ancien (fuseaux sans pays). Les API plus récentes que ce plancher (`URL.canParse`, `URL.parse`) ne sont pas utilisées.
 
@@ -114,7 +114,7 @@ frontend/
 ├── .env.example                     adresses publiques seulement (VITE_*)
 ├── openapi/
 │   └── openapi.yaml                 copie versionnée du contrat du backend
-├── public/                          manifeste PWA, icônes
+├── public/                          manifeste PWA, icônes, service worker (sw.js)
 ├── e2e/                             tests Playwright
 ├── .github/workflows/               ci.yml, déploiement web
 └── src/
@@ -207,7 +207,7 @@ frontend/
 | Classement d'un WOD | Page `/challenges/:challengeId/program/:wodId/ranking` (SC-WEB-248), ouverte depuis « Par WOD » du classement WOD et depuis le Programme (WOD d'une semaine commencée) ; son contenu suit la catégorie WOD du §2 |
 | Challenge | ✅ Classement par catégorie et général (sauf CrossFit), choisi par les vignettes « Où tu en es » (sans vignettes : sélecteur de catégorie) ; plus d'onglets : Activités, Participants et, pour un défi CrossFit, Programme sont des boutons en haut de la carte Détails (sous le titre en mobile), et les activités du défi, comme celles d'un participant, sont groupées par semaine (décisions du 2026-12-14, SC-WEB-430, SC-WEB-435) ; statut live (« objectif atteint », « à risque »), participants, activités, badges du challenge, infos, invitations |
 | Activité | Saisie : sport, date, durée, distance si le sport en produit ; « Valider un WOD » (`/activities/new?from=<défi>&wod=<wod>`, SC-WEB-474) : la même saisie, préremplie pour un WOD, règles au §2 (Activités) |
-| Profil | Prénom et nom modifiables, e-mail (lecture seule), pseudo modifiable, avatar, langue, badges obtenus, supprimer le compte (traité comme un abandon) |
+| Profil | Prénom et nom modifiables, e-mail (lecture seule), pseudo modifiable, avatar, langue, badges obtenus, supprimer le compte (retiré de tous ses défis, §2) |
 | Badges (créateur) | Création et gestion des badges d'un challenge : nom, description, assistant de condition |
 | Administration | ✅ Section `/admin`, réservée aux comptes `is_admin` (les autres voient « Page introuvable », sans télécharger son code) : tableau de bord, défis (fiche, réglages, participants, recalcul avec aperçu et motif), comptes (fiche, activités et leurs scores de WOD : SC-WEB-242, SC-WEB-243, SC-WEB-293), journal des actions ; WOD d'un défi CrossFit : ajout (`/admin/challenges/:challengeId/wods/new`, SC-WEB-284), modification (`…/wods/:wodId/edit`, SC-WEB-287) et suppression depuis la fiche (SC-WEB-238), avec aperçu et motif comme un recalcul |
 | V2 | Connexion aux marques sportives (Strava, Polar, Garmin, Coros) |
@@ -235,7 +235,7 @@ frontend/
 - Mobile : jetons dans le Keychain / Keystore (`expo-secure-store`).
 - Un intercepteur du client API ajoute le jeton et renouvelle la session au besoin.
 - ✅ Web (SC-WEB-016) : `@auth0/auth0-react` derrière l'interface `Auth` (`src/lib/auth`), avec un double de test. Connexion par la page Auth0 (Universal Login, dans la langue de l'app) ; en V1, code à usage unique par e-mail. Jetons **en mémoire** avec refresh token tournant (`cacheLocation: 'memory'`, jamais `localStorage`) ; le refresh token est révoqué à la déconnexion. Retour après connexion par `/callback`, vers un chemin de l'app seulement.
-- ✅ Limite acceptée : après un rechargement de la page, le refresh token gardé en mémoire est perdu ; la session revient par la connexion silencieuse d'Auth0 (iframe, `useRefreshTokensFallback`) quand le navigateur l'autorise ; Safari et les navigateurs qui bloquent les cookies tiers repassent alors par la page de connexion Auth0 (un aller-retour, silencieux si la session Auth0 est encore valide). Un domaine personnalisé Auth0 (au déploiement) le supprimera.
+- ✅ Limite acceptée : après un rechargement de la page, le refresh token gardé en mémoire est perdu ; la session revient par la connexion silencieuse d'Auth0 (iframe, `useRefreshTokensFallback`) quand le navigateur l'autorise ; Safari et les navigateurs qui bloquent les cookies tiers repassent alors par la page de connexion Auth0 (un aller-retour, silencieux si la session Auth0 est encore valide). En production, le domaine personnalisé d'Auth0 (`docs/runbook.md` §1), du même site que l'app, évite cet aller-retour ; il reste en local.
 - ✅ Toute l'app exige une connexion (SC-WEB-017), sauf `/` (landing page, SC-WEB-083) et `/callback` : une personne non connectée part directement vers la page de connexion Auth0 et revient sur la page demandée (sans arrêt visible si la session Auth0 est encore valide, ce qui couvre aussi le rechargement sous Safari).
 - ✅ Session perdue (401 après tentative de renouvellement) : le cache est vidé, puis l'app se reconnecte et revient sur la page en cours. Si l'API refuse aussi la nouvelle session (401 moins d'une minute après une reconnexion automatique), l'app s'arrête sur un écran « Connexion impossible » avec « Réessayer » au lieu de boucler. Compte supprimé (`account_deleted`) : déconnexion locale, écran dédié et bouton « Terminer » qui ferme aussi la session Auth0. La déconnexion volontaire (`useSignOut`) vide le cache avant de quitter l'app.
 - Configuration : `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID` (identifiant public de l'application « Olympish Web », à reporter depuis le dashboard Auth0) et `VITE_AUTH0_AUDIENCE` ; l'app ne démarre pas tant qu'elles manquent.
@@ -260,9 +260,9 @@ frontend/
 
 ### 4.9 Qualité, build et distribution
 
-- 🟡 Tests : Vitest et Testing Library (composants), Playwright (web), Maestro (parcours mobile).
+- ✅ Tests : Vitest et Testing Library (composants), Playwright (web) ; 🟡 Maestro (parcours mobile, V2).
 - Suivi d'erreurs sur web et mobile (ex. Sentry) ; analytics produit plus tard, avec consentement.
-- ✅ CI GitHub Actions (`.github/workflows/ci.yml`) sur chaque pull request et sur `main` : `typecheck`, `lint`, `test`, `build`. Claude relit chaque pull request (`.github/workflows/claude-review.yml`) et commente seulement, sans droit de pousser ni de fusionner ; il lui faut le secret de dépôt `CLAUDE_CODE_OAUTH_TOKEN`.
+- ✅ CI GitHub Actions (`.github/workflows/ci.yml`) sur chaque pull request et sur `main` : `typecheck`, `lint`, `test`, `build` ; un nouveau push sur une pull request annule la vérification en cours, jamais sur `main`. Claude relit chaque pull request (`.github/workflows/claude-review.yml`) et commente seulement, sans droit de pousser ni de fusionner ; il lui faut le secret de dépôt `CLAUDE_CODE_OAUTH_TOKEN`.
 - ✅ Protection de `main` (réglée à la main dans GitHub, Settings > Rules) : pull request obligatoire (sans approbation exigée : un seul mainteneur), vérifications « typecheck, lint, test, build » et « end-to-end (Playwright) » vertes avant fusion, pas de push forcé ni de suppression, sans contournement.
 - ✅ Web : **Firebase Hosting**, dans le projet GCP `sport-challenge-prod`, production seule comme le backend (pas de staging). Déployé par la CI (`.github/workflows/deploy.yml`) automatiquement après chaque fusion sur `main` (CI verte), sans approbation, dans l'Environment GitHub `production` limité à `main` : aucune validation humaine, y compris pour un lancement à la main (risque accepté, `docs/deploiement.md`) ; en-têtes (cache, sécurité, politique de contenu) générés par `scripts/hostingConfig.ts`. Mise en place : `docs/deploiement.md` ; exploitation (déploiement, retour arrière, caches, liste de contrôle avant ouverture) : `docs/runbook.md`.
 - Mobile : builds avec EAS Build, diffusion de test par TestFlight (iOS) et pistes de test internes (Android), puis publication sur les deux stores.
@@ -271,7 +271,7 @@ frontend/
 ### 4.10 Web d'abord, mobile en V2
 
 - ✅ **V1 = web uniquement**, en une seule application Vite. Le monorepo pnpm (`apps/web`, `apps/mobile`, `packages/…`) sera créé en V2 ; d'ici là, le code partageable reste isolé dans `src/api`, `src/domain` et `src/i18n`.
-- 🟡 **Web conçu pour le téléphone d'abord** (écrans de 360 px, zones tactiles d'au moins 44 px), puisque la saisie d'une sortie se fait souvent juste après l'effort, depuis un téléphone. Application web **installable** (PWA : manifeste et icônes) comme passerelle jusqu'à la V2.
+- 🟡 **Web conçu pour le téléphone d'abord** (écrans de 360 px, zones tactiles d'au moins 44 px), puisque la saisie d'une sortie se fait souvent juste après l'effort, depuis un téléphone. Application web **installable** (PWA : manifeste, icônes et service worker `public/sw.js`, `docs/runbook.md` §5) comme passerelle jusqu'à la V2.
 - ✅ **Les dossiers partageables restent indépendants de la plateforme** (`src/api`, `src/domain`, `src/i18n` : aucun import du navigateur, de `react-dom` ni de `react-native`) pour que le mobile les réutilise tels quels en V2 : client d'API, schémas, domaine, traductions.
 - Les liens d'invitation ouvrent une **page web** (ils fonctionnent partout) ; les liens profonds vers l'application viendront avec le mobile.
 - Les formalités des stores (comptes développeur, étiquettes de confidentialité, signalement, builds) sont reportées à la V2.
@@ -300,7 +300,7 @@ frontend/
 
 - ✅ **Pas de pages légales ni de consentement en V1** (décision du 2026-11-20, SC-WEB-042 abandonné) : l'app est réservée à un cercle d'amis. Ni politique de confidentialité, ni conditions d'utilisation, ni bannière de consentement. Le suivi d'erreurs (Sentry) fonctionne sans consentement, sans nom, e-mail, jeton ni adresse IP conservée (SC-WEB-045). À revoir si l'app s'ouvre au-delà de ce cercle, et avant toute publication sur les stores en V2 : Apple et Google exigent alors une URL de politique de confidentialité pour une app qui crée des comptes.
 - **Analytics produit** : aucune en V1 ; si elles arrivent, consentement explicite avant tout envoi (et pages légales à rouvrir).
-- **Suppression de compte depuis l'app** : à ma connaissance, Apple l'exige pour toute app qui permet de créer un compte. Le backend anonymise et traite cela comme un départ des challenges.
+- **Suppression de compte depuis l'app** : à ma connaissance, Apple l'exige pour toute app qui permet de créer un compte. Le backend anonymise le compte et le retire de tous ses défis (§2).
 - **Étiquettes de confidentialité** des stores et justification de chaque permission demandée (photos pour l'avatar, notifications, plus tard Apple Health ou Health Connect).
 - Les stores demandent un moyen de **signaler ou bloquer** un utilisateur ou un contenu quand du contenu public est visible (pseudos et avatars des challenges publics) : à prévoir même sans système de litige pour les activités.
 - Afficher la marque et les mentions exigées par chaque fournisseur sportif quand les synchronisations arriveront (V2 et suivantes).

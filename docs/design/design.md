@@ -141,7 +141,7 @@ Le thème sombre redéfinit les mêmes tokens (colonne « Sombre » ci-dessus,
 `src/styles/tokens.css`) ; aucun composant ne teste le thème lui-même, et la
 mise en page ne change pas, en mobile comme en web. Par défaut, l'application
 suit le réglage de l'appareil (`prefers-color-scheme: dark`) ; le choix manuel
-viendra avec la coque de l'application (ticket SC-WEB-019). Les maquettes
+(Système, Clair, Sombre) est dans l'onglet Profil. Les maquettes
 `*-sombre.png` montrent les mêmes écrans avec les tokens sombres ; il n'y a
 pas de maquette web sombre, les mêmes tokens s'appliquent.
 
@@ -212,7 +212,7 @@ icône ou un libellé.
 | Objectif atteint | badge `--color-ok-bg` / `--color-ok-fg` avec icône `check` et « Objectif atteint » ; barre `--color-ok-bar` |
 | Quitte ou double (semaine de sursis, `double_or_nothing`) | badge sombre `--color-surface-raised` / `--color-on-raised`, bordure `--color-raised-border`, icône `dices` et « Quitte ou double », placé avant le badge de statut habituel, qui reste ; « 14,2 km sur 20 km pour rester en lice » contre l'objectif doublé que donne l'API ; dans le classement, ces lignes forment le groupe « En sursis » (icône `dices`, phrase de la règle) entre la suite du classement et « Éliminés », hors podium (maquettes « Élimination · quitte ou double », SC-WEB-426) |
 | Éliminé | carte ou ligne en bordure pointillée `--color-border-dashed`, fond transparent, texte `--color-muted`, avatar gris, mention « Éliminé en semaine N » ; regroupés en fin de liste sous le libellé « Éliminés » |
-| A abandonné (a quitté le défi, ou compte supprimé) | même rendu qu'« Éliminé », avec la mention « A abandonné » à la place de la semaine ; hors podium, dans la section « Éliminés » |
+| A abandonné (a quitté le défi) | même rendu qu'« Éliminé », avec la mention « A abandonné » à la place de la semaine ; hors podium, dans la section « Éliminés » |
 
 Tous les statuts viennent de l'API, y compris le seuil « à risque »
 (`AT_RISK_THRESHOLD` côté backend) : le frontend ne les déduit jamais des

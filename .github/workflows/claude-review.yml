@@ -117,8 +117,8 @@ jobs:
 
             Never approve, request changes, merge, push, or edit files.
           # Least privilege, as the diff is written by whoever opens the pull request:
-          # - project settings (.claude/settings.json and its hook) are ignored, so
-          #   the local allow list (pnpm, git, python3...) does not apply here;
+          # - project settings (.claude/settings.json) are ignored, so the local
+          #   allow list (pnpm, git, gh...) does not apply here;
           # - only this PR's diff and a --body comment on this PR are allowed; no
           #   gh pr view (it would read third-party comments), no --body-file or
           #   --attach (they would publish a file), no edit or delete;
