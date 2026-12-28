@@ -231,8 +231,8 @@ function Flow({
   // Chosen once per entry added, as `ActivityForm` does: the preview leaves
   // it free, and it goes with every addition sent that may have been recorded.
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
-  // A change sent with this key got no clear answer: it may have been recorded.
-  const uncertain = useRef(false);
+  // The entry sent with this key without a clear answer: it may have been recorded.
+  const uncertain = useRef<string | null>(null);
 
   const send = async (client: ApiClient, body: CorrectionBody) => {
     const fields = asked.current;
@@ -241,10 +241,19 @@ function Flow({
       const change = { kind: 'edit', activityId: activity.id, activity: fields } as const;
       return sendAdminActivityChange(client, change, body);
     }
+    const sentEntry = JSON.stringify(fields);
+    let key = idempotencyKey;
+    // The server gives back the entry it recorded with a known key, whatever
+    // is sent: a corrected entry needs its own to be judged and recorded.
+    if (uncertain.current !== null && uncertain.current !== sentEntry) {
+      key = newIdempotencyKey();
+      setIdempotencyKey(key);
+      uncertain.current = null;
+    }
     try {
       return await sendAdminActivityChange(
         client,
-        { kind: 'add', userId: user.id, activity: fields, idempotencyKey },
+        { kind: 'add', userId: user.id, activity: fields, idempotencyKey: key },
         body,
       );
     } catch (error) {
@@ -252,10 +261,10 @@ function Flow({
       // corrected entry takes a new key, unless an uncertain change came
       // first: only its key gives it back. A preview records nothing.
       if (!(error instanceof ApiError && REFUSED_FOR_GOOD.has(error.status))) {
-        if (!body.dry_run) uncertain.current = true;
-      } else if (!uncertain.current || error.code === 'activity_not_found') {
+        if (!body.dry_run) uncertain.current = sentEntry;
+      } else if (uncertain.current === null || error.code === 'activity_not_found') {
         setIdempotencyKey(newIdempotencyKey());
-        uncertain.current = false;
+        uncertain.current = null;
       }
       throw error;
     }
