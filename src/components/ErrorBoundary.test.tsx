@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useEffect, useState } from 'react';
+import { MemoryRouter } from 'react-router';
 import { ErrorBoundary } from './ErrorBoundary';
 
 let broken: boolean;
@@ -21,11 +22,16 @@ describe('ErrorBoundary', () => {
       <ErrorBoundary resetKey="/a">
         <Flaky />
       </ErrorBoundary>,
+      { wrapper: MemoryRouter },
     );
 
     expect(
       screen.getByRole('heading', { level: 1, name: "Oups, cette page n'a pas pu s'afficher" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: "Retour à l'accueil" })).toHaveAttribute(
+      'href',
+      '/challenges',
+    );
 
     broken = false;
     fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
@@ -40,6 +46,7 @@ describe('ErrorBoundary', () => {
       <ErrorBoundary resetKey="/a">
         <Flaky />
       </ErrorBoundary>,
+      { wrapper: MemoryRouter },
     );
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
 
@@ -61,6 +68,7 @@ describe('ErrorBoundary', () => {
       <ErrorBoundary resetKey="/a">
         <Flaky />
       </ErrorBoundary>,
+      { wrapper: MemoryRouter },
     );
 
     broken = true;
