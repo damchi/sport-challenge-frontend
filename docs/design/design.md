@@ -638,8 +638,11 @@ Captures dans `docs/design/maquettes/` (local, hors git) : `accueil.png`, `class
    - Bandeau de clôture pleine largeur (défi en cours) : « Semaine 3 · se
      termine dimanche 29 novembre à 23:59 », dernière minute de la semaine
      (fuseau du défi, nommé s'il diffère ; décision du 2026-11-30)
-     et « Classements mis à jour : … » (`computed_at`). Défi terminé : la
-     ligne « Résultats définitifs » à sa place. Défi à venir : rien.
+     et « Classements mis à jour : … » (`computed_at`). Défi terminé : à sa
+     place, la ligne « Résultats définitifs » une fois la dernière semaine
+     verrouillée (`locks_at`, 7 h le lendemain) ; avant, « Le défi s'est
+     terminé le 29 nov. 2026. Les résultats deviennent définitifs lundi 30 novembre à 07 h » (décision du
+     2026-12-28, SC-WEB-510). Défi à venir : rien.
    - « Où tu en es » (participant actif d'un défi commencé) : d'abord la
      carte « Général » (sauf CrossFit) : icône médaille, les trois médailles
      en grand (pastille et nombre, or, argent, bronze ; un nombre nul en

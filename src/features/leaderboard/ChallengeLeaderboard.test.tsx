@@ -905,11 +905,13 @@ describe('ChallengeLeaderboard, finished challenge', () => {
   });
 
   const finished = { status: 'finished', current_week: null, week_ends_at: null } as const;
+  // The lock of the last week, Monday 30 November at 7:00 in Montréal.
+  const LOCKED = '2026-11-30T12:00:00Z';
 
   it('says the results are final, with the last day and its year in the challenge time zone', async () => {
     deviceIn(summary.timezone);
     answer(finished);
-    leaderboard(threeCategories);
+    leaderboard(threeCategories, LOCKED);
     renderAt(`/challenges/${id}?category=cumulative_time`);
 
     expect(
@@ -923,14 +925,17 @@ describe('ChallengeLeaderboard, finished challenge', () => {
   it('shows the frozen meters of the total elevation gain once the challenge is finished', async () => {
     deviceIn(summary.timezone);
     answer({ ...finished, ...timeAnd('cumulative_elevation') });
-    leaderboard([
-      { type: 'cumulative_time', ranked_count: 0, entries: time },
-      {
-        type: 'cumulative_elevation',
-        ranked_count: 2,
-        entries: [entry('julie', 1, 2_300), entry('marc', 2, 900)],
-      },
-    ]);
+    leaderboard(
+      [
+        { type: 'cumulative_time', ranked_count: 0, entries: time },
+        {
+          type: 'cumulative_elevation',
+          ranked_count: 2,
+          entries: [entry('julie', 1, 2_300), entry('marc', 2, 900)],
+        },
+      ],
+      LOCKED,
+    );
     renderAt(`/challenges/${id}?category=cumulative_elevation`);
 
     expect(
@@ -942,7 +947,7 @@ describe('ChallengeLeaderboard, finished challenge', () => {
   it('names the challenge time zone when the device is elsewhere', async () => {
     deviceIn('Europe/Paris');
     answer(finished);
-    leaderboard(threeCategories);
+    leaderboard(threeCategories, LOCKED);
     renderAt(`/challenges/${id}`);
 
     expect(
@@ -959,12 +964,44 @@ describe('ChallengeLeaderboard, finished challenge', () => {
   ] as const)('offers neither joining nor abandoning to %s, read only', async (_, detail) => {
     deviceIn(summary.timezone);
     answer({ ...finished, ...detail, can_join: false });
-    leaderboard(threeCategories);
+    leaderboard(threeCategories, LOCKED);
     renderAt(`/challenges/${id}`);
 
     expect(await screen.findByText(/Résultats définitifs/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Rejoindre le défi' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Abandonner le défi' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['America/Montreal', ''],
+    ['Europe/Paris', ', heure de l’Est nord-américain'],
+  ])('says when the results become final until the last week locks (%s)', async (device, zone) => {
+    deviceIn(device);
+    answer(finished);
+    leaderboard(threeCategories, '2026-11-30T11:59:59Z');
+    renderAt(`/challenges/${id}`);
+
+    expect(
+      await screen.findByText(
+        `Le défi s'est terminé le 29 nov. 2026. Les résultats deviennent définitifs lundi 30 novembre à 07 h${zone}.`,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Résultats définitifs/)).not.toBeInTheDocument();
+  });
+
+  it('says nothing of the results when the leaderboard fails', async () => {
+    deviceIn(summary.timezone);
+    answer(finished);
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/leaderboard', () =>
+        HttpResponse.json({ error: { code: 'internal_error', message: '' } }, { status: 500 }),
+      ),
+    );
+    renderAt(`/challenges/${id}`);
+
+    expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
+    expect(screen.getByText("Le défi s'est terminé le 29 nov. 2026.")).toBeInTheDocument();
+    expect(screen.queryByText(/définitifs/)).not.toBeInTheDocument();
   });
 
   it('shows no final mention while the challenge is ongoing', async () => {

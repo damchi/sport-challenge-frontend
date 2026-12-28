@@ -134,11 +134,11 @@ describe('ChallengeDetailView', () => {
     ).toBeInTheDocument();
   });
 
-  it('says the results are final in place of the banner once finished', async () => {
+  it('says when the results become final in place of the banner once finished', async () => {
     answer({ status: 'finished', current_week: null, week_ends_at: null });
     renderAt(`/challenges/${id}`);
 
-    expect(await screen.findByText(/^Résultats définitifs/)).toBeInTheDocument();
+    expect(await screen.findByText(/Les résultats deviennent définitifs/)).toBeInTheDocument();
     expect(screen.queryByText(/se termine/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Semaine \d sur/)).not.toBeInTheDocument();
   });
