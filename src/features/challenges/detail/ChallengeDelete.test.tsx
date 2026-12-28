@@ -130,6 +130,23 @@ describe('ChallengeDelete', () => {
     expect(deletes).toBe(1);
   });
 
+  it.each([
+    ['two spaces', 'Course  du lundi', 'Course du lundi'],
+    ['a non-breaking space', 'Course du lundi\u00a0!', 'Course du lundi !'],
+    ['decomposed letters', 'De\u0301fi du lundi', 'Défi du lundi'],
+  ])('is confirmed by the title as it reads, with %s', async (_, title, typed) => {
+    answer({ title });
+    renderAt();
+    fireEvent.click(await deleteButton());
+    const dialog = screen.getByRole('dialog');
+    const confirm = within(dialog).getByRole('button', { name: 'Supprimer le défi' });
+
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Course du mardi' } });
+    expect(confirm).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: typed } });
+    expect(confirm).not.toHaveAttribute('aria-disabled');
+  });
+
   it('counts a challenge already deleted as deleted', async () => {
     answer();
     deleteAnswers(() =>
