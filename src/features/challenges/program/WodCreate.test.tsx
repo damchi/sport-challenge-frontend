@@ -1351,7 +1351,10 @@ describe('WodCreate', () => {
       publish();
       const exercises = screen.getByRole('group', { name: 'Exercices' });
       await waitFor(() => expect(exercises).toHaveAccessibleDescription(required));
-      expect(screen.getByRole('button', { name: '+ Ajouter un exercice' })).toHaveFocus();
+      // Right after the error, not with it.
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: '+ Ajouter un exercice' })).toHaveFocus(),
+      );
       expect(screen.getByRole('textbox', { name: 'Nom du WOD (facultatif)' })).not.toHaveAttribute(
         'aria-invalid',
       );
