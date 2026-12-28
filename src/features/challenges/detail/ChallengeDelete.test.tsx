@@ -57,7 +57,7 @@ const deleteButton = async () => {
 
 const openConfirmation = async () => {
   fireEvent.click(await deleteButton());
-  return screen.getByRole('dialog', { name: `Supprimer « ${summary.title} » ?` });
+  return screen.getByRole('dialog', { name: `Supprimer «\u00a0${summary.title}\u00a0»\u00a0?` });
 };
 
 beforeEach(() => {
@@ -92,7 +92,7 @@ describe('ChallengeDelete', () => {
     const dialog = await openConfirmation();
 
     expect(dialog).toHaveAccessibleDescription(
-      "C'est définitif : le défi et ses classements disparaissent pour tous ses participants. Personne ne pourra plus l'ouvrir.",
+      "C'est définitif\u00a0: le défi et ses classements disparaissent pour tous ses participants. Personne ne pourra plus l'ouvrir.",
     );
     const confirm = within(dialog).getByRole('button', { name: 'Supprimer le défi' });
     expect(confirm).toHaveAttribute('aria-disabled', 'true');

@@ -228,7 +228,7 @@ describe('ChallengeEdit', () => {
     };
 
     await chooseDelete();
-    const dialog = screen.getByRole('dialog', { name: 'Quitter la modification ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Quitter la modification\u00a0?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Continuer la modification' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(title).toBeInTheDocument();

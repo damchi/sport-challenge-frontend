@@ -261,7 +261,9 @@ describe('ChallengeDetailView', () => {
       // participants show theirs), so the outcome is the only one.
       renderAt(`/challenges/${id}/activities`);
       fireEvent.click(await screen.findByRole('button', { name: 'Rejoindre le défi' }));
-      return screen.getByRole('dialog', { name: `Rejoindre « ${summary.title} » ?` });
+      return screen.getByRole('dialog', {
+        name: `Rejoindre «\u00a0${summary.title}\u00a0»\u00a0?`,
+      });
     };
 
     it('asks for a confirmation that says the activities will be visible', async () => {
@@ -397,7 +399,9 @@ describe('ChallengeDetailView', () => {
       if (render) renderAt(`/challenges/${id}/activities`);
       fireEvent.click(await screen.findByRole('button', { name: "Plus d'actions" }));
       fireEvent.click(screen.getByRole('button', { name: 'Abandonner le défi' }));
-      return screen.getByRole('dialog', { name: `Abandonner « ${summary.title} » ?` });
+      return screen.getByRole('dialog', {
+        name: `Abandonner «\u00a0${summary.title}\u00a0»\u00a0?`,
+      });
     };
 
     it('asks for a confirmation that says it is final and off the podium', async () => {
@@ -405,7 +409,7 @@ describe('ChallengeDetailView', () => {
       const dialog = await openConfirmation();
 
       expect(dialog).toHaveAccessibleDescription(
-        "C'est définitif : tu es éliminé de toutes les catégories et tu apparais « A abandonné » dans les classements, hors podium. Tu ne pourras plus rejoindre ce défi.",
+        "C'est définitif\u00a0: tu es éliminé de toutes les catégories et tu apparais «\u00a0A abandonné\u00a0» dans les classements, hors podium. Tu ne pourras plus rejoindre ce défi.",
       );
       fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

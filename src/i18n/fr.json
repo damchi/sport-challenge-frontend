@@ -1107,12 +1107,12 @@
     "submit": {
       "label": "Créer le défi",
       "busy": "Création…",
-      "invalid": "Certaines informations ont été refusées : {{fields}}. Corrige-les, puis réessaie.",
-      "check": "Vérifie ces informations : {{fields}}."
+      "invalid": "Certaines informations ont été refusées : {{fields}}. Corrige-les, puis réessaie.",
+      "check": "Vérifie ces informations : {{fields}}."
     },
     "leave": {
-      "title": "Quitter la création ?",
-      "message": "Ta saisie n'est pas enregistrée : elle sera perdue.",
+      "title": "Quitter la création ?",
+      "message": "Ta saisie n'est pas enregistrée : elle sera perdue.",
       "confirm": "Quitter",
       "cancel": "Continuer la saisie"
     },
@@ -1136,7 +1136,7 @@
       "empty": "Le calendrier s'affiche une fois la durée, le premier jour et le fuseau choisis."
     },
     "wods": {
-      "intro": "Ajoute les WODs que tu connais déjà. C'est facultatif : tu pourras en ajouter tout au long du défi, depuis le Programme.",
+      "intro": "Ajoute les WODs que tu connais déjà. C'est facultatif : tu pourras en ajouter tout au long du défi, depuis le Programme.",
       "week": "Semaine {{week}} du {{start}} au {{end}}",
       "empty": "Pas encore de WOD en semaine {{week}}.",
       "count_one": "{{count}} WOD",
@@ -1145,10 +1145,10 @@
       "add": "+ Ajouter un WOD",
       "remove": "Retirer",
       "removeLabel": "Retirer le WOD {{name}}",
-      "removed": "WOD « {{name}} » retiré.",
+      "removed": "WOD « {{name}} » retiré.",
       "back": "WODs",
       "submit": "Ajouter au défi",
-      "refused": "Le WOD « {{name}} » a été refusé. Corrige-le, puis réessaie.",
+      "refused": "Le WOD « {{name}} » a été refusé. Corrige-le, puis réessaie.",
       "full_one": "Tu as ajouté {{count}} WOD, le maximum à la création. Ajoute les suivants depuis le Programme.",
       "full_many": "Tu as ajouté {{count}} WODs, le maximum à la création. Ajoute les suivants depuis le Programme.",
       "full_other": "Tu as ajouté {{count}} WODs, le maximum à la création. Ajoute les suivants depuis le Programme.",
@@ -1162,18 +1162,18 @@
         "heading_many": "{{count}} WODs hors des dates du défi",
         "heading_other": "{{count}} WODs hors des dates du défi",
         "text": "Les dates du défi ont changé ou le jour est passé. Change leur jour ou retire-les pour continuer.",
-        "refused": "Des WODs sont hors des dates du défi. Change leur jour ou retire-les à l'étape « WODs », puis crée le défi."
+        "refused": "Des WODs sont hors des dates du défi. Change leur jour ou retire-les à l'étape « WODs », puis crée le défi."
       }
     },
     "tips": {
       "title": "Bon à savoir",
       "info": "Un défi privé n'apparaît que pour les personnes invitées. Tu pourras inviter dès qu'il est créé.",
       "duration": "Chaque semaine est jugée le lendemain de sa fin, à 7 h, heure du défi. Jusque-là, chacun peut encore ajouter ou corriger ses activités.",
-      "categories": "Pense à ajouter une catégorie en plus du temps : la distance récompense le volume, l'élimination la progression, le Grand prix les meilleures semaines, le D+ cumulé les grimpeurs.",
+      "categories": "Pense à ajouter une catégorie en plus du temps : la distance récompense le volume, l'élimination la progression, le Grand prix les meilleures semaines, le D+ cumulé les grimpeurs.",
       "crossfit": "Tu ajoutes les WODs à l'étape suivante, ou plus tard, au fil du défi, depuis sa page.\nChaque participant est classé dans la division de son profil au moment où il rejoint le défi, hommes ou femmes, et au scratch, avec tout le monde. Sans division, au scratch seulement.",
-      "wods": "Les participants voient les WODs de la semaine en cours. Ceux des semaines suivantes apparaissent au début de leur semaine.\nRien n'est figé ici : tu pourras ajouter, modifier ou retirer des WODs après la création.",
-      "recap": "Tout est figé à la création, sauf le titre et la description : ils se modifient depuis la page du défi.",
-      "recapCrossfit": "Tout est figé à la création, sauf le titre, la description et les WODs : ils se modifient depuis la page du défi."
+      "wods": "Les participants voient les WODs de la semaine en cours. Ceux des semaines suivantes apparaissent au début de leur semaine.\nRien n'est figé ici : tu pourras ajouter, modifier ou retirer des WODs après la création.",
+      "recap": "Tout est figé à la création, sauf le titre et la description : ils se modifient depuis la page du défi.",
+      "recapCrossfit": "Tout est figé à la création, sauf le titre, la description et les WODs : ils se modifient depuis la page du défi."
     }
   },
   "challengeDetail": {
@@ -1187,7 +1187,7 @@
     "weekOf": "Semaine {{week}} sur {{count}}",
     "weekBanner": "Semaine {{week}} · se termine {{date}}",
     "weekBanner_zone": "Semaine {{week}} · se termine {{date}}, {{zone}}",
-    "timeZone": "Fuseau du défi : {{zone}}",
+    "timeZone": "Fuseau du défi : {{zone}}",
     "registrationOpen": "Inscriptions ouvertes jusqu'au {{date}}.",
     "registrationOpen_zone": "Inscriptions ouvertes jusqu'au {{date}}, {{zone}}.",
     "categories": {
@@ -1203,8 +1203,8 @@
           "weekly_elevation": "D+ de la semaine",
           "fastest_run": "Sortie course la plus rapide"
         },
-        "podium_5": "Top 5 de chaque semaine et critère : 10, 8, 6, 4 et 2 points",
-        "podium_10": "Top 10 de chaque semaine et critère : 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point",
+        "podium_5": "Top 5 de chaque semaine et critère : 10, 8, 6, 4 et 2 points",
+        "podium_10": "Top 10 de chaque semaine et critère : 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point",
         "minSession": "Une séance compte à partir de {{minutes}} min",
         "weeklyElevation": "Le D+ de la semaine se cumule sur tous les sports qui en ont un, en mètres réels",
         "fastestRun": "La sortie course la plus rapide retient la meilleure allure d'une seule séance de course, en distance réelle, quel que soit le sport de référence"
@@ -1214,7 +1214,7 @@
         "name": "WOD",
         "explanation": "Chaque WOD a trois classements : hommes, femmes et scratch (tout le monde). Rx passe devant Scaled (sauf pour un Max), et le top 10 de chacun marque des points. À la semaine et au général, le total des points acquis fait le rang. Le type du WOD (AMRAP, For Time, EMOM, Tabata ou Max) dit ce que tu saisis et qui gagne : son texte s'affiche à la saisie du score.",
         "scale": "Top 10 de chaque WOD : 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point. La semaine additionne ses WODs.",
-        "week": "Un WOD se fait n'importe quel jour de sa semaine, une fois par personne ; une séance peut en porter plusieurs",
+        "week": "Un WOD se fait n'importe quel jour de sa semaine, une fois par personne ; une séance peut en porter plusieurs",
         "provisional": "Les points restent provisoires jusqu'au lendemain de la fin de la semaine, à 7 h, heure du défi"
       }
     },
@@ -1232,39 +1232,39 @@
     "join": {
       "button": "Rejoindre le défi",
       "busy": "Inscription…",
-      "title": "Rejoindre « {{title}} » ?",
+      "title": "Rejoindre « {{title}} » ?",
       "message": "Tes activités (date, sport, durée, distance) seront visibles par les autres participants du défi.",
       "confirm": "Rejoindre",
       "cancel": "Annuler",
       "closed": "Les inscriptions sont closes depuis la fin de la semaine 1, le {{date}}.",
       "closed_zone": "Les inscriptions sont closes depuis la fin de la semaine 1, le {{date}}, {{zone}}.",
       "participant": "Tu participes à ce défi.",
-      "abandoned": "Tu as abandonné ce défi : c'est définitif, tu ne peux plus le rejoindre."
+      "abandoned": "Tu as abandonné ce défi : c'est définitif, tu ne peux plus le rejoindre."
     },
     "abandon": {
       "button": "Abandonner le défi",
       "busy": "Abandon en cours…",
-      "title": "Abandonner « {{title}} » ?",
-      "message": "C'est définitif : tu es éliminé de toutes les catégories et tu apparais « A abandonné » dans les classements, hors podium. Tu ne pourras plus rejoindre ce défi.",
+      "title": "Abandonner « {{title}} » ?",
+      "message": "C'est définitif : tu es éliminé de toutes les catégories et tu apparais « A abandonné » dans les classements, hors podium. Tu ne pourras plus rejoindre ce défi.",
       "confirm": "Abandonner",
       "cancel": "Annuler"
     },
     "edit": {
       "button": "Modifier le titre et la description",
       "heading": "Modifier le défi",
-      "frozen": "Les dates, la visibilité et les catégories sont fixées à la création : elles ne changent plus. Seuls le titre et la description peuvent être modifiés.",
+      "frozen": "Les dates, la visibilité et les catégories sont fixées à la création : elles ne changent plus. Seuls le titre et la description peuvent être modifiés.",
       "dates": "Dates",
       "visibility": "Visibilité",
       "categories": "Catégories",
-      "descriptionHint": "2000 caractères au plus. Vide, elle est retirée du défi.",
+      "descriptionHint": "2 000 caractères au plus. Vide, elle est retirée du défi.",
       "save": "Enregistrer",
       "saving": "Enregistrement…",
       "cancel": "Annuler",
       "saved": "Titre et description enregistrés.",
       "serverInvalid": "Valeur refusée. Vérifie-la, puis réessaie.",
       "leave": {
-        "title": "Quitter la modification ?",
-        "message": "Tes changements ne sont pas enregistrés : ils seront perdus.",
+        "title": "Quitter la modification ?",
+        "message": "Tes changements ne sont pas enregistrés : ils seront perdus.",
         "confirm": "Quitter",
         "cancel": "Continuer la modification"
       }
@@ -1273,7 +1273,7 @@
       "label": "Participants du défi",
       "empty": "Personne n'a encore rejoint ce défi.",
       "unnamed": "Membre sans nom",
-      "joined": "Inscription : {{date}}",
+      "joined": "Inscription : {{date}}",
       "status": {
         "active": "Actif",
         "abandoned": "A abandonné"
@@ -1285,7 +1285,7 @@
           "button": "Ajouter comme créateur",
           "buttonNamed": "Ajouter comme créateur {{name}}",
           "busy": "Ajout…",
-          "title": "Ajouter {{name}} comme créateur ?",
+          "title": "Ajouter {{name}} comme créateur ?",
           "message": "Cette personne pourra, comme toi, modifier le titre et la description, inviter des amis, ajouter d'autres créateurs, exclure des participants et supprimer le défi.",
           "confirm": "Ajouter comme créateur",
           "done": "{{name}} a maintenant les droits de créateur."
@@ -1294,8 +1294,8 @@
           "button": "Exclure",
           "buttonNamed": "Exclure {{name}}",
           "busy": "Exclusion…",
-          "title": "Exclure {{name}} ?",
-          "message": "C'est définitif : cette personne est éliminée de toutes les catégories et apparaît « A abandonné » dans les classements, hors podium. Elle ne pourra plus rejoindre ce défi.",
+          "title": "Exclure {{name}} ?",
+          "message": "C'est définitif : cette personne est éliminée de toutes les catégories et apparaît « A abandonné » dans les classements, hors podium. Elle ne pourra plus rejoindre ce défi.",
           "confirm": "Exclure",
           "done": "{{name}} ne participe plus au défi."
         }
@@ -1304,9 +1304,9 @@
     "delete": {
       "button": "Supprimer le défi",
       "busy": "Suppression en cours…",
-      "title": "Supprimer « {{title}} » ?",
-      "message": "C'est définitif : le défi et ses classements disparaissent pour tous ses participants. Personne ne pourra plus l'ouvrir.",
-      "typeTitle": "Pour confirmer, écris le titre du défi : « {{title}} »",
+      "title": "Supprimer « {{title}} » ?",
+      "message": "C'est définitif : le défi et ses classements disparaissent pour tous ses participants. Personne ne pourra plus l'ouvrir.",
+      "typeTitle": "Pour confirmer, écris le titre du défi : « {{title}} »",
       "typeTitleHint": "Le bouton de suppression s'active quand le titre correspond.",
       "confirm": "Supprimer le défi",
       "cancel": "Annuler"
@@ -1347,7 +1347,7 @@
         "intro_one": "{{count}} catégorie, avec son classement et son podium. Fixée à la création.",
         "intro_many": "{{count}} catégories, chacune avec son classement et son podium. Fixées à la création.",
         "intro_other": "{{count}} catégories, chacune avec son classement et son podium. Fixées à la création.",
-        "overall": "Chaque semaine, chaque catégorie a son podium de la semaine, sur le résultat de la semaine : or pour le 1er, argent pour le 2e, bronze pour le 3e, ex æquo compris. À la fin du défi, le podium final de chaque catégorie donne aussi ses médailles. Toutes les médailles se valent.",
+        "overall": "Chaque semaine, chaque catégorie a son podium de la semaine, sur le résultat de la semaine : or pour le 1er, argent pour le 2e, bronze pour le 3e, ex æquo compris. À la fin du défi, le podium final de chaque catégorie donne aussi ses médailles. Toutes les médailles se valent.",
         "wins": {
           "overall": "Le plus d'or gagne, puis le plus d'argent, puis le plus de bronze",
           "cumulative_time": "Le plus de temps cumulé, tous sports confondus, gagne",
@@ -1396,7 +1396,7 @@
     "rank_ordinal_other": "{{count}}e",
     "out": "Éliminés",
     "double": "En sursis",
-    "doubleRule": "Quitte ou double cette semaine : le double de l'objectif manqué, sinon c'est l'élimination.",
+    "doubleRule": "Quitte ou double cette semaine : le double de l'objectif manqué, sinon c'est l'élimination.",
     "abandoned": "A abandonné",
     "eliminated": "Éliminé en semaine {{week}}",
     "you": "Toi",
@@ -1418,10 +1418,10 @@
     "wodWeekLocked": "Ici, le rang porte sur les points de la semaine {{week}} seulement. Ils sont acquis.",
     "emptyDivision": "Personne n'est encore dans ce classement.",
     "noWod": "Pas de WOD en semaine {{week}}.",
-    "final": "Résultats définitifs : le défi s'est terminé le {{date}}",
-    "final_zone": "Résultats définitifs : le défi s'est terminé le {{date}}, {{zone}}",
-    "updated": "Classements mis à jour : {{date}}",
-    "updated_zone": "Classements mis à jour : {{date}}, {{zone}}",
+    "final": "Résultats définitifs : le défi s'est terminé le {{date}}",
+    "final_zone": "Résultats définitifs : le défi s'est terminé le {{date}}, {{zone}}",
+    "updated": "Classements mis à jour : {{date}}",
+    "updated_zone": "Classements mis à jour : {{date}}, {{zone}}",
     "elimination": {
       "reached": "Objectif atteint",
       "in_progress": "En cours",
@@ -1434,13 +1434,13 @@
       "total": "{{distance}} au total",
       "firstWeek": "Le premier minimum s'applique en semaine 2.",
       "rule": "Le minimum de la semaine suivante = ta distance de cette semaine + {{step}}. Si tu fais plus que le minimum, ta distance devient la nouvelle base.",
-      "doubleOrNothing": "Un premier minimum manqué donne un quitte ou double : la semaine suivante, il faut le double de l'objectif manqué. Réussi, le minimum d'après revient à l'objectif manqué + {{step}} ; manqué, c'est l'élimination. Une seule chance par défi : un deuxième minimum manqué, ou celui de la dernière semaine, élimine directement. La semaine manquée et celle du quitte ou double ne te donnent aucune médaille d'élimination.",
-      "ranking": "Ta semaine de départ est la semaine 1, ou celle de ton arrivée. Chaque semaine suivante, les km au-dessus de la semaine d'avant s'ajoutent à ta progression ; une semaine en dessous ne retire rien. La semaine manquée et celle du quitte ou double ne comptent pas. Quand le double est réussi, la semaine d'après se mesure contre l'objectif manqué. À progression égale, le plus de km cumulés passe devant."
+      "doubleOrNothing": "Un premier minimum manqué donne un quitte ou double : la semaine suivante, il faut le double de l'objectif manqué. Réussi, le minimum d'après revient à l'objectif manqué + {{step}} ; manqué, c'est l'élimination. Une seule chance par défi : un deuxième minimum manqué, ou celui de la dernière semaine, élimine directement. La semaine manquée et celle du quitte ou double ne te donnent aucune médaille d'élimination.",
+      "ranking": "Ta semaine de départ est la semaine 1, ou celle de ton arrivée. Chaque semaine suivante, les km au-dessus de la semaine d'avant s'ajoutent à ta progression ; une semaine en dessous ne retire rien. La semaine manquée et celle du quitte ou double ne comptent pas. Quand le double est réussi, la semaine d'après se mesure contre l'objectif manqué. À progression égale, le plus de km cumulés passe devant."
     },
     "overall": {
       "name": "Général",
-      "explanation": "Tous les participants, classés par médailles : le plus d'or, puis d'argent, puis de bronze. Chaque semaine, semaine en cours comprise, le podium de la semaine de chaque catégorie donne des médailles ; à la fin du défi, le podium final de chaque catégorie aussi. Toutes les médailles se valent.",
-      "medals": "Médailles : {{gold}} d'or, {{silver}} d'argent, {{bronze}} de bronze",
+      "explanation": "Tous les participants, classés par médailles : le plus d'or, puis d'argent, puis de bronze. Chaque semaine, semaine en cours comprise, le podium de la semaine de chaque catégorie donne des médailles ; à la fin du défi, le podium final de chaque catégorie aussi. Toutes les médailles se valent.",
+      "medals": "Médailles : {{gold}} d'or, {{silver}} d'argent, {{bronze}} de bronze",
       "none": "Aucune médaille",
       "emptyPodium": "Aucun participant classé n'a encore de médaille. Le podium se remplit dès qu'une catégorie a ses premiers classés de la semaine.",
       "noMedal": "Sans médaille",
@@ -1459,7 +1459,7 @@
     "week": "Semaine",
     "weekOption": "{{week}} · {{start}} – {{end}}",
     "weekUpcoming": "Cette semaine n'a pas encore commencé.",
-    "weekProvisional": "Provisoire : ce classement peut encore changer jusqu'au {{date}}, heure du défi.",
+    "weekProvisional": "Provisoire : ce classement peut encore changer jusqu'au {{date}}, heure du défi.",
     "weekEmpty": "Personne n'est classé cette semaine."
   },
   "sheet": {
@@ -1493,10 +1493,10 @@
     "acquired_one": "{{count}} pt acquis",
     "acquired_many": "{{count}} pts acquis",
     "acquired_other": "{{count}} pts acquis",
-    "rule": "Chaque semaine, un classement par critère : les premiers marquent des points. Les points d'une semaine sont provisoires jusqu'à 7 h, heure du défi, le premier jour de la semaine suivante.",
-    "frozen": "Résultats définitifs : ces points ne bougeront plus.",
-    "abandoned": "Abandon : seuls comptent les points acquis avant l'abandon.",
-    "zone": "Semaines à l'heure du défi : {{zone}}.",
+    "rule": "Chaque semaine, un classement par critère : les premiers marquent des points. Les points d'une semaine sont provisoires jusqu'à 7 h, heure du défi, le premier jour de la semaine suivante.",
+    "frozen": "Résultats définitifs : ces points ne bougeront plus.",
+    "abandoned": "Abandon : seuls comptent les points acquis avant l'abandon.",
+    "zone": "Semaines à l'heure du défi : {{zone}}.",
     "provisionalWeeks": "Semaines provisoires",
     "acquiredWeeks": "Semaines acquises",
     "week": "Semaine {{week}}",
@@ -1560,9 +1560,9 @@
     "copy": "Copier le lien",
     "share": "Partager",
     "copied": "Lien copié.",
-    "copyFailed": "Copie impossible : le lien est sélectionné, copie-le à la main.",
+    "copyFailed": "Copie impossible : le lien est sélectionné, copie-le à la main.",
     "shareFailed": "Partage impossible. Copie le lien à la place.",
-    "shareText": "Rejoins-moi dans le défi « {{title}} »",
+    "shareText": "Rejoins-moi dans le défi « {{title}} »",
     "forbidden": "Tu ne peux pas inviter d'amis à ce défi."
   },
   "invitationPage": {

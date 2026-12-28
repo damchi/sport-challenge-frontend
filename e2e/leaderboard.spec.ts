@@ -59,7 +59,9 @@ test('a participant abandons the challenge for good', async ({ network, page }) 
 
   await page.getByRole('button', { name: "Plus d'actions" }).click();
   await page.getByRole('button', { name: 'Abandonner le défi' }).click();
-  const dialog = page.getByRole('dialog', { name: `Abandonner « ${summary.title} » ?` });
+  const dialog = page.getByRole('dialog', {
+    name: `Abandonner «\u00a0${summary.title}\u00a0»\u00a0?`,
+  });
   await dialog.getByRole('button', { name: 'Abandonner', exact: true }).click();
 
   await expect(
