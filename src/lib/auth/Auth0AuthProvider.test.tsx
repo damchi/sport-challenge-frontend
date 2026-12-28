@@ -9,7 +9,7 @@ const sdk = vi.hoisted(() => ({
   state: {
     isLoading: false,
     isAuthenticated: true,
-    user: { sub: 'auth0|123', email: 'private@example.com' } as { sub?: string } | undefined,
+    user: { sub: 'auth0|123' } as { sub?: string; email?: string; name?: string } | undefined,
     error: undefined as Error | undefined,
   },
   loginWithRedirect: vi.fn(() => Promise.resolve()),
@@ -82,6 +82,7 @@ describe('Auth0AuthProvider', () => {
       },
       cacheLocation: 'memory',
       useRefreshTokens: true,
+      useRefreshTokensFallback: true,
       // jsdom starts on /, not /callback.
       skipRedirectCallback: true,
     });
@@ -100,7 +101,9 @@ describe('Auth0AuthProvider', () => {
   });
 
   it('exposes only the user identifier', () => {
-    expect(renderAuth().current.user).toEqual({ id: 'auth0|123' });
+    sdk.state.user = { sub: 'auth0|123', email: 'private@example.com', name: 'Marie Dubois' };
+
+    expect(renderAuth().current.user).toStrictEqual({ id: 'auth0|123' });
   });
 
   it('signs in with the return path and the app language', async () => {
