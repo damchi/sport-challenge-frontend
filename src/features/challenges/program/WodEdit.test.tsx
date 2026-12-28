@@ -1,13 +1,15 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { ChallengeDetail, WOD } from '../../../api/hooks/useChallenges';
+import { staleTimes } from '../../../api/queryClient';
 import { mockChallengeDetail, mockChallenges, mockMe } from '../../../mocks/handlers';
 import { server } from '../../../mocks/server';
 import { pages } from '../../../routes/pages';
 import { routes } from '../../../routes/routes';
 import { AppProviders } from '../../../test/AppProviders';
 import { createFakeAuth } from '../../../test/fakeAuth';
+import { createTestQueryClient } from '../../../test/render';
 
 const summary = mockChallenges[1];
 if (!summary) throw new Error('No mock challenge');
@@ -75,7 +77,12 @@ const [past, later, scored, , locked] = wods;
 if (!past || !later || !scored || !locked) throw new Error('No mock WOD');
 
 let opened: ReturnType<typeof createMemoryRouter>;
-function open(path: string, shown = challenge, listed = wods) {
+function open(
+  path: string,
+  shown = challenge,
+  listed = wods,
+  queryClient = createTestQueryClient(),
+) {
   const sent = vi.fn((body: unknown) => body);
   server.use(
     http.get('*/api/v1/challenges/:challengeId', () => HttpResponse.json(shown)),
@@ -87,7 +94,10 @@ function open(path: string, shown = challenge, listed = wods) {
   );
   opened = createMemoryRouter(routes, { initialEntries: [path] });
   render(
-    <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>
+    <AppProviders
+      auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}
+      queryClient={queryClient}
+    >
       <RouterProvider router={opened} />
     </AppProviders>,
   );
@@ -528,6 +538,35 @@ describe('WodEdit', () => {
     const program = await screen.findByRole('region', { name: 'Programme · Semaine 2' });
     expect(within(program).getByText('Fran 1')).toBeInTheDocument();
     expect(within(program).queryByText('Fran 2')).not.toBeInTheDocument();
+  });
+
+  it('reads the activities of the challenge again once a WOD is deleted', async () => {
+    // As in the app, a list read a moment ago is not read again by itself.
+    const queryClient = createTestQueryClient();
+    queryClient.setDefaultOptions({ queries: { retry: false, staleTime: staleTimes.default } });
+    open(`/challenges/${summary.id}/activities`, challenge, wods, queryClient);
+    const read = vi.fn();
+    server.use(
+      http.get('*/api/v1/challenges/:challengeId/activities', () => {
+        read();
+        return HttpResponse.json({ items: [], next_cursor: null });
+      }),
+      http.delete(
+        '*/api/v1/challenges/:challengeId/wods/:wodId',
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+
+    await act(() => opened.navigate(`${programPath}/${later.id}/edit`));
+    fireEvent.click(await screen.findByRole('button', { name: 'Supprimer le WOD' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Supprimer ce WOD ?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer le WOD' }));
+    await waitFor(() => expect(opened.state.location.pathname).toBe(programPath));
+    expect(read).toHaveBeenCalledTimes(1);
+
+    await act(() => opened.navigate(`/challenges/${summary.id}/activities`));
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
   });
 
   it('refuses to delete the WOD scored meanwhile, and says why', async () => {
