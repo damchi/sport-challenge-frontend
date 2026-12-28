@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { mockMyExercises } from '../../../mocks/handlers';
 import { server } from '../../../mocks/server';
 import { AppProviders } from '../../../test/AppProviders';
