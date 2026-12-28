@@ -175,7 +175,7 @@ function Program({ challenge }: { challenge: ChallengeDetail }) {
                       <Link
                         to={`/challenges/${challenge.id}/program/${wod.id}/ranking`}
                         aria-label={t('challengeProgram.rankingLabel', { name: wodName(wod) })}
-                        className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 font-semibold text-accent hover-fill"
+                        className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 font-semibold text-accent hover-fill-accent"
                       >
                         {t('challengeProgram.ranking')}
                         <ChevronRight
@@ -219,7 +219,7 @@ function ResultLink({ challengeId, wod, name }: { challengeId: string; wod: WOD;
           : `/activities/new?from=${challengeId}&wod=${wod.id}`
       }
       aria-label={t(`challengeProgram.${action}Label`, { name })}
-      className="inline-flex min-h-11 items-center rounded-full border-2 border-accent px-5 font-bold text-accent hover-fill"
+      className="inline-flex min-h-11 items-center rounded-full border-2 border-accent px-5 font-bold text-accent hover-fill-accent"
     >
       {t(`challengeProgram.${action}`)}
     </Link>

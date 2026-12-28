@@ -245,11 +245,11 @@ function PickerContent({
         type="button"
         data-create
         onClick={() => onCreating(typed)}
-        className="flex min-h-11 items-center gap-4 rounded-row border border-dashed border-accent bg-accent-soft px-4 py-3 text-left hover-fill"
+        className="flex min-h-11 items-center gap-4 rounded-row border border-dashed border-accent bg-accent-soft px-4 py-3 text-left text-accent hover-fill-accent"
       >
-        <Plus aria-hidden="true" size={22} className="flex-none text-accent" />
+        <Plus aria-hidden="true" size={22} className="flex-none" />
         <span className="min-w-0">
-          <span className="block font-bold text-accent [overflow-wrap:anywhere]">
+          <span className="block font-bold [overflow-wrap:anywhere]">
             {typed === ''
               ? t('exerciseCreate.title')
               : t('exercisePicker.create.named', { name: typed })}
