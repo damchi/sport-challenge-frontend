@@ -6,12 +6,8 @@ import {
   type LeaderboardEntry,
   type WodDivision,
 } from '../../api/hooks/useChallenges';
-import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
 import { useMe } from '../../api/hooks/useMe';
-import { LoadMore } from '../../components/LoadMore';
-import { PageSizeChoice } from '../../components/PageSizeChoice';
 import { Segmented } from '../../components/Segmented';
-import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
 import {
@@ -32,6 +28,7 @@ import {
   PodiumCard,
   UnscoredRow,
 } from './LeaderboardEntries';
+import { RankingPages } from './RankingPages';
 import { shownDivision, WOD_DIVISIONS } from './shownCategory';
 import { useDivisionName } from './useDivisionName';
 
@@ -136,7 +133,6 @@ function DivisionRanking({
   const headingId = useId();
   const me = useMe();
   const ranking = useWodLeaderboard(challengeId, wodId, division, size);
-  useFetchAllPages(ranking, size === 'all');
 
   const pages = ranking.data?.pages;
   const first = pages?.[0];
@@ -146,7 +142,7 @@ function DivisionRanking({
   const apart =
     mine && ![...podium, ...lines].some((entry) => entry.user.id === mine.user.id) ? mine : null;
   const rest = apart ? [...lines, apart] : lines;
-  const empty = first !== undefined && podium.length === 0 && rest.length === 0;
+  const empty = first && podium.length === 0 && rest.length === 0 && t('wodRanking.empty');
   const ties = sharedRanks([...podium, ...rest].map(({ rank }) => rank));
   const locale = i18n.resolvedLanguage ?? 'fr';
   const provisional =
@@ -170,82 +166,52 @@ function DivisionRanking({
 
   return (
     <>
-      {/* Kept while the ranking reloads in its new size; hidden when it
-          failed or ranks no one. */}
-      {(ranking.isPending || (first && !empty)) && (
-        <div className="mt-4">
-          <PageSizeChoice size={size} onChange={onSize} />
-        </div>
-      )}
-      {ranking.isPending ? (
-        <div className="mt-4">
-          <LoadingState />
-        </div>
-      ) : !first ? (
-        // Nothing loaded: the ranking failed (a failed "load more" keeps it).
-        <div className="mt-4">
-          <ErrorState error={ranking.error} onRetry={() => void ranking.refetch()} />
-        </div>
-      ) : empty ? (
-        <div className="mt-4">
-          <EmptyState message={t('wodRanking.empty')} />
-        </div>
-      ) : (
-        <>
-          {podium.length > 0 && (
-            <section aria-labelledby={`${headingId}-podium`} className="mt-5">
-              <div className="flex items-baseline justify-between gap-3">
-                <h2 id={`${headingId}-podium`} className="text-sm font-bold text-muted uppercase">
-                  {t('leaderboard.podium')}
-                </h2>
-                {provisional && (
-                  <span className="text-sm text-muted">{t('wodRanking.provisional')}</span>
-                )}
-              </div>
-              <ol className="mt-2 grid grid-cols-3 gap-2">
-                {podium.map((entry) => (
-                  // Three cards side by side at 360 px; ties add more, on a new row.
-                  <li key={entry.user.id} className="flex min-w-0">
-                    <PodiumCard {...entryProps(entry, true)} />
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-          {rest.length > 0 && (
-            <section aria-labelledby={`${headingId}-ranking`} className="mt-6">
-              <h2 id={`${headingId}-ranking`} className="text-sm font-bold text-muted uppercase">
-                {t('leaderboard.ranking')}
+      <RankingPages ranking={ranking} size={size} onSize={onSize} empty={empty}>
+        {podium.length > 0 && (
+          <section aria-labelledby={`${headingId}-podium`} className="mt-5">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id={`${headingId}-podium`} className="text-sm font-bold text-muted uppercase">
+                {t('leaderboard.podium')}
               </h2>
-              <ol className="mt-2 grid grid-cols-1 gap-2">
-                {rest.map((entry) => {
-                  const props = entryProps(entry, false);
-                  return (
-                    <li key={entry.user.id} className={props.me ? MY_ROW : OFFSCREEN_ROW}>
-                      <LeaderboardRow {...props} />
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-          )}
-          <LoadMore
-            hasMore={ranking.hasNextPage}
-            loading={ranking.isFetchingNextPage}
-            // While every page is read, a failed reload also stops the reading.
-            failed={ranking.isFetchNextPageError || (size === 'all' && ranking.isError)}
-            auto={size === 'all'}
-            onLoadMore={() => void ranking.fetchNextPage()}
-          />
-          {provisional && (
-            <p className="mt-3 text-sm text-muted">
-              {t('wodRanking.finalAt', {
-                date: challengeInstant(provisional.at, provisional.timeZone, locale),
+              {provisional && (
+                <span className="text-sm text-muted">{t('wodRanking.provisional')}</span>
+              )}
+            </div>
+            <ol className="mt-2 grid grid-cols-3 gap-2">
+              {podium.map((entry) => (
+                // Three cards side by side at 360 px; ties add more, on a new row.
+                <li key={entry.user.id} className="flex min-w-0">
+                  <PodiumCard {...entryProps(entry, true)} />
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+        {rest.length > 0 && (
+          <section aria-labelledby={`${headingId}-ranking`} className="mt-6">
+            <h2 id={`${headingId}-ranking`} className="text-sm font-bold text-muted uppercase">
+              {t('leaderboard.ranking')}
+            </h2>
+            <ol className="mt-2 grid grid-cols-1 gap-2">
+              {rest.map((entry) => {
+                const props = entryProps(entry, false);
+                return (
+                  <li key={entry.user.id} className={props.me ? MY_ROW : OFFSCREEN_ROW}>
+                    <LeaderboardRow {...props} />
+                  </li>
+                );
               })}
-              {zone && <span className="block">{zone}</span>}
-            </p>
-          )}
-        </>
+            </ol>
+          </section>
+        )}
+      </RankingPages>
+      {provisional && !empty && (
+        <p className="mt-3 text-sm text-muted">
+          {t('wodRanking.finalAt', {
+            date: challengeInstant(provisional.at, provisional.timeZone, locale),
+          })}
+          {zone && <span className="block">{zone}</span>}
+        </p>
       )}
       {unscored.length > 0 && (
         <section aria-labelledby={`${headingId}-unscored`} className="mt-6">
