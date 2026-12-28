@@ -27,7 +27,7 @@ Le backend est la source de vérité du contrat (`openapi.yaml`). Le frontend ne
 
 - `client.ts` normalise toute erreur en `{ code, status, params, requestId }` à partir du format `{ "error": { "code", "message", "params", "request_id" } }` du backend.
 - Un nouveau code d'erreur → clé `errors.<code>` dans `src/i18n` (français et anglais), via le skill `i18n-and-formats`.
-- 401 : renouvelle la session une fois, puis déconnecte et vide le cache.
+- 401 : renouvelle la session une fois, puis vide le cache et relance la connexion ; déconnexion seulement pour un compte supprimé (README §4.5).
 
 ## Tests
 
