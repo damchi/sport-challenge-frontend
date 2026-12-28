@@ -65,12 +65,14 @@ export function createQueryClient({
     queryCache: new QueryCache({
       // A screen shows the error of its first load; a failed refresh keeps the
       // previous data on screen, so the error is reported globally.
+      // A next page that fails is said by the end of its list (LoadMore).
       // A list that starts again on a stale cursor (meta.restartsOnInvalidCursor)
       // shows nothing of it.
       onError: (error, query) =>
         report(
           error,
           query.state.data === undefined ||
+            query.state.fetchMeta?.fetchMore?.direction === 'forward' ||
             (query.meta?.restartsOnInvalidCursor === true && isInvalidCursor(error)),
         ),
     }),

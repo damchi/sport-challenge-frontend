@@ -1,3 +1,4 @@
+import { InfiniteQueryObserver } from '@tanstack/react-query';
 import { ApiError } from './errors';
 import { createQueryClient, shouldRetry } from './queryClient';
 
@@ -48,6 +49,26 @@ describe('createQueryClient global errors', () => {
       .fetchQuery({ queryKey: ['a'], queryFn: failingWith(error), retry: false, staleTime: 0 })
       .catch(() => undefined);
 
+    expect(onError).toHaveBeenCalledWith(error);
+  });
+
+  it('leaves a failed next page to its list, not a failed refresh of that list', async () => {
+    const { client, onError, onFailure } = setup();
+    const error = new ApiError('internal_error', 500);
+    const list = new InfiniteQueryObserver(client, {
+      queryKey: ['list'],
+      queryFn: vi.fn().mockResolvedValueOnce('page 1').mockRejectedValue(error),
+      initialPageParam: 0,
+      getNextPageParam: () => 1,
+      retry: false,
+    });
+    await list.refetch();
+
+    await list.fetchNextPage();
+    expect(onFailure).toHaveBeenCalledWith(error);
+    expect(onError).not.toHaveBeenCalled();
+
+    await list.refetch();
     expect(onError).toHaveBeenCalledWith(error);
   });
 
