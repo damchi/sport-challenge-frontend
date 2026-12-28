@@ -159,7 +159,6 @@ describe('AdminChallengeSheet', () => {
 
     expect(await screen.findByText("Ce défi n'existe pas.")).toBeInTheDocument();
     expect(asked).toEqual([]);
-    server.events.removeAllListeners();
   });
 
   it('shows the error and reloads on retry', async () => {

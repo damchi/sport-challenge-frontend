@@ -95,12 +95,12 @@ describe('WodDetails', () => {
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Max · kg');
     render(
       <I18nextProvider i18n={i18n}>
-        <WodFormatPill format="max" settings={{ max_unit: 'cm' }} />
+        <WodFormatPill format="max" settings={{ max_unit: 'cm', duration_seconds: 510 }} />
       </I18nextProvider>,
     );
-    expect(screen.getByText('Max · cm')).toBeInTheDocument();
+    expect(screen.getByText(/^Max 8.min.30.s · cm$/)).toBeInTheDocument();
     await i18n.changeLanguage('en');
-    expect(await screen.findByText('Max · cm')).toBeInTheDocument();
+    expect(await screen.findByText(/^Max 8.min.30.sec · cm$/)).toBeInTheDocument();
   });
 
   it('shows no format for a WOD written without one yet', () => {

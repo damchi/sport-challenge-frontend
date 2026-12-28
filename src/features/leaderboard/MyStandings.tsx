@@ -265,7 +265,7 @@ function StandingCard({
         <span aria-hidden="true" className="mt-1 block h-2.5 overflow-hidden rounded-full bg-track">
           <span
             className={`block h-full rounded-full ${STATUS_BARS[status]}`}
-            style={{ width: `${minimumShare(elimination) * 100}%` }}
+            style={{ width: `${minimumShare(elimination.distance_meters, minimum) * 100}%` }}
           />
         </span>
       )}

@@ -11,7 +11,7 @@
   "reviews": [
     {
       "agent": "frontend-review:ts-reviewer",
-      "paths": ["src/**/*.ts", "src/**/*.tsx", "e2e/**"],
+      "paths": ["src/**/*.ts", "src/**/*.tsx", "e2e/**", "scripts/**", "public/sw.js"],
       "exclude": ["src/api/generated/**"]
     },
     {
@@ -21,7 +21,7 @@
     },
     {
       "agent": "frontend-review:security-reviewer",
-      "paths": ["src/lib/auth/**", "src/api/client.ts", "src/lib/config.ts", "src/lib/errorTracking.ts", "src/lib/paths.ts", "src/features/invitations/**", "package.json"],
+      "paths": ["src/lib/auth/**", "src/api/client.ts", "src/lib/config.ts", "src/lib/errorTracking.ts", "src/lib/paths.ts", "src/features/invitations/**", "src/lib/serviceWorker.ts", "public/sw.js", "index.html", "scripts/hostingConfig.ts", ".github/workflows/**", "package.json"],
       "exclude": ["**/*.test.ts", "**/*.test.tsx"]
     },
     {

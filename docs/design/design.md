@@ -440,11 +440,16 @@ venir » en pointillés).
 
 ### Sélecteur à onglets (« Semaine 3 » / « Général »)
 
-Conteneur `--color-segment`, rayon 14 px, padding 4 px, deux colonnes égales.
+Conteneur `--color-segment`, rayon 14 px, padding 4 px, colonnes égales.
 Onglet actif : fond `--color-segment-active`, ombre légère en clair seulement,
 texte `--color-ink` ; inactif : transparent, texte `--color-muted`.
-`aria-pressed` sur chaque bouton. En web, il se place à droite du titre de sa
-carte (largeur minimale 240 px).
+Un choix parmi quelques options est un groupe de boutons radio (composant
+`Segmented`) : une légende, visible ou réservée aux lecteurs d'écran, et les
+flèches du clavier pour changer d'option. `aria-pressed` reste pour les boutons
+qui filtrent une liste (« Mes défis » / « Publics », puces), pour deux choix du
+classement (la catégorie, « Total » / « Par semaine ») et pour la langue au
+pied de la page d'accueil. En web, il se place
+à droite du titre de sa carte (largeur minimale 240 px).
 
 ### Carte de WOD « affiche »
 

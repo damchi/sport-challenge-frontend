@@ -94,6 +94,16 @@ describe('ProfileGate', () => {
     expect(router.state.location.hash).toBe('#token-123');
   });
 
+  it.each(['/onboarding/', '/Onboarding'])(
+    'sends a complete profile away from %s, as the router reads it',
+    async (path) => {
+      const router = renderGate(path);
+
+      expect(await screen.findByText('app page')).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/challenges');
+    },
+  );
+
   it.each([
     { returnTo: '/challenges/new' },
     { returnTo: '/challenges/42' },

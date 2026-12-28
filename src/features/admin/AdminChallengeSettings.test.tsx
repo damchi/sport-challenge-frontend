@@ -104,7 +104,7 @@ describe('AdminChallengeSettings', () => {
     expect(screen.queryByText(/^Modifié/)).not.toBeInTheDocument();
   });
 
-  it('shows no distance factor: every km counts as one', async () => {
+  it('offers no setting of the distance factors', async () => {
     renderSettings(first.id);
     await stepField();
 

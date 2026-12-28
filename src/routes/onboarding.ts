@@ -1,9 +1,12 @@
-import type { Location } from 'react-router';
+import { matchPath, type Location } from 'react-router';
 import { safeReturnTo } from '../lib/auth/auth';
 import { HOME_PATH } from '../lib/paths';
 
 export const ONBOARDING = '/onboarding';
 const INVITE = '/invite';
+
+/** Whether the router opens the onboarding there: /onboarding/ and /Onboarding too. */
+export const isOnboarding = (pathname: string) => matchPath(ONBOARDING, pathname) !== null;
 
 /**
  * Where a profile just completed goes: the home page, whatever page was first
@@ -31,6 +34,6 @@ export function signInReturnTo({
   hash,
   state,
 }: Pick<Location<unknown>, 'pathname' | 'search' | 'hash' | 'state'>): string {
-  const next = pathname === ONBOARDING ? afterOnboarding(state) : HOME_PATH;
+  const next = isOnboarding(pathname) ? afterOnboarding(state) : HOME_PATH;
   return next === HOME_PATH ? `${pathname}${search}${hash}` : next;
 }

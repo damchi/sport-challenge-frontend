@@ -24,7 +24,7 @@ Toutes les règles sont dans `scripts/hostingConfig.ts`, testé par la CI :
 - **Cache** : `no-cache` pour les pages, `index.html` et `sw.js` (une nouvelle version se voit tout de suite, correctif d'urgence compris) ; `public, max-age=31536000, immutable` pour `/assets/**` (les noms portent une empreinte).
 - `manifest.webmanifest` servi en `application/manifest+json`.
 - **En-têtes de sécurité** sur toutes les réponses : `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
-- **Politique de contenu**, calculée à partir des mêmes variables `VITE_*` que le build : scripts du site et empreinte du script de thème de `index.html` ; connexions vers le site, l'API, Auth0 et l'hôte de Sentry ; iframe d'Auth0 (restauration de session) ; workers du site et `blob:` (le SDK Auth0 garde le jeton de rafraîchissement dans un worker créé depuis un blob) ; `frame-ancestors 'none'` contre le clickjacking (PR #95).
+- **Politique de contenu**, calculée à partir des mêmes variables `VITE_*` que le build : scripts du site et empreintes des deux scripts de `index.html` (redirection des domaines Firebase par défaut vers olympish.com, thème avant le premier affichage) ; connexions vers le site, l'API, Auth0 et l'hôte de Sentry ; iframe d'Auth0 (restauration de session) ; workers du site et `blob:` (le SDK Auth0 garde le jeton de rafraîchissement dans un worker créé depuis un blob) ; `frame-ancestors 'none'` contre le clickjacking (PR #95).
 
 Une adresse qui change (API, Auth0, Sentry) se change donc seulement dans les variables `VITE_*` du dépôt.
 
