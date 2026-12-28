@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { ConfirmDialog } from './ConfirmDialog';
 
-function renderDialog(open: boolean) {
+function renderDialog(open: boolean, cancelDisabled = false) {
   const onConfirm = vi.fn();
   const onCancel = vi.fn();
   const ui = (isOpen: boolean) => (
@@ -13,6 +13,7 @@ function renderDialog(open: boolean) {
       cancelLabel="Stay"
       onConfirm={onConfirm}
       onCancel={onCancel}
+      cancelDisabled={cancelDisabled}
     />
   );
   const { rerender } = render(ui(open));
@@ -53,6 +54,38 @@ describe('ConfirmDialog', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(escape.defaultPrevented).toBe(true);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  // Chrome, on a second Escape: a `cancel` that nothing prevents, then `close`.
+  function closeNatively(dialog: HTMLDialogElement) {
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    dialog.close();
+    fireEvent(dialog, new Event('close'));
+  }
+
+  it('stays open while it cannot be cancelled, even closed by the browser', () => {
+    const { onCancel, setOpen } = renderDialog(true, true);
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog');
+
+    closeNatively(dialog);
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Stay' })).toHaveFocus();
+    expect(onCancel).not.toHaveBeenCalled();
+
+    setOpen(false);
+    fireEvent(dialog, new Event('close'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('cancels when the browser closes it without asking', () => {
+    const { onCancel } = renderDialog(true);
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog');
+
+    dialog.close();
+    fireEvent(dialog, new Event('close'));
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   it('closes once its parent says so', () => {
