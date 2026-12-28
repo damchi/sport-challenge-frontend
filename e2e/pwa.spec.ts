@@ -16,8 +16,9 @@ const onRealClock = test.extend({
   },
 });
 
-// The name of the shell's cache in public/sw.js: keep them the same.
+// The names of the caches in public/sw.js: keep them the same.
 const SHELL_CACHE = 'sport-challenge-shell';
+const ASSETS_CACHE = 'sport-challenge-assets';
 
 /** Once the worker controls the page and kept the shell, as after a first visit. */
 async function firstVisit(page: Page, path = '/'): Promise<void> {
@@ -94,6 +95,39 @@ onRealClock(
     await expect(banner).toBeHidden();
     await expect(page.getByRole('link', { name: FAKE_SIGN_IN })).toBeVisible();
     expect(signIns.length).toBeGreaterThan(0);
+  },
+);
+
+onRealClock(
+  'still starts offline once many releases filled the cache, without the oldest files',
+  async ({ page, context }) => {
+    await firstVisit(page);
+    await expect.poll(async () => (await scriptsKept(page)).missing).toEqual([]);
+    const { loaded } = await scriptsKept(page);
+
+    // 130 newer files, then a new release's own scripts: all but those of index.html.
+    await page.evaluate(
+      async ({ name, scripts }) => {
+        const cache = await caches.open(name);
+        for (let index = 0; index < 130; index += 1) {
+          await cache.put(`/assets/release-${index}.js`, new Response(''));
+        }
+        const html = await (await fetch('/')).text();
+        for (const file of scripts.filter((script) => !html.includes(script))) {
+          await cache.delete(file, { ignoreVary: true });
+          await (await fetch(file)).text();
+        }
+      },
+      { name: ASSETS_CACHE, scripts: loaded },
+    );
+    const kept = (await cachedUrls(page)).map((url) => new URL(url).pathname);
+    expect(kept).not.toContain('/assets/release-0.js');
+
+    await context.setOffline(true);
+    await page.goto('/challenges');
+    await expect(
+      page.getByText('Tu es hors ligne : une connexion internet est nécessaire.'),
+    ).toBeVisible();
   },
 );
 
