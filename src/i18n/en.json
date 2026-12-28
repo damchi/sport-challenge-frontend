@@ -26,7 +26,7 @@
     "invalid_token": "Your session has ended. Sign in again.",
     "invitation_invalid": "This invitation link is not valid or has expired.",
     "language_unavailable": "This language could not be loaded. Check your connection and try again.",
-    "last_creator": "You're the last creator of a challenge in progress. Add another creator or delete the challenge.",
+    "last_creator": "You're the last creator of an upcoming or ongoing challenge. Add another creator or delete the challenge.",
     "network_error": "Unable to connect. Check your internet connection, then try again.",
     "not_active_participant": "Only an active participant can become a creator.",
     "not_crossfit_challenge": "This challenge is not a CrossFit challenge: it has no WOD.",

@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { createApiClient } from '../api/client';
 import type { ChallengeCreate } from '../api/hooks/useChallenges';
 import {
+  mockActivities,
   mockChallenges,
   mockCrossfitChallengeId,
   mockMe,
@@ -57,6 +58,50 @@ describe('the challenge creation mock', () => {
   ])('creates a challenge of %d week(s) with %o', async (weeks, categories) => {
     const { response } = await create(weeks, categories);
     expect(response.status).toBe(201);
+  });
+
+  it('answers the points and the elevation gain asked for, and no description', async () => {
+    const { data } = await create(4, {
+      points: { criteria: ['session_count'], podium: 5, min_session_minutes: 30 },
+      cumulative_elevation: {},
+    });
+
+    expect(data?.description).toBeNull();
+    expect(data?.categories).toEqual([
+      { type: 'cumulative_time', position: 1, params: {} },
+      {
+        type: 'points',
+        position: 4,
+        params: { criteria: ['session_count'], podium: 5, min_session_seconds: 1800 },
+      },
+      { type: 'cumulative_elevation', position: 5, params: {} },
+    ]);
+  });
+});
+
+describe('the activity change mock', () => {
+  it('clears the elevation gain left out, and takes the one given', async () => {
+    const activity = mockActivities.find(({ elevation_gain_meters }) => elevation_gain_meters);
+    if (!activity) throw new Error('No mock activity with an elevation gain');
+    const change = async (elevation_gain_meters?: number) => {
+      const { data } = await createApiClient({
+        baseUrl: 'https://api.test',
+        session: signedOut,
+      }).PATCH('/api/v1/activities/{activityId}', {
+        params: { path: { activityId: activity.id } },
+        body: {
+          sport_code: 'run',
+          started_at: activity.started_at,
+          duration_seconds: 3600,
+          distance_meters: 10_000,
+          elevation_gain_meters,
+        },
+      });
+      return data?.elevation_gain_meters;
+    };
+
+    expect(await change()).toBeNull();
+    expect(await change(120)).toBe(120);
   });
 });
 
