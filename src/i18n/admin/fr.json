@@ -477,7 +477,6 @@
       "participation_abandoned": "Ce compte a abandonné ce défi ou en a été exclu : réintègre-le depuis la liste des participants.",
       "profile_incomplete": "Le profil de ce compte est incomplet : il ne peut rejoindre aucun défi. Complète-le depuis la fiche du compte.",
       "profile_incomplete_fields": "Il manque {{fields, profileFields}} au profil de ce compte : complète-le depuis la fiche du compte, puis ajoute le compte.",
-      "user_not_found": "Ce compte n'existe plus.",
       "not_active_participant": "Ce compte ne participe pas à ce défi.",
       "last_creator": "C'est le dernier créateur du défi : nomme d'abord un autre créateur.",
       "not_found": "Ce compte ne participe plus à ce défi.",
@@ -510,7 +509,6 @@
     "errors": {
       "activity_overlap": "Cette activité chevauche une autre activité de ce compte. Vérifie le début et la durée.",
       "profile_incomplete": "Ce compte n'a pas encore complété son profil (prénom, nom et division) : on ne peut pas lui ajouter d'activité.",
-      "user_not_found": "Ce compte n'existe plus.",
       "activity_not_found": "Cette activité n'existe plus : elle a peut-être été supprimée entre-temps.",
       "wod_already_entered": "Ce compte a déjà saisi ce WOD dans une autre activité : il se saisit une seule fois."
     },
@@ -646,8 +644,7 @@
       "confirm": "Bloquer le compte",
       "made": "Le compte de {{name}} est bloqué.",
       "errors": {
-        "forbidden": "Tu ne peux pas bloquer ton propre compte.",
-        "user_not_found": "Ce compte n'existe plus."
+        "forbidden": "Tu ne peux pas bloquer ton propre compte."
       }
     },
     "unblock": {
@@ -670,8 +667,7 @@
     },
     "errors": {
       "forbidden": "Tu ne peux pas faire ce changement sur ce compte.",
-      "last_creator": "Ce compte est le dernier créateur d'un défi à venir ou en cours : nomme d'abord un autre créateur, ou supprime le défi.",
-      "user_not_found": "Ce compte n'existe plus."
+      "last_creator": "Ce compte est le dernier créateur d'un défi à venir ou en cours : nomme d'abord un autre créateur, ou supprime le défi."
     }
   }
 }

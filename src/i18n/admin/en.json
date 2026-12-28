@@ -474,7 +474,6 @@
       "participation_abandoned": "This account left this challenge or was excluded from it: reinstate it from the participant list.",
       "profile_incomplete": "This account's profile is incomplete: it cannot join any challenge. Complete it from the account sheet.",
       "profile_incomplete_fields": "This account's profile lacks {{fields, profileFields}}: complete it from the account sheet, then add the account.",
-      "user_not_found": "This account no longer exists.",
       "not_active_participant": "This account does not take part in this challenge.",
       "last_creator": "This is the last creator of the challenge: make someone else a creator first.",
       "not_found": "This account no longer takes part in this challenge.",
@@ -507,7 +506,6 @@
     "errors": {
       "activity_overlap": "This activity overlaps another activity of this account. Check the start and the duration.",
       "profile_incomplete": "This account has not completed its profile yet (first name, last name and division): no activity can be added to it.",
-      "user_not_found": "This account no longer exists.",
       "activity_not_found": "This activity no longer exists: it may have been deleted in the meantime.",
       "wod_already_entered": "This account already entered this WOD in another activity: it is entered only once."
     },
@@ -636,8 +634,7 @@
       "confirm": "Block the account",
       "made": "The account of {{name}} is blocked.",
       "errors": {
-        "forbidden": "You cannot block your own account.",
-        "user_not_found": "This account no longer exists."
+        "forbidden": "You cannot block your own account."
       }
     },
     "unblock": {
@@ -660,8 +657,7 @@
     },
     "errors": {
       "forbidden": "You cannot make this change to this account.",
-      "last_creator": "This account is the last creator of an upcoming or ongoing challenge: first name another creator, or delete the challenge.",
-      "user_not_found": "This account no longer exists."
+      "last_creator": "This account is the last creator of an upcoming or ongoing challenge: first name another creator, or delete the challenge."
     }
   }
 }

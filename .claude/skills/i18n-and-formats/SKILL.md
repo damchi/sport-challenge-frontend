@@ -19,6 +19,10 @@ Les fichiers vivent dans `src/i18n` (`fr.json`, `en.json`), portables pour être
 
 Chaque code stable du backend a une clé `errors.<code>` (par exemple `errors.challenge_not_found`) et une clé de repli `errors.unknown`. Jamais le message brut du serveur.
 
+Un écran qui doit le dire autrement (un admin, à qui on parle d'un autre compte) a ses propres textes, `<portée>.<code>`, qui passent avant `errors.<code>` (`errorMessage` de `src/api/errors.ts`, prop `errorScope`). Une portée ne recopie pas un texte de `errors`.
+
+Quatre codes n'ont pas de clé `errors.<code>` : `no_creator`, `wod_outside_challenge` et `wod_session_separated`, réservés à des changements d'admin qui ont leur portée, et `cursor_invalid`, jamais affiché (la liste repart de la première page). Une route qui répond l'un des trois premiers passe toujours une portée qui a sa clé.
+
 ## Langue
 
 Langue de l'appareil par défaut, choix possible dans le profil. ✅ Langue de repli : anglais (`FALLBACK_LANGUAGE` dans `src/i18n/index.ts`).

@@ -40,6 +40,7 @@
     "token_expired": "Ta session a pris fin. Reconnecte-toi.",
     "unauthenticated": "Ta session a pris fin. Reconnecte-toi.",
     "unknown": "Une erreur est survenue. Réessaie.",
+    "user_not_found": "Ce compte n'existe plus.",
     "validation_failed": "Certaines informations sont invalides. Vérifie-les, puis réessaie.",
     "week_locked": "La semaine de cette activité est terminée dans un de tes défis : elle ne peut plus être ajoutée. Vérifie la date de début.",
     "wod_already_entered": "Tu as déjà saisi ce WOD dans une autre activité : il se saisit une seule fois.",

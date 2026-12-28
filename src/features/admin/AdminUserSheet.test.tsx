@@ -288,6 +288,17 @@ describe('AdminUserSheet', () => {
     expect(await activityCards()).toHaveLength(10);
   });
 
+  it('says the account is gone when a part answers so', async () => {
+    server.use(
+      http.get('*/api/v1/admin/users/:userId/activities', () =>
+        HttpResponse.json({ error: { code: 'user_not_found', message: 'gone' } }, { status: 404 }),
+      ),
+    );
+    renderSheet(marie.id);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Ce compte n'existe plus.");
+  });
+
   it('shows the error of the account and reloads on retry', async () => {
     server.use(
       http.get(

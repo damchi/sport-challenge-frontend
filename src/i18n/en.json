@@ -40,6 +40,7 @@
     "token_expired": "Your session has ended. Sign in again.",
     "unauthenticated": "Your session has ended. Sign in again.",
     "unknown": "Something went wrong. Try again.",
+    "user_not_found": "This account no longer exists.",
     "validation_failed": "Some details are invalid. Check them, then try again.",
     "week_locked": "The week of this activity has ended in one of your challenges: it can no longer be added. Check the start date.",
     "wod_already_entered": "You already entered this WOD in another activity: it is entered only once.",
