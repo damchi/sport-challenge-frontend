@@ -174,7 +174,7 @@ describe('ChallengeInvite', () => {
     await vi.waitFor(() => {
       expect(share).toHaveBeenCalledWith({
         title: base.title,
-        text: `Rejoins-moi dans le défi « ${base.title} »`,
+        text: `Rejoins-moi dans le défi «\u00a0${base.title}\u00a0»`,
         url: link(),
       });
     });

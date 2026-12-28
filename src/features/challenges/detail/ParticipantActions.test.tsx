@@ -144,9 +144,9 @@ describe('ParticipantActions', () => {
       renderAt();
       fireEvent.click(within(await rowOf('sam')).getByRole('button', { name: 'Exclure sam' }));
 
-      const dialog = screen.getByRole('dialog', { name: 'Exclure sam ?' });
+      const dialog = screen.getByRole('dialog', { name: 'Exclure sam\u00a0?' });
       expect(dialog).toHaveAccessibleDescription(
-        "C'est définitif : cette personne est éliminée de toutes les catégories et apparaît « A abandonné » dans les classements, hors podium. Elle ne pourra plus rejoindre ce défi.",
+        "C'est définitif\u00a0: cette personne est éliminée de toutes les catégories et apparaît «\u00a0A abandonné\u00a0» dans les classements, hors podium. Elle ne pourra plus rejoindre ce défi.",
       );
       // A final action: the confirmation is red.
       expect(within(dialog).getByRole('button', { name: 'Exclure' })).toHaveClass('bg-danger');
@@ -243,7 +243,7 @@ describe('ParticipantActions', () => {
       fireEvent.click(
         within(await rowOf('sam')).getByRole('button', { name: 'Ajouter comme créateur sam' }),
       );
-      const dialog = screen.getByRole('dialog', { name: 'Ajouter sam comme créateur ?' });
+      const dialog = screen.getByRole('dialog', { name: 'Ajouter sam comme créateur\u00a0?' });
       expect(dialog).toHaveAccessibleDescription(
         "Cette personne pourra, comme toi, modifier le titre et la description, inviter des amis, ajouter d'autres créateurs, exclure des participants et supprimer le défi.",
       );

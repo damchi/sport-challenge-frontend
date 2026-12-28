@@ -560,9 +560,9 @@ describe('ChallengeCreateWizard', () => {
     type(title(), 'Défi de printemps');
 
     fireEvent.click(screen.getByRole('link', { name: 'Accueil' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Quitter la création ?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Quitter la création\u00a0?' });
     expect(dialog).toHaveAccessibleDescription(
-      "Ta saisie n'est pas enregistrée : elle sera perdue.",
+      "Ta saisie n'est pas enregistrée\u00a0: elle sera perdue.",
     );
     expect(screen.getByRole('button', { name: 'Continuer la saisie' })).toHaveFocus();
 
@@ -1728,8 +1728,8 @@ describe('ChallengeCreateWizard', () => {
           ),
         ).toBeInTheDocument();
         expect(marked()).toEqual([
-          'Le WOD « Fran » a été refusé. Corrige-le, puis réessaie.',
-          'Le WOD « Cindy » a été refusé. Corrige-le, puis réessaie.',
+          'Le WOD «\u00a0Fran\u00a0» a été refusé. Corrige-le, puis réessaie.',
+          'Le WOD «\u00a0Cindy\u00a0» a été refusé. Corrige-le, puis réessaie.',
         ]);
 
         fireEvent.click(screen.getByRole('button', { name: 'Modifier : WODs' }));
@@ -1744,7 +1744,9 @@ describe('ChallengeCreateWizard', () => {
         );
         type(wodName(), 'Cindy 2');
         await save('Enregistrer');
-        expect(marked()).toEqual(['Le WOD « Fran » a été refusé. Corrige-le, puis réessaie.']);
+        expect(marked()).toEqual([
+          'Le WOD «\u00a0Fran\u00a0» a été refusé. Corrige-le, puis réessaie.',
+        ]);
 
         fireEvent.click(screen.getByRole('button', { name: 'Modifier le WOD Fran' }));
         await screen.findByRole('heading', { level: 2, name: 'Modifier le WOD' });
