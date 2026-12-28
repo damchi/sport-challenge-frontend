@@ -13,7 +13,7 @@
     "activity_overlap": "Cette activité chevauche une autre de tes activités. Vérifie le début et la durée.",
     "already_participant": "Tu participes déjà à ce défi.",
     "app_unavailable": "L'application est momentanément indisponible.",
-    "busy": "Rien n'a été modifié : le service était occupé. Réessaie dans un instant.",
+    "busy": "Rien n'a été modifié : le service était occupé. Réessaie dans un instant.",
     "cannot_exclude_creator": "Un créateur ne peut pas être exclu du défi.",
     "challenge_ended": "Ce défi est terminé.",
     "challenge_not_found": "Ce défi n'existe pas ou tu n'y as pas accès.",
@@ -29,25 +29,25 @@
     "last_creator": "Tu es le dernier créateur d'un défi à venir ou en cours. Ajoute un autre créateur ou supprime ce défi.",
     "network_error": "Connexion impossible. Vérifie ta connexion internet, puis réessaie.",
     "not_active_participant": "Seul un participant actif peut devenir créateur.",
-    "not_crossfit_challenge": "Ce défi n'est pas un défi CrossFit : il n'a pas de WOD.",
+    "not_crossfit_challenge": "Ce défi n'est pas un défi CrossFit : il n'a pas de WOD.",
     "not_found": "Cet élément n'existe pas ou plus.",
-    "participation_abandoned": "Tu as abandonné ce défi : tu ne peux plus le rejoindre.",
-    "profile_incomplete": "Complète d'abord ton profil : prénom, nom et division.",
+    "participation_abandoned": "Tu as abandonné ce défi : tu ne peux plus le rejoindre.",
+    "profile_incomplete": "Complète d'abord ton profil : prénom, nom et division.",
     "rate_limited": "Trop de requêtes. Réessaie dans un instant.",
     "rate_limited_delay": "Trop de requêtes. Réessaie dans {{retry_after}} s.",
     "registration_closed": "Les inscriptions à ce défi sont closes depuis la fin de la semaine 1.",
-    "scores_not_allowed": "Cette activité contient les scores d'un WOD : son sport doit rester CrossFit.",
+    "scores_not_allowed": "Cette activité contient les scores d'un WOD : son sport doit rester CrossFit.",
     "token_expired": "Ta session a pris fin. Reconnecte-toi.",
     "unauthenticated": "Ta session a pris fin. Reconnecte-toi.",
     "unknown": "Une erreur est survenue. Réessaie.",
     "user_not_found": "Ce compte n'existe plus.",
     "validation_failed": "Certaines informations sont invalides. Vérifie-les, puis réessaie.",
-    "week_locked": "La semaine de cette activité est terminée dans un de tes défis : elle ne peut plus être ajoutée. Vérifie la date de début.",
-    "wod_already_entered": "Tu as déjà saisi ce WOD dans une autre activité : il se saisit une seule fois.",
+    "week_locked": "La semaine de cette activité est terminée dans un de tes défis : elle ne peut plus être ajoutée. Vérifie la date de début.",
+    "wod_already_entered": "Tu as déjà saisi ce WOD dans une autre activité : il se saisit une seule fois.",
     "wod_not_found": "Ce WOD n'existe plus.",
     "wod_other_week": "Le WOD de cette activité est dans une autre semaine que sa date de début. Vérifie-la.",
     "wod_part_unavailable": "Le WOD de cette activité n'est plus disponible, ou elle ne compte pas dans son défi à cette date.",
-    "wod_scored": "Un résultat de ce WOD compte déjà : il ne change plus de semaine, ni de type, ni de réglages.",
+    "wod_scored": "Un résultat de ce WOD compte déjà : il ne change plus de semaine, ni de type, ni de réglages.",
     "exercise_already_exists": "Tu as déjà un exercice à ce nom.",
     "too_many_exercises": "Tu as atteint le nombre maximal d'exercices créés."
   },
@@ -59,7 +59,7 @@
     "dismiss": "Fermer le message"
   },
   "offline": {
-    "message": "Tu es hors ligne : une connexion internet est nécessaire.",
+    "message": "Tu es hors ligne : une connexion internet est nécessaire.",
     "signInLater": "Tu pourras te connecter dès que tu seras de nouveau en ligne."
   },
   "auth": {
@@ -72,14 +72,14 @@
     "signInRequired": "Connecte-toi pour continuer.",
     "accountBlocked": {
       "title": "Compte bloqué",
-      "message": "L'administrateur de l'app a bloqué ton compte : tu ne peux plus utiliser l'app. « Se déconnecter » ferme ta session.",
+      "message": "L'administrateur de l'app a bloqué ton compte : tu ne peux plus utiliser l'app. « Se déconnecter » ferme ta session.",
       "signOut": "Se déconnecter"
     },
     "accountDeleted": {
       "title": "Compte supprimé",
-      "message": "Ce compte a été supprimé : tu as été déconnecté.",
+      "message": "Ce compte a été supprimé : tu as été déconnecté.",
       "finish": "Terminer",
-      "byUser": "Ton compte a été supprimé. « Terminer » ferme ta session."
+      "byUser": "Ton compte a été supprimé. « Terminer » ferme ta session."
     },
     "sessionUnavailable": {
       "title": "Connexion impossible",
@@ -87,7 +87,7 @@
     }
   },
   "onboarding": {
-    "title": "Bienvenue !",
+    "title": "Bienvenue !",
     "subtitle": "Présente-toi en quelques secondes. Ton courriel reste privé.",
     "preview": {
       "label": "Les autres te verront ainsi",
@@ -98,8 +98,8 @@
       "hint": "3 à 20 caractères : lettres, chiffres, _, . ou -.",
       "name": "Pseudo",
       "optional": "(facultatif)",
-      "placeholder": "ex. : coureur_du_dimanche",
-      "help": "S'il est rempli, il remplace ton nom dans les défis. 3 à 20 caractères : lettres, chiffres, _, . ou -"
+      "placeholder": "ex. : coureur_du_dimanche",
+      "help": "S'il est rempli, il remplace ton nom dans les défis. 3 à 20 caractères : lettres, chiffres, _, . ou -"
     },
     "firstName": "Prénom",
     "lastName": "Nom",
@@ -138,7 +138,7 @@
       "title": "Identité",
       "subtitle": "Ce que les autres participants voient de toi.",
       "email": "Adresse courriel",
-      "emailHint": "Celle de ta connexion : elle ne se change pas ici.",
+      "emailHint": "Celle de ta connexion : elle ne se change pas ici.",
       "missing": "Non renseigné"
     },
     "save": "Enregistrer",
@@ -170,18 +170,18 @@
     "deleteAccount": {
       "button": "Supprimer mon compte",
       "busy": "Suppression…",
-      "title": "Supprimer ton compte ?",
-      "message": "Voici ce qui va se passer :",
+      "title": "Supprimer ton compte ?",
+      "message": "Voici ce qui va se passer :",
       "consequences": {
         "challenges": "Tu abandonnes tous tes défis, et tes activités sont effacées.",
-        "profile": "Ton profil est anonymisé : prénom, nom, pseudo et courriel sont effacés.",
-        "signIn": "Ton compte de connexion est supprimé : tu ne pourras plus te connecter avec.",
-        "final": "C'est définitif : rien ne pourra être récupéré."
+        "profile": "Ton profil est anonymisé : prénom, nom, pseudo et courriel sont effacés.",
+        "signIn": "Ton compte de connexion est supprimé : tu ne pourras plus te connecter avec.",
+        "final": "C'est définitif : rien ne pourra être récupéré."
       },
       "understood": "Je comprends que c'est définitif.",
       "confirm": "Supprimer mon compte",
       "cancel": "Garder mon compte",
-      "blocking": "Défis concernés :",
+      "blocking": "Défis concernés :",
       "challengeFallback": "Voir le défi"
     }
   },
@@ -194,8 +194,8 @@
   "activities": {
     "title": "Mes activités",
     "listLabel": "Mes activités enregistrées",
-    "empty": "Aucune activité pour le moment. Ajoute ta première : elle comptera dans les défis dont les dates la contiennent.",
-    "timeZone": "Heures affichées : {{zone}}.",
+    "empty": "Aucune activité pour le moment. Ajoute ta première : elle comptera dans les défis dont les dates la contiennent.",
+    "timeZone": "Heures affichées : {{zone}}.",
     "challengeWeek": "Semaine {{week}}",
     "currentWeek": "en cours",
     "add": "Ajouter",
@@ -205,7 +205,7 @@
     "today": "Aujourd'hui à {{time}}",
     "yesterday": "Hier à {{time}}",
     "startAt": "{{day}} à {{time}}",
-    "countsFor": "Compte pour : {{challenges}}",
+    "countsFor": "Compte pour : {{challenges}}",
     "timeOnly": "(temps seulement)",
     "noDistance": "Aucune",
     "menu": "Actions de l'activité",
@@ -220,14 +220,14 @@
     "speed": "Vitesse",
     "pace": "Allure",
     "paceValue": "{{pace}} /km",
-    "locked": "La semaine de cette activité est terminée dans un de tes défis : elle ne peut plus être modifiée ni supprimée.",
-    "lockedRefused": "La semaine de cette activité vient de se terminer dans un de tes défis : elle ne peut plus être modifiée ni supprimée.",
+    "locked": "La semaine de cette activité est terminée dans un de tes défis : elle ne peut plus être modifiée ni supprimée.",
+    "lockedRefused": "La semaine de cette activité vient de se terminer dans un de tes défis : elle ne peut plus être modifiée ni supprimée.",
     "edit": "Modifier",
     "delete": "Supprimer",
     "deleting": "Suppression…",
     "deleted": "Activité supprimée.",
     "deleteConfirm": {
-      "title": "Supprimer cette activité ?",
+      "title": "Supprimer cette activité ?",
       "message": "Elle ne comptera plus dans tes défis. Cette action est définitive.",
       "confirm": "Supprimer l'activité",
       "cancel": "Annuler"
@@ -244,8 +244,8 @@
       "covered": "parcourus",
       "climbed": "de dénivelé",
       "days": "Durée de chaque jour",
-      "day": "{{day}} : {{duration}}",
-      "dayEmpty": "{{day}} : aucune activité"
+      "day": "{{day}} : {{duration}}",
+      "dayEmpty": "{{day}} : aucune activité"
     },
     "filter": {
       "label": "Filtrer par sport",
@@ -337,7 +337,7 @@
   "wodRanking": {
     "title": "Classement du WOD",
     "rx": "Rx passe devant Scaled.",
-    "score": "Résultat :",
+    "score": "Résultat :",
     "empty": "Personne n'a encore de résultat dans ce classement.",
     "provisional": "points provisoires",
     "finalAt": "Les points deviennent définitifs {{date}}.",
@@ -414,7 +414,7 @@
       "maxOne": "Un Max n'a qu'un exercice : retire les autres.",
       "maxInPart": "20 exercices au plus par partie : retires-en.",
       "maxInAll": "30 exercices au plus dans un WOD, toutes parties comprises : retires-en.",
-      "scored": "Un résultat de ce WOD compte déjà : ses exercices ne changent plus."
+      "scored": "Un résultat de ce WOD compte déjà : ses exercices ne changent plus."
     },
     "parts": {
       "title": "Partie {{number}}",
@@ -425,14 +425,14 @@
       "addBefore": "Ajouter une partie avant les tours",
       "example": "Ex. 1 km de course, puis 3 séries.",
       "untilEnd": "Le plus de tours possible dans le temps qui reste.",
-      "resultForTime": "Un seul résultat : le temps total du WOD, toutes parties comprises.",
-      "resultAmrap": "Un seul résultat : les tours et les reps de la dernière partie."
+      "resultForTime": "Un seul résultat : le temps total du WOD, toutes parties comprises.",
+      "resultAmrap": "Un seul résultat : les tours et les reps de la dernière partie."
     },
     "heading": "Ajouter un WOD",
     "editHeading": "Modifier le WOD",
     "noDay": "Plus aucun jour pour un nouveau WOD.",
     "notFound": "Ce WOD n'existe plus.",
-    "locked": "Ce WOD ne peut plus être modifié : sa semaine est terminée.",
+    "locked": "Ce WOD ne peut plus être modifié : sa semaine est terminée.",
     "cancel": "Annuler",
     "duration": {
       "amrap": "Temps imparti",
@@ -453,7 +453,7 @@
       },
       "death_by": {
         "name": "Death by",
-        "text": "Minute 1 : 1 rep, minute 2 : 2 reps, et ainsi de suite, jusqu'à ne plus finir dans la minute. Saisis tes minutes réussies, puis les reps de la minute ratée. Le plus de minutes gagne, puis le plus de reps."
+        "text": "Minute 1 : 1 rep, minute 2 : 2 reps, et ainsi de suite, jusqu'à ne plus finir dans la minute. Saisis tes minutes réussies, puis les reps de la minute ratée. Le plus de minutes gagne, puis le plus de reps."
       },
       "cumulative_time": {
         "name": "Temps cumulé",
@@ -465,7 +465,7 @@
       },
       "lowest_interval": {
         "name": "Pire intervalle",
-        "text": "8 intervalles de 20 s d'effort et 10 s de repos. Saisis les reps de ta plus petite série. Le plus gagne : garde un rythme régulier."
+        "text": "8 intervalles de 20 s d'effort et 10 s de repos. Saisis les reps de ta plus petite série. Le plus gagne : garde un rythme régulier."
       }
     },
     "maxUnit": {
@@ -498,7 +498,7 @@
       "hint": "Chaque WOD se fait n'importe quel jour de sa semaine. Un jour peut avoir plusieurs WODs.",
       "required": "Choisis un jour, aujourd'hui ou plus tard.",
       "locked": "La semaine de ce jour est terminée. Choisis un autre jour.",
-      "scored": "Un résultat de ce WOD compte déjà : le jour ne change plus."
+      "scored": "Un résultat de ce WOD compte déjà : le jour ne change plus."
     },
     "title": {
       "label": "Nom du WOD",
@@ -516,14 +516,14 @@
       "label": "Type du WOD",
       "required": "Choisis le type du WOD.",
       "rx": "Rx passe toujours devant Scaled.",
-      "scored": "Un résultat de ce WOD compte déjà : son type ne change plus.",
+      "scored": "Un résultat de ce WOD compte déjà : son type ne change plus.",
       "amrap": {
         "name": "AMRAP",
         "text": "Le plus de tours possible dans le temps imparti. Saisis tes tours complets, puis les reps du tour entamé (ex. 5 + 25). Le plus de tours gagne, puis le plus de reps."
       },
       "for_time": {
         "name": "For Time",
-        "text": "Termine tout le WOD le plus vite possible. Saisis ton temps. Pas fini avant le time cap ? Saisis tes reps : tu passes derrière ceux qui ont fini."
+        "text": "Termine tout le WOD le plus vite possible. Saisis ton temps. Pas fini avant le time cap ? Saisis tes reps : tu passes derrière ceux qui ont fini."
       },
       "emom": {
         "name": "EMOM",
@@ -546,15 +546,15 @@
     "preview": "Aperçu dans le programme",
     "tips": {
       "visible": "Les participants voient le WOD dès sa publication s'il est de la semaine en cours, sinon au début de sa semaine.",
-      "locked": "Dès qu'un résultat compte, le type du WOD, ses réglages, ses exercices et son jour ne changent plus ; le nom et la note se modifient encore."
+      "locked": "Dès qu'un résultat compte, le type du WOD, ses réglages, ses exercices et son jour ne changent plus ; le nom et la note se modifient encore."
     },
     "delete": {
       "button": "Supprimer le WOD",
-      "title": "Supprimer ce WOD ?",
+      "title": "Supprimer ce WOD ?",
       "message": "Il disparaît du programme de tous les participants. C'est définitif.",
-      "scored": "Un résultat de ce WOD compte déjà : le WOD ne se supprime plus.",
-      "wod_scored": "Un résultat de ce WOD compte déjà : il ne se supprime plus.",
-      "week_locked": "La semaine de ce WOD est terminée : il ne se supprime plus."
+      "scored": "Un résultat de ce WOD compte déjà : le WOD ne se supprime plus.",
+      "wod_scored": "Un résultat de ce WOD compte déjà : il ne se supprime plus.",
+      "week_locked": "La semaine de ce WOD est terminée : il ne se supprime plus."
     },
     "leave": {
       "title": "Quitter la saisie du WOD ?",
@@ -584,19 +584,19 @@
     "empty": "Pas de WOD cette semaine.",
     "noScore": "Saisis le résultat de chaque WOD coché, ou décoche-le.",
     "carried": "déjà saisi dans ta séance du {{start}}",
-    "weekLocked": "La semaine de cette date est terminée dans ce défi : la séance ne peut plus y être enregistrée. Vérifie la date de début.",
+    "weekLocked": "La semaine de cette date est terminée dans ce défi : la séance ne peut plus y être enregistrée. Vérifie la date de début.",
     "resultLevel": "Rx ou Scaled",
     "result": {
       "max": { "value": "Valeur" },
       "amrap": { "rounds": "Tours", "reps": "Reps du tour entamé", "maxReps": "Reps" },
       "for_time": {
-        "minutes": "Temps : minutes",
-        "seconds": "Temps : secondes",
+        "minutes": "Temps : minutes",
+        "seconds": "Temps : secondes",
         "reps": "Reps faites au cap"
       },
       "cumulative_time": {
-        "minutes": "Temps cumulé : minutes",
-        "seconds": "Temps cumulé : secondes"
+        "minutes": "Temps cumulé : minutes",
+        "seconds": "Temps cumulé : secondes"
       },
       "death_by": { "rounds": "Minutes réussies", "reps": "Reps de la minute ratée" },
       "max_reps": { "reps": "Reps du second mouvement" },

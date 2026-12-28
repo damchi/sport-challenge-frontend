@@ -1675,7 +1675,9 @@ describe('WodCreate', () => {
       );
       expect(within(group).getAllByRole('radio')).toEqual(variants);
       variants.forEach((variant) => expect(variant).not.toBeChecked());
-      expect(variants[1]).toHaveAccessibleDescription(/^Minute 1 : 1 rep, minute 2 : 2 reps/);
+      expect(variants[1]).toHaveAccessibleDescription(
+        /^Minute 1\u00a0: 1 rep, minute 2\u00a0: 2 reps/,
+      );
       publish();
       await waitFor(() => expect(group).toHaveAccessibleDescription('Choisis la variante.'));
       expect(variants[0]).toHaveFocus();

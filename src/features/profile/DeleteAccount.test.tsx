@@ -39,7 +39,7 @@ function deleteAnswers(answer: () => Response) {
 
 function openConfirmation() {
   fireEvent.click(screen.getByRole('button', { name: 'Supprimer mon compte' }));
-  return within(screen.getByRole('dialog', { name: 'Supprimer ton compte ?' }));
+  return within(screen.getByRole('dialog', { name: 'Supprimer ton compte\u00a0?' }));
 }
 
 function confirmDeletion() {
@@ -58,9 +58,9 @@ describe('DeleteAccount', () => {
     const consequences = within(document.getElementById(description) ?? document.body);
     expect(consequences.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Tu abandonnes tous tes défis, et tes activités sont effacées.',
-      'Ton profil est anonymisé : prénom, nom, pseudo et courriel sont effacés.',
-      'Ton compte de connexion est supprimé : tu ne pourras plus te connecter avec.',
-      "C'est définitif : rien ne pourra être récupéré.",
+      'Ton profil est anonymisé\u00a0: prénom, nom, pseudo et courriel sont effacés.',
+      'Ton compte de connexion est supprimé\u00a0: tu ne pourras plus te connecter avec.',
+      "C'est définitif\u00a0: rien ne pourra être récupéré.",
     ]);
     const confirm = dialog.getByRole('button', { name: 'Supprimer mon compte' });
     expect(confirm).toHaveAttribute('aria-disabled', 'true');

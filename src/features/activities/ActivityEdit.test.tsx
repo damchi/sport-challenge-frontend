@@ -452,7 +452,11 @@ describe('ActivityEdit', () => {
       }
 
       it.each([
-        [forTime, { time_seconds: 425 }, { 'Temps : minutes': '7', 'Temps : secondes': '5' }],
+        [
+          forTime,
+          { time_seconds: 425 },
+          { 'Temps\u00a0: minutes': '7', 'Temps\u00a0: secondes': '5' },
+        ],
         [forTime, { reps: 92 }, { 'Reps faites au cap': '92' }],
         [amrap, { rounds: 5, reps: 25 }, { Tours: '5', 'Reps du tour entamé': '25' }],
         [tabata, { reps: 0 }, { 'Total des 8 intervalles': '0' }],
