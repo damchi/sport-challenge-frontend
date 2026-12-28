@@ -1,18 +1,29 @@
 import { render, screen } from '@testing-library/react';
 import i18n from 'i18next';
-import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
+import { queryKeys } from '../api/queryKeys';
+import { mockMe } from '../mocks/handlers';
+import { AppProviders } from '../test/AppProviders';
+import { createFakeAuth } from '../test/fakeAuth';
+import { createTestQueryClient } from '../test/render';
 import { MainNav } from './MainNav';
 
-function renderAt(path: string) {
+function renderAt(path: string, isAdmin = false) {
+  // The profile gate above has loaded it: not read again.
+  const queryClient = createTestQueryClient();
+  queryClient.setQueryDefaults(queryKeys.me, { staleTime: Infinity });
+  queryClient.setQueryData(queryKeys.me, { ...mockMe, is_admin: isAdmin });
   const router = createMemoryRouter([{ path: '*', element: <MainNav /> }], {
     initialEntries: [path],
   });
   render(
-    <I18nextProvider i18n={i18n}>
+    <AppProviders
+      auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}
+      queryClient={queryClient}
+    >
       <RouterProvider router={router} />
-    </I18nextProvider>,
+    </AppProviders>,
   );
 }
 
@@ -33,11 +44,19 @@ describe('MainNav', () => {
     ['/activities/new', 'nav.activities'],
     ['/activities/a1/edit', 'nav.activities'],
     ['/me', 'nav.profile'],
-    ['/admin', 'nav.profile'],
-    ['/admin/users/u1', 'nav.profile'],
   ])('marks one tab as the current page on %s', (path, labelKey) => {
     renderAt(path);
     expect(activeTab()).toEqual([i18n.t(labelKey)]);
+  });
+
+  it.each(['/admin', '/admin/users/u1'])('marks the profile tab on %s for an admin', (path) => {
+    renderAt(path, true);
+    expect(activeTab()).toEqual([i18n.t('nav.profile')]);
+  });
+
+  it.each(['/admin', '/admin/users/u1'])('marks no tab on %s for anyone else', (path) => {
+    renderAt(path);
+    expect(activeTab()).toEqual([]);
   });
 
   it.each(['/invite', '/challengesx', '/unknown'])('marks no tab on %s', (path) => {

@@ -550,7 +550,8 @@ Activités et Profil), icône au-dessus du libellé. Onglet actif en
 pages qui en dépendent : **Défis** sur la page d'un défi (et ses sections) et
 sur la création d'un défi, **Activités** sur l'ajout et la modification d'une
 activité, **Profil** sur la section d'administration, qu'on ouvre depuis le
-profil (décision du 2026-11-26, SC-WEB-123). Dans un
+profil (décision du 2026-11-26, SC-WEB-123) ; pour un compte qui n'est pas
+admin, la page y est introuvable et aucun onglet n'est actif. Dans un
 `<nav aria-label="Navigation principale">`.
 
 ✅ **Web** (à partir de `md`) : la même barre passe en haut de page, icône à
