@@ -5,6 +5,7 @@ import { useChallenges } from '../../api/hooks/useChallenges';
 import { useFetchAllPages } from '../../api/hooks/useFetchAllPages';
 import { LoadMore } from '../../components/LoadMore';
 import { PageSizeChoice } from '../../components/PageSizeChoice';
+import { SEGMENT_OFF, SEGMENT_ON } from '../../components/segment';
 import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
@@ -21,8 +22,6 @@ import { useNow } from '../../lib/useNow';
 import { ChallengeCard } from './ChallengeCard';
 
 const SEGMENT = 'h-11 flex-1 rounded-tab text-sm font-semibold';
-const SEGMENT_ON = 'bg-segment-active text-ink shadow-segment';
-const SEGMENT_OFF = 'text-muted hover-ink';
 
 const CHIP =
   'flex h-11 shrink-0 items-center gap-2 rounded-full border pr-2 pl-4 text-sm font-bold';

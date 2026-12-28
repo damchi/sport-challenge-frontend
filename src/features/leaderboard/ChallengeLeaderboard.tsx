@@ -16,6 +16,7 @@ import { useMe } from '../../api/hooks/useMe';
 import { LoadMore } from '../../components/LoadMore';
 import { PageSizeChoice } from '../../components/PageSizeChoice';
 import { Segmented } from '../../components/Segmented';
+import { SEGMENT_OFF, SEGMENT_ON } from '../../components/segment';
 import { EmptyState } from '../../components/states/EmptyState';
 import { ErrorState } from '../../components/states/ErrorState';
 import { LoadingState } from '../../components/states/LoadingState';
@@ -53,8 +54,6 @@ import { hasWeeks } from './weeksCategory';
 
 const SEGMENT =
   'min-h-11 min-w-fit flex-1 rounded-tab px-2 py-1 text-sm leading-tight font-semibold';
-const SEGMENT_ON = 'bg-segment-active text-ink shadow-segment';
-const SEGMENT_OFF = 'text-muted hover-ink';
 
 /**
  * Leaderboard tab of a challenge: one ranking at a time, the overall one (by
