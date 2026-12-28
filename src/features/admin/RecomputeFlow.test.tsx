@@ -149,7 +149,7 @@ describe('RecomputeFlow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     const dialog = screen.getByRole('dialog', { name: 'Confirmer la restauration' });
     expect(dialog).toHaveAccessibleDescription(
-      'Restaurer « Défi 1 » : Supprimé le 18 nov. 1 défi recalculé : Défi 1',
+      'Restaurer « Défi 1 »\u00a0: Supprimé le 18 nov. 1 défi recalculé\u00a0: Défi 1',
     );
     giveReason('Supprimé par erreur');
 

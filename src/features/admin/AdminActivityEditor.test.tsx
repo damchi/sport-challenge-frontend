@@ -981,7 +981,7 @@ describe('AdminActivityEditor', () => {
 
     void router.navigate(`/admin/users/${marie.id}`);
     const leave = await screen.findByRole('dialog', {
-      name: 'Quitter sans appliquer le changement ?',
+      name: 'Quitter sans appliquer le changement\u00a0?',
     });
     fireEvent.click(within(leave).getByRole('button', { name: 'Rester' }));
     await waitFor(() => expect(leave).not.toBeVisible());
@@ -990,7 +990,7 @@ describe('AdminActivityEditor', () => {
     void router.navigate(`/admin/users/${marie.id}`);
     fireEvent.click(
       within(
-        await screen.findByRole('dialog', { name: 'Quitter sans appliquer le changement ?' }),
+        await screen.findByRole('dialog', { name: 'Quitter sans appliquer le changement\u00a0?' }),
       ).getByRole('button', { name: 'Quitter' }),
     );
     expect(await screen.findByText('Fiche du compte')).toBeInTheDocument();

@@ -44,7 +44,7 @@
         "purge-deleted-subjects": "Purge des comptes supprimés"
       }
     },
-    "version": "Version de l'API : {{version}} ({{commit}})"
+    "version": "Version de l'API : {{version}} ({{commit}})"
   },
   "challenges": {
     "listLabel": "Tous les défis",
@@ -92,7 +92,7 @@
       "frozenAt": "Figés le {{date}}",
       "notFrozen": "Pas encore figés",
       "open": "Voir la page du défi",
-      "zone": "Heures du défi : {{zone}}.",
+      "zone": "Heures du défi : {{zone}}.",
       "settings": "Réglages"
     },
     "weeks": {
@@ -133,7 +133,7 @@
       "title": "Dernières actions admin",
       "empty": "Aucune action admin sur ce défi.",
       "by": "{{date}} · {{name}}",
-      "reason": "Motif : {{reason}}",
+      "reason": "Motif : {{reason}}",
       "journal": "Tout le journal du défi"
     }
   },
@@ -239,13 +239,13 @@
   "reason": {
     "label": "Motif",
     "hint": "De {{min}} à {{max}} caractères. Il est gardé dans le journal.",
-    "privacy": "Ne nomme personne : ni nom, ni pseudo, ni courriel.",
+    "privacy": "Ne nomme personne : ni nom, ni pseudo, ni courriel.",
     "count": "{{count}} / {{max}}",
     "cancel": "Annuler",
     "short": "Le motif doit faire au moins {{min}} caractères.",
     "long": "Le motif ne peut pas dépasser {{max}} caractères.",
     "characters": "Le motif contient un caractère invisible. Retire-le.",
-    "serverInvalid": "Motif refusé : écris de {{min}} à {{max}} caractères, sans caractère invisible."
+    "serverInvalid": "Motif refusé : écris de {{min}} à {{max}} caractères, sans caractère invisible."
   },
   "journal": {
     "listLabel": "Journal des actions admin",
@@ -280,8 +280,8 @@
     },
     "values": {
       "show": "Voir les valeurs",
-      "before": "Avant :",
-      "after": "Après :",
+      "before": "Avant :",
+      "after": "Après :",
       "none": "aucune"
     },
     "empty": {
@@ -291,22 +291,22 @@
     "clearFilters": "Effacer les filtres"
   },
   "leave": {
-    "title": "Quitter sans appliquer le changement ?",
-    "message": "Le changement n'est pas appliqué : il sera perdu.",
+    "title": "Quitter sans appliquer le changement ?",
+    "message": "Le changement n'est pas appliqué : il sera perdu.",
     "confirm": "Quitter",
     "cancel": "Rester"
   },
   "recompute": {
     "none": "Cette modification ne touche aucun classement.",
-    "noBefore": "Pas de classement avant : le défi est supprimé.",
-    "noAfter": "Pas de classement après : le défi sera supprimé.",
+    "noBefore": "Pas de classement avant : le défi est supprimé.",
+    "noAfter": "Pas de classement après : le défi sera supprimé.",
     "participant": "Participant",
     "rank": "Rang",
     "before": "Avant",
     "after": "Après",
     "absent": "Pas dans le classement",
-    "up": "Monte :",
-    "down": "Descend :",
+    "up": "Monte :",
+    "down": "Descend :",
     "to": "à",
     "nothing": "Aucun rang ni aucune valeur ne change.",
     "others": "Les autres rangs ne bougent pas.",
@@ -314,13 +314,13 @@
     "week": "Semaine",
     "provisional": "Provisoire",
     "elimination": {
-      "removed": "Élimination : {{name}} n'est plus éliminé en semaine {{week}}.",
-      "given": "Élimination : {{name}} est éliminé en semaine {{week}}.",
-      "moved": "Élimination : {{name}} est éliminé en semaine {{week}} au lieu de la semaine {{was}}.",
-      "was": "Distance faite : {{done}} pour un minimum de {{required}}.",
+      "removed": "Élimination : {{name}} n'est plus éliminé en semaine {{week}}.",
+      "given": "Élimination : {{name}} est éliminé en semaine {{week}}.",
+      "moved": "Élimination : {{name}} est éliminé en semaine {{week}} au lieu de la semaine {{was}}.",
+      "was": "Distance faite : {{done}} pour un minimum de {{required}}.",
       "done": "{{done}} pour un minimum de {{required}}.",
-      "kept": "Élimination : {{name}} reste éliminé en semaine {{week}}.",
-      "changed": "Avant : {{before}} Après : {{after}}"
+      "kept": "Élimination : {{name}} reste éliminé en semaine {{week}}.",
+      "changed": "Avant : {{before}} Après : {{after}}"
     },
     "title": "Aperçu des changements",
     "edit": "Modifier la saisie",
@@ -332,18 +332,18 @@
     "nothingSaved": "Rien n'est enregistré avant ta confirmation.",
     "back": "Retour",
     "continue": "Continuer",
-    "summary": "{{title}} : {{details}}",
-    "touched_one": "{{count}} défi recalculé :",
-    "touched_many": "{{count}} défis recalculés :",
-    "touched_other": "{{count}} défis recalculés :",
-    "in": "Entre dans le classement :",
-    "out": "Sort du classement :"
+    "summary": "{{title}} : {{details}}",
+    "touched_one": "{{count}} défi recalculé :",
+    "touched_many": "{{count}} défis recalculés :",
+    "touched_other": "{{count}} défis recalculés :",
+    "in": "Entre dans le classement :",
+    "out": "Sort du classement :"
   },
   "settings": {
     "edit": "Modifier les réglages",
     "title": "Modifier les réglages",
     "back": "Fiche du défi",
-    "deleted": "Ce défi est supprimé : restaure-le avant de changer ses réglages.",
+    "deleted": "Ce défi est supprimé : restaure-le avant de changer ses réglages.",
     "warning": {
       "upcoming": "<b>Ce défi est à venir, et ces réglages sont figés pour ses participants.</b> En les changeant, tu recalcules ses classements.",
       "ongoing": "<b>Ce défi est en cours, et ces réglages sont figés pour ses participants.</b> En les changeant, tu recalcules ses classements.",
@@ -359,17 +359,17 @@
     "changes_other": "{{count}} changements",
     "noChange": "Aucun changement pour l'instant.",
     "to": "devient",
-    "row": "{{label}} : {{before}} → {{after}}",
-    "rowChanged": "{{label}} : modifié",
+    "row": "{{label}} : {{before}} → {{after}}",
+    "rowChanged": "{{label}} : modifié",
     "previewNote": "L'aperçu montre les semaines rejugées et les classements avant et après, avant toute validation.",
     "cancel": "Annuler",
     "preview": "Voir l'aperçu",
     "previewBusy": "Préparation de l'aperçu…",
-    "change": "Modifier les réglages de « {{title}} »",
+    "change": "Modifier les réglages de « {{title}} »",
     "reasonTitle": "Confirmer la modification des réglages",
     "confirm": "Confirmer la modification",
     "changed": "Modifié",
-    "changedFrom": "Modifié · avant : {{before}}",
+    "changedFrom": "Modifié · avant : {{before}}",
     "empty": "vide",
     "weeks_one": "{{count}} semaine",
     "weeks_many": "{{count}} semaines",
@@ -377,12 +377,12 @@
     "minutes": "{{count}} min",
     "minSession": "Durée minimale d'une séance",
     "serverInvalid": "Valeur refusée. Vérifie-la, puis relance l'aperçu.",
-    "bounds": "Les bornes ne changent pas : {{minWeeks}} à {{maxWeeks}} semaines.",
-    "invalid": "Un champ est refusé : corrige-le, puis relance l'aperçu.",
+    "bounds": "Les bornes ne changent pas : {{minWeeks}} à {{maxWeeks}} semaines.",
+    "invalid": "Un champ est refusé : corrige-le, puis relance l'aperçu.",
     "fixedTimeZone": "Le fuseau d'un défi CrossFit ne se change pas.",
     "fixedCategories": "Le sport de référence et les catégories d'un défi CrossFit ne se changent pas.",
     "errors": {
-      "wod_outside_challenge": "Un WOD se retrouverait hors du défi avec cette durée ou ce premier jour : supprime-le ou déplace-le d'abord, puis relance l'aperçu.",
+      "wod_outside_challenge": "Un WOD se retrouverait hors du défi avec cette durée ou ce premier jour : supprime-le ou déplace-le d'abord, puis relance l'aperçu.",
       "wod_session_separated": "Avec ce premier jour, une séance ne serait plus dans la même semaine que le WOD dont elle porte un score : choisis un autre premier jour, puis relance l'aperçu.",
       "no_creator": "Avec ces réglages, ce défi serait à venir ou en cours sans aucun créateur : nomme d'abord un créateur depuis la fiche du défi, puis refais ces changements."
     }
@@ -409,9 +409,9 @@
     "menu": "Modifications pour {{name}}",
     "account": "Voir sa fiche",
     "help": {
-      "exclude": "Exclu, il est éliminé de toutes les catégories et affiché « a abandonné ». Tu pourras le réintégrer.",
-      "excludeCreator": "Exclu, il est éliminé de toutes les catégories et affiché « a abandonné », mais garde son rôle de créateur : retire-le à part. Tu pourras le réintégrer.",
-      "reinstate": "Réintégré, il redevient actif : les semaines déjà verrouillées sont jugées de nouveau avec lui.",
+      "exclude": "Exclu, il est éliminé de toutes les catégories et affiché « a abandonné ». Tu pourras le réintégrer.",
+      "excludeCreator": "Exclu, il est éliminé de toutes les catégories et affiché « a abandonné », mais garde son rôle de créateur : retire-le à part. Tu pourras le réintégrer.",
+      "reinstate": "Réintégré, il redevient actif : les semaines déjà verrouillées sont jugées de nouveau avec lui.",
       "division": "La division sert aux classements du WOD de ce défi. L'actuelle n'est pas affichée ici, et celle du profil du compte ne change pas."
     },
     "search": {
@@ -474,9 +474,9 @@
     },
     "errors": {
       "already_participant": "Ce compte participe déjà à ce défi.",
-      "participation_abandoned": "Ce compte a abandonné ce défi ou en a été exclu : réintègre-le depuis la liste des participants.",
-      "profile_incomplete": "Le profil de ce compte est incomplet : il ne peut rejoindre aucun défi. Complète-le depuis la fiche du compte.",
-      "profile_incomplete_fields": "Il manque {{fields, profileFields}} au profil de ce compte : complète-le depuis la fiche du compte, puis ajoute le compte.",
+      "participation_abandoned": "Ce compte a abandonné ce défi ou en a été exclu : réintègre-le depuis la liste des participants.",
+      "profile_incomplete": "Le profil de ce compte est incomplet : il ne peut rejoindre aucun défi. Complète-le depuis la fiche du compte.",
+      "profile_incomplete_fields": "Il manque {{fields, profileFields}} au profil de ce compte : complète-le depuis la fiche du compte, puis ajoute le compte.",
       "not_active_participant": "Ce compte ne participe pas à ce défi.",
       "last_creator": "C'est le dernier créateur du défi : nomme d'abord un autre créateur.",
       "not_found": "Ce compte ne participe plus à ce défi.",

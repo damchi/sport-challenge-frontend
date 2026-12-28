@@ -193,7 +193,7 @@ describe('AdminChallengeSettings', () => {
     const dialog = screen.getByRole('dialog', { name: 'Confirmer la modification des réglages' });
     // The distances keep their non-breaking space.
     expect(dialog).toHaveAccessibleDescription(
-      /^Modifier les réglages de « Défi 1 » : Hausse minimale d'une semaine à l'autre : 2\skm → 3\skm$/,
+      /^Modifier les réglages de «\u00a0Défi 1\u00a0»\u00a0: Hausse minimale d'une semaine à l'autre\u00a0: 2\skm → 3\skm$/,
     );
     fireEvent.change(within(dialog).getByRole('textbox', { name: 'Motif' }), {
       target: { value: 'Mauvais incrément à la création' },
@@ -228,7 +228,7 @@ describe('AdminChallengeSettings', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Annuler' }));
 
     const dialog = await screen.findByRole('dialog', {
-      name: 'Quitter sans appliquer le changement ?',
+      name: 'Quitter sans appliquer le changement\u00a0?',
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Rester' }));
 
@@ -239,7 +239,7 @@ describe('AdminChallengeSettings', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Défi 1' }));
     fireEvent.click(
       within(
-        await screen.findByRole('dialog', { name: 'Quitter sans appliquer le changement ?' }),
+        await screen.findByRole('dialog', { name: 'Quitter sans appliquer le changement\u00a0?' }),
       ).getByRole('button', { name: 'Quitter' }),
     );
     expect(await screen.findByText('Fiche du défi')).toBeInTheDocument();
@@ -265,7 +265,7 @@ describe('AdminChallengeSettings', () => {
 
     void router.navigate('/admin/challenges');
     const leave = await screen.findByRole('dialog', {
-      name: 'Quitter sans appliquer le changement ?',
+      name: 'Quitter sans appliquer le changement\u00a0?',
     });
     fireEvent.click(within(leave).getByRole('button', { name: 'Rester' }));
     await waitFor(() => expect(leave).not.toBeVisible());
@@ -273,7 +273,7 @@ describe('AdminChallengeSettings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     void router.navigate('/admin/challenges');
     expect(
-      await screen.findByRole('dialog', { name: 'Quitter sans appliquer le changement ?' }),
+      await screen.findByRole('dialog', { name: 'Quitter sans appliquer le changement\u00a0?' }),
     ).toBeVisible();
     expect(router.state.location.pathname).toBe(`/admin/challenges/${first.id}/settings`);
   });
