@@ -7,8 +7,7 @@ import { answerLeaderboard, type FullRanking } from './leaderboard';
 // Mock handlers shared by the tests (src/mocks/server.ts) and the development
 // mocks (VITE_MOCKS=true). Each ticket adds the routes it uses, typed by the
 // contract. A handler that needs the date reads `new Date()`: its tests fix it
-// with vi.setSystemTime, never the real clock (the first such handler adds
-// that test).
+// with vi.setSystemTime, never the real clock.
 
 type SportList = components['schemas']['SportList'];
 type ExerciseList = components['schemas']['ExerciseList'];
@@ -1437,7 +1436,7 @@ export const handlers = [
   }),
   // A session that counts in no challenge: no lock.
   http.get('*/api/v1/me/activities/lock', () => new HttpResponse(null, { status: 204 })),
-  // The current week of the real clock (the mock activities may be older).
+  // The current week of the clock (the mock activities may be older).
   http.get('*/api/v1/me/activities/summary', ({ request }) => {
     const timeZone = new URL(request.url).searchParams.get('tz') ?? 'UTC';
     const monday = mondayOf(localDate(new Date(), timeZone));

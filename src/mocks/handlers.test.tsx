@@ -122,6 +122,27 @@ describe('the sports mock', () => {
   });
 });
 
+describe('the activity summary mock', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    // The week of the latest activity, then one with none.
+    ['2026-11-19T15:00:00Z', '2026-11-16T05:00:00Z', 4],
+    ['2026-12-02T15:00:00Z', '2026-11-30T05:00:00Z', 0],
+  ])('sums up at %s the week that starts at %s', async (now, startsAt, sessions) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(now));
+
+    const { data } = await createApiClient({
+      baseUrl: 'https://api.test',
+      session: signedOut,
+    }).GET('/api/v1/me/activities/summary', { params: { query: { tz: 'America/Montreal' } } });
+
+    expect(new Date(data?.current_week.starts_at ?? '')).toEqual(new Date(startsAt));
+    expect(data?.current_week.sessions).toBe(sessions);
+  });
+});
+
 describe('the leaderboard mock', () => {
   const leaderboard = async (query: {
     category?: 'overall' | 'cumulative_time';
