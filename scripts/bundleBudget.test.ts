@@ -86,6 +86,16 @@ describe('overBudget', () => {
     ]);
   });
 
+  it('counts texts index.html already loads once', () => {
+    const assets: Asset[] = [
+      { path: '/assets/index-a.js', gzipBytes: 81_000 },
+      { path: '/assets/fr-g.js', gzipBytes: 10_000 },
+      { path: '/assets/en-h.js', gzipBytes: 9_000 },
+      { path: '/assets/AdminPage-f.js', gzipBytes: 1_000 },
+    ];
+    expect(overBudget(assets, new Set([...initial, '/assets/fr-g.js']), budget)).toEqual([]);
+  });
+
   it('fails when index.html loads no script', () => {
     expect(overBudget([], new Set(), budget)).toEqual(['index.html loads no script']);
   });

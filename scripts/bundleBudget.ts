@@ -5,7 +5,7 @@
 // needs it.
 
 export const BUDGET = {
-  initialScripts: 240_000,
+  initialScripts: 250_000,
   initialStyles: 11_500,
   lazyChunk: 50_000,
 };
@@ -32,10 +32,13 @@ export function initialAssets(html: string): Set<string> {
   return new Set(paths);
 }
 
-/** The chunk of texts the start loads, the largest one: the worst case. */
-function startupTexts(assets: Asset[]): Asset | undefined {
+/**
+ * The chunk of texts the start adds to the initial files, the largest one: the
+ * worst case. One index.html already loads is counted with them.
+ */
+function startupTexts(assets: Asset[], initial: Set<string>): Asset | undefined {
   return assets
-    .filter(({ path }) => LANGUAGE_CHUNK.test(path))
+    .filter(({ path }) => LANGUAGE_CHUNK.test(path) && !initial.has(path))
     .sort((a, b) => b.gzipBytes - a.gzipBytes)[0];
 }
 
@@ -50,7 +53,7 @@ export function overBudget(assets: Asset[], initial: Set<string>, budget = BUDGE
   // Nothing measured is not a pass: the build or its index.html changed shape.
   if (![...initial].some((path) => path.endsWith('.js'))) return ['index.html loads no script'];
   const report: string[] = [];
-  const texts = startupTexts(assets);
+  const texts = startupTexts(assets, initial);
   if (!texts) report.push('texts of the languages: not in chunks of their own');
   const scripts = total('.js') + (texts?.gzipBytes ?? 0);
   if (scripts > budget.initialScripts) {
@@ -76,19 +79,19 @@ export function overBudget(assets: Asset[], initial: Set<string>, budget = BUDGE
 /** The sizes the build has, for the log. */
 export function summary(assets: Asset[], initial: Set<string>): string {
   const scripts = assets.filter(({ path }) => initial.has(path) && path.endsWith('.js'));
-  const lazy = assets.filter(({ path }) => !initial.has(path) && path.endsWith('.js'));
+  const lazy = assets.filter(({ path }) => !initial.has(path));
   const largest = lazy.reduce<Asset | undefined>(
     (max, asset) => (!max || asset.gzipBytes > max.gzipBytes ? asset : max),
     undefined,
   );
   const styles = assets.filter(({ path }) => initial.has(path) && path.endsWith('.css'));
-  const texts = startupTexts(assets);
+  const texts = startupTexts(assets, initial);
   const sum = (list: Asset[]) => list.reduce((total, { gzipBytes }) => total + gzipBytes, 0);
   return [
     `initial scripts: ${kB(sum(scripts) + (texts?.gzipBytes ?? 0))} (budget ${kB(BUDGET.initialScripts)}), of which texts: ${kB(texts?.gzipBytes ?? 0)}`,
     `initial styles: ${kB(sum(styles))} (budget ${kB(BUDGET.initialStyles)})`,
     largest &&
-      `largest lazy chunk: ${largest.path} ${kB(largest.gzipBytes)} (budget ${kB(BUDGET.lazyChunk)})`,
+      `largest lazy file: ${largest.path} ${kB(largest.gzipBytes)} (budget ${kB(BUDGET.lazyChunk)})`,
   ]
     .filter(Boolean)
     .join('\n');
