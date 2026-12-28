@@ -7,6 +7,7 @@ import { mockChallengeDetail, mockChallenges, mockMe } from '../../../mocks/hand
 import { server } from '../../../mocks/server';
 import { routes } from '../../../routes/routes';
 import { AppProviders } from '../../../test/AppProviders';
+import { deviceIn } from '../../../test/deviceIn';
 import { createFakeAuth } from '../../../test/fakeAuth';
 
 const found = mockChallenges[1];
@@ -47,12 +48,7 @@ function answer(detail: Partial<ChallengeDetail> = {}) {
 }
 
 function renderAt(path: InitialEntry, deviceTimeZone = 'America/Montreal') {
-  const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-    this: Intl.DateTimeFormat,
-  ) {
-    return { ...resolved.call(this), timeZone: deviceTimeZone };
-  });
+  deviceIn(deviceTimeZone);
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>

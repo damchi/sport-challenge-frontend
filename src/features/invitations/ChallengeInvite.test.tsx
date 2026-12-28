@@ -5,6 +5,7 @@ import type { ChallengeDetail } from '../../api/hooks/useChallenges';
 import { mockChallengeDetail, mockChallenges } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
 import { AppProviders } from '../../test/AppProviders';
+import { deviceIn } from '../../test/deviceIn';
 import { createFakeAuth } from '../../test/fakeAuth';
 import { ChallengeInvite } from './ChallengeInvite';
 
@@ -34,12 +35,7 @@ function renderInvite(
   now = beforeDeadline,
   deviceTimeZone = 'America/Montreal',
 ) {
-  const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-    this: Intl.DateTimeFormat,
-  ) {
-    return { ...resolved.call(this), timeZone: deviceTimeZone };
-  });
+  deviceIn(deviceTimeZone);
   render(
     <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>
       <ChallengeInvite challenge={{ ...base, ...detail }} now={now} />
