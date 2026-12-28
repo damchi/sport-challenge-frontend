@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { createApiClient } from '../api/client';
 import type { ChallengeCreate } from '../api/hooks/useChallenges';
-import { mockMe, mockRideChallengeId } from './handlers';
+import { mockChallenges, mockMe, mockParticipants, mockRideChallengeId } from './handlers';
 import { server } from './server';
 import { createTestQueryClient, renderWithProviders } from '../test/render';
 
@@ -176,5 +176,29 @@ describe('the leaderboard mock', () => {
 
     expect(data?.categories.map((category) => category.type)).toEqual(['cumulative_time']);
     expect(data?.overall).toBeNull();
+  });
+});
+
+describe('the activities of a challenge mock', () => {
+  it('keeps every activity in the weeks of the challenge', async () => {
+    const client = createApiClient({ baseUrl: 'https://api.test', session: signedOut });
+    const [challenge] = mockChallenges;
+    const [participant] = mockParticipants;
+    if (!challenge || !participant) throw new Error('No mock challenge or participant');
+    const path = { challengeId: challenge.id };
+    const query = { limit: 100 };
+    const everyone = await client.GET('/api/v1/challenges/{challengeId}/activities', {
+      params: { path, query },
+    });
+    const one = await client.GET(
+      '/api/v1/challenges/{challengeId}/participants/{userId}/activities',
+      { params: { path: { ...path, userId: participant.user_id }, query } },
+    );
+
+    for (const { data } of [everyone, one]) {
+      const weeks = new Set(data?.items.map(({ week }) => week));
+      expect([...weeks].sort()).toEqual([1, 2, 3]);
+      expect(Math.max(...weeks)).toBeLessThanOrEqual(challenge.week_count);
+    }
   });
 });

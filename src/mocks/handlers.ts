@@ -688,9 +688,12 @@ export const mockActivities: Activity[] = Array.from({ length: 24 }, (_, index) 
   };
 });
 
-/** The week of the challenge of the mock activity at `index`: two per week, the oldest in week 1. */
+/**
+ * The week of the challenge of the mock activity at `index`: eight per week,
+ * the oldest in week 1, the latest in week 3, the current one of 4.
+ */
 function mockActivityWeek(index: number): number {
-  return Math.ceil((mockActivities.length - index) / 2);
+  return Math.ceil((mockActivities.length - index) / 8);
 }
 
 /** The token of the link the mocks create, and the challenge it leads to (private, upcoming). */
@@ -1105,8 +1108,8 @@ export const handlers = [
     },
   ),
   // Every challenge shows the mock activities, each from a participant in
-  // turn, two per week of the challenge (the oldest in week 1); the cursor is
-  // the index of the next one.
+  // turn, eight per week of the challenge (the oldest in week 1); the cursor
+  // is the index of the next one.
   http.get('*/api/v1/challenges/:challengeId/activities', ({ params, request }) => {
     if (!mockChallenges.some((challenge) => challenge.id === params.challengeId)) {
       const body: ApiErrorBody = {
