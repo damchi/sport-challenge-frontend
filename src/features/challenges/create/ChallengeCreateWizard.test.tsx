@@ -726,7 +726,7 @@ describe('ChallengeCreateWizard', () => {
       }
     });
 
-    it('adds the total distance without settings: every km counts as one', async () => {
+    it('adds the total distance without settings', async () => {
       renderWizard();
       await fillInfoStep();
       await fillDurationStep();

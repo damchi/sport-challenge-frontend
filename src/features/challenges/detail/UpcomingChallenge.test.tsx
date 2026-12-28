@@ -331,7 +331,7 @@ describe('UpcomingChallenge', () => {
     for (const text of expected.texts) expect(howToWin.getByText(text)).toBeInTheDocument();
   });
 
-  it('gives the frozen settings of the categories, without distance factors', async () => {
+  it('gives the frozen settings of the categories, with the distance factor of the ride', async () => {
     answer();
     renderAt(`/challenges/${id}`);
 
@@ -344,7 +344,9 @@ describe('UpcomingChallenge', () => {
         'Top 10 de chaque semaine et critère : 25, 18, 15, 12, 10, 8, 6, 4, 2 et 1 point',
       ),
     ).toBeInTheDocument();
-    expect(within(howToWin).queryByText(/×0,3/)).not.toBeInTheDocument();
+    expect(
+      await within(howToWin).findByText(/1 km de vélo compte pour 0,3.km\./),
+    ).toBeInTheDocument();
   });
 
   it('shows the details, without distance factors', async () => {

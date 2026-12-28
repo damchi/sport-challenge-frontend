@@ -8,9 +8,9 @@ const CARD = 'rounded-card border border-border bg-surface p-4 lg:p-5';
 
 /**
  * « Détails »: period, duration (the server's week_count), time zone,
- * visibility, who invites and the reference sport. No distance factor is
- * shown: every km counts as one km, whatever the sport. `children` (the
- * sections of a started challenge) come first, under the title.
+ * visibility, who invites and the reference sport. The distance factors are
+ * said with the total distance (`useCategoryExplanation`), not here. `children`
+ * (the sections of a started challenge) come first, under the title.
  */
 export function ChallengeDetails({
   challenge,

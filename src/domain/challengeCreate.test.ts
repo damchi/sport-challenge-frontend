@@ -377,7 +377,7 @@ describe('challengeCreateRequest', () => {
     ).toEqual({ criteria: ['longest_duration'], podium: 5, min_session_minutes: 20 });
   });
 
-  it('sends the longest session by distance alone, every km counting as one', () => {
+  it('sends the longest session by distance alone, without distance factors', () => {
     const values = {
       ...VALUES,
       cumulative_distance: false,
