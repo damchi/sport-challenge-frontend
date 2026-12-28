@@ -1,0 +1,26 @@
+# Weekly updates of the packages and of the actions pinned by SHA. The pull
+# requests target the default branch and are merged by hand; Claude does not
+# review them (claude-review.yml).
+version: 2
+updates:
+  - package-ecosystem: npm
+    # The app, then the Firebase CLI of the deploy workflow, locked on its own.
+    directories: ['/', '/ci/firebase']
+    schedule:
+      interval: weekly
+    # A version just out may be a compromised one. Security updates, once turned on
+    # in the repository settings, do not wait.
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        update-types: [minor, patch]
