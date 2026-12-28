@@ -141,7 +141,7 @@ Le thème sombre redéfinit les mêmes tokens (colonne « Sombre » ci-dessus,
 `src/styles/tokens.css`) ; aucun composant ne teste le thème lui-même, et la
 mise en page ne change pas, en mobile comme en web. Par défaut, l'application
 suit le réglage de l'appareil (`prefers-color-scheme: dark`) ; le choix manuel
-viendra avec la coque de l'application (ticket SC-WEB-019). Les maquettes
+(Système, Clair, Sombre) est dans l'onglet Profil. Les maquettes
 `*-sombre.png` montrent les mêmes écrans avec les tokens sombres ; il n'y a
 pas de maquette web sombre, les mêmes tokens s'appliquent.
 

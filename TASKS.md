@@ -25,7 +25,7 @@ Correspondance avec les anciens statuts :
 | Bloqué | étiquette `blocked` |
 | À valider | étiquette `needs-decision` |
 
-Épopée, type, phase et points sont des étiquettes (`E1`, `type:story`, `phase:1`, `points:3`). L'ordre de traitement est le numéro d'issue (l'ordre du fichier) ; les dépendances sont écrites dans l'issue (`Dépend de : #12 (SC-WEB-002)`).
+Épopée, type, phase et points sont des étiquettes (`F1`, `type:story`, `phase:1`, `points:3`). L'ordre de traitement est le numéro d'issue (l'ordre du fichier) ; les dépendances sont écrites dans l'issue (`Dépend de : #12 (SC-WEB-002)`).
 
 ## Comment travailler avec les tickets dans Claude Code
 
@@ -42,7 +42,7 @@ Correspondance avec les anciens statuts :
 - **Estimation** en points : 1, 2, 3, 5 (un ticket à 8 doit être découpé).
 - **Statut** : voir le tableau de correspondance ci-dessus (issue ouverte, étiquettes `en-cours`, `v1.1`, `blocked`, `needs-decision`, issue fermée). La ligne `Statut` de chaque ticket ci-dessous ne sert qu'à l'import.
 - **Commits** : Conventional Commits en anglais (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`), scope = fonctionnalité, 72 caractères au plus, `Closes #N` (numéro de l'issue) puis `Refs: SC-WEB-0xx` en pied.
-- **Routes web** : `/` landing page · `/challenges` accueil · `/challenges/new` · `/challenges/:id` (onglets classement, participants, activités) · `/challenges/:id/participants/:userId` (activités d'un participant) · `/activities` · `/activities/new` · `/activities/:id/edit` · `/me` · `/invite#<jeton>` (jeton dans le fragment, README §4.4) · `/onboarding` · `/callback` · `/admin` (comptes `is_admin` : tableau de bord, puis `challenges`, `challenges/:id`, `challenges/:id/settings`, `users`, `users/:id`, `users/:id/activities/new`, `users/:id/activities/:activityId`, `journal`).
+- **Routes web** : `/` landing page · `/challenges` accueil · `/challenges/new` · `/challenges/:id` (classement, puis sections `program`, `participants`, `activities`) · `/challenges/:id/program/new` · `/challenges/:id/program/:wodId/edit` · `/challenges/:id/program/:wodId/ranking` · `/challenges/:id/participants/:userId` (activités d'un participant) · `/activities` · `/activities/new` · `/activities/:id/edit` · `/me` · `/invite#<jeton>` (jeton dans le fragment, README §4.4) · `/onboarding` · `/callback` · `/admin` (comptes `is_admin` : tableau de bord, puis `challenges`, `challenges/:id`, `challenges/:id/settings`, `challenges/:id/wods/new`, `challenges/:id/wods/:wodId/edit`, `users`, `users/:id`, `users/:id/activities/new`, `users/:id/activities/:activityId`, `journal`).
 - **Définition de terminé** :
   - [ ] Critères d'acceptation remplis
   - [ ] `pnpm check` passe (format, typecheck, lint, i18n:check, tests)
@@ -90,7 +90,7 @@ Tickets déplacés : 015 (PWA) en fin de parcours, 012 (réduit à la mise en pl
 | FD2 ✅ | Hébergement du web | **Firebase Hosting**, production seule comme le backend (pas de staging), déployé après chaque fusion sur `main`, automatiquement sans approbation depuis le ticket 066 ; validé au ticket 047 (2026-11-21) | 047 |
 | FD3 ✅ | Structure du dépôt | **Une seule application Vite**, sans monorepo en V1 ; passage en monorepo pnpm en V2, à l'arrivée du mobile | 001 |
 | FD4 ✅ | État local | Aucune bibliothèque d'état global : TanStack Query pour les données, contextes React pour la session, la langue et les messages ; validé au ticket 009 | 009, 016 |
-| FD5 ✅ | Champs date et heure | **Champs HTML natifs** (`date`, `datetime-local`) ; fuseaux via `Intl` ; validé au ticket 022 | 022, 034 |
+| FD5 ✅ | Champs date et heure | **Champ HTML natif** pour la date (`date`) ; heure sur 24 h en deux cases « h » et « min », pas de champ natif (`docs/design/design.md`, saisie d'activité) ; fuseaux via `Intl` ; validé au ticket 022 | 022, 034 |
 | FD6 ✅ | Génération du client d'API | **`openapi-typescript`** pour les types, validé au ticket 007 ; `openapi-fetch` et hooks TanStack Query écrits à la main, avec le premier écran qui appelle l'API | 007 |
 | FD7 ✅ | Formulaires | `react-hook-form` avec schémas `zod` (`src/domain/schemas`), validé au ticket 018 | 018, 021 |
 
@@ -1608,7 +1608,7 @@ Décision du 2026-11-21 : le déploiement en production devient automatique apr�
 ### SC-WEB-084 · Administration : accès, routes et sous-navigation
 `F11` · Story · Phase 10 · Estimation 3 · Dépend de : — · Backend : damchi/sport-challenge-api#293 (SC-API-153) ; sans lui, travailler contre les mocks MSW et le signaler.
 
-Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.11 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 1, local, non versionné)
+Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.12 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 1, local, non versionné)
 
 **Description** : Ouvrir une section `/admin` aux seuls comptes qui ont le rôle Auth0 « admin ». Le garde de route n'est qu'un confort d'affichage : l'API répond 404 à un non-admin.
 
@@ -1631,7 +1631,7 @@ Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §
 ### SC-WEB-085 · Administration : tableau de bord
 `F11` · Story · Phase 10 · Estimation 2 · Dépend de : 084 · Backend : damchi/sport-challenge-api#296 (SC-API-156) ; sans lui, travailler contre les mocks MSW et le signaler.
 
-Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.11 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 2, local, non versionné)
+Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.12 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 2, local, non versionné)
 
 **Description** : Page d'accueil de l'administration : chiffres de l'app et santé du worker.
 
@@ -1654,7 +1654,7 @@ Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §
 ### SC-WEB-086 · Administration : liste et fiche des défis
 `F11` · Story · Phase 10 · Estimation 5 · Dépend de : 084 · Backend : damchi/sport-challenge-api#294 (SC-API-154), damchi/sport-challenge-api#297 (SC-API-157) ; sans lui, travailler contre les mocks MSW et le signaler.
 
-Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.11 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 3, local, non versionné)
+Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.12 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 3, local, non versionné)
 
 **Description** : Voir tous les défis, privés et supprimés compris, et ouvrir leur fiche d'administration.
 
@@ -1678,7 +1678,7 @@ Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §
 ### SC-WEB-087 · Administration : liste et fiche des comptes
 `F11` · Story · Phase 10 · Estimation 3 · Dépend de : 084 · Backend : damchi/sport-challenge-api#298 (SC-API-158) ; sans lui, travailler contre les mocks MSW et le signaler.
 
-Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.11 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 4, local, non versionné)
+Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.12 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 4, local, non versionné)
 
 **Description** : Voir tous les comptes et ouvrir leur fiche d'administration.
 
@@ -1702,7 +1702,7 @@ Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §
 ### SC-WEB-088 · Administration : journal et boîte « Motif »
 `F11` · Story · Phase 10 · Estimation 3 · Dépend de : 084 · Backend : damchi/sport-challenge-api#299 (SC-API-159) ; sans lui, travailler contre les mocks MSW et le signaler.
 
-Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.11 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 5, local, non versionné)
+Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.12 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 5, local, non versionné)
 
 **Description** : Toute modification admin exige un motif ; le journal les retrace.
 
@@ -1726,7 +1726,7 @@ Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §
 ### SC-WEB-089 · Administration : aperçu du recalcul
 `F11` · Story · Phase 10 · Estimation 5 · Dépend de : 088 · Backend : damchi/sport-challenge-api#300 (SC-API-160) ; sans lui, travailler contre les mocks MSW et le signaler.
 
-Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.11 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 6, local, non versionné)
+Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.12 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 6, local, non versionné)
 
 **Description** : Une action qui recalcule les classements montre son effet avant d'être confirmée. Un seul composant d'aperçu sert toutes les modifications.
 
@@ -1749,7 +1749,7 @@ Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §
 ### SC-WEB-090 · Administration : modifier les réglages d'un défi
 `F11` · Story · Phase 10 · Estimation 5 · Dépend de : 086, 089 · Backend : damchi/sport-challenge-api#301 (SC-API-161) ; sans lui, travailler contre les mocks MSW et le signaler.
 
-Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.11 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 7, local, non versionné)
+Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.12 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 7, local, non versionné)
 
 **Description** : L'admin peut changer tout réglage d'un défi, mêmes validations qu'à la création.
 
@@ -1771,7 +1771,7 @@ Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §
 ### SC-WEB-091 · Administration : participants et créateurs d'un défi
 `F11` · Story · Phase 10 · Estimation 3 · Dépend de : 086, 089 · Backend : damchi/sport-challenge-api#302 (SC-API-162) ; sans lui, travailler contre les mocks MSW et le signaler.
 
-Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.11 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 8, local, non versionné)
+Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.12 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 8, local, non versionné)
 
 **Description** : Gérer les participants et les créateurs depuis la fiche d'un défi.
 
@@ -1794,7 +1794,7 @@ Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §
 ### SC-WEB-092 · Administration : activités d'un compte
 `F11` · Story · Phase 10 · Estimation 3 · Dépend de : 087, 089 · Backend : damchi/sport-challenge-api#303 (SC-API-163) ; sans lui, travailler contre les mocks MSW et le signaler.
 
-Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.11 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 9, local, non versionné)
+Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.12 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 9, local, non versionné)
 
 **Description** : Ajouter, modifier ou supprimer une activité d'un compte, dans n'importe quelle semaine.
 
@@ -1816,7 +1816,7 @@ Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §
 ### SC-WEB-093 · Administration : supprimer et restaurer un défi
 `F11` · Story · Phase 10 · Estimation 2 · Dépend de : 086, 089 · Backend : damchi/sport-challenge-api#304 (SC-API-164) ; sans lui, travailler contre les mocks MSW et le signaler.
 
-Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.11 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 10, local, non versionné)
+Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.12 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 10, local, non versionné)
 
 **Description** : Supprimer un défi, ou restaurer un défi supprimé, depuis sa fiche.
 
@@ -1838,7 +1838,7 @@ Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §
 ### SC-WEB-094 · Administration : modifier, bloquer, supprimer un compte ; page « Compte bloqué »
 `F11` · Story · Phase 10 · Estimation 3 · Dépend de : 087, 088 · Backend : damchi/sport-challenge-api#305 (SC-API-165) ; sans lui, travailler contre les mocks MSW et le signaler.
 
-Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.11 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 11, local, non versionné)
+Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.12 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 11, local, non versionné)
 
 **Description** : Gérer un compte depuis sa fiche, et informer l'utilisateur bloqué.
 
@@ -1860,7 +1860,7 @@ Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §
 ### SC-WEB-095 · « Corrigé par l'administrateur » sur la page d'un défi
 `F11` · Story · Phase 10 · Estimation 1 · Dépend de : — · Backend : damchi/sport-challenge-api#306 (SC-API-166) ; sans lui, travailler contre les mocks MSW et le signaler.
 
-Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.11 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 12, local, non versionné)
+Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.12 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 12, local, non versionné)
 
 **Description** : Transparence : tous ceux qui voient un défi savent qu'un admin l'a corrigé (jamais le motif ni l'auteur).
 
@@ -1882,7 +1882,7 @@ Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §
 ### SC-WEB-096 · 🟡 Administration : annuler ou forcer une élimination
 `F11` · Story · Phase 10 · Estimation 2 · Dépend de : 086, 089 · Backend : damchi/sport-challenge-api#307 (SC-API-167) ; sans lui, travailler contre les mocks MSW et le signaler.
 
-Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.11 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 13, local, non versionné)
+Spec : `docs/superpowers/specs/2026-11-23-administration-design.md` et README §2.12 de `sport-challenge-api` · plan frontend : `docs/superpowers/plans/2026-11-23-administration.md` (tâche 13, local, non versionné)
 
 **Description** : 🟡 À confirmer avant de commencer (comme le ticket backend) : les autres corrections (activités, réglages) suffisent peut-être.
 

@@ -114,7 +114,7 @@ frontend/
 ├── .env.example                     adresses publiques seulement (VITE_*)
 ├── openapi/
 │   └── openapi.yaml                 copie versionnée du contrat du backend
-├── public/                          manifeste PWA, icônes
+├── public/                          manifeste PWA, icônes, service worker (sw.js)
 ├── e2e/                             tests Playwright
 ├── .github/workflows/               ci.yml, déploiement web
 └── src/
@@ -235,7 +235,7 @@ frontend/
 - Mobile : jetons dans le Keychain / Keystore (`expo-secure-store`).
 - Un intercepteur du client API ajoute le jeton et renouvelle la session au besoin.
 - ✅ Web (SC-WEB-016) : `@auth0/auth0-react` derrière l'interface `Auth` (`src/lib/auth`), avec un double de test. Connexion par la page Auth0 (Universal Login, dans la langue de l'app) ; en V1, code à usage unique par e-mail. Jetons **en mémoire** avec refresh token tournant (`cacheLocation: 'memory'`, jamais `localStorage`) ; le refresh token est révoqué à la déconnexion. Retour après connexion par `/callback`, vers un chemin de l'app seulement.
-- ✅ Limite acceptée : après un rechargement de la page, le refresh token gardé en mémoire est perdu ; la session revient par la connexion silencieuse d'Auth0 (iframe, `useRefreshTokensFallback`) quand le navigateur l'autorise ; Safari et les navigateurs qui bloquent les cookies tiers repassent alors par la page de connexion Auth0 (un aller-retour, silencieux si la session Auth0 est encore valide). Un domaine personnalisé Auth0 (au déploiement) le supprimera.
+- ✅ Limite acceptée : après un rechargement de la page, le refresh token gardé en mémoire est perdu ; la session revient par la connexion silencieuse d'Auth0 (iframe, `useRefreshTokensFallback`) quand le navigateur l'autorise ; Safari et les navigateurs qui bloquent les cookies tiers repassent alors par la page de connexion Auth0 (un aller-retour, silencieux si la session Auth0 est encore valide). En production, le domaine personnalisé d'Auth0 (`docs/runbook.md` §1), du même site que l'app, évite cet aller-retour ; il reste en local.
 - ✅ Toute l'app exige une connexion (SC-WEB-017), sauf `/` (landing page, SC-WEB-083) et `/callback` : une personne non connectée part directement vers la page de connexion Auth0 et revient sur la page demandée (sans arrêt visible si la session Auth0 est encore valide, ce qui couvre aussi le rechargement sous Safari).
 - ✅ Session perdue (401 après tentative de renouvellement) : le cache est vidé, puis l'app se reconnecte et revient sur la page en cours. Si l'API refuse aussi la nouvelle session (401 moins d'une minute après une reconnexion automatique), l'app s'arrête sur un écran « Connexion impossible » avec « Réessayer » au lieu de boucler. Compte supprimé (`account_deleted`) : déconnexion locale, écran dédié et bouton « Terminer » qui ferme aussi la session Auth0. La déconnexion volontaire (`useSignOut`) vide le cache avant de quitter l'app.
 - Configuration : `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID` (identifiant public de l'application « Olympish Web », à reporter depuis le dashboard Auth0) et `VITE_AUTH0_AUDIENCE` ; l'app ne démarre pas tant qu'elles manquent.
@@ -262,7 +262,7 @@ frontend/
 
 - 🟡 Tests : Vitest et Testing Library (composants), Playwright (web), Maestro (parcours mobile).
 - Suivi d'erreurs sur web et mobile (ex. Sentry) ; analytics produit plus tard, avec consentement.
-- ✅ CI GitHub Actions (`.github/workflows/ci.yml`) sur chaque pull request et sur `main` : `typecheck`, `lint`, `test`, `build`. Claude relit chaque pull request (`.github/workflows/claude-review.yml`) et commente seulement, sans droit de pousser ni de fusionner ; il lui faut le secret de dépôt `CLAUDE_CODE_OAUTH_TOKEN`.
+- ✅ CI GitHub Actions (`.github/workflows/ci.yml`) sur chaque pull request et sur `main` : `typecheck`, `lint`, `test`, `build` ; un nouveau push sur une pull request annule la vérification en cours, celles de `main` vont au bout. Claude relit chaque pull request (`.github/workflows/claude-review.yml`) et commente seulement, sans droit de pousser ni de fusionner ; il lui faut le secret de dépôt `CLAUDE_CODE_OAUTH_TOKEN`.
 - ✅ Protection de `main` (réglée à la main dans GitHub, Settings > Rules) : pull request obligatoire (sans approbation exigée : un seul mainteneur), vérifications « typecheck, lint, test, build » et « end-to-end (Playwright) » vertes avant fusion, pas de push forcé ni de suppression, sans contournement.
 - ✅ Web : **Firebase Hosting**, dans le projet GCP `sport-challenge-prod`, production seule comme le backend (pas de staging). Déployé par la CI (`.github/workflows/deploy.yml`) automatiquement après chaque fusion sur `main` (CI verte), sans approbation, dans l'Environment GitHub `production` limité à `main` : aucune validation humaine, y compris pour un lancement à la main (risque accepté, `docs/deploiement.md`) ; en-têtes (cache, sécurité, politique de contenu) générés par `scripts/hostingConfig.ts`. Mise en place : `docs/deploiement.md` ; exploitation (déploiement, retour arrière, caches, liste de contrôle avant ouverture) : `docs/runbook.md`.
 - Mobile : builds avec EAS Build, diffusion de test par TestFlight (iOS) et pistes de test internes (Android), puis publication sur les deux stores.
@@ -271,7 +271,7 @@ frontend/
 ### 4.10 Web d'abord, mobile en V2
 
 - ✅ **V1 = web uniquement**, en une seule application Vite. Le monorepo pnpm (`apps/web`, `apps/mobile`, `packages/…`) sera créé en V2 ; d'ici là, le code partageable reste isolé dans `src/api`, `src/domain` et `src/i18n`.
-- 🟡 **Web conçu pour le téléphone d'abord** (écrans de 360 px, zones tactiles d'au moins 44 px), puisque la saisie d'une sortie se fait souvent juste après l'effort, depuis un téléphone. Application web **installable** (PWA : manifeste et icônes) comme passerelle jusqu'à la V2.
+- 🟡 **Web conçu pour le téléphone d'abord** (écrans de 360 px, zones tactiles d'au moins 44 px), puisque la saisie d'une sortie se fait souvent juste après l'effort, depuis un téléphone. Application web **installable** (PWA : manifeste, icônes et service worker `public/sw.js`, `docs/runbook.md` §5) comme passerelle jusqu'à la V2.
 - ✅ **Les dossiers partageables restent indépendants de la plateforme** (`src/api`, `src/domain`, `src/i18n` : aucun import du navigateur, de `react-dom` ni de `react-native`) pour que le mobile les réutilise tels quels en V2 : client d'API, schémas, domaine, traductions.
 - Les liens d'invitation ouvrent une **page web** (ils fonctionnent partout) ; les liens profonds vers l'application viendront avec le mobile.
 - Les formalités des stores (comptes développeur, étiquettes de confidentialité, signalement, builds) sont reportées à la V2.
