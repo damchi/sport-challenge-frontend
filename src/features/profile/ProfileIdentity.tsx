@@ -24,7 +24,8 @@ import { PROFILE_CARD } from './profileCard';
 export function ProfileIdentity({ me }: { me: Me }) {
   const { t, i18n } = useTranslation();
   const updateMe = useUpdateMe();
-  const [formError, setFormError] = useState<string>();
+  // Translated when shown: it follows a change of language.
+  const [formError, setFormError] = useState<ReturnType<typeof errorMessage>>();
   const [saved, setSaved] = useState(false);
   const {
     register,
@@ -66,11 +67,11 @@ export function ProfileIdentity({ me }: { me: Me }) {
           setError(field, { message }, { shouldFocus: index === 0 }),
         );
       } else {
-        const { key, values } =
+        setFormError(
           error instanceof ApiError
             ? errorMessage(error, (candidate) => i18n.exists(candidate))
-            : { key: 'errors.unknown', values: {} };
-        setFormError(t(key, values));
+            : { key: 'errors.unknown', values: {} },
+        );
       }
     }
   };
@@ -158,7 +159,7 @@ export function ProfileIdentity({ me }: { me: Me }) {
 
         {formError && (
           <p role="alert" className="text-sm text-risk-fg">
-            {formError}
+            {t(formError.key, formError.values)}
           </p>
         )}
         <div className="flex flex-col gap-3 md:flex-row-reverse md:items-center">

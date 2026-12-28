@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { mockMe } from '../mocks/handlers';
@@ -131,6 +132,33 @@ describe('ProfilePage', () => {
     expect(section.getByText('Adresse courriel').nextElementSibling).toHaveTextContent(
       'Non renseigné',
     );
+  });
+
+  it('translates a refusal already shown when the language changes', async () => {
+    let me = mockMe;
+    server.use(
+      http.get('*/api/v1/me', () => HttpResponse.json(me)),
+      http.patch('*/api/v1/me', async ({ request }) => {
+        const body = (await request.json()) as Partial<typeof mockMe>;
+        // Only the language is saved.
+        if (!body.language) return new HttpResponse(null, { status: 500 });
+        me = { ...me, language: body.language };
+        return HttpResponse.json(me);
+      }),
+    );
+    renderProfile();
+    await change('Prénom', 'Luc');
+    fireEvent.click(save());
+    const refusal = await screen.findByText(/^Le service est momentanément indisponible/);
+
+    try {
+      fireEvent.click(screen.getByRole('radio', { name: 'English' }));
+      await waitFor(() =>
+        expect(refusal).toHaveTextContent(/^The service is temporarily unavailable/),
+      );
+    } finally {
+      await act(() => i18n.changeLanguage('fr'));
+    }
   });
 
   it('saves the names and the pseudo together, in one request', async () => {
