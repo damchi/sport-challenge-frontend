@@ -661,16 +661,16 @@
     },
     "delete": {
       "title": "Supprimer le compte",
-      "help": "Même effet que s'il était supprimé par son titulaire : abandon de ses défis en cours, effacement de ses activités, suppression chez Auth0.",
+      "help": "Même effet que s'il était supprimé par son titulaire : abandon de ses défis à venir ou en cours, effacement de ses activités, suppression chez Auth0.",
       "button": "Supprimer le compte",
       "reasonTitle": "Supprimer le compte ?",
-      "summary": "Le compte de {{name}} sera supprimé : ses défis en cours sont abandonnés et ses activités effacées. C'est définitif.",
+      "summary": "Le compte de {{name}} sera supprimé : ses défis à venir ou en cours sont abandonnés et ses activités effacées. C'est définitif.",
       "confirm": "Supprimer le compte",
       "made": "Le compte est supprimé."
     },
     "errors": {
       "forbidden": "Tu ne peux pas faire ce changement sur ce compte.",
-      "last_creator": "Ce compte est le dernier créateur d'un défi en cours : nomme d'abord un autre créateur, ou supprime le défi.",
+      "last_creator": "Ce compte est le dernier créateur d'un défi à venir ou en cours : nomme d'abord un autre créateur, ou supprime le défi.",
       "user_not_found": "Ce compte n'existe plus."
     }
   }
