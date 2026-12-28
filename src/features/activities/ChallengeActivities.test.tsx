@@ -235,7 +235,7 @@ describe('ChallengeActivities', () => {
     const [crossfit, other] = within(await list()).getAllByRole('article');
     // Each box: its heading, then its lines; the value written, then heard, then Rx or Scaled.
     const boxes = within(crossfit as HTMLElement)
-      .getAllByRole('heading', { level: 3 })
+      .getAllByRole('heading', { level: 5 })
       .map((heading) =>
         [...(heading.parentElement as HTMLElement).children].map((line) =>
           line.textContent?.replace(/\s+/g, ' '),
@@ -254,7 +254,7 @@ describe('ChallengeActivities', () => {
         'Série 1 : 1 minuteSérie 2 pas finieSérie 3 : 1 minute 15 secondes',
       ],
     ]);
-    expect(within(other as HTMLElement).queryByRole('heading', { level: 3 })).toBeNull();
+    expect(within(other as HTMLElement).queryByRole('heading', { level: 5 })).toBeNull();
   });
 
   it('shows the elevation gain as a stat of its own, 0 included, nothing when not entered', async () => {
