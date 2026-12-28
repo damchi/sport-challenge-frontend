@@ -96,6 +96,8 @@ export function hostingConfig(env: HostingEnv, indexHtml: string) {
             { key: 'X-Frame-Options', value: 'DENY' },
             { key: 'X-Content-Type-Options', value: 'nosniff' },
             { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+            // The app asks for none of them. HSTS is sent by Firebase Hosting itself.
+            { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
           ],
         },
         // Pages and the service worker: always checked, so a release shows at once.
