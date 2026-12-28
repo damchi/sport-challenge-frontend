@@ -1,15 +1,12 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import i18n from 'i18next';
 import { http, HttpResponse } from 'msw';
-import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { ChallengeDetail, Leaderboard, LeaderboardEntry } from '../../api/hooks/useChallenges';
 import { mockChallengeDetail, mockChallenges, mockMe } from '../../mocks/handlers';
 import { answerLeaderboard, type FullRanking } from '../../mocks/leaderboard';
 import { server } from '../../mocks/server';
-import { routes } from '../../routes/routes';
-import { AppProviders } from '../../test/AppProviders';
-import { createFakeAuth } from '../../test/fakeAuth';
 import { failure } from '../../test/refresh';
+import { renderAt } from '../../test/renderAt';
 
 const found = mockChallenges[1];
 if (!found) throw new Error('No mock challenge');
@@ -112,16 +109,6 @@ function leaderboard(categories: FullRanking[]) {
       HttpResponse.json<Leaderboard>(served(request, categories)),
     ),
   );
-}
-
-function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(
-    <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>
-      <RouterProvider router={router} />
-    </AppProviders>,
-  );
-  return router;
 }
 
 const standings = () => screen.findByRole('region', { name: /^(Où tu en es|Where you stand)$/ });

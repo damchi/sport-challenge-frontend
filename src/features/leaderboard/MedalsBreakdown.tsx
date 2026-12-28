@@ -1,10 +1,10 @@
 import { Trophy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import type { ChallengeDetail, OverallEntry } from '../../api/hooks/useChallenges';
 import { Sheet } from '../../components/Sheet';
 import { EmptyState } from '../../components/states/EmptyState';
 import { useCategoryName } from '../challenges/detail/categoryNames';
+import { ActivitiesLink } from './ActivitiesLink';
 import { isProvisional, MEDAL_COLORS, medalsByWeek, type MedalWeek } from './medals';
 
 /** The participant whose medals are detailed, as the overall ranking names them. */
@@ -138,14 +138,7 @@ function Breakdown({
         </>
       )}
 
-      {participant.href && (
-        <Link
-          to={participant.href}
-          className="flex h-11 items-center justify-center rounded-full border border-border bg-surface px-5 font-bold hover-fill"
-        >
-          {t('pointsBreakdown.activities')}
-        </Link>
-      )}
+      <ActivitiesLink href={participant.href} />
     </div>
   );
 }

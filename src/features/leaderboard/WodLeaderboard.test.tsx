@@ -7,6 +7,7 @@ import type { Leaderboard, LeaderboardEntry, WodDivision } from '../../api/hooks
 import { mockMe } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
 import { AppProviders } from '../../test/AppProviders';
+import { deviceIn } from '../../test/deviceIn';
 import { createFakeAuth } from '../../test/fakeAuth';
 import { failure, refreshAll } from '../../test/refresh';
 import { createTestQueryClient } from '../../test/render';
@@ -145,16 +146,6 @@ function open(lock?: Lock, queryClient?: QueryClient) {
 const lock = { at: '2026-12-07T12:00:00Z', timeZone: 'America/Montreal' };
 const person = (pseudo: string, id: string = crypto.randomUUID()) => line(pseudo, 1, null, id).user;
 
-/** The time zone of the device. */
-const device = (timeZone: string) => {
-  const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-    this: Intl.DateTimeFormat,
-  ) {
-    return { ...resolved.call(this), timeZone };
-  });
-};
-
 /** The lines under a heading: the podium, or the rest of the ranking. */
 const rows = async (heading = 'Podium') =>
   (
@@ -209,7 +200,7 @@ describe('WodLeaderboard', () => {
   });
 
   it('lists who has no result yet in the server order, until the lock in its time zone', async () => {
-    device('Europe/Paris');
+    deviceIn('Europe/Paris');
     answer(
       { scratch: [line('marc', 1, null)] },
       { unscored: [person('zoe'), person('marie_92', mockMe.id)] },
@@ -245,7 +236,7 @@ describe('WodLeaderboard', () => {
   });
 
   it('lists who has no result yet when no one has one, naming the time zone', async () => {
-    device('Europe/Paris');
+    deviceIn('Europe/Paris');
     answer({ scratch: [] }, { unscored: [person('leo')] });
     open(lock);
 
@@ -464,7 +455,7 @@ describe('WodLeaderboard', () => {
   });
 
   it('reads in English', async () => {
-    device('America/Montreal');
+    deviceIn('America/Montreal');
     answer({ scratch: longRanking(1) }, { unscored: [person('leo')] });
     await i18n.changeLanguage('en');
     open(lock);
