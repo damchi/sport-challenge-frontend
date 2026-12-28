@@ -46,7 +46,14 @@ export function Sheet({
       }}
       // The backdrop belongs to the dialog itself, its content to the panel.
       onPointerDown={(event) => {
-        pressedOutside.current = event.target === event.currentTarget;
+        // The room kept for the scrollbar is the dialog's too, but inside it.
+        const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+        const inside =
+          event.clientX >= left &&
+          event.clientX < right &&
+          event.clientY >= top &&
+          event.clientY < bottom;
+        pressedOutside.current = event.target === event.currentTarget && !inside;
       }}
       onClick={(event) => {
         if (pressedOutside.current && event.target === event.currentTarget) onClose();
