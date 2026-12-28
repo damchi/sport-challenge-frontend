@@ -152,6 +152,18 @@ describe('changedSettings', () => {
     expect(changedSettings(initial, values)).toEqual(['elimination']);
   });
 
+  it('names the minimum session while the number of sessions counts before and after', () => {
+    const values = { ...initial, points_min_session_minutes: 45 };
+    const uncounted = { points_criteria: ['longest_duration' as const] };
+
+    expect(changedSettings(initial, values)).toEqual(['points_min_session_minutes']);
+    // The criterion itself is named then, not its setting.
+    expect(changedSettings(initial, { ...values, ...uncounted })).toEqual(['points_criteria']);
+    expect(changedSettings({ ...initial, ...uncounted }, values)).toEqual(['points_criteria']);
+    // Nor with the points switched off.
+    expect(changedSettings(initial, { ...values, points: false })).toEqual(['points']);
+  });
+
   it('names an emptied number, which the form holds as NaN', () => {
     const values = { ...initial, weeks: Number.NaN };
 

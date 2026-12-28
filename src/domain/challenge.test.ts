@@ -1,7 +1,9 @@
 import {
   canSeeParticipantActivities,
   challengeIdList,
+  hasProgram,
   isChallengeId,
+  isChallengeScope,
   isUserId,
   programWeeks,
   readProgramWeek,
@@ -25,6 +27,31 @@ describe('isChallengeId', () => {
     expect(isChallengeId('new')).toBe(false);
     expect(isChallengeId('00000000-0000-4000-8000-00000000000')).toBe(false);
     expect(isChallengeId('00000000-0000-4000-8000-000000000001/../x')).toBe(false);
+  });
+});
+
+describe('isChallengeScope', () => {
+  it.each([
+    ['mine', true],
+    ['public', true],
+    ['finished', false],
+    ['', false],
+    [undefined, false],
+  ])('says whether %j is one: %s', (value, expected) => {
+    expect(isChallengeScope(value)).toBe(expected);
+  });
+});
+
+describe('hasProgram', () => {
+  it.each([
+    ['crossfit', 'creator', true],
+    ['crossfit', 'participant', true],
+    ['crossfit', 'abandoned', true],
+    ['crossfit', 'invited', false],
+    ['crossfit', 'outsider', false],
+    ['run', 'creator', false],
+  ] as const)('of a %s challenge, for its %s: %s', (reference_sport, my_role, expected) => {
+    expect(hasProgram({ reference_sport, my_role })).toBe(expected);
   });
 });
 
