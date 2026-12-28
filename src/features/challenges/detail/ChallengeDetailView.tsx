@@ -11,6 +11,7 @@ import { isWithin, usePendingPath } from '../../../lib/pendingNavigation';
 import { ChallengeInvite } from '../../invitations/ChallengeInvite';
 import { ChallengeWeekBanner } from '../../leaderboard/ChallengeWeekBanner';
 import { MyStandings } from '../../leaderboard/MyStandings';
+import type { TellComputedAt } from '../../leaderboard/rowsComputedAt';
 import { ChallengeDelete } from './ChallengeDelete';
 import { ChallengeEdit } from './ChallengeEdit';
 import { ChallengeHeader } from './ChallengeHeader';
@@ -51,6 +52,7 @@ function ChallengeDetailContent({ challengeId }: { challengeId: string }) {
   // The edition holds changes not saved: another action asks before it closes it.
   const [editChanged, setEditChanged] = useState(false);
   const [waitingAction, setWaitingAction] = useState<MenuAction | null>(null);
+  const [rowsComputedAt, setRowsComputedAt] = useState<string>();
   const menuButton = useRef<HTMLButtonElement>(null);
   const chooseAction = (chosen: MenuAction) => {
     if (editChanged && chosen !== 'edit') {
@@ -131,7 +133,7 @@ function ChallengeDetailContent({ challengeId }: { challengeId: string }) {
         onAbandonClose={closeAction}
       />
       {!upcoming && <ChallengeSections challenge={challenge.data} className="mt-4 md:hidden" />}
-      <ChallengeWeekBanner challenge={challenge.data} />
+      <ChallengeWeekBanner challenge={challenge.data} rowsComputedAt={rowsComputedAt} />
       {/* Before the start, nothing is ranked: one page, no sections. */}
       {upcoming ? (
         <UpcomingChallenge challenge={challenge.data} onEdit={() => setAction('edit')} />
@@ -140,7 +142,13 @@ function ChallengeDetailContent({ challengeId }: { challengeId: string }) {
           <MyStandings challenge={challenge.data} />
           <div className="mt-6 flex flex-wrap items-start gap-6">
             <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-8">
-              <div>{sectionLoading ? <LoadingState /> : <Outlet key={pathname} />}</div>
+              <div>
+                {sectionLoading ? (
+                  <LoadingState />
+                ) : (
+                  <Outlet key={pathname} context={setRowsComputedAt satisfies TellComputedAt} />
+                )}
+              </div>
               <HowToWin challenge={challenge.data} />
             </div>
             <div className="min-w-0 flex-[1_1_300px]">
