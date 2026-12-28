@@ -59,6 +59,23 @@ describe('SessionEndPage', () => {
     expect(screen.getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
   });
 
+  it('keeps the explanation when the sign-out fails', async () => {
+    render(
+      <SessionEndPage
+        reason="account_deleted"
+        onAction={() => Promise.reject(new Error('offline'))}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Terminer' }));
+
+    expect(await screen.findByText("La déconnexion n'a pas abouti. Réessaie.")).toBeInTheDocument();
+    expect(
+      screen.getByText('Ce compte a été supprimé : tu as été déconnecté.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Terminer' })).toBeEnabled();
+  });
+
   it('offers to retry when the session could not be restored', () => {
     render(<SessionEndPage reason="unavailable" onAction={() => Promise.resolve()} />);
 

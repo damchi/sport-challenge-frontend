@@ -70,6 +70,7 @@
       "error": "La connexion n'a pas abouti. Réessaie."
     },
     "signInRequired": "Connecte-toi pour continuer.",
+    "signOutError": "La déconnexion n'a pas abouti. Réessaie.",
     "accountBlocked": {
       "title": "Compte bloqué",
       "message": "L'administrateur de l'app a bloqué ton compte : tu ne peux plus utiliser l'app. « Se déconnecter » ferme ta session.",
