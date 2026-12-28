@@ -5,7 +5,10 @@ import { createFakeAuth } from '../test/fakeAuth';
 import { FakeAuthProvider } from '../test/FakeAuthProvider';
 import { RequireAuth } from './RequireAuth';
 
-function renderProtected(auth: Auth, path = '/challenges/42?tab=ranking#me') {
+function renderProtected(
+  auth: Auth,
+  path: string | { pathname: string; state: unknown } = '/challenges/42?tab=ranking#me',
+) {
   const router = createMemoryRouter(
     [{ element: <RequireAuth />, children: [{ path: '*', element: <p>protected page</p> }] }],
     { initialEntries: [path] },
@@ -40,6 +43,17 @@ describe('RequireAuth', () => {
     expect(auth.signIn).toHaveBeenCalledTimes(1);
     expect(auth.signIn).toHaveBeenCalledWith('/challenges/42?tab=ranking#me');
     expect(screen.queryByText('protected page')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['the invitation it broke into', '/invite#token-123', '/invite#token-123'],
+    ['itself, broken into by another page', '/challenges/42', '/onboarding'],
+    ['itself, not to another site', 'https://evil.example/invite#token-123', '/onboarding'],
+  ])('comes back from the onboarding to %s', (_case, returnTo, expected) => {
+    const auth = createFakeAuth();
+    renderProtected(auth, { pathname: '/onboarding', state: { returnTo } });
+
+    expect(auth.signIn).toHaveBeenCalledWith(expected);
   });
 
   it('offers a retry when the redirect to Auth0 cannot start', async () => {
