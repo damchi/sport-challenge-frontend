@@ -14,7 +14,7 @@ Frontend de l'application de challenges sportifs entre amis : **web (React + Vit
 
 ## Stack
 
-TypeScript strict · React + Vite (web, V1) · Expo + Expo Router (mobile, **V2 : ne rien créer pour le mobile en V1**) · React Router (web) · pnpm · TanStack Query · react-hook-form + schémas de validation partagés (🟡 zod) · i18next (français et anglais) · Vitest + Testing Library · Playwright (web) · Maestro (mobile) · ESLint + Prettier · SDK **Auth0** (`@auth0/auth0-react` pour le web, `react-native-auth0` pour le mobile, à confirmer à l'installation).
+TypeScript strict · React + Vite (web, V1) · Expo + Expo Router (mobile, **V2 : ne rien créer pour le mobile en V1**) · React Router (web) · pnpm · TanStack Query · react-hook-form + schémas de validation partagés (zod) · i18next (français et anglais) · Vitest + Testing Library · Playwright (web) · Maestro (mobile) · ESLint + Prettier · SDK **Auth0** (`@auth0/auth0-react` pour le web, `react-native-auth0` pour le mobile, à confirmer à l'installation).
 
 ## Commandes
 
