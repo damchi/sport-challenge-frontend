@@ -25,6 +25,7 @@ export function ActivityFeed({
   size,
   onSize,
   label,
+  heading,
   empty,
   notFound,
   timeZone,
@@ -34,6 +35,8 @@ export function ActivityFeed({
   size: PageSize;
   onSize: (size: PageSize) => void;
   label: string;
+  /** Above the list, whatever its state but not found. */
+  heading?: ReactNode;
   empty: string;
   /** In place of all of it, once the API answers 404. */
   notFound: ReactNode;
@@ -48,11 +51,19 @@ export function ActivityFeed({
   // and so does the page, even when a refresh finds it so after a first load.
   if (activities.error instanceof ApiError && activities.error.status === 404) return notFound;
   const items = activities.data?.pages.flatMap((page) => page.items);
-  if (items?.length === 0) return <EmptyState message={empty} />;
+  if (items?.length === 0) {
+    return (
+      <>
+        {heading}
+        <EmptyState message={empty} />
+      </>
+    );
+  }
 
   const zone = otherTimeZoneName(timeZone, deviceTimeZone(), i18n.resolvedLanguage ?? 'fr');
   return (
     <section aria-label={label}>
+      {heading}
       {/* Kept while the list reloads in its new size (the focus stays on it);
           hidden when the list failed. */}
       {(items || activities.isPending) && (
