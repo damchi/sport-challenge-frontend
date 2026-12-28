@@ -192,6 +192,17 @@ describe('Auth0AuthProvider', () => {
     await expect(renderAuth().current.getAccessToken()).rejects.toThrow('Timeout');
   });
 
+  it.each(['interaction_required', 'mfa_required', 'access_denied'])(
+    'gives no token when only a new sign-in would (%s)',
+    async (code) => {
+      sdk.getAccessTokenSilently.mockRejectedValueOnce(
+        Object.assign(new Error('Refused'), { error: code }),
+      );
+
+      expect(await renderAuth().current.getAccessToken({ forceRefresh: true })).toBeUndefined();
+    },
+  );
+
   it('gives no token when signed out or when the renewal fails', async () => {
     sdk.getAccessTokenSilently.mockRejectedValueOnce(
       Object.assign(new Error('Login required'), { error: 'login_required' }),

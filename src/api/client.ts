@@ -12,7 +12,11 @@ export interface Session {
    * tell (network failure): the request then fails as network_error.
    */
   getAccessToken: () => Promise<string | undefined>;
-  /** Tries to get a new access token; resolves to false when it cannot. */
+  /**
+   * Tries to get a new access token; resolves to false when the session is
+   * lost. Rejects when it cannot tell (network failure), as `getAccessToken`:
+   * the request then fails as network_error and the session is kept.
+   */
   renew: () => Promise<boolean>;
 }
 
@@ -47,7 +51,9 @@ export function createApiClient({ baseUrl, session, fetch }: ApiClientOptions) {
   function renewOnce(): Promise<boolean> {
     renewal ??= session
       .renew()
-      .catch(() => false)
+      .catch((error: unknown) => {
+        throw networkError(error);
+      })
       .finally(() => {
         renewal = undefined;
       });
