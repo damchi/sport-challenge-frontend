@@ -12,7 +12,7 @@ export async function sendAdminChallengeLifecycleChange(
   client: ApiClient,
   change: AdminChallengeLifecycleChange,
   challengeId: string,
-  body: CorrectionBody,
+  body: CorrectionBody & { creator_user_id?: string },
 ) {
   const params = { path: { challengeId } };
   if (change === 'delete') {

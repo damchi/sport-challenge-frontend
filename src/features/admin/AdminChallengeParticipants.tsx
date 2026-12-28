@@ -367,11 +367,6 @@ function AddParticipant({
   onChange,
 }: CardProps) {
   const { t } = useTranslation();
-  const search = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const value = new FormData(event.currentTarget).get('q');
-    onSearch(typeof value === 'string' ? value.trim() || undefined : undefined);
-  };
   const error = refused?.target.change === 'add' ? refused : null;
   return (
     <section
@@ -392,37 +387,21 @@ function AddParticipant({
           <X aria-hidden="true" size={20} />
         </button>
       </div>
-      <form role="search" onSubmit={search} className="flex gap-2">
-        <label htmlFor="admin-participant-search" className="sr-only">
-          {t('admin.participants.search.label')}
-        </label>
-        <input
-          id="admin-participant-search"
-          name="q"
-          type="search"
-          defaultValue={q}
-          maxLength={MAX_USER_SEARCH_LENGTH}
-          autoComplete="off"
-          // Opened to type in it.
-          autoFocus
-          placeholder={t('admin.users.search.placeholder')}
-          className="h-11 min-w-0 flex-1 rounded-row border border-border bg-surface px-4"
-        />
-        <button
-          type="submit"
-          className="flex h-11 items-center gap-2 rounded-full bg-accent hover-accent px-5 font-bold text-on-accent"
-        >
-          <Search aria-hidden="true" size={18} />
-          {t('admin.users.search.submit')}
-        </button>
-      </form>
+      <AccountSearchForm
+        id="admin-participant-search"
+        label={t('admin.participants.search.label')}
+        q={q}
+        onSearch={onSearch}
+      />
       {q ? (
         <FoundAccounts
-          challengeId={challengeId}
+          notInChallengeId={challengeId}
           q={q}
+          words="admin.participants.search"
           pending={pending}
-          refused={error}
-          onAdd={(userId, name) => onChange({ change: 'add', userId, name })}
+          refusedUserId={error?.target.userId}
+          error={error?.error}
+          onChoose={(userId, name) => onChange({ change: 'add', userId, name })}
         />
       ) : (
         <p className="text-sm text-muted">{t('admin.participants.search.hint')}</p>
@@ -431,25 +410,76 @@ function AddParticipant({
   );
 }
 
-/**
- * The accounts the search finds outside the challenge, ten by ten, each with
- * its button.
- */
-function FoundAccounts({
-  challengeId,
+/** The search of an account by pseudo, names or e-mail (sent in the body of a POST). */
+export function AccountSearchForm({
+  id,
+  label,
   q,
-  pending,
-  refused,
-  onAdd,
+  onSearch,
 }: {
-  challengeId: string;
-  q: string;
-  pending: boolean;
-  refused: { target: Target; error: string } | null;
-  onAdd: (userId: string, name: string) => void;
+  id: string;
+  label: string;
+  q: string | undefined;
+  onSearch: (q: string | undefined) => void;
 }) {
   const { t } = useTranslation();
-  const users = useAdminUsers(q, '10', challengeId);
+  const search = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const value = new FormData(event.currentTarget).get('q');
+    onSearch(typeof value === 'string' ? value.trim() || undefined : undefined);
+  };
+  return (
+    <form role="search" onSubmit={search} className="flex gap-2">
+      <label htmlFor={id} className="sr-only">
+        {label}
+      </label>
+      <input
+        id={id}
+        name="q"
+        type="search"
+        defaultValue={q}
+        maxLength={MAX_USER_SEARCH_LENGTH}
+        autoComplete="off"
+        // Opened to type in it.
+        autoFocus
+        placeholder={t('admin.users.search.placeholder')}
+        className="h-11 min-w-0 flex-1 rounded-row border border-border bg-surface px-4"
+      />
+      <button
+        type="submit"
+        className="flex h-11 items-center gap-2 rounded-full bg-accent hover-accent px-5 font-bold text-on-accent"
+      >
+        <Search aria-hidden="true" size={18} />
+        {t('admin.users.search.submit')}
+      </button>
+    </form>
+  );
+}
+
+/**
+ * The accounts the search finds (outside `notInChallengeId`, if given), ten
+ * by ten, each with its button; `words` holds `found`, `choose` and
+ * `chooseNamed`, and the refusal (`error`) shows by the account it is about.
+ */
+export function FoundAccounts({
+  notInChallengeId,
+  q,
+  words,
+  pending,
+  refusedUserId,
+  error: refusal,
+  onChoose,
+}: {
+  notInChallengeId?: string;
+  q: string;
+  words: string;
+  pending: boolean;
+  refusedUserId: string | undefined;
+  error: string | undefined;
+  onChoose: (userId: string, name: string) => void;
+}) {
+  const { t } = useTranslation();
+  const users = useAdminUsers(q, '10', notInChallengeId);
   const items = users.data?.pages.flatMap((page) => page.items) ?? [];
   if (users.isPending) return <LoadingState />;
   if (!users.data) {
@@ -458,10 +488,10 @@ function FoundAccounts({
   if (items.length === 0) return <EmptyState message={t('admin.users.empty.search')} />;
   return (
     <>
-      <ul aria-label={t('admin.participants.search.found')} className="flex flex-col">
+      <ul aria-label={t(`${words}.found`)} className="flex flex-col">
         {items.map((user) => {
           const name = displayName(user) ?? t('admin.users.noName');
-          const error = refused?.target.userId === user.id ? refused.error : undefined;
+          const error = refusedUserId === user.id ? refusal : undefined;
           return (
             <li key={user.id} className="border-t border-border py-2 first:border-t-0">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -472,14 +502,14 @@ function FoundAccounts({
                 <button
                   type="button"
                   aria-disabled={pending}
-                  aria-label={t('admin.participants.search.chooseNamed', { name })}
+                  aria-label={t(`${words}.chooseNamed`, { name })}
                   onClick={() => {
-                    if (!pending) onAdd(user.id, name);
+                    if (!pending) onChoose(user.id, name);
                   }}
                   className={`${BUTTON} aria-disabled:opacity-60`}
                 >
                   <UserPlus aria-hidden="true" size={18} />
-                  {t('admin.participants.search.choose')}
+                  {t(`${words}.choose`)}
                 </button>
               </div>
               {error && (

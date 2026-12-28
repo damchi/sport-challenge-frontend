@@ -560,8 +560,16 @@
       "reasonTitle": "Confirm the restore",
       "confirm": "Restore the challenge",
       "made": "“{{title}}” is restored and its rankings are recalculated.",
+      "creator": {
+        "title": "Name a creator",
+        "label": "Search for the creator by pseudo, name or e-mail",
+        "hint": "A participant of the challenge, or an account with a complete profile that has not joined it: it will be added.",
+        "found": "Accounts found",
+        "choose": "Make creator",
+        "chooseNamed": "Make {{name}} the creator"
+      },
       "errors": {
-        "no_creator": "Once restored, this challenge would be upcoming or ongoing without any creator who still has an account: it needs a creator.",
+        "no_creator": "Once restored, this challenge would be upcoming or ongoing without any creator who still has an account: make someone its creator below.",
         "profile_incomplete": "The account chosen as creator has not completed its profile: it cannot join this challenge. Choose another account or first complete its profile from its sheet.",
         "user_not_found": "The account chosen as creator no longer exists."
       }
