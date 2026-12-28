@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { SessionEndPage } from './SessionEndPage';
 
 describe('SessionEndPage', () => {
@@ -46,6 +46,20 @@ describe('SessionEndPage', () => {
 
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(button).toBeDisabled();
+  });
+
+  it('enables the button again when the page comes back from the browser cache', () => {
+    render(
+      <SessionEndPage reason="unavailable" onAction={() => new Promise<void>(() => undefined)} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeDisabled();
+
+    act(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+
+    expect(screen.getByRole('button', { name: 'Réessayer' })).toBeEnabled();
   });
 
   it('keeps the button when the action cannot start', async () => {

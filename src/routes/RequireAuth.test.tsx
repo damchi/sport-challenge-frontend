@@ -77,6 +77,25 @@ describe('RequireAuth', () => {
     });
   });
 
+  it('offers to sign in when the browser restores the page left for Auth0', () => {
+    const auth = createFakeAuth({ signIn: vi.fn(() => new Promise<void>(() => undefined)) });
+    renderProtected(auth);
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    const restore = () =>
+      act(() => {
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      });
+
+    restore();
+    expect(screen.getByRole('alert')).toHaveTextContent('Connecte-toi pour continuer.');
+    fireEvent.click(screen.getByRole('button', { name: 'Se connecter' }));
+    expect(auth.signIn).toHaveBeenCalledTimes(2);
+
+    // And again after that retry.
+    restore();
+    expect(screen.getByRole('button', { name: 'Se connecter' })).toBeEnabled();
+  });
+
   describe('offline', () => {
     afterEach(() => {
       vi.restoreAllMocks();
