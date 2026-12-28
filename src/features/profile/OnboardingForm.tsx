@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { ApiError, errorMessage } from '../../api/errors';
-import { useUpdateMe, type Me } from '../../api/hooks/useMe';
+import { useMe, useUpdateMe, type Me } from '../../api/hooks/useMe';
 import { Segmented } from '../../components/Segmented';
 import { profileSchema, profileUpdate, type ProfileInput } from '../../domain/schemas/profile';
 import { changeLanguage, SUPPORTED_LANGUAGES, type Language } from '../../i18n';
@@ -22,7 +22,13 @@ import { divisionError, fieldErrors } from './profileErrors';
  * server says whether the profile is complete, and the profile gate opens
  * the app.
  */
-export function OnboardingForm({ me }: { me: Me }) {
+export function OnboardingForm() {
+  // The profile gate above has loaded it.
+  const { data: me } = useMe();
+  return me ? <ProfileForm me={me} /> : null;
+}
+
+function ProfileForm({ me }: { me: Me }) {
   const { t, i18n } = useTranslation();
   const updateMe = useUpdateMe();
   // Translated when shown: it follows a change of language.
