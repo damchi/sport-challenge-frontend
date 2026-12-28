@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router';
+import { queryKeys } from '../../api/queryKeys';
 import { mockMe } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
 import { AppProviders } from '../../test/AppProviders';
@@ -25,9 +26,7 @@ describe('HomeHeader', () => {
         <RouterProvider router={router} />
       </AppProviders>,
     );
-    await waitFor(() =>
-      expect(queryClient.getQueryCache().getAll()[0]?.state.status).toBe('success'),
-    );
+    await waitFor(() => expect(queryClient.getQueryState(queryKeys.me)?.status).toBe('success'));
 
     const title = screen.getByRole('heading', { level: 1, name: 'Défis' });
     await waitFor(() => expect(title.previousElementSibling).toHaveTextContent(greeting));
