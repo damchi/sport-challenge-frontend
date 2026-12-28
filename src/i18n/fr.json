@@ -336,7 +336,7 @@
   },
   "wodRanking": {
     "title": "Classement du WOD",
-    "rx": "Rx passe devant Scaled.",
+    "rx": "Rx passe toujours devant Scaled.",
     "score": "Résultat :",
     "empty": "Personne n'a encore de résultat dans ce classement.",
     "provisional": "points provisoires",
@@ -376,7 +376,7 @@
     "height": {
       "label": "Hauteur",
       "unitLabel": "Unité de la hauteur, {{name}}",
-      "rangeIn": "Indique une hauteur de 0,5 à 200 in, au 0,5 près.",
+      "rangeIn": "Indique une hauteur de 0,5 à 200 pouces, au 0,5 près.",
       "rangeCm": "Indique une hauteur de 1 à 500 cm, en nombre entier."
     },
     "units": {
@@ -552,7 +552,6 @@
       "button": "Supprimer le WOD",
       "title": "Supprimer ce WOD ?",
       "message": "Il disparaît du programme de tous les participants. C'est définitif.",
-      "scored": "Un résultat de ce WOD compte déjà : le WOD ne se supprime plus.",
       "wod_scored": "Un résultat de ce WOD compte déjà : il ne se supprime plus.",
       "week_locked": "La semaine de ce WOD est terminée : il ne se supprime plus."
     },

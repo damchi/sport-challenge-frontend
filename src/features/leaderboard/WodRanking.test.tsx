@@ -185,7 +185,7 @@ describe('WodRanking', () => {
     // The text of its type, as at the entry of a result.
     expect(
       within(main).getByText(
-        /^Termine tout le WOD le plus vite possible\..* Rx passe devant Scaled\.$/,
+        /^Termine tout le WOD le plus vite possible\..* Rx passe toujours devant Scaled\.$/,
       ),
     ).toBeInTheDocument();
     const podium = await screen.findByRole('region', { name: 'Podium' });

@@ -37,7 +37,7 @@ export function WodDelete({ wod, remove }: { wod: WOD; remove: () => Promise<unk
   return (
     <div className="flex flex-col gap-2 border-t border-border pt-6">
       {wod.has_counting_result ? (
-        <p className="text-sm text-muted">{t('wodForm.delete.scored')}</p>
+        <p className="text-sm text-muted">{t('wodForm.delete.wod_scored')}</p>
       ) : (
         <button
           type="button"
