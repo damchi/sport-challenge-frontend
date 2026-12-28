@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ActivitySummary } from '../../api/hooks/useActivities';
-import { useSportName } from '../challenges/create/useSportName';
+import { useSportName } from '../../lib/useSportName';
 
 const CHIP =
   'flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-bold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent';

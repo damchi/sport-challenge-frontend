@@ -6,7 +6,7 @@ import type { ChallengeDetail } from '../../api/hooks/useChallenges';
 import { useCreateInvitation } from '../../api/hooks/useInvitations';
 import { challengeInstant, otherTimeZoneName } from '../../domain/format/challengeDates';
 import { canInvite, invitationLink } from '../../domain/invitation';
-import { inputClass } from '../challenges/create/fields';
+import { inputClass } from '../../components/fields';
 import { deviceTimeZone } from '../../domain/timeZones';
 import { useTickingNow } from '../../lib/useNow';
 

@@ -6,7 +6,7 @@ import { useDeleteChallenge, type ChallengeDetail } from '../../../api/hooks/use
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { asRead } from '../../../domain/text';
 import { focusOnMount } from '../../../lib/focusOnMount';
-import { inputClass } from '../create/fields';
+import { inputClass } from '../../../components/fields';
 import { HOME_PATH } from '../../../lib/paths';
 
 /**

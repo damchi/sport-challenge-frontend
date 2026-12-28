@@ -7,7 +7,7 @@ import { CROSSFIT } from '../../../domain/challengeCreate';
 import { isTimeZone } from '../../../domain/challengeWindow';
 import type { ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { otherTimeZoneName } from '../../../domain/format/challengeDates';
-import { useSportName } from './useSportName';
+import { useSportName } from '../../../lib/useSportName';
 import { windowPreview } from './windowPreview';
 
 /**

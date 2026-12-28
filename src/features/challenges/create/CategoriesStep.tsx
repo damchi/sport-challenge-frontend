@@ -17,11 +17,11 @@ import { formatKm } from '../../../domain/format/distance';
 import { POINTS_CRITERIA, type ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { CATEGORY_ICONS } from '../detail/categoryIcons';
 import { type EliminationRanking, useCategoryExplanation } from '../detail/categoryNames';
-import { ChangedPill } from './ChangedPill';
-import { FieldError } from './FieldError';
-import { choiceCardClass, describedBy, inputClass, unitClass } from './fields';
+import { ChangedPill } from '../../../components/ChangedPill';
+import { FieldError } from '../../../components/FieldError';
+import { choiceCardClass, describedBy, inputClass, unitClass } from '../../../components/fields';
 import { Switch } from './Switch';
-import { useSportName } from './useSportName';
+import { useSportName } from '../../../lib/useSportName';
 
 // X of the example while the field holds no valid increment.
 const EXAMPLE_STEP_KM = 2;

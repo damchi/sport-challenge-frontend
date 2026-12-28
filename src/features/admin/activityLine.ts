@@ -3,7 +3,7 @@ import { activityStart, otherTimeZoneName } from '../../domain/format/challengeD
 import { formatEnteredKm } from '../../domain/format/distance';
 import { formatActivityDuration } from '../../domain/format/duration';
 import type { RecordedActivity } from '../../domain/schemas/activity';
-import { useSportName } from '../challenges/create/useSportName';
+import { useSportName } from '../../lib/useSportName';
 import { deviceTimeZone } from '../../domain/timeZones';
 
 /**

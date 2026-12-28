@@ -34,7 +34,7 @@ import { CreationPreview, CreationTip } from './CreationAside';
 import { DurationStep } from './DurationStep';
 import { InfoStep } from './InfoStep';
 import { RecapStep } from './RecapStep';
-import { useLeaveWarning } from './useLeaveWarning';
+import { useLeaveWarning } from '../../../lib/useLeaveWarning';
 import { CREATION_STEPS, type CreationStep } from './steps';
 import { AddWod, WodsStep, type WodEntry } from './WodsStep';
 import { HOME_PATH } from '../../../lib/paths';

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ChallengeDetail } from '../../../api/hooks/useChallenges';
 import { challengePeriod, timeZoneName } from '../../../domain/format/challengeDates';
-import { useSportName } from '../create/useSportName';
+import { useSportName } from '../../../lib/useSportName';
 
 const CARD = 'rounded-card border border-border bg-surface p-4 lg:p-5';
 

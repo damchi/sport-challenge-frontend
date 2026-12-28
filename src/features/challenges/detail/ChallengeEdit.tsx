@@ -9,8 +9,8 @@ import {
   challengeUpdateSchema,
   type ChallengeUpdateInput,
 } from '../../../domain/schemas/challenge';
-import { FieldError } from '../create/FieldError';
-import { describedBy, inputClass } from '../create/fields';
+import { FieldError } from '../../../components/FieldError';
+import { describedBy, inputClass } from '../../../components/fields';
 import { useCategoryName } from './categoryNames';
 import { deviceTimeZone } from '../../../domain/timeZones';
 

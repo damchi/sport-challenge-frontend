@@ -8,7 +8,7 @@ import { displayName } from '../../domain/displayName';
 import { activityTime } from '../../domain/format/challengeDates';
 import { formatKm, formatSpeed } from '../../domain/format/distance';
 import { formatActivityDuration, formatPace } from '../../domain/format/duration';
-import { useSportName } from '../challenges/create/useSportName';
+import { useSportName } from '../../lib/useSportName';
 import { ElevationGain } from './ElevationGain';
 import { WodResultBox } from './WodResultBox';
 

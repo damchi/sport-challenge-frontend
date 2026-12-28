@@ -28,7 +28,7 @@ import {
 import { sharedRanks } from '../../domain/format/rank';
 import type { PageSize } from '../../domain/pageSize';
 import { usePageSize } from '../../lib/pageSize';
-import { inputClass } from '../challenges/create/fields';
+import { inputClass } from '../../components/fields';
 import { useCategoryExplanation, useCategoryName } from '../challenges/detail/categoryNames';
 import { isOut } from '../../domain/rankingChanges';
 import { WeekPicker } from '../challenges/program/WeekPicker';

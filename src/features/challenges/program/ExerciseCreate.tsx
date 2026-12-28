@@ -13,8 +13,8 @@ import {
   type ExerciseCreate as ExerciseCreateRequest,
   type ExerciseCreateInput,
 } from '../../../domain/schemas/exercise';
-import { FieldError } from '../create/FieldError';
-import { inputClass } from '../create/fields';
+import { FieldError } from '../../../components/FieldError';
+import { inputClass } from '../../../components/fields';
 
 /**
  * The form « Créer un exercice » (Q-AC; design.md, maquette « Créer un

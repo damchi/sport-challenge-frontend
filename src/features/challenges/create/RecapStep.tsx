@@ -18,7 +18,7 @@ import type { ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { timeZoneCity } from '../../../domain/timeZones';
 import { useWodName } from '../program/useWodName';
 import type { CreationStep } from './steps';
-import { useSportName } from './useSportName';
+import { useSportName } from '../../../lib/useSportName';
 import { windowPreview } from './windowPreview';
 
 /**
