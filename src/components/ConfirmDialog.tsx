@@ -73,10 +73,12 @@ export function ConfirmDialog({
         event.preventDefault();
         if (!cancelDisabled) onCancel();
       }}
-      // Chrome closes it on a second Escape, whatever `onCancel` prevents: only
-      // the parent decides.
+      // Chrome closes it on a second Escape whatever `onCancel` prevents, and
+      // without a `cancel` event: open again, then ask the parent, which decides.
       onClose={(event) => {
-        if (open && !event.currentTarget.open) show();
+        if (!open || event.currentTarget.open) return;
+        show();
+        if (!cancelDisabled) onCancel();
       }}
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2.5rem)] max-w-sm overflow-y-auto rounded-card bg-surface p-6 text-ink backdrop:bg-surface-raised/60"
     >
