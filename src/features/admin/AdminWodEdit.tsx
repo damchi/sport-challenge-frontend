@@ -2,7 +2,8 @@ import { ArrowLeft, Shield } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
-import { sendAdminWodUpdate, useReloadStaleProgram } from '../../api/hooks/admin/adminWods';
+import { sendAdminWodUpdate } from '../../api/admin/adminWods';
+import { useReloadStaleProgram } from '../../api/hooks/admin/useReloadStaleProgram';
 import {
   useAdminChallenge,
   type AdminChallengeDetail,

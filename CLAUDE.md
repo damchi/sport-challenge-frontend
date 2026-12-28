@@ -49,7 +49,7 @@ src/
   routes/ pages/       pages fines : elles assemblent des features
   features/            un dossier par domaine (composants, hooks locaux, types)
   components/          interface réutilisable
-  api/                 portable : generated/, client.ts, queryKeys.ts, hooks/
+  api/                 portable : generated/, client.ts, queryKeys.ts, admin/, hooks/
   domain/              portable : types, formats, schémas de validation
   i18n/                portable : fr.json, en.json
   lib/ styles/         configuration, auth, jetons de design

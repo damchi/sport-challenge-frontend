@@ -1,6 +1,6 @@
-import type { ParticipantChange } from '../../../domain/adminParticipants';
-import type { ApiClient } from '../../client';
-import type { CorrectionBody } from './useAdminCorrection';
+import type { ParticipantChange } from '../../domain/adminParticipants';
+import type { ApiClient } from '../client';
+import type { CorrectionBody } from '../hooks/admin/useAdminCorrection';
 
 /** What an admin may do to an account in a challenge: add it, or change its part. */
 export type AdminParticipantChange = 'add' | ParticipantChange;

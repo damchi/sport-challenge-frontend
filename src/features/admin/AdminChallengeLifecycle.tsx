@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   sendAdminChallengeLifecycleChange,
   type AdminChallengeLifecycleChange,
-} from '../../api/hooks/admin/adminChallengeLifecycle';
+} from '../../api/admin/adminChallengeLifecycle';
 import type { AdminChallengeDetail } from '../../api/hooks/admin/useAdminChallenges';
 import { useAdminCorrection, type CorrectionBody } from '../../api/hooks/admin/useAdminCorrection';
 import type { ApiClient } from '../../api/client';
