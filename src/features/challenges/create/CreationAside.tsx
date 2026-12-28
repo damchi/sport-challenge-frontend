@@ -9,14 +9,14 @@ import type { ChallengeCreateInput } from '../../../domain/schemas/challenge';
 import { otherTimeZoneName } from '../../../domain/format/challengeDates';
 import { useSportName } from './useSportName';
 import { windowPreview } from './windowPreview';
-import { deviceTimeZone } from '../../../domain/timeZones';
 
 /**
  * The challenge as the list of challenges will show it, from what is entered
  * so far: each piece once it is there. Ongoing if it starts today, else
- * upcoming (decision of 2026-11-22). `now` dates "today".
+ * upcoming (decision of 2026-11-22). `now` dates "today"; the challenge's time
+ * zone is named when it is not `deviceZone`.
  */
-export function CreationPreview({ now }: { now: Date }) {
+export function CreationPreview({ now, deviceZone }: { now: Date; deviceZone: string }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'fr';
   const sportName = useSportName();
@@ -50,8 +50,7 @@ export function CreationPreview({ now }: { now: Date }) {
   const period = isTimeZone(timeZone)
     ? windowPreview(startDate, weeks, timeZone, now, locale)
     : undefined;
-  // Read once per render, like the cards of the list.
-  const zone = period && otherTimeZoneName(timeZone, deviceTimeZone(), locale);
+  const zone = period && otherTimeZoneName(timeZone, deviceZone, locale);
   const categories = [
     // A CrossFit challenge has the WOD alone (Q-U): the others are unchecked.
     ...(reference === CROSSFIT
