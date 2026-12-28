@@ -191,7 +191,7 @@ export function ChallengeCreateWizard({
       setWods((list) =>
         list.map((creation, index) => ({ ...creation, refused: refusedWods.get(index) })),
       );
-      // None named: a body over 64 KB, which the WODs make long.
+      // None named: a body over 256 KiB, which the WODs make long.
       if (serverFields.length === 0 && crossfit && wods.length > 0) {
         setSubmitError(t('challengeCreate.wods.tooLong'));
         return;
