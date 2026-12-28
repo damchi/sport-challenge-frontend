@@ -37,7 +37,7 @@ describe('ReasonDialog', () => {
     expect(dialog).toHaveAccessibleDescription('ami_4 ne compte plus dans le classement.');
     expect(screen.getByRole('button', { name: 'Annuler' })).toHaveFocus();
     expect(field()).toHaveAccessibleDescription(
-      'De 3 à 500 caractères. Il est gardé dans le journal. Ne nomme personne : ni nom, ni pseudo, ni courriel.',
+      'De 3 à 500 caractères. Il est gardé dans le journal. Ne nomme personne\u00a0: ni nom, ni pseudo, ni courriel.',
     );
     expect(screen.getByText('0 / 500')).toBeInTheDocument();
   });
@@ -126,7 +126,7 @@ describe('ReasonDialog', () => {
 
     expect(field()).toHaveAttribute('aria-invalid', 'true');
     expect(field()).toHaveAccessibleDescription(
-      'De 3 à 500 caractères. Il est gardé dans le journal. Ne nomme personne : ni nom, ni pseudo, ni courriel. Motif refusé : écris de 3 à 500 caractères, sans caractère invisible.',
+      'De 3 à 500 caractères. Il est gardé dans le journal. Ne nomme personne\u00a0: ni nom, ni pseudo, ni courriel. Motif refusé\u00a0: écris de 3 à 500 caractères, sans caractère invisible.',
     );
   });
 
