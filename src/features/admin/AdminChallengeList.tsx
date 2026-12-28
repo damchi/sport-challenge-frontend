@@ -21,6 +21,7 @@ import {
 import { CHALLENGE_STATUSES } from '../../domain/challenge';
 import { displayName } from '../../domain/displayName';
 import { challengePeriod } from '../../domain/format/challengeDates';
+import { formatList } from '../../domain/format/list';
 import { usePageSize } from '../../lib/pageSize';
 import { AdminTable } from './AdminTable';
 import { Chips, CHIP, CHIP_OFF, CHIP_ON } from './Chips';
@@ -28,9 +29,12 @@ import { CELL } from './adminCells';
 
 /** "ami_1, Marie Tremblay": the creators, a deleted account unnamed. */
 function useCreatorNames() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (creators: AdminUserRef[]) =>
-    creators.map((user) => displayName(user) ?? t('admin.challenges.unnamed')).join(', ');
+    formatList(
+      creators.map((user) => displayName(user) ?? t('admin.challenges.unnamed')),
+      i18n.resolvedLanguage ?? 'fr',
+    );
 }
 
 /**

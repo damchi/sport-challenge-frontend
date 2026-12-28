@@ -5,6 +5,7 @@ import { weekMonday } from '../../domain/format/activityDates';
 import { formatKm } from '../../domain/format/distance';
 import type { ChallengeCreateInput } from '../../domain/schemas/challenge';
 import { timeZoneCity } from '../../domain/timeZones';
+import { formatList } from '../../domain/format/list';
 import type { PreviousValue } from '../challenges/create/ChangedPill';
 import { useSportName } from '../challenges/create/useSportName';
 
@@ -111,11 +112,12 @@ export function useSettingsChanges(
         return number(input.elimination_step_km, (km) => formatKm(km, locale));
       case 'points_criteria':
         return input.points_criteria.length > 0
-          ? input.points_criteria
-              .map((criterion) =>
+          ? formatList(
+              input.points_criteria.map((criterion) =>
                 t(`challengeDetail.categories.pointsParams.criteria.${criterion}`),
-              )
-              .join(', ')
+              ),
+              locale,
+            )
           : empty;
       case 'points_podium':
         return input.points_podium

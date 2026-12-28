@@ -22,6 +22,7 @@ import {
   wodOutOfChallenge,
 } from '../../../domain/challengeCreate';
 import { localDate } from '../../../domain/challengeWindow';
+import { formatList } from '../../../domain/format/list';
 import {
   challengeCreateSchema,
   type ChallengeCreateInput,
@@ -96,6 +97,7 @@ export function ChallengeCreateWizard({
   deviceZone?: string;
 }) {
   const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? 'fr';
   const navigate = useNavigate();
   const sports = useSports();
   const createChallenge = useCreateChallenge();
@@ -173,7 +175,9 @@ export function ChallengeCreateWizard({
   // (the steps let none through, so a safety net) is named, never silent.
   const showInvalid = (errors: FieldErrors<ChallengeCreateInput>) => {
     const fields = Object.keys(errors);
-    setSubmitError(t('challengeCreate.submit.check', { fields: fields.map(label).join(', ') }));
+    setSubmitError(
+      t('challengeCreate.submit.check', { fields: formatList(fields.map(label), locale) }),
+    );
   };
 
   // validation_failed names the refused fields: each shows an error where it
@@ -207,7 +211,7 @@ export function ChallengeCreateWizard({
         named.push(t('challengeCreate.steps.wods'));
       }
       if (named.length > 0) {
-        setSubmitError(t('challengeCreate.submit.invalid', { fields: named.join(', ') }));
+        setSubmitError(t('challengeCreate.submit.invalid', { fields: formatList(named, locale) }));
         return;
       }
     }

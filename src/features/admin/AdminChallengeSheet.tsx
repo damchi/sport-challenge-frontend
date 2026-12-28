@@ -28,6 +28,7 @@ import {
 import { AdminChallengeProgram } from './AdminChallengeProgram';
 import { SheetPart } from './SheetPart';
 import { deviceTimeZone } from '../../domain/timeZones';
+import { formatList } from '../../domain/format/list';
 
 const LIST = '/admin/challenges';
 const CARD = 'rounded-card border border-border bg-surface p-4 lg:p-5';
@@ -157,9 +158,10 @@ function Sheet({
   const otherZone = otherTimeZoneName(zone, deviceTimeZone(), locale);
   const categoryName = useCategoryName(challenge.reference_sport);
   const ordered = [...challenge.categories].sort((a, b) => a.position - b.position);
-  const creators = challenge.creators
-    .map((user) => displayName(user) ?? t('admin.challenges.unnamed'))
-    .join(', ');
+  const creators = formatList(
+    challenge.creators.map((user) => displayName(user) ?? t('admin.challenges.unnamed')),
+    locale,
+  );
   const facts = [
     [t('admin.challenges.sheet.status'), t(`admin.challenges.status.${challenge.status}`)],
     [t('admin.challenges.sheet.creators'), creators],
