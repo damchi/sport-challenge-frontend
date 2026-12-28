@@ -72,6 +72,21 @@ describe('challengeTimeZone', () => {
     ).toBeUndefined();
     expect(challengeTimeZone([], 'Europe/Paris')).toBeUndefined();
   });
+
+  it('reads two names of one time zone as the same', () => {
+    expect(
+      challengeTimeZone([{ timezone: 'Asia/Kolkata', my_status: 'active' }], 'Asia/Calcutta'),
+    ).toBeUndefined();
+    expect(
+      challengeTimeZone(
+        [
+          { timezone: 'America/Montreal', my_status: 'active' },
+          { timezone: 'America/Toronto', my_status: 'active' },
+        ],
+        'Europe/Paris',
+      ),
+    ).toMatch(/^America\/(Montreal|Toronto)$/);
+  });
 });
 
 describe('isSportCode', () => {

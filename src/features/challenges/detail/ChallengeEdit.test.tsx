@@ -6,6 +6,7 @@ import { mockChallengeDetail, mockChallenges } from '../../../mocks/handlers';
 import { server } from '../../../mocks/server';
 import { routes } from '../../../routes/routes';
 import { AppProviders } from '../../../test/AppProviders';
+import { deviceIn } from '../../../test/deviceIn';
 import { createFakeAuth } from '../../../test/fakeAuth';
 
 const summary = mockChallenges[1];
@@ -49,10 +50,7 @@ function updateAnswers(response: (update: ChallengeUpdate) => Response) {
 }
 
 function renderChallenge(deviceTimeZone = 'America/Montreal') {
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
-    ...new Intl.DateTimeFormat('fr').resolvedOptions(),
-    timeZone: deviceTimeZone,
-  });
+  deviceIn(deviceTimeZone);
   const router = createMemoryRouter(routes, { initialEntries: [`/challenges/${id}`] });
   render(
     <AppProviders auth={createFakeAuth({ isAuthenticated: true, user: { id: 'auth0|1' } })}>

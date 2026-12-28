@@ -6,6 +6,7 @@ import type { AdminCorrection } from '../../api/hooks/admin/useAdminCorrection';
 import { mockActivities, mockAdminChallenges, mockAdminUsers } from '../../mocks/handlers';
 import { server } from '../../mocks/server';
 import { AppProviders } from '../../test/AppProviders';
+import { deviceIn } from '../../test/deviceIn';
 import { createFakeAuth } from '../../test/fakeAuth';
 import { failure, refreshAll } from '../../test/refresh';
 import { createTestQueryClient } from '../../test/render';
@@ -128,11 +129,7 @@ async function confirm(dialogTitle: string, confirmLabel: string) {
 
 // The device is in Tokyo: the account's zone (Montréal) is named.
 beforeEach(() => {
-  const options = Intl.DateTimeFormat().resolvedOptions();
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
-    ...options,
-    timeZone: 'Asia/Tokyo',
-  });
+  deviceIn('Asia/Tokyo');
 });
 afterEach(() => {
   vi.restoreAllMocks();

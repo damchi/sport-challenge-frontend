@@ -5,6 +5,7 @@
 // whose window holds it.
 
 import { CROSSFIT } from './challengeCreate';
+import { canonicalTimeZone } from './timeZones';
 import { isUuid } from './uuid';
 
 /** A challenge of the user, as far as the time zone of an entry goes. */
@@ -22,12 +23,13 @@ export function activityTimeZone(
   ongoing: readonly ZonedChallenge[],
   deviceTimeZone: string,
 ): string {
-  const zones = new Set(
+  // One zone may come under several names.
+  const zones = new Map(
     ongoing
       .filter((challenge) => challenge.my_status === 'active')
-      .map((challenge) => challenge.timezone),
+      .map(({ timezone }) => [canonicalTimeZone(timezone), timezone]),
   );
-  const [only] = zones;
+  const [only] = zones.values();
   return zones.size === 1 && only !== undefined ? only : deviceTimeZone;
 }
 
@@ -41,7 +43,7 @@ export function challengeTimeZone(
   deviceTimeZone: string,
 ): string | undefined {
   const zone = activityTimeZone(ongoing, deviceTimeZone);
-  return zone === deviceTimeZone ? undefined : zone;
+  return canonicalTimeZone(zone) === canonicalTimeZone(deviceTimeZone) ? undefined : zone;
 }
 
 /**

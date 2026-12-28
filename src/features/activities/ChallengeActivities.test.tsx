@@ -9,6 +9,7 @@ import { mockChallengeDetail, mockChallenges, mockMe } from '../../mocks/handler
 import { server } from '../../mocks/server';
 import { routes } from '../../routes/routes';
 import { AppProviders } from '../../test/AppProviders';
+import { deviceIn } from '../../test/deviceIn';
 import { createFakeAuth } from '../../test/fakeAuth';
 
 type ChallengeActivityPage = components['schemas']['ChallengeActivityPage'];
@@ -103,15 +104,6 @@ function refuse(status: number, code: string) {
       HttpResponse.json({ error: { code, message: 'Server text' } }, { status }),
     ),
   );
-}
-
-function deviceIn(timeZone: string) {
-  const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-    this: Intl.DateTimeFormat,
-  ) {
-    return { ...resolved.call(this), timeZone };
-  });
 }
 
 function renderAt(initialPath: string) {

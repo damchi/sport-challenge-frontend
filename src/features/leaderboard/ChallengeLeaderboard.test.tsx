@@ -15,6 +15,7 @@ import { server } from '../../mocks/server';
 import { pages } from '../../routes/pages';
 import { routes } from '../../routes/routes';
 import { AppProviders } from '../../test/AppProviders';
+import { deviceIn } from '../../test/deviceIn';
 import { createFakeAuth } from '../../test/fakeAuth';
 
 const found = mockChallenges[1];
@@ -801,16 +802,6 @@ describe('ChallengeLeaderboard', () => {
   });
 });
 
-/** The device in a time zone: the challenge's one, unless said otherwise. */
-function deviceIn(timeZone: string) {
-  const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-    this: Intl.DateTimeFormat,
-  ) {
-    return { ...resolved.call(this), timeZone };
-  });
-}
-
 describe('ChallengeLeaderboard, refresh', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -1300,12 +1291,7 @@ describe('ChallengeLeaderboard, elimination', () => {
   ])(
     'names the time zone of the week end only when the device is elsewhere (%s)',
     async (device, text) => {
-      const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
-      vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-        this: Intl.DateTimeFormat,
-      ) {
-        return { ...resolved.call(this), timeZone: device };
-      });
+      deviceIn(device);
       answer({ current_week: 3 });
       leaderboard([
         {

@@ -104,3 +104,15 @@ export function supportedTimeZones(always: readonly string[] = []): string[] {
       : [deviceTimeZone(), 'UTC'];
   return [...new Set([...known, ...always])];
 }
+
+/**
+ * The runtime's own name of a zone, to compare two of them: one zone may have
+ * several (Asia/Kolkata and Asia/Calcutta). One it does not know keeps its name.
+ */
+export function canonicalTimeZone(timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions().timeZone;
+  } catch {
+    return timeZone;
+  }
+}

@@ -79,6 +79,12 @@ describe('challengeTime', () => {
 });
 
 describe('otherTimeZoneName', () => {
+  it('is not given for another name of the same time zone', () => {
+    expect(otherTimeZoneName('Asia/Kolkata', 'Asia/Calcutta', 'fr')).toBeUndefined();
+    expect(otherTimeZoneName('America/Montreal', 'America/Toronto', 'fr')).toBeUndefined();
+    expect(otherTimeZoneName('Not/A_Zone', 'Europe/Paris', 'fr')).toBe('Not/A_Zone');
+  });
+
   it('stays silent in the user time zone', () => {
     expect(otherTimeZoneName('America/Montreal', 'America/Montreal', 'fr')).toBeUndefined();
   });

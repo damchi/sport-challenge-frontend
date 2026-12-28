@@ -5,6 +5,7 @@ import type { ChallengeSummary } from '../../api/hooks/useChallenges';
 import { otherTimeZoneName } from '../../domain/format/challengeDates';
 import { mockChallenges } from '../../mocks/handlers';
 import { AppProviders } from '../../test/AppProviders';
+import { deviceIn } from '../../test/deviceIn';
 import { createFakeAuth } from '../../test/fakeAuth';
 import { ChallengeCard } from './ChallengeCard';
 
@@ -51,12 +52,7 @@ function renderCard(
   deviceTimeZone = 'America/Montreal',
   now = new Date('2026-11-20T12:00:00Z'),
 ) {
-  const resolved = Intl.DateTimeFormat.prototype.resolvedOptions;
-  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (
-    this: Intl.DateTimeFormat,
-  ) {
-    return { ...resolved.call(this), timeZone: deviceTimeZone };
-  });
+  deviceIn(deviceTimeZone);
   const router = createMemoryRouter([
     { path: '/', element: <ChallengeCard challenge={challenge} now={now} /> },
   ]);

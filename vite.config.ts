@@ -32,6 +32,7 @@ export default defineConfig(({ command }) => ({
     // The journeys of e2e/ run with Playwright (pnpm e2e).
     exclude: [...configDefaults.exclude, 'e2e/**'],
     env: {
+      TZ: 'UTC',
       VITE_API_URL: 'https://api.test',
       VITE_AUTH0_DOMAIN: 'auth.test',
       VITE_AUTH0_CLIENT_ID: 'test-client-id',
