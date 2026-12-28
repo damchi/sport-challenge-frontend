@@ -12,6 +12,7 @@ import { ArrowDown, ArrowUp, ChevronDown, Copy, Plus, Trash2, X } from 'lucide-r
 import { useTranslation } from 'react-i18next';
 import { useExercises, useMyExercises } from '../../../api/hooks/useExercises';
 import {
+  hiddenEmptied,
   isMaxReps,
   isScaledMaxReps,
   scaledAsks,
@@ -735,19 +736,6 @@ export function WodExercisesField({
       />
     </div>
   );
-}
-
-/**
- * A scaled version whose exercise changed: the load or the height its box no
- * longer shows (`shown`, what its exercise takes) is emptied, never sent unseen.
- */
-function hiddenEmptied(
-  scaled: WodScaledEntry,
-  shown: { load: boolean; height: boolean },
-): WodScaledEntry {
-  const kept = (measure: 'load' | 'height') =>
-    scaled.asks[measure] || shown[measure] ? scaled[measure] : { men: '', women: '' };
-  return { ...scaled, load: kept('load'), height: kept('height') };
 }
 
 /**
