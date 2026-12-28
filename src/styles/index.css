@@ -125,6 +125,21 @@
   }
 }
 
+/* Secondary button with an accent text, which would be under 4.5:1 on the
+   fill: it turns to ink. */
+@utility hover-fill-accent {
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+  @variant motion-reduce {
+    transition: none;
+  }
+  @variant enabled-hover {
+    background-color: var(--color-segment);
+    color: var(--color-ink);
+  }
+}
+
 /* Icon-only button on a raised surface (error banner). */
 @utility hover-fill-raised {
   transition: background-color 150ms ease-out;

@@ -432,8 +432,8 @@ venir » en pointillés).
   | Lien texte souligné | soulignement de 2 px | soulignement de 2 px | `hover-link` |
 
   Le texte garde sa couleur (`--color-on-accent`, `--color-on-danger`,
-  `--color-ink`, `--color-on-raised`), sauf un texte accent sur `hover-fill`,
-  qui passe à `--color-ink` (accent sur `--color-segment` : 4,23:1) ; chaque paire reste au-dessus de 4,5:1
+  `--color-ink`, `--color-on-raised`), sauf un texte accent : avec `hover-fill-accent`,
+  il passe à `--color-ink` (accent sur `--color-segment` : 4,23:1) ; chaque paire reste au-dessus de 4,5:1
   (`tokens.test.ts`). Les utilitaires sont définis dans `src/styles/index.css`.
   Tout ce qui est cliquable a un survol. Un élément actif (onglet ou puce
   sélectionnés, entrée courante de la navigation, choix coché, carte ou ligne

@@ -284,7 +284,7 @@ export function WodsStep({
           }}
           type="button"
           onClick={() => onOpen({ week: selected })}
-          className="mt-4 h-11 rounded-full border-2 border-accent px-6 font-bold text-accent hover-fill enabled-hover:text-ink"
+          className="mt-4 h-11 rounded-full border-2 border-accent px-6 font-bold text-accent hover-fill-accent"
         >
           {t('challengeCreate.wods.add')}
         </button>
