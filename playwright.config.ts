@@ -4,12 +4,14 @@ import { API_AUDIENCE, AUTH0_CLIENT_ID, AUTH0_DOMAIN } from './e2e/fakeAuth0';
 // End-to-end journeys against the development server, with the API and
 // Auth0 mocked in the test run (e2e/fixtures.ts): no real service is called.
 // The service worker runs in production builds only: its journeys
-// (e2e/pwa.spec.ts) get a production build, served by `vite preview`.
+// (e2e/pwa.spec.ts) get a production build, served by `vite preview`, as does
+// the check of the production headers (e2e/csp.spec.ts).
 const PORT = 5180;
 const baseURL = `http://localhost:${PORT}`;
 const PWA_PORT = 4180;
 const PWA_DIST = 'node_modules/.e2e-dist';
 const PWA_SPEC = /pwa\.spec\.ts/;
+const CSP_SPEC = /csp\.spec\.ts/;
 const CI = process.env.CI === 'true';
 
 // Public test values only; they win over the .env files.
@@ -39,10 +41,10 @@ export default defineConfig({
     // Phone first: the smallest supported width, with touch.
     {
       name: 'mobile',
-      testIgnore: PWA_SPEC,
+      testIgnore: [PWA_SPEC, CSP_SPEC],
       use: { ...devices['Pixel 7'], viewport: { width: 360, height: 780 } },
     },
-    { name: 'desktop', testIgnore: PWA_SPEC, use: { ...devices['Desktop Chrome'] } },
+    { name: 'desktop', testIgnore: [PWA_SPEC, CSP_SPEC], use: { ...devices['Desktop Chrome'] } },
     // The installable app on a phone, its service worker allowed.
     {
       name: 'pwa',
@@ -53,6 +55,12 @@ export default defineConfig({
         baseURL: `http://localhost:${PWA_PORT}`,
         serviceWorkers: 'allow',
       },
+    },
+    // The production build with the headers it is published with.
+    {
+      name: 'csp',
+      testMatch: CSP_SPEC,
+      use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${PWA_PORT}` },
     },
   ],
   // Always their own servers: one started by hand would carry the .env values
