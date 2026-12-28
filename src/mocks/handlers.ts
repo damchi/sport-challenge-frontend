@@ -713,6 +713,28 @@ function validationFailed(fields: string) {
   return HttpResponse.json(body, { status: 400 });
 }
 
+/** An activity as the admin routes give it: the first account's. */
+function adminActivity(activity: Activity): AdminActivityPage['items'][number] {
+  return {
+    id: activity.id,
+    user_id: mockAdminUsers[0]?.id ?? '',
+    sport_code: activity.sport_code,
+    sport_label: activity.sport_label,
+    started_at: activity.started_at,
+    duration_seconds: activity.duration_seconds,
+    distance_meters: activity.distance_meters,
+    elevation_gain_meters: activity.elevation_gain_meters,
+    source: activity.source,
+    speed_mps: activity.speed_mps,
+    pace_seconds_per_km: activity.pace_seconds_per_km,
+    created_at: activity.started_at,
+    contributions: activity.contributions,
+    locked: activity.locked,
+    wod_results: activity.wod_results ?? [],
+    admin_change: null,
+  };
+}
+
 function activityNotFound() {
   const body: ApiErrorBody = {
     error: { code: 'activity_not_found', message: 'Activity not found' },
@@ -971,6 +993,10 @@ export const handlers = [
       mockPage(items, query.get('cursor'), Number(query.get('limit')) || null),
     );
   }),
+  http.get('*/api/v1/admin/activities/:activityId', ({ params }) => {
+    const activity = mockActivities.find((candidate) => candidate.id === params.activityId);
+    return activity ? HttpResponse.json(adminActivity(activity)) : activityNotFound();
+  }),
   // The first account has the activities of the mocks; the others none.
   http.get('*/api/v1/admin/users/:userId/activities', ({ params, request }) => {
     const index = mockAdminUsers.findIndex((account) => account.id === params.userId);
@@ -982,23 +1008,7 @@ export const handlers = [
       const start = Date.parse(started_at);
       return start >= from && start < to;
     });
-    const items = activities.map((activity) => ({
-      id: activity.id,
-      sport_code: activity.sport_code,
-      sport_label: activity.sport_label,
-      started_at: activity.started_at,
-      duration_seconds: activity.duration_seconds,
-      distance_meters: activity.distance_meters,
-      elevation_gain_meters: activity.elevation_gain_meters,
-      source: activity.source,
-      speed_mps: activity.speed_mps,
-      pace_seconds_per_km: activity.pace_seconds_per_km,
-      created_at: activity.started_at,
-      contributions: activity.contributions,
-      locked: activity.locked,
-      wod_results: activity.wod_results ?? [],
-      admin_change: null,
-    }));
+    const items = activities.map(adminActivity);
     return HttpResponse.json<AdminActivityPage>(
       mockPage(items, query.get('cursor'), Number(query.get('limit')) || null),
     );

@@ -79,7 +79,7 @@ export function useAdminUserChallenges(userId: string, size: PageSize, enabled =
 }
 
 /** The activities of an account, deleted ones excluded, the most recent session first. */
-export function useAdminUserActivities(userId: string, size: PageSize, enabled = true) {
+export function useAdminUserActivities(userId: string, size: PageSize) {
   const client = useApiClient();
   return useInfiniteQuery({
     queryKey: queryKeys.admin.users.activities(userId, size),
@@ -93,7 +93,6 @@ export function useAdminUserActivities(userId: string, size: PageSize, enabled =
       return data;
     },
     getNextPageParam: (page) => page.next_cursor ?? undefined,
-    enabled,
   });
 }
 
@@ -123,6 +122,28 @@ export function useAdminUserActivitiesBetween(
         cursor = data.next_cursor ?? undefined;
       } while (cursor);
       return activities;
+    },
+  });
+}
+
+/**
+ * One activity, whose account (`user_id`) the caller compares with its own;
+ * not asked while there is none. Never opened from the cache: its form takes
+ * its values once.
+ */
+export function useAdminActivity(activityId: string | undefined) {
+  const client = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.admin.activity(activityId ?? ''),
+    gcTime: 0,
+    enabled: activityId !== undefined,
+    queryFn: async ({ signal }) => {
+      const { data } = await client.GET('/api/v1/admin/activities/{activityId}', {
+        params: { path: { activityId: activityId ?? '' } },
+        signal,
+      });
+      if (!data) throw new Error('Empty admin activity');
+      return data;
     },
   });
 }
