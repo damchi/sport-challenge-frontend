@@ -666,7 +666,7 @@ describe('AdminActivityEditor', () => {
         fireEvent.click(screen.getByRole('radio', { name: 'Course' }));
         type(textbox('Distance en kilomètres'), '8,2');
         fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
-        const dialog = await screen.findByRole('dialog', { name: 'Retirer le WOD ?' });
+        const dialog = await screen.findByRole('dialog', { name: 'Retirer le WOD\u00a0?' });
         expect(dialog).toHaveTextContent("Cette activité n'est plus du CrossFit");
         return dialog;
       };
@@ -742,7 +742,7 @@ describe('AdminActivityEditor', () => {
         fireEvent.click(screen.getByRole('radio', { name: 'Course' }));
         type(textbox('Distance en kilomètres'), '8,2');
         fireEvent.click(screen.getByRole('button', { name: "Voir l'aperçu" }));
-        const dialog = await screen.findByRole('dialog', { name: 'Retirer le WOD ?' });
+        const dialog = await screen.findByRole('dialog', { name: 'Retirer le WOD\u00a0?' });
         expect(dialog).toHaveTextContent('Ce WOD ne compte plus à cette date');
         // Fran only, with its challenge: Murph, of the challenge left, stays.
         expect(dialog).toHaveAccessibleDescription(new RegExp(`Fran, ${first.title}\\.\\s*À l'`));

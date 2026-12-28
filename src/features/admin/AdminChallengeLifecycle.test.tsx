@@ -91,7 +91,7 @@ describe('AdminChallengeLifecycle', () => {
     renderSheet();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Supprimer le défi' }));
-    const dialog = screen.getByRole('dialog', { name: 'Supprimer le défi ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Supprimer le défi\u00a0?' });
     const confirm = within(dialog).getByRole('button', { name: 'Supprimer le défi' });
     expect(confirm).toHaveClass('bg-danger');
     expect(confirm).toHaveAttribute('aria-disabled', 'true');
@@ -120,7 +120,7 @@ describe('AdminChallengeLifecycle', () => {
     renderSheet();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Supprimer le défi' }));
-    const dialog = screen.getByRole('dialog', { name: 'Supprimer le défi ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Supprimer le défi\u00a0?' });
     giveReason(dialog, 'Supprimer le défi');
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
@@ -134,7 +134,7 @@ describe('AdminChallengeLifecycle', () => {
     renderSheet();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Supprimer le défi' }));
-    const dialog = screen.getByRole('dialog', { name: 'Supprimer le défi ?' });
+    const dialog = screen.getByRole('dialog', { name: 'Supprimer le défi\u00a0?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
 
     expect(screen.queryByRole('dialog')).toBeNull();
