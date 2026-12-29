@@ -44,5 +44,10 @@ test('starts and signs in under the production content security policy', async (
   // The session, then the API's data; `soft`, to name the violation behind a failure.
   await signInAt(page, '/challenges');
   await expect.soft(page.getByRole('heading', { name: 'Défi 23' })).toBeVisible();
+  // The Auth0 SDK's worker, whose code the build rewrites
+  // (scripts/plainAuth0Worker.ts), still starts.
+  await expect
+    .poll(() => page.workers().filter((worker) => worker.url().startsWith('blob:')).length)
+    .toBe(1);
   expect(violations).toEqual([]);
 });
