@@ -46,6 +46,8 @@ test('starts and signs in under the production content security policy', async (
   await expect.soft(page.getByRole('heading', { name: 'Défi 23' })).toBeVisible();
   // The Auth0 SDK's worker, whose code the build rewrites
   // (scripts/plainAuth0Worker.ts), still starts.
-  expect(page.workers().filter((worker) => worker.url().startsWith('blob:'))).toHaveLength(1);
+  await expect
+    .poll(() => page.workers().filter((worker) => worker.url().startsWith('blob:')).length)
+    .toBe(1);
   expect(violations).toEqual([]);
 });
