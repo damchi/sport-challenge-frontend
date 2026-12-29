@@ -3,11 +3,13 @@ import { configDefaults } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { msw } from 'msw/vite';
+import { plainAuth0Worker } from './scripts/plainAuth0Worker.ts';
 
 export default defineConfig(({ command }) => ({
   plugins: [
     react(),
     tailwindcss(),
+    plainAuth0Worker(),
     // Serves the mock worker to the development server only: never in a build.
     command === 'serve' && msw({ mode: 'worker-only' }),
   ],
